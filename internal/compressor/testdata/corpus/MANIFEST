@@ -542,3 +542,7 @@ clean     ctest         ctest_pass_clean.txt
 preserve  ctest         ctest_fail.txt
 clean     swift_test    swift_test_pass_clean.txt
 preserve  swift_test    swift_test_fail.txt
+clean     node_test     node_tap_pass_clean.txt
+preserve  node_test     node_tap_fail.txt
+clean     wc_counts     wc_counts_clean.txt
+preserve  wc_counts     wc_counts_error.txt

@@ -36,6 +36,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressRspec(input)
 	case FormatDotnetTest:
 		return compressDotnetTest(input)
+	case FormatNodeTest:
+		return compressNodeTest(input)
 	case FormatCTest:
 		return compressCTest(input)
 	case FormatSwiftTest:
@@ -88,6 +90,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressFileList(input)
 
 	// Command-directed listings: only CompressCommandOutput reaches these.
+	case FormatWcCounts:
+		return compressWcCounts(input)
 	case FormatLs:
 		return compressLs(input)
 	case FormatFind:

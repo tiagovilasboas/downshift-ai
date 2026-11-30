@@ -44,6 +44,7 @@ const (
 	FormatGrep          Format = "grep_group"    // grep matches grouped by file; command-directed
 	FormatGrepRows      Format = "grep_rows"     // grep/rg path:text rows (no line numbers); command-directed
 	FormatGrepCounts    Format = "grep_counts"   // grep -c / rg -c path:count rows; command-directed
+	FormatWcCounts      Format = "wc_counts"     // wc -l/-w/-c/-m rows with padding stripped; command-directed
 	FormatFileRead      Format = "file_read"     // cat/head/tail/sed -n/jq . of one file (source, log, JSON); command-directed
 	FormatHTTPFetch     Format = "http_fetch"    // curl, wget -O -: capped headers and body; command-directed
 	FormatGlab          Format = "glab"          // glab mr/issue/ci/pipeline read: secrets redacted, nothing cut; command-directed
@@ -54,6 +55,7 @@ const (
 	FormatRspec         Format = "rspec"           // Ruby RSpec
 	FormatDotnetTest    Format = "dotnet_test"     // .NET test runner
 	FormatCTest         Format = "ctest"           // CMake ctest runner
+	FormatNodeTest      Format = "node_test"       // node --test TAP report
 	FormatSwiftTest     Format = "swift_test"      // Swift Package Manager swift test
 	FormatMixTest       Format = "mix_test"        // Elixir ExUnit (mix test)
 	FormatNpmInstall    Format = "npm_install"     // npm/pnpm/yarn/bun install

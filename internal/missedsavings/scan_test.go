@@ -303,6 +303,9 @@ func TestHasCompactMarker(t *testing.T) {
 	}{
 		{"kept", "summary\n[downshift compact: 12000 to 800 bytes; downshift retrieve abcdef012345]\n", true},
 		{"kept with session", "summary\n[downshift compact: 12000 to 800 bytes; downshift retrieve --session=aaaaaaaaaaaa abcdef012345]\n", true},
+		{"short form", "summary\n[downshift retrieve abcdef012345]\n", true},
+		{"short form quoted mid-output", "[downshift retrieve abcdef012345]\nmore lines after\n", false},
+		{"short form with a bad id", "summary\n[downshift retrieve nope]\n", false},
 		{"not kept", "summary\n[downshift compact: 4000 to 300 bytes; original not kept]\n", true},
 		{"older spelling", "summary\n[downshift compact: compacted 9 to 3 bytes; full output: downshift retrieve 0123456789ab]\n", true},
 		{"with trailing exit note", "summary\n[downshift compact: 10 to 2 bytes; original not kept]\n[downshift compact: exit 1, returned 0 (|| true)]\n", true},

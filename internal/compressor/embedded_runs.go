@@ -89,6 +89,24 @@ func FoldEmbeddedRuns(input []byte) Result {
 // passing runner blocks first, then runs of clean go test package rows. It
 // returns the first Result that applies, or the plain-rows refusal.
 func FoldTestRuns(input []byte) Result {
+	r := foldTestRuns(input)
+	// Echoed recipe lines (`echo X` printed before X) go in any case.
+	src := input
+	if r.Applied {
+		src = r.Output
+	}
+	echo := foldEchoedRecipes(src)
+	if !echo.Applied {
+		return r
+	}
+	echo.OriginalBytes = len(input)
+	if r.Applied {
+		echo.Reason = r.Reason + "; " + echo.Reason
+	}
+	return echo
+}
+
+func foldTestRuns(input []byte) Result {
 	emb := FoldEmbeddedRuns(input)
 	if !emb.Applied {
 		return FoldGoTestRuns(input)
