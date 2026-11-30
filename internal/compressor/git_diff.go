@@ -61,6 +61,9 @@ func isGitShow(input []byte) bool {
 // hunk header and every file boundary. If the result is not strictly shorter,
 // the raw input is returned.
 func compressGitDiff(input []byte) ([]byte, bool, string) {
+	if isGitStatOnly(input) {
+		return compressGitStatOnly(input)
+	}
 	if reason, ok := gitDiffUnsafe(input); !ok {
 		return input, false, reason
 	}

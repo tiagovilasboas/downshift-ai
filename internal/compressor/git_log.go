@@ -38,6 +38,7 @@ type gitLogEntry struct {
 	decor   string
 	subject string
 	author  bool
+	stat    []string
 }
 
 func (e gitLogEntry) line() string {
@@ -72,6 +73,9 @@ func compressGitLog(input []byte) ([]byte, bool, string) {
 	var b strings.Builder
 	for _, e := range entries {
 		b.WriteString(e.line() + "\n")
+		for _, l := range compactStatLines(e.stat) {
+			b.WriteString("  " + l + "\n")
+		}
 	}
 	if b.Len() >= len(input) {
 		return input, false, "no_compression_gain"
@@ -100,7 +104,9 @@ func parseGitLog(s string) ([]gitLogEntry, bool) {
 			strings.HasPrefix(line, "AuthorDate: ") || strings.HasPrefix(line, "Commit: ") || strings.HasPrefix(line, "CommitDate: ")):
 		case line == "":
 			inMessage = true
-		case inMessage && strings.HasPrefix(line, "    "):
+		case inMessage && (reGitStatFile.MatchString(line) || reGitStatSummary.MatchString(line)):
+			cur.stat = append(cur.stat, line)
+		case inMessage && len(cur.stat) == 0 && strings.HasPrefix(line, "    "):
 			if cur.subject == "" {
 				cur.subject = line[4:]
 			}
@@ -109,7 +115,7 @@ func parseGitLog(s string) ([]gitLogEntry, bool) {
 		}
 	}
 	for _, e := range entries {
-		if !e.author {
+		if !e.author || (len(e.stat) > 0 && !isGitStatBlock(e.stat)) {
 			return nil, false
 		}
 	}

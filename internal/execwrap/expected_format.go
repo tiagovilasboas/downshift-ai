@@ -25,7 +25,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyGitStatus:  {compressor.FormatGitStatus},
 	FamilyGitLog:     {compressor.FormatGitLog},
 	FamilyGitDiff:    {compressor.FormatGitDiff, compressor.FormatLockfileDiff},
-	FamilyGitShow:    {compressor.FormatGitShow},
+	FamilyGitShow:    {compressor.FormatGitShow, compressor.FormatGitLog},
 	FamilyGitBranch:  {compressor.FormatGitBranch},
 	FamilyGitRemote:  {compressor.FormatGitRemoteList},
 	FamilyGitLsFiles: {compressor.FormatFind},
