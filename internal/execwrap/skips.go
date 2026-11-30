@@ -47,6 +47,10 @@ type SkipEvent struct {
 	// Kind is the coarse shape of a metachar skip (heredoc, subst, redirect,
 	// ... see MetacharKind). Optional: older rows and other reasons carry none.
 	Kind string `json:"kind,omitempty"`
+	// Stage is the precise refusal stage of a metachar or not_allowlisted skip
+	// (substitution, cd_form, quoted_kept_segment, ... see SkipRefusedStage).
+	// Optional: older rows and other reasons carry none.
+	Stage string `json:"stage,omitempty"`
 }
 
 // SkipsPath is exec-skips.jsonl in the state directory.

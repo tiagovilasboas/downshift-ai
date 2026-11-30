@@ -78,6 +78,7 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "total", humanBytes(c.TotalCompactedBytes), humanBytes(c.TotalOutputBytes), c.TotalCoveragePct)
 	renderCounts(w, "Skipped by reason:", t.SkipReason)
 	renderCounts(w, "Metachar skips by kind:", t.MetacharKind)
+	renderCounts(w, "Skipped by refusal stage:", t.SkipStage)
 	if len(r.Top) == 0 {
 		fmt.Fprintln(w, "\nNo bare compactible commands found.")
 		return
