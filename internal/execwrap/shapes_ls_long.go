@@ -15,7 +15,7 @@ import (
 const lsByNameFlags = "aAl1prSFh"
 
 // Rows kept at each end of a condensed listing that is still cut.
-const lsLongHeadRows, lsLongTailRows = 30, 10
+const lsLongHeadRows, lsLongTailRows = 20, 5
 
 // lsQuietSetup are the programs that may run beside ls in such a command.
 var lsQuietSetup = map[string]bool{"cd": true, "pushd": true, "pwd": true, "echo": true}
