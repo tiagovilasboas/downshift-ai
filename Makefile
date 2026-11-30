@@ -1,4 +1,4 @@
-.PHONY: build test lint vet check check-full check-fast check-changed test-changed test-staged vet-staged staticcheck-staged test-mods hooks hooks-uninstall install build-all clean report e2e bench bench-baseline bench-proof
+.PHONY: build test lint vet check check-full check-fast check-changed test-changed test-staged vet-staged staticcheck-staged test-mods hooks hooks-uninstall install build-all clean report e2e bench bench-baseline bench-proof bench-h2h
 
 BINARY=downshift
 # DEVCHECK is the gate binary behind check-full and check-fast. Built, not go run, so a
@@ -147,3 +147,7 @@ e2e: build
 ## bench-proof: run the 1-command offline proof benchmark (compaction, signal retention, anti-loop, cache-safety)
 bench-proof: build
 	DOWNSHIFT_BIN=./$(BINARY) python3 -I scripts/bench-proof/run.py
+
+## bench-h2h: head-to-head compaction benchmark against the tools found on PATH (rtk); writes dist/bench-h2h.md
+bench-h2h: build
+	DOWNSHIFT_BIN=./$(BINARY) python3 -I scripts/bench-proof/head_to_head.py
