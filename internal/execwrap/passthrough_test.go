@@ -33,7 +33,7 @@ func TestRun_PassthroughReason(t *testing.T) {
 		},
 		{
 			name: "summary not shorter than raw is small", bin: "go",
-			script: "printf 'ok  \\tgithub.com/x/internal/a\\t0.1s\\nok  \\tgithub.com/x/internal/b\\t0.1s\\n'",
+			script: "printf 'ok  \\tx/a\\t0.1s\\nok  \\tx/b\\t0.1s\\n'",
 			argv:   []string{"go", "test"}, wantReason: PassthroughSmallOutput,
 		},
 		{

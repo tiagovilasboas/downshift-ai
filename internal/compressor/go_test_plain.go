@@ -5,6 +5,7 @@ package compressor
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -25,6 +26,7 @@ var reGoCoverStandalone = lazyre.New(`^coverage: (\S+) of statements$`)
 
 type goPlainPkg struct {
 	name    string
+	took    string // `0.123s` or `(cached)`
 	cover   string
 	noTests bool
 }
@@ -45,6 +47,7 @@ func foldGoTestPlain(input []byte) ([]byte, bool, string) {
 		if m := reGoTestPass.FindStringSubmatch(line); m != nil {
 			pkgs = append(pkgs, goPlainPkg{
 				name:  m[1],
+				took:  m[2],
 				cover: strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(m[3]), "of statements")),
 			})
 			okCount++
@@ -116,6 +119,16 @@ func foldGoTestPlain(input []byte) ([]byte, bool, string) {
 		}
 	}
 	out := b.String()
+	// The fold above is the summary for a run of several packages. A run it
+	// cannot shorten (one package, or none worth folding) is rewritten
+	// without loss instead.
+	if len(stray) == 0 && (len(pkgs) == 1 || len(out) >= len(input)) {
+		cwd, _ := os.Getwd()
+		lossless := losslessGoTestPlain(pkgs, goModuleFromDir(cwd))
+		if len(input)-len(lossless) >= goLosslessMinGain {
+			return lossless, true, GoTestLosslessReason
+		}
+	}
 	if len(out) >= len(input) {
 		return input, false, "no_compression_gain"
 	}
