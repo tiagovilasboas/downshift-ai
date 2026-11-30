@@ -48,3 +48,25 @@ func TestSkipReasonByShape(t *testing.T) {
 		})
 	}
 }
+
+// A skip keeps its reason and gains the refusal stage next to it.
+func TestSkippedCarriesTheRefusalStage(t *testing.T) {
+	cases := []struct{ command, skip, stage string }{
+		{"vim a && vim b", execwrap.SkipMetachar, execwrap.StageNotAllowlisted},
+		{"echo $HOME", execwrap.SkipMetachar, execwrap.StageVariable},
+		{`cd "/p q" && go test ./...`, execwrap.SkipMetachar, execwrap.StageCdForm},
+		{"vim README.md", execwrap.SkipNotAllowlisted, execwrap.StageNotAllowlisted},
+	}
+	for _, c := range cases {
+		withEnv(t, true, nil, true)
+		r := skipped(decide(core.ShellPOSIX, c.command, never, true), c.command)
+		if r.Skip != c.skip || r.SkipStage != c.stage {
+			t.Errorf("skipped(%q) = skip %q stage %q, want %q %q", c.command, r.Skip, r.SkipStage, c.skip, c.stage)
+		}
+	}
+	withEnv(t, true, nil, true)
+	denied := skipped(decide(core.ShellPOSIX, "go test ./...", func(string) bool { return true }, true), "go test ./...")
+	if denied.Skip != execwrap.SkipDenied || denied.SkipStage != "" {
+		t.Errorf("denied skip = %q stage %q, want denied and no stage", denied.Skip, denied.SkipStage)
+	}
+}

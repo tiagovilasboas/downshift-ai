@@ -426,7 +426,12 @@ compactible but bare (with the size of their results), skipped by reason, and th
 program name. The metachar skips are split by kind (`metachar_by_kind` in `--json`): `heredoc`, `subst`, `redirect`,
 `or_list`, `background`, `pipe_grep`, `pipe_other`, `quote`, `glob`, `other`, chosen in that order of precedence
 (a trailing `2>&1` is not a redirect). The skip log (`exec-skips.jsonl`) carries the same code in an optional `kind`
-field. Nothing is written. The report holds families, program names, counts and sizes only, never
+field. The metachar and not_allowlisted skips are also split by refusal stage (`skipped_by_stage` in `--json`, an
+optional `stage` field in the skip log), the precise reason the policy refused: `heredoc`, `loop`, `substitution`,
+`newline`, `redirect`, `variable`, `background`, `or_list`, `glob` (forms refused wherever they stand, in that order
+of precedence), then `cd_form`, `pipe_stages`, `pipe_filter`, `tilde`, `caret`, `quoted_kept_segment` (shapes the grammar does
+not take), `not_allowlisted` (a shape it takes around a command with no family) and `metachar` (the residual). The
+accepted `2>&1`, `/dev/null` discards and a final `|| true` are not a refusal. Nothing is written. The report holds families, program names, counts and sizes only, never
 arguments or paths. A Codex `exec` call that runs several commands splits its output size between them; a command
 whose text is built from a variable cannot be read and is not counted.
 

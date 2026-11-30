@@ -30,6 +30,9 @@ type Result struct {
 	SkipFamily   string
 	// SkipKind is the execwrap.MetacharKind of a metachar Skip, a fixed code.
 	SkipKind string
+	// SkipStage is the execwrap.SkipRefusedStage of a metachar or
+	// not_allowlisted Skip: the precise refusal, a fixed code.
+	SkipStage string
 }
 
 // skipped is the Result of a declined wrap, with its skip code and detail.
@@ -40,7 +43,10 @@ func skipped(d execwrap.Decision, command string) Result {
 	if reason == execwrap.SkipMetachar {
 		kind = execwrap.MetacharKind(command)
 	}
-	return Result{IsShell: true, Decision: d, Skip: reason, SkipMetachar: class, SkipFamily: family, SkipKind: kind}
+	return Result{
+		IsShell: true, Decision: d, Skip: reason, SkipMetachar: class, SkipFamily: family, SkipKind: kind,
+		SkipStage: execwrap.SkipRefusedStage(d, command),
+	}
 }
 
 // AdviseResult is the sentinel value shellRewrite returns to hookrun when the

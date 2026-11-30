@@ -136,7 +136,7 @@ func pipeSuffix(command string) (core, suffix string, segs []string, kind pipeKi
 	if len(pipes) == 0 {
 		return command, "", nil, kind, true
 	}
-	if len(pipes) > 2 {
+	if len(pipes) > maxPipeStages {
 		return command, "", nil, pipeKindFlags{}, false
 	}
 	core = strings.TrimRight(command[:pipes[0]], " ")

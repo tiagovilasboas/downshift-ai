@@ -78,6 +78,7 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 		if path, err := execwrap.SkipsPath(); err == nil {
 			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
 				Reason: r.Skip, Harness: harness, Metachar: r.SkipMetachar, Family: r.SkipFamily, Kind: r.SkipKind,
+				Stage: r.SkipStage,
 			}, time.Now())
 		}
 	}

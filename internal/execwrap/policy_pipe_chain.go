@@ -33,11 +33,14 @@ func unquotedPipes(command string) []int {
 	return pipes
 }
 
-// parsePipeStages validates 1 or 2 pipe tail stages (e.g. `tail -15`,
-// `grep FAIL | head -20`, `sort | uniq -c`). Every stage must pass either
-// lineFilter or parsePipeFilter.
+// maxPipeStages bounds the pipe stages that may follow the wrapped command.
+const maxPipeStages = 2
+
+// parsePipeStages validates 1 to maxPipeStages pipe tail stages (e.g.
+// `tail -15`, `grep FAIL | head -20`, `sort | uniq -c`). Every stage must pass
+// either lineFilter or parsePipeFilter.
 func parsePipeStages(stages []string) (out string, segs []string, kind pipeKindFlags, ok bool) {
-	if len(stages) == 0 || len(stages) > 2 {
+	if len(stages) == 0 || len(stages) > maxPipeStages {
 		return "", nil, pipeKindFlags{}, false
 	}
 	outs := make([]string, len(stages))

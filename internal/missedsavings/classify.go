@@ -37,6 +37,7 @@ type Class struct {
 	Family string // allowlisted family code, KindBare only
 	Binary string // first word of the command, KindBare only
 	Meta   string // execwrap.MetacharKind code, metachar skips only
+	Stage  string // execwrap.SkipRefusedStage code, metachar and not_allowlisted skips
 }
 
 // probeExe stands in for the running binary: Decide only needs an absolute
@@ -73,7 +74,7 @@ func classifyCall(command string, background bool) Class {
 		}
 		return Class{Kind: KindBare, Family: string(d.Family), Binary: binaryOf(d.Argv)}
 	}
-	c := Class{Kind: KindSkipped, Reason: execwrap.SkipReason(d, command)}
+	c := Class{Kind: KindSkipped, Reason: execwrap.SkipReason(d, command), Stage: execwrap.SkipRefusedStage(d, command)}
 	if c.Reason == execwrap.SkipMetachar {
 		c.Meta = execwrap.MetacharKind(command)
 	}

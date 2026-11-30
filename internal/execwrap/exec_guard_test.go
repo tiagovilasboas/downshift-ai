@@ -6,6 +6,7 @@ package execwrap
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -105,7 +106,12 @@ func writeFakePOSIXBin(t *testing.T, name, script string) {
 }
 
 func TestRunTimeout(t *testing.T) {
-	writeFakePOSIXBin(t, "git", "/bin/echo 'partial output'\nsleep 5")
+	writeFakePOSIXBin(t, "git", "[ \"$1\" = warm ] && exit 0\n/bin/echo 'partial output'\nsleep 5")
+	// The first exec of a freshly written script can outlast the timeout on a
+	// machine that scans new executables, so it runs once before the clock.
+	if err := exec.Command("git", "warm").Run(); err != nil {
+		t.Fatalf("warm the fake binary: %v", err)
+	}
 
 	t.Run("options_timeout", func(t *testing.T) {
 		var out, errb bytes.Buffer
