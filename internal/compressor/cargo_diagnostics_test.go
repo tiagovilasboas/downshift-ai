@@ -30,6 +30,13 @@ const cargoErrFrame = "error[E0308]: mismatched types\n" +
 	"3 |     1.to_string()\n" +
 	"  |      ++++++++++++\n\n"
 
+// cargoErrTrimmed is what cargoErrFrame keeps: no source line, no underline.
+const cargoErrTrimmed = "error[E0308]: mismatched types\n" +
+	" --> src/lib.rs:3:5\n" +
+	"  expected `String` because of return type\n" +
+	"  expected `String`, found integer\n" +
+	"help: try using a conversion method\n"
+
 func cargoWarn(name string, line int) string {
 	return fmt.Sprintf(cargoWarnFrame, name, line, line, name)
 }
@@ -54,11 +61,9 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 		exact   string   // when set, the whole output
 	}{
 		{
-			name: "one warning",
-			in:   compiling + cargoWarn("unused", 2) + fmt.Sprintf(rollUp, 1) + finished,
-			exact: "cargo build: 0 errors, 1 warning\n" +
-				"warning: unused variable: `unused` (1x)\n" +
-				"  --> src/lib.rs:2:9\n",
+			name:  "one warning",
+			in:    compiling + cargoWarn("unused", 2) + fmt.Sprintf(rollUp, 1) + finished,
+			exact: "warning: unused variable: `unused` --> src/lib.rs:2:9\n",
 		},
 		{
 			name: "many warnings of one kind keep three locations",
@@ -73,39 +78,44 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 			in:   compiling + cargoWarn("a", 2) + cargoWarn("b", 5) + cargoWarn("a", 9) + finished,
 			exact: "cargo build: 0 errors, 3 warnings\n" +
 				"warning: unused variable: `a` (2x)\n  --> src/lib.rs:2:9\n  --> src/lib.rs:9:9\n" +
-				"warning: unused variable: `b` (1x)\n  --> src/lib.rs:5:9\n",
+				"warning: unused variable: `b` --> src/lib.rs:5:9\n",
 		},
 		{
-			name:    "error frame verbatim",
+			name:    "error frame keeps headline, location, labels and help, not the code",
 			in:      "  Downloaded serde v1.0.0\n  Downloaded rand v0.8.0\n" + compiling + compiling + cargoErrFrame + "error: could not compile `h2h` (lib) due to 1 previous error\n",
-			want:    []string{cargoErrFrame, "error: could not compile `h2h` (lib) due to 1 previous error\n", "cargo build: 1 error, 0 warnings\n"},
-			dropped: []string{"Compiling"},
+			want:    []string{cargoErrTrimmed, "error: could not compile `h2h` (lib) due to 1 previous error\n", "cargo build: 1 error, 0 warnings\n"},
+			dropped: []string{"Compiling", "pub fn f()", "1.to_string()", "^", "++++"},
 		},
 		{
 			name:    "error and warning mixed",
 			in:      compiling + cargoWarn("unused", 2) + cargoErrFrame + "error: aborting due to 1 previous error; 1 warning emitted\n",
-			want:    []string{cargoErrFrame, "warning: unused variable: `unused` (1x)\n  --> src/lib.rs:2:9\n", "cargo build: 1 error, 1 warning\n"},
+			want:    []string{cargoErrTrimmed, "warning: unused variable: `unused` --> src/lib.rs:2:9\n", "cargo build: 1 error, 1 warning\n"},
 			dropped: []string{"#[warn", "prefix it with an underscore"},
 		},
 		{
 			name: "unknown line is kept",
 			in:   compiling + cargoWarn("unused", 2) + "linker said something odd\n" + finished,
-			want: []string{"linker said something odd\n", "(1x)"},
+			want: []string{"linker said something odd\n", "unused variable: `unused` --> src/lib.rs:2:9"},
 		},
 		{
 			name: "cargo level warning has no location",
 			in:   "warning: unused manifest key: package.foo\n" + compiling + cargoWarn("unused", 2) + finished,
-			want: []string{"warning: unused manifest key: package.foo (1x)\n", "cargo build: 0 errors, 2 warnings\n"},
+			want: []string{"warning: unused manifest key: package.foo\n", "cargo build: 0 errors, 2 warnings\n"},
 		},
 		{
-			name: "check label",
-			in:   "    Checking h2h v0.1.0 (/p)\n" + cargoWarn("unused", 2) + finished,
-			want: []string{"cargo check: 0 errors, 1 warning\n"},
+			name:  "check label",
+			in:    "    Checking h2h v0.1.0 (/p)\n" + cargoWarn("unused", 2) + finished,
+			exact: "warning: unused variable: `unused` --> src/lib.rs:2:9\n",
 		},
 		{
 			name:  "clippy label",
 			in:    "    Checking h2h v0.1.0 (/p)\nwarning: this is bad\n --> src/lib.rs:4:5\n  |\n4 | x\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#bad\n  = note: `#[warn(clippy::bad)]` on by default\n\n" + finished,
-			exact: "cargo clippy: 0 errors, 1 warning\nwarning: this is bad (1x)\n  --> src/lib.rs:4:5\n",
+			exact: "warning: this is bad --> src/lib.rs:4:5\n",
+		},
+		{
+			name:  "clippy label with two lints",
+			in:    "    Checking h2h v0.1.0 (/p)\nwarning: this is bad\n --> src/lib.rs:4:5\n  |\n4 | x\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#bad\n\nwarning: this is worse\n --> src/lib.rs:9:1\n  |\n9 | y\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#worse\n\n" + finished,
+			exact: "cargo clippy: 0 errors, 2 warnings\nwarning: this is bad --> src/lib.rs:4:5\nwarning: this is worse --> src/lib.rs:9:1\n",
 		},
 	}
 	for _, tc := range tests {
@@ -164,17 +174,15 @@ func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
 		"error: test failed, to rerun pass `--lib`\n"
 	got := string(CompressFailed([]byte(in), FormatCargoTest).Output)
 	for _, w := range []string{
-		"warning: unused variable: `unused` (1x)\n  --> src/lib.rs:2:9\n",
-		"test tests::adds_wrongly ... FAILED\n", "---- tests::adds_wrongly stdout ----\n",
-		"panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
-		"failures:\n    tests::adds_wrongly\n",
+		"warning: unused variable: `unused` --> src/lib.rs:2:9\n",
+		"thread 'tests::adds_wrongly' panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
 		"test result: FAILED. 3 passed; 1 failed;", "error: test failed, to rerun pass `--lib`\n",
 	} {
 		if !strings.Contains(got, w) {
 			t.Errorf("missing %q in\n%s", w, got)
 		}
 	}
-	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "generated 1 warning"} {
+	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "generated 1 warning", "running 4 tests", "failures:", "---- ", "tests::adds_wrongly ... FAILED"} {
 		if strings.Contains(got, d) {
 			t.Errorf("should not contain %q in\n%s", d, got)
 		}

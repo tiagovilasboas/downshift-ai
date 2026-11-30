@@ -222,7 +222,7 @@ Os modelos disponíveis para um harness ou sessão não são considerados dispon
 | Medição | Resultado | Escopo |
 | --- | --- | --- |
 | Compactação de saída sem perda | **60,0% menos bytes** | 82 fixtures sem perda em um corpus sintético. |
-| Compactação de saída com CCR | **71,2% menos bytes** | Corpus sintético de 131 fixtures (53,3% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada. |
+| Compactação de saída com CCR | **71,2% menos bytes** | Corpus sintético de 131 fixtures (53,4% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada. |
 | Compactação balanced, saídas grandes | **80,9% menos bytes** | 4 saídas reais deste repositório acima de 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45,2% só com o compressor sem perda. As linhas cortadas voltam com `downshift retrieve`. |
 | Roteamento de subagentes | **24,1% menos tokens por execução aceita** | Estudo controlado com 46 execuções no Claude Code para tarefas mecânicas, realizado antes da decisão O8. |
 

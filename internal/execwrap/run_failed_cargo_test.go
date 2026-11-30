@@ -41,7 +41,7 @@ func TestRun_FailedCargoTestCompactsMergedStreams(t *testing.T) {
 	if r.ExitCode != 101 || r.ExitClass != ExitClassNonZero || !r.Compacted || errOut != "" || out != want {
 		t.Fatalf("result=%+v stdout=%q stderr=%q", r, out, errOut)
 	}
-	for _, l := range []string{"test billing::tests::invoice_total_with_discount ... FAILED\n", "  left: 9000\n", " right: 9500\n", "error: test failed, to rerun pass `--lib`\n"} {
+	for _, l := range []string{"thread 'billing::tests::invoice_total_with_discount' panicked at src/billing.rs:118:9:\n", "  left: 9000\n", " right: 9500\n", "error: test failed, to rerun pass `--lib`\n"} {
 		if !strings.Contains(out, l) {
 			t.Errorf("lost failure line %q", l)
 		}

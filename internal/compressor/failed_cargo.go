@@ -5,7 +5,6 @@ package compressor
 
 import (
 	"bytes"
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -25,8 +24,8 @@ import (
 //	<blank>
 //
 // A crate that passed has its whole block cut. In a crate that failed only
-// the "test x ... ok" lines are cut; the panic output, the "failures:" list
-// and the summary counts stay. A block is cut only when it fits this grammar
+// the "test x ... ok" lines and the decoration around a named failure are cut
+// (trimCargoFailedBody); the panic output and the summary counts stay. A block is cut only when it fits this grammar
 // and its counts agree with its own "test result:" line (ok lines equal
 // "passed", FAILED lines equal "failed"); any other block is kept byte for
 // byte, and a run without "test result: FAILED." stays raw. Everything outside
@@ -59,8 +58,7 @@ func plainFailedCargoText(input []byte) ([]byte, bool) {
 	return input, true
 }
 
-// compactFailedCargo cuts the passing noise of a failed cargo test run and
-// prepends one summary line. The reason is non-empty when the run stays raw.
+// compactFailedCargo cuts the passing noise of a failed cargo test run. The reason is non-empty when the run stays raw.
 func compactFailedCargo(text string) (string, string) {
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 	var kept []string
@@ -96,7 +94,6 @@ func compactFailedCargo(text string) (string, string) {
 		return "", "cargo_test_failed_run_no_gain"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Cargo test: %d passing crates, %d passing test lines cut (failures kept verbatim)\n", cut.crates, cut.lines)
 	for _, l := range kept {
 		b.WriteString(l + "\n")
 	}
@@ -163,14 +160,13 @@ func cutCargoBlock(block []string) (kept []string, crate bool, cutLines int) {
 		}
 		return nil, true, ok
 	}
-	kept = append(kept, block[:3]...)
+	var body []string
 	for _, l := range block[3:k] {
 		if !strings.HasSuffix(l, " ... ok") {
-			kept = append(kept, l)
+			body = append(body, l)
 		}
 	}
-	kept = append(kept, block[k])
-	return append(kept, rest...), false, ok
+	return trimCargoFailedBody(append(body, rest...)), false, ok
 }
 
 // cargoResultOf reads the "test result:" line that closes the rest of a

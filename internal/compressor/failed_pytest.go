@@ -22,7 +22,7 @@ import (
 // The session header (banner, platform, rootdir, cachedir, plugins, configfile,
 // collected N items), every progress line and the -v PASSED, SKIPPED and XFAIL
 // lines are cut. The closing summary line becomes the lead line
-// "Pytest: 1 failed, 40 passed in 0.03s". A line the grammar does not know
+// "Pytest: 1 failed, 40 passed". A line the grammar does not know
 // before the first kept section (a collection error, INTERNALERROR, a plugin
 // banner) keeps the whole run raw.
 
@@ -57,6 +57,12 @@ var (
 	rePytestFileLine = lazyre.New(`^\S+:\d+: .*$`)
 	// rePytestCapturedHeader matches standard pytest captured output section delimiters.
 	rePytestCapturedHeader = lazyre.New(`^--+\s+Captured\s+(?:stdout|stderr|log)\s+.*?--+$`)
+	// rePytestVerbosePad is the padding and percentage that close a -v line.
+	rePytestVerbosePad = lazyre.New(` +\[ *\d+%\]$`)
+	// rePytestStopping is the "-x" notice, kept without its "!" rule.
+	rePytestStopping = lazyre.New(`^!+ (stopping after \d+ failures?) !+$`)
+	// rePytestFrameSeparator divides the frames of a traceback: "_ _ _ _ _ _".
+	rePytestFrameSeparator = lazyre.New(`^_(?: _)+$`)
 )
 
 // compactFailedPytest cuts the session header, the progress and the passing
@@ -80,7 +86,9 @@ func compactFailedPytest(text string) (string, string) {
 	lead := "Pytest: "
 	if n := len(tailKept); n > 0 {
 		if m := rePytestClosing.FindStringSubmatch(tailKept[n-1]); m != nil {
-			lead += m[1]
+			// The duration is noise for the model; the stored copy keeps it.
+			counts, _, _ := strings.Cut(m[1], " in ")
+			lead += counts
 			tailKept = tailKept[:n-1]
 		} else {
 			return "", "pytest_failed_run_missing_summary"
@@ -137,7 +145,7 @@ func cutPassingPytest(lines []string) (kept []string, reason string) {
 			if m[1] == "PASSED" || m[1] == "SKIPPED" || m[1] == "XFAIL" {
 				continue
 			}
-			kept = append(kept, l)
+			kept = append(kept, rePytestVerbosePad.ReplaceAllString(l, ""))
 			continue
 		}
 		if strings.TrimSpace(l) == "" || rePytestPlainLine.MatchString(l) || rePytestCollecting.MatchString(l) {
@@ -168,6 +176,7 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	inSection := ""
 	inFailBlock := false
 	inCaptured := false
+	frameStart := 0
 	var summaryLines []string
 
 	flushSummary := func() {
@@ -181,6 +190,9 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	}
 
 	for _, l := range tail {
+		if m := rePytestStopping.FindStringSubmatch(l); m != nil {
+			l = m[1]
+		}
 		if rePytestFinalLine.MatchString(l) {
 			flushSummary()
 			inSection = ""
@@ -193,17 +205,24 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 			inSection = m[1]
 			inFailBlock = false
 			inCaptured = false
-			if inSection != "short test summary info" {
+			// The FAILURES rule is decoration once a "___ test ___" header
+			// follows; ERRORS (collection) keeps its heading and its body.
+			if inSection != "short test summary info" && !(inSection == "FAILURES" && len(failedTests) > 0) {
 				kept = append(kept, l)
 			}
 			continue
 		}
 
-		if inSection == "FAILURES" || inSection == "ERRORS" {
-			if rePytestTestHeader.MatchString(l) {
+		if inSection == "ERRORS" {
+			kept = append(kept, l)
+			continue
+		}
+		if inSection == "FAILURES" {
+			if m := rePytestTestHeader.FindStringSubmatch(l); m != nil {
 				inFailBlock = true
 				inCaptured = false
-				kept = append(kept, l)
+				kept = append(kept, "_ "+strings.TrimSpace(m[1])+" _")
+				frameStart = len(kept)
 				continue
 			}
 			if inFailBlock {
@@ -214,6 +233,11 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 				}
 				if inCaptured {
 					kept = append(kept, l)
+					continue
+				}
+				if rePytestFrameSeparator.MatchString(l) {
+					// An outer frame: only the innermost one is kept.
+					kept = kept[:frameStart]
 					continue
 				}
 				if rePytestErrorLine.MatchString(l) || rePytestFileLine.MatchString(l) || rePytestSourceLine.MatchString(l) {
@@ -245,34 +269,4 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	}
 	flushSummary()
 	return kept, passed
-}
-
-// hasPytestSummaryEntry reports whether a short test summary holds an outcome
-// line; without one (only the "stopping after" notice) its heading is cut.
-func hasPytestSummaryEntry(lines []string) bool {
-	for _, l := range lines {
-		if rePytestSummaryEntry.MatchString(l) {
-			return true
-		}
-	}
-	return false
-}
-
-// isPytestDuplicateFailure reports whether nodeid refers to a test already shown in FAILURES.
-func isPytestDuplicateFailure(nodeid string, failedTests map[string]bool) bool {
-	if len(failedTests) == 0 {
-		return false
-	}
-	if failedTests[nodeid] {
-		return true
-	}
-	parts := strings.Split(nodeid, "::")
-	last := parts[len(parts)-1]
-	if failedTests[last] {
-		return true
-	}
-	if idx := strings.Index(last, "["); idx != -1 && failedTests[last[:idx]] {
-		return true
-	}
-	return false
 }

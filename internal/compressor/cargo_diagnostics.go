@@ -18,8 +18,10 @@ import (
 // Downloaded, Blocking ...) go. A warning frame is replaced by its message,
 // the count of times it appeared and up to three "--> file:line:col"
 // locations; its "= note: #[warn(...)] on by default" line and the "generated
-// N warnings" roll-up go with it. An error frame is kept verbatim, code lines,
-// carets and help included, and so is any line this grammar does not know.
+// N warnings" roll-up go with it. An error frame keeps its headline, its
+// "--> file:line:col" locations, the text of its labels and its note and help
+// lines; the source lines and underlines go (trimCargoErrorFrame). Any line
+// this grammar does not know is kept as written.
 var (
 	reCargoDiagHeader   = lazyre.New(`^(error|warning)(?:\[[A-Za-z0-9]+\])?:\s+(.*)$`)
 	reCargoDiagProgress = lazyre.New(`^\s*(?:Compiling|Checking|Finished|Running|Doc-tests|Downloaded|Downloading|Blocking|Updating|Fresh|Building|Installing|Adding|Removing|Locking|Packaging)\b`)
@@ -52,7 +54,16 @@ type cargoDiagnostics struct {
 func (d *cargoDiagnostics) warningLines() []string {
 	var out []string
 	for _, w := range d.warnings {
-		out = append(out, fmt.Sprintf("warning: %s (%dx)", w.message, w.count))
+		if w.count == 1 && len(w.locs) == 1 {
+			// One warning at one place: headline and location on one line.
+			out = append(out, fmt.Sprintf("warning: %s --> %s", w.message, w.locs[0]))
+			continue
+		}
+		head := "warning: " + w.message
+		if w.count > 1 {
+			head += fmt.Sprintf(" (%dx)", w.count)
+		}
+		out = append(out, head)
 		for _, l := range w.locs {
 			out = append(out, "  --> "+l)
 		}
@@ -124,7 +135,7 @@ func condenseCargoDiagnostics(lines []string, dropBlank bool) *cargoDiagnostics 
 			if j < len(lines) && lines[j] == "" {
 				j++
 			}
-			d.rest = append(d.rest, lines[i:j]...)
+			d.rest = append(d.rest, trimCargoErrorFrame(lines[i:j])...)
 			i = j
 		case line == "" && dropBlank:
 			i++
@@ -194,8 +205,11 @@ func compressCargoDiagnostics(input []byte, reasonPrefix string) ([]byte, bool, 
 		return input, false, reasonPrefix + "_unrecognized_line"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s: %s, %s\n", cargoToolLabel(s),
-		pluralCount(d.errN, "error", "errors"), pluralCount(d.warnN, "warning", "warnings"))
+	if d.errN != 0 || d.warnN != 1 {
+		// A lone warning needs no count line: the diagnostic is the whole output.
+		fmt.Fprintf(&b, "%s: %s, %s\n", cargoToolLabel(s),
+			pluralCount(d.errN, "error", "errors"), pluralCount(d.warnN, "warning", "warnings"))
+	}
 	for _, l := range append(d.warningLines(), d.rest...) {
 		b.WriteString(l + "\n")
 	}
