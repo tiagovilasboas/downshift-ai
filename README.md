@@ -52,6 +52,14 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
+## New in v0.26.0
+
+- **More compaction (`#256`, `#257`, `#259`)**: `ls -l` rows become `size name`, grep blocks from one file fold losslessly, `git show HEAD~N` and three-stage pipes are rewritten, and the post-run cut picks its threshold by output kind (2 KiB for searches, git reads and listings).
+- **Head-to-head benchmark (`#258`)**: `make bench-h2h` measures 18 fixed commands; in the 2026-11-30 run Downshift cut 67.4% against rtk's 54.4%, keeping exit codes and byte-exact recovery.
+- **Refusal stage (`#255`)**: every command left unrewritten records the stage that refused it, shown by `downshift discover`.
+
+[v0.26.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.26.0.md)
+
 ## New in v0.25.0
 
 - **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only lock/log/minified files with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
