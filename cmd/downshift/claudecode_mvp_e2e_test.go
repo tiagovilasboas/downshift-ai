@@ -62,6 +62,9 @@ func TestClaudeCodeMVP_E2E(t *testing.T) {
 			"tool_name":       "Agent",
 			"session_id":      sessionID,
 			"model":           frontierID,
+			// A project directory of its own: without one the hook falls back to
+			// the process directory and walks up to whatever policy lies above it.
+			"cwd": tempHome,
 			"tool_input": map[string]any{
 				"subagent_type": "general-purpose",
 				"prompt":        taskPrompt,
