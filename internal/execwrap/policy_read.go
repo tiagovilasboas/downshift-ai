@@ -75,7 +75,28 @@ func plainFileOperand(s string) bool {
 			return false
 		}
 	}
-	return true
+	return !climbsIntoSpecialTree(s)
+}
+
+// climbsIntoSpecialTree reports whether a relative path that leaves its start
+// directory with ".." names a dev, proc or sys segment after that, as in
+// ../../dev/zero: from a shallow enough directory it is /dev/zero, and the
+// policy cannot know the depth. Both separators count, so the check holds on
+// Windows too.
+func climbsIntoSpecialTree(s string) bool {
+	segs := strings.FieldsFunc(s, func(r rune) bool { return r == '/' || r == '\\' })
+	climbed := false
+	for _, seg := range segs {
+		switch seg {
+		case "..":
+			climbed = true
+		case "dev", "proc", "sys":
+			if climbed {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // headTailArgs reads `[-n N | -nN | -N] FILE` and returns the line count (0
