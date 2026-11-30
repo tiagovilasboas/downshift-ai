@@ -28,6 +28,7 @@ func TestPipeThreeStages(t *testing.T) {
 		{name: "a program that is no filter", cmd: "git log | grep a | sort | awk x", reason: u, stage: StagePipeFilter},
 		{name: "xargs as a stage", cmd: "git log | grep a | head | xargs rm", reason: u, stage: StagePipeFilter},
 		{name: "a filter that names a file", cmd: "git log | grep a | sort | sort -o out.txt", reason: u, stage: StagePipeFilter},
+		{name: "a middle stage that names a file", cmd: "git log | sort -o f | head -5", reason: u, stage: StagePipeFilter},
 		{name: "a line filter that names a file", cmd: "git log | grep a | sort | head -5 f.txt", reason: u, stage: StagePipeFilter},
 		{name: "a redirect on the last stage", cmd: "git log | grep a | sort | head > out.txt", reason: u, stage: StageRedirect},
 		{name: "a substitution in a stage", cmd: "git log | grep $(id) | sort | head", reason: u, stage: StageSubstitution},

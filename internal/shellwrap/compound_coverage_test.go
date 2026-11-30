@@ -20,6 +20,9 @@ func TestRevisionAndPipeFormsStayOffTheApprovalPath(t *testing.T) {
 		"git show HEAD~1 --stat",
 		"git diff main^ --stat | head",
 		"git log --oneline | grep fix | sort | head -5",
+		"git show HEAD~1 --output=f",
+		"git grep -O x HEAD~1",
+		"git diff HEAD~1 --ext-diff",
 	})
 }
 
@@ -63,6 +66,7 @@ func TestRevisionAndPipeFormsStoppedByUserRule(t *testing.T) {
 		{"third pipe stage", "git log | grep fix | sort | head -5", "head -5"},
 		{"middle pipe stage", "git log | grep fix | sort | head -5", "sort"},
 		{"first pipe stage", "git log | grep fix | sort | head -5", "grep fix"},
+		{"quoted argument", "git show 'HEAD~1;id'", "git show 'HEAD~1;id'"},
 	})
 }
 

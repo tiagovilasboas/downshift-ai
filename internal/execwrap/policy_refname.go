@@ -18,6 +18,7 @@ package execwrap
 // (~/x, ~user, ^main), a suffix after any other byte (HEAD:~x, a=~b), the
 // forms that need a refused byte (HEAD^{tree}, abc^!, HEAD@{1}), and either
 // byte in a command that is not git or in a leading assignment.
+// Revision words are single-quoted in the rewrite, so ~ and ^ reach git literally.
 
 // refSuffixByte reports a ~ or ^ at i that follows a revision byte.
 func refSuffixByte(command string, i int) bool {
