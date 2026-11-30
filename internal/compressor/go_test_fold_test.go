@@ -138,7 +138,7 @@ func TestFold_PlainDangerStrayStaysRaw(t *testing.T) {
 // (c) -cover with a single package folds when the output has several lines.
 func TestFold_PlainCoverSinglePackage(t *testing.T) {
 	in := "PASS\ncoverage: 71.4% of statements\nok  \texample.com/svc/p1\t0.320s\tcoverage: 71.4% of statements\n"
-	out := mustFold(t, in, "1 packages ok", "ok p1 71.4%")
+	out := mustFold(t, in, "ok example.com/svc/p1 0.320s 71.4%")
 	t.Logf("cover single: %d -> %d bytes", len(in), len(out))
 }
 
