@@ -90,9 +90,9 @@ Notes on the rows:
 | 23 | `pytest -v` | 4,185 | 467 (88.8%) | 221 (94.7%) | rtk |
 | 24 | `pytest` | 662 | 59 (91.1%) | 27 (95.9%) | rtk |
 | 25 | `pytest -q` | 99 | 59 (40.4%) | 27 (72.7%) | rtk |
-| 26 | `cargo build` | 555 | 128 (76.9%) | 301 (45.8%) | downshift |
-| 27 | `cargo test` | 1,970 | 660 (66.5%) | 383 (80.6%) | rtk |
-| 28 | `cargo clippy` | 568 | 128 (77.5%) | 87 (84.7%) | rtk |
+| 26 | `cargo build` | 555 | 88 (84.1%) | 301 (45.8%) | downshift |
+| 27 | `cargo test` | 1,970 | 352 (82.1%) | 383 (80.6%) | downshift |
+| 28 | `cargo clippy` | 568 | 88 (84.5%) | 87 (84.7%) | rtk |
 | 29 | `npm test` | 3,218 | 1,131 (64.9%) | 3,218 (not rewritten) | downshift |
 | 30 | `node --test` | 3,173 | 1,091 (65.6%) | 3,173 (not rewritten) | downshift |
 | 31 | `rg -n "def test_" .` | - | skipped | skipped | not on PATH: rg |
@@ -111,7 +111,7 @@ Notes on the rows:
 | downshift | 37,173 | 9,293 | 35.2% | 16/16 | 5/16 | 16/16 | 21/26 |
 | rtk | 44,084 | 11,021 | 23.1% | 14/16 | 8/16 | 16/16 | 12/26 |
 
-Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (21/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). rtk prints fewer bytes on the pytest rows and on `cargo test`/`cargo clippy`, because it drops the failing test's traceback frames and the warning's code frame that Downshift keeps. Neither tool cuts `git log --stat`, `git diff --stat` or a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts the `cat`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc` and short-marker work, cut 3.5% here.
+Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). rtk prints fewer bytes on the pytest rows and, by one byte, on `cargo clippy`, because it drops the failing test's traceback frames that Downshift keeps; Downshift drops the cargo code frames too. Neither tool cuts `git log --stat`, `git diff --stat` or a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts the `cat`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc` and short-marker work, cut 3.5% here.
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 

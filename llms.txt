@@ -32,7 +32,7 @@ in one controlled trial (one operator, three runs per cell, Claude Code, 2026-10
 checks verify structure, not quality); no savings from natural use are
 attributable yet (docs/evidence/subagent-routing-ab-2026-10-15.md). Compaction:
 bytes on the current 131-fixture synthetic corpus (command output and
-agent-desktop reads): 71.2% fewer with CCR on, 53.3% with it off, 60.0% on the
+agent-desktop reads): 71.2% fewer with CCR on, 53.4% with it off, 60.0% on the
 82 lossless fixtures (docs/reference/bench.md, `make bench`). Reports show
 tokens, not dollars.
 
