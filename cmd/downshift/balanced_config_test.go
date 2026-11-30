@@ -61,8 +61,8 @@ func TestBalancedFromConfig(t *testing.T) {
 		})
 	}
 	defDesc := balancedFrom(contextopt.Config{}, nil, "").describe()
-	if !strings.Contains(defDesc, "over 16 KB (post-run over 4 KB)") {
-		t.Errorf("default describe = %q, want pre-run 16 KB and post-run 4 KB", defDesc)
+	if !strings.Contains(defDesc, "over 16 KB (post-run over 4 KB; shell output by kind: search, git and listing 2 KB, one file range 8 KB, several files 16 KB)") {
+		t.Errorf("default describe = %q, want pre-run 16 KB, post-run 4 KB and the sizes by output kind", defDesc)
 	}
 	if balancedFrom(contextopt.Config{}, nil, "0").on {
 		t.Error("DOWNSHIFT_BALANCED=0 must turn balanced off")
