@@ -34,9 +34,7 @@ var rawFixtures = []string{
 	"gotest_crlf.txt",
 	"gotest_truncated_last_line.txt",
 	// git status with unmerged, rebase, detached or non-default shapes.
-	"gitstatus_conflict.txt",
 	"gitstatus_rebase_in_progress.txt",
-	"gitstatus_detached_dirty.txt",
 	"gitstatus_porcelain_v2.txt",
 	"gitstatus_short.txt",
 	// D1: repeated lines must not trigger log dedup on a failing run.
@@ -109,6 +107,8 @@ var cleanFixtures = []cleanFixture{
 	{"gitstatus_clean_no_upstream.txt", []string{"On branch feature/rate-limit", "working tree clean"}},
 	{"gitstatus_modified_staged.txt", []string{"feature/rate-limit", "origin/feature/rate-limit", "ahead 1", "internal/httpx/limit.go", "internal/httpx/limit_test.go", "internal/httpx/old.go"}},
 	{"gitstatus_untracked.txt", []string{"main", "origin/main", "notes/todo.txt", "scratch.go"}},
+	{"gitstatus_conflict.txt", []string{"You have unmerged paths.", "UU internal/billing/charge.go"}},
+	{"gitstatus_detached_dirty.txt", []string{"HEAD detached at v1.4.0", "go.mod"}},
 	{"gitstatus_ansi.txt", []string{"main", "scratch.go"}},
 	{"pytest_pass_clean.txt", []string{"25 passed"}},
 	{"vitest_pass_clean.txt", []string{"25 passed"}},

@@ -170,7 +170,7 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 	defer g.dropHeld()
 	data, errHeld := g.buf.Bytes(), g.errBuf.Bytes()
 	h := compactHeld(g.argv, data, family, exitCode, g.nErr > 0, g.keeper(exitCode, family), g.desktop, g.balanced, g.bal)
-	h = lsLongHeld(h, g.balanced && listsLongByName(strings.Join(g.argv, " ")), family, exitCode, g.nErr > 0, data, g.keeper(exitCode, family))
+	h = lsLongHeld(h, g.balanced && listsLongByName(strings.Join(g.argv, " ")), family, g.argv, g.bal, exitCode, g.nErr > 0, data, g.keeper(exitCode, family))
 	out := h.out
 	compacted, folded, passthrough, g.detail = h.compacted, h.folded, h.passthrough, h.detail
 	if compacted && !folded && family != FamilyGlab && g.noteBytes > 0 && len(out)+g.noteBytes >= len(data) {

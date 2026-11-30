@@ -179,11 +179,11 @@ func TestLargeGitStatus_RatioAndGrouping(t *testing.T) {
 }
 
 func TestLargeGitStatus_PreservesConflictsAndSmall(t *testing.T) {
-	t.Run("conflicts stay raw", func(t *testing.T) {
+	t.Run("conflicts are listed in full", func(t *testing.T) {
 		in := append(buildLargeGitStatus(10, 10, 10), []byte("\nUnmerged paths:\n\tboth modified:   conflict.go\n")...)
 		res := compressor.CompressExit(in, compressor.ModeSafe, 0)
-		if res.Applied || !bytes.Equal(res.Output, in) {
-			t.Fatalf("expected conflict status preserved raw, got applied=%v reason=%q", res.Applied, res.Reason)
+		if !res.Applied || !strings.Contains(string(res.Output), "UU conflict.go") {
+			t.Fatalf("expected the conflict listed, got applied=%v reason=%q\n%s", res.Applied, res.Reason, res.Output)
 		}
 	})
 	t.Run("small status keeps every file", func(t *testing.T) {

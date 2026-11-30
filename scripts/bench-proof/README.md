@@ -31,19 +31,19 @@ It needs `git`, `go` and Python 3; no network. A competitor is measured only whe
 
 ## Results, 2026-11-30
 
-Downshift `v0.25.0-1-g3357e60c` (built from commit `3357e60c`), `rtk 1.1.0`, macOS arm64.
+Downshift built from the branch that adds `git status`, `ls -l` and `find` condensing (after `v0.26.0`), `rtk 1.1.0`, macOS arm64.
 
 | # | Command | Raw bytes | downshift bytes (cut) | rtk bytes (cut) | Smallest |
 |--:|---|--:|--:|--:|---|
-| 1 | `git status` | 217 | 217 (0.0%) | 61 (71.9%) | rtk |
+| 1 | `git status` | 217 | 154 (29.0%) | 61 (71.9%) | rtk |
 | 2 | `git log -20` | 27,998 | 1,888 (93.3%) | 5,572 (80.1%) | downshift |
 | 3 | `git log -p -3` | 71,551 | 6,027 (91.6%) | 71,551 (0.0%) | downshift |
 | 4 | `git show HEAD --stat` | 3,049 | 3,049 (0.0%) | 3,049 (0.0%) | tie |
-| 5 | `git show HEAD` | 34,583 | 4,129 (88.1%) | 22,516 (34.9%) | downshift |
-| 6 | `git diff HEAD~3` | 66,094 | 66,094 (not rewritten) | 28,316 (57.2%) | rtk |
+| 5 | `git show HEAD` | 34,583 | 4,129 (88.1%) | 22,514 (34.9%) | downshift |
+| 6 | `git diff HEAD~3` | 66,094 | 3,131 (95.3%) | 28,316 (57.2%) | downshift |
 | 7 | `ls -la` | 2,414 | 640 (73.5%) | 667 (72.4%) | downshift |
-| 8 | `ls -la internal/execwrap` | 16,765 | 4,604 (72.5%) | 1,477 (91.2%) | rtk |
-| 9 | `find internal -name '*_test.go'` | 33,291 | 4,731 (85.8%) | 1,260 (96.2%) | rtk |
+| 8 | `ls -la internal/execwrap` | 16,765 | 1,371 (91.8%) | 1,477 (91.2%) | downshift |
+| 9 | `find internal -name '*_test.go'` | 33,291 | 1,066 (96.8%) | 1,260 (96.2%) | downshift |
 | 10 | `grep -rn "func Test" internal/compressor` | 91,744 | 15,388 (83.2%) | 20,466 (77.7%) | downshift |
 | 11 | `grep -n "func " internal/execwrap/policy.go` | 398 | 398 (not rewritten) | 398 (0.0%) | tie |
 | 12 | `cat go.mod` | 3,079 | 3,079 (0.0%) | 3,079 (0.0%) | tie |
@@ -52,24 +52,26 @@ Downshift `v0.25.0-1-g3357e60c` (built from commit `3357e60c`), `rtk 1.1.0`, mac
 | 15 | `go test ./internal/lazyre` | 69 | 69 (0.0%) | 32 (53.6%) | rtk |
 | 16 | `go test ./scripts/bench-proof/testdata/failing` | 193 | 193 (0.0%) | 202 (-4.7%) | downshift |
 | 17 | `cd internal && ls -la && grep -rn "TODO" compressor \| head -20` | 5,195 | 2,441 (53.0%) | 2,719 (47.7%) | downshift |
-| 18 | `git status && git log -5` | 10,002 | 785 (92.2%) | 1,445 (85.6%) | downshift |
+| 18 | `git status && git log -5` | 10,002 | 722 (92.8%) | 1,445 (85.6%) | downshift |
 
 | Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | raw | 375,002 | 93,750 | - | - | - | - | - |
-| downshift | 122,092 | 30,523 | 67.4% | 16/18 | 8/18 | 18/18 | 2/2 |
-| rtk | 171,170 | 42,792 | 54.4% | 17/18 | 5/18 | 18/18 | 1/2 |
+| downshift | 52,105 | 13,026 | 86.1% | 17/18 | 11/18 | 18/18 | 2/2 |
+| rtk | 171,168 | 42,792 | 54.4% | 17/18 | 2/18 | 18/18 | 1/2 |
+
+The first run of the day, with `v0.25.0-1-g3357e60c`, cut 67.4%: Downshift did not rewrite `git diff HEAD~3` (row 6, fixed in `#257`), printed `ls -la` and `find` listings one row per entry (rows 8, 9) and left a detached-HEAD `git status` raw (row 1).
 
 Recovery of the original, by row number (`unchanged`: nothing was cut; `no pointer`: the output changed and names no stored copy):
 
 | Tool | byte-exact | not exact | no pointer | unchanged | not rewritten |
 |---|---|---|---|---|---|
-| downshift | 2, 3, 5, 7, 8, 9, 10, 17, 18 | - | - | 1, 4, 12, 13, 14, 15, 16 | 6, 11 |
+| downshift | 1, 2, 3, 5, 6, 7, 8, 9, 10, 17, 18 | - | - | 4, 12, 13, 14, 15, 16 | 11 |
 | rtk | - | 8, 9, 10, 16, 17 | 1, 2, 5, 6, 7, 15, 18 | 3, 4, 11, 12, 14 | 13 |
 
 Notes on the rows:
 
-- rtk is smaller on rows 1, 6, 8, 9 and 15. On row 8 it hides 175 entries and on row 9 it hides 778 of 828 paths, each behind an `rtk recall` pointer. On row 6 Downshift's hook does not rewrite `git diff HEAD~3` at all.
+- rtk is smaller on rows 1 and 15. On row 1 both tools print the same two lines; Downshift adds its `downshift retrieve` pointer line, which costs more than it saves on a 217-byte output. On row 15 rtk replaces the `ok` line with a pass count. On rows 8 and 9 both tools keep a head of the listing and hide the rest behind a pointer; only Downshift's returns the raw bytes.
 - Row 16, the failing test: both tools keep the exit code and the assertion line. rtk prints `[FAIL] TestBenchFixtureFails` in place of the `--- FAIL:` line, which is why it scores 1/2 on word-for-word lines; the test name is still there.
 - `rtk recall --full` returned rtk's own listing (rows 8, 9), part of the matches (10, 17) or the `go test -json` stream (16), not the raw bytes. On rows 5 and 6 rtk names a command that reruns in full, not a stored copy.
 

@@ -74,6 +74,29 @@ func TestBalancedListingKeepsDangerLines(t *testing.T) {
 	}
 }
 
+func TestBalancedFindGroupsPerDirectory(t *testing.T) {
+	var b strings.Builder
+	for d := 0; d < 150; d++ {
+		for f := 0; f < 8; f++ {
+			fmt.Fprintf(&b, "internal/pkg%03d/file_%d_%x_test.go\n", d, f, d*7919+f*104729)
+		}
+	}
+	data := []byte(b.String())
+	res, stored := cutListing([]string{"find", "internal", "-name", "*_test.go"}, FamilyFind, data, 0)
+	out := string(res.Output)
+	if !res.Compacted || stored != string(data) {
+		t.Fatalf("not cut or raw not kept: compacted=%v", res.Compacted)
+	}
+	for _, want := range []string{"#root: internal/", "pkg000/ file_0_", "more dirs", "downshift retrieve"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	if len(res.Output)*20 > len(data) {
+		t.Errorf("gain under 95%%: %d of %d bytes", len(res.Output), len(data))
+	}
+}
+
 func TestBalancedListingsLeftAlone(t *testing.T) {
 	long := distinctPaths(900)
 	t.Run("short listing", func(t *testing.T) {

@@ -23,6 +23,16 @@ type findNode struct {
 // or a bare "/"), a component that starts with a space (its indent would be
 // ambiguous) and a duplicate path.
 func compressFind(input []byte) ([]byte, bool, string) {
+	if out, ok := compressFindGrouped(input); ok {
+		if tree, tok, _ := compressFindTree(input); !tok || len(out) <= len(tree) {
+			return out, true, "find grouped"
+		}
+	}
+	return compressFindTree(input)
+}
+
+// compressFindTree is the indented-tree form of compressFind.
+func compressFindTree(input []byte) ([]byte, bool, string) {
 	root := &findNode{}
 	seen := map[string]bool{}
 	for _, p := range commandLines(input) {
