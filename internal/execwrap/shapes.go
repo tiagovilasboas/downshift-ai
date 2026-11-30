@@ -11,6 +11,7 @@ type Shapes struct {
 	On        bool // the lossless shape rewrites may run (the zero value runs none)
 	Limited   bool // the agent piped through a head or tail these lines already fit: no byte cut
 	SearchLed bool // the command is led by a search, so rows are grep rows
+	Searches  bool // some segment of the command is a search: blocks of rows may sit in mixed output
 	FileRead  bool // the command prints a file (cat, sed, head, tail, bat): long lines are content
 	LsLong    bool // the command is `ls -l` by name: its mode, owner and date columns may go once stored
 }
@@ -22,13 +23,15 @@ func ShapesFor(command string, data []byte) Shapes {
 	if len(data) == 0 {
 		return Shapes{}
 	}
-	return Shapes{On: true, Limited: withinRequestedLimit(command, data), SearchLed: LedBySearch(command), FileRead: readsFile(command), LsLong: listsLongByName(command)}
+	return Shapes{On: true, Limited: withinRequestedLimit(command, data), SearchLed: LedBySearch(command), Searches: runsSearch(command), FileRead: readsFile(command), LsLong: listsLongByName(command)}
 }
 
-// rewrite tries, in order, grep grouping (search-led only), the diff rules and
-// path prefix factoring, and returns the first that applies. Each keeps every
-// changed line, path and match; the caller stores the original in CCR. It runs
-// only with the balanced cut on, before the byte cut.
+// rewrite tries, in order, grep grouping (search-led only), the diff rules,
+// the fold of grep row blocks inside mixed output (a command that runs a
+// search anywhere) and path prefix factoring, and returns the first that
+// applies. Each keeps every changed line, path and match; the caller stores
+// the original in CCR. It runs only with the balanced cut on, before the byte
+// cut.
 func (s Shapes) rewrite(data []byte, balanced bool) ([]byte, bool) {
 	if !s.On || !balanced {
 		return data, false
@@ -40,6 +43,11 @@ func (s Shapes) rewrite(data []byte, balanced bool) ([]byte, bool) {
 	}
 	if out, ok := compressor.DiffShaped(data); ok {
 		return out, true
+	}
+	if s.Searches {
+		if out, ok := compressor.FoldGrepBlocks(data); ok {
+			return out, true
+		}
 	}
 	return compressor.FactorPathPrefixes(data)
 }

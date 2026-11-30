@@ -21,8 +21,18 @@ func longListing() string {
 	return b.String()
 }
 
+// grepBlockRows is n `path:line:text` rows, three per file.
+func grepBlockRows(n int) string {
+	var b strings.Builder
+	for i := 0; i < n; i++ {
+		fmt.Fprintf(&b, "internal/execwrap/file_%d.go:%d:\th := compactHeld(argv, work, family) // %d\n", i/3, 10+i, i)
+	}
+	return b.String()
+}
+
 func TestSmallOutputShapes(t *testing.T) {
-	listing := longListing()
+	listing, rows := longListing(), grepBlockRows(24)
+	fileText := strings.Repeat("func compactHeld() held {\n\treturn held{}\n}\n", 5)
 	keep := func([]byte) (string, bool) { return "abcdef012345", true }
 	const stored, dated = "downshift retrieve abcdef012345]\n", "Nov  1 10:00 Makefile\n"
 	byName := []string{"137 Makefile\n", "10960 CONTRIBUTING.md\n", stored}
@@ -44,6 +54,13 @@ func TestSmallOutputShapes(t *testing.T) {
 		{"ls -la piped to awk", "ls -la | awk '{print $6}'", FamilyNone, listing, keep, []string{listing}, nil},
 		{"ls -la with TZ", "TZ=UTC ls -la", FamilyNone, listing, keep, []string{listing}, nil},
 		{"ls -la inside head", "pwd && ls -la | head -40", FamilyNone, listing, keep, []string{listing}, nil},
+		{"grep block in a compound command", "cd p && sed -n 1,15p a.go && grep -rn compactHeld .", FamilyNone, fileText + rows, keep,
+			[]string{fileText, "internal/execwrap/\n  file_0.go:\n    10:\th := compactHeld(argv, work, family) // 0\n", "33:\th := compactHeld(argv, work, family) // 23\n"},
+			[]string{"internal/execwrap/file_", stored}},
+		{"grep block inside head", "cd p && sed -n 1,15p a.go && grep -rn compactHeld . | head -60", FamilyNone, fileText + rows, keep,
+			[]string{"    10:\th :=", "    21:\th :=", "    33:\th :="}, []string{"internal/execwrap/file_", stored}},
+		{"grep block under the minimum", "cat a.go; grep -rn compactHeld . | head -80", FamilyNone, strings.Repeat(fileText, 3) + grepBlockRows(7), keep,
+			[]string{grepBlockRows(7)}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
