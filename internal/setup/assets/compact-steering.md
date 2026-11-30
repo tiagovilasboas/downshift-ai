@@ -25,7 +25,8 @@ last line names it:
 ```
 
 Run the command the line shows, as printed (`--session=...` included when it
-is there), when you need a line that was cut. The id is its last word. A line
+is there), when you need a line that was cut. The id is its last word. A small
+output ends with the short line `[downshift retrieve <id>]`: run it as printed. A line
 ending `original not kept` means no copy exists: the cut is final, rerun the
 command to see more. Set
 `DOWNSHIFT_BALANCED=0` to keep large outputs whole.

@@ -92,6 +92,7 @@ func lastOf(re *regexp.Regexp) passTotal {
 
 var (
 	reOKLine       = regexp.MustCompile(`(?m)^ok\s`)
+	reNodeTapPass  = regexp.MustCompile(`(?m)^# pass (\d+)$`)
 	reTopPass      = regexp.MustCompile(`(?m)^--- PASS:`)
 	rePassedN      = regexp.MustCompile(`(\d+) passed`)
 	reCypress      = regexp.MustCompile(`Passing:\s+(\d+)`)
@@ -306,6 +307,8 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatGrepRows:      grepRowsInvariant,
 	compressor.FormatGitBranch:     gitBranchInvariant,
 	compressor.FormatGitRemoteList: gitRemoteListInvariant,
+	compressor.FormatNodeTest:      runnerInvariant(lastOf(reNodeTapPass)),
+	compressor.FormatWcCounts:      wcCountsInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,
@@ -336,4 +339,13 @@ var invariantAllowlist = map[compressor.Format]string{
 	compressor.FormatDockerLogs:     "consecutive duplicate lines collapsed with (×N); every unique line survives",
 	compressor.FormatKubectlLogs:    "consecutive duplicate lines collapsed with (×N); every unique line survives",
 	compressor.FormatTerraformPlan:  "resource action summary; clean plan has no failure lines",
+}
+
+// wcCountsInvariant: only whitespace changes, so every count and name survives
+// in order.
+func wcCountsInvariant(in, out []byte) []string {
+	if strings.Join(strings.Fields(string(in)), " ") != strings.Join(strings.Fields(string(out)), " ") {
+		return []string{"a count or a name changed"}
+	}
+	return nil
 }

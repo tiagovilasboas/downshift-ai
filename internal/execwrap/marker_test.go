@@ -13,6 +13,8 @@ import (
 // whose output would reach the raw length with that hint is not stored and its
 // marker says no copy exists. When a copy is stored the hint names its id.
 func TestKeepRawFor_TextMatchesWhetherACopyWasStored(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker is the one sized here
 	const summary = "* main\n M a.go\n"
 	for _, tc := range []struct {
 		name       string
@@ -45,6 +47,8 @@ func TestKeepRawFor_TextMatchesWhetherACopyWasStored(t *testing.T) {
 // either the command that returns the original or the plain statement that no
 // copy exists.
 func TestMarkerTexts(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker is the one sized here
 	for _, tc := range []struct{ name, got, want string }{
 		{"no copy", Marker(194873, 91342), "[downshift compact: 194873 to 91342 bytes; original not kept]\n"},
 		{"copy kept", MarkerWithID(194873, 91342, "0123456789ab"), "[downshift compact: 194873 to 91342 bytes; downshift retrieve 0123456789ab]\n"},

@@ -148,6 +148,9 @@ func DecideFor(command, exe string, posix bool) Decision {
 		return d
 	}
 	trimmed := strings.Trim(command, " ")
+	if w := decideWcGlob(trimmed, exe); w.Reason != ReasonUnsafeChar {
+		return w
+	}
 	if posix {
 		if d = decideCompound(trimmed, exe); d.Reason != ReasonUnsafeChar {
 			return d

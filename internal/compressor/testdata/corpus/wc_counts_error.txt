@@ -1,0 +1,4 @@
+      22 file_000.txt
+wc: file_001.txt: open: No such file or directory
+      53 file_002.txt
+      75 total

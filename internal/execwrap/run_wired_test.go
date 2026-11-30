@@ -37,7 +37,7 @@ func TestRun_WiredFamiliesCompactCleanAndKeepFailures(t *testing.T) {
 		{"kubectl", []string{"kubectl", "logs", "api"}, "kubectl_logs_clean.txt", "kubectl_logs_output.txt", "", true},
 		{"docker", []string{"docker", "logs", "api"}, "docker_logs_clean.txt", "docker_logs_output.txt", "", true},
 		{"terraform", []string{"terraform", "plan"}, "terraform_plan_clean.txt", "terraform_plan_output.txt", "", false},
-		{"cargo", []string{"cargo", "clippy"}, "cargo_clippy_clean.txt", "cargo_clippy_output.txt", "", false},
+		{"cargo", []string{"cargo", "clippy"}, "cargo_clippy_clean.txt", "cargo_clippy_output.txt", "", true},
 		{"cargo", []string{"cargo", "tree"}, "cargo_tree_clean.txt", "cargo_tree_error.txt", "", false},
 		{"composer", []string{"composer", "show"}, "composer_clean.txt", "composer_output.txt", "", false},
 		{"php", []string{"php", "artisan", "route:list"}, "artisan_routes_clean.txt", "artisan_output.txt", "", false},

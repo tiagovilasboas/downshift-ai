@@ -137,7 +137,12 @@ With CCR on, when `downshift compact -- <cmd>` compacts output:
 2. The marker line names the id:
    `[downshift compact: N to M bytes; downshift retrieve <id>]`
    (with a session: `... downshift retrieve --session=<ref> <id>]`, see
-   [Bytes read back are subtracted](#bytes-read-back-are-subtracted))
+   [Bytes read back are subtracted](#bytes-read-back-are-subtracted)).
+   An output under 4096 bytes gets the short form `[downshift retrieve <id>]`
+   instead: the marker costs more than a small cut saves, so it drops the byte
+   counts and the session flag. `downshift retrieve` looks the id up in the whole
+   store, so it needs neither; a read without a session is matched to the runs
+   that kept the id. Every reader of the marker accepts both forms.
 3. Runs of 8 or more same-shape lines (digits ignored) fold to the first 3 and last 2
    lines plus `[... N similar lines folded]`. A clean run the compressor chain would
    have left raw gets this fold too. The fold happens only when the raw output was
@@ -207,8 +212,8 @@ paths or text the command echoed.
 
 ## Measured effect
 
-`make bench` ([bench.md](../reference/bench.md)): total saving is 53.4% with CCR off and
-69.3% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
+`make bench` ([bench.md](../reference/bench.md)): total saving is 53.3% with CCR off and
+71.2% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
 
 The exec log records raw and emitted bytes after the fold, so savings include CCR.
 
@@ -234,7 +239,8 @@ in the marker (a harness or a call that has none) the hint is just
 When no copy of the raw output exists (CCR off, `"ccr": false` on a clean run, a family that
 never stores its output such as `curl` or `wget`, or a store that failed), a cut output ends
 `[downshift compact: N to M bytes; original not kept]`: the cut is final, so run the
-command again if you need what was cut. The older spelling
+command again if you need what was cut. When a store is on but the cut saves under 64 bytes
+and no copy could be kept, the output stays raw: no lossy cut without a way back for a tiny gain. The older spelling
 `compacted N to M bytes; full output: downshift retrieve <id>` is still read, never printed.
 
 What is session-scoped and what is per id:

@@ -9,11 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`node --test` and `npm test` running it.** `node --test [PATH...]` (bare path operands only; `--eval`, `--require`, `--watch` and every other flag stay unwrapped) is a compacted test runner. The TAP report drops passing results, their duration blocks and `# Subtest:` lines, leads with `node --test: N passed, M failed`, and keeps every `not ok` block and the `# tests`..`# duration_ms` summary verbatim (`npm test`: 3.2 KB to about 1.2 KB). New bench baseline row `node_test`.
+- **`wc` counts.** `wc -l|-w|-c|-m FILE...` (also a join such as `-lw`; never `--files0-from`) has its alignment padding stripped, and `wc -l file_*.txt` is wrapped: the one unquoted glob the policy accepts, with the wildcard in the last path segment and a literal first byte so no expansion can read as an option.
+- **`make` echoed recipe lines.** A zero-exit `make` run drops an `echo X` recipe line when the next line is exactly `X`; errors, warnings and failed runs are untouched.
+- **Polyglot head-to-head suite.** `scripts/bench-proof/head_to_head.py --suite go|polyglot|all` adds about 20 offline rows over generated Python, Rust and Node projects and generic commands (`pytest`, `cargo build|test|clippy`, `npm test`, `node --test`, `wc`, `make`, `git log --stat`, `cat` of a log); a row whose tool, daemon or cluster is missing is reported as skipped.
+
 ### Changed
 
 - **`find` and path lists grouped by directory.** A listing of plain paths (`find`, and `git ls-files`, `rg -l`, `rg --files`, `grep -l` when shorter) prints one `dir/ name name …` line per directory under a `#root:` header; a large `find` keeps about 1 KB of whole directory lines and a `+N more dirs, M more paths` count. `find: …` diagnostics stay verbatim; output with a line that is not a plain path keeps the tree form. The raw listing stays in CCR.
 - **Large `ls -l` listings condensed before the cut.** A wrapped `ls -la` over the 16 KiB threshold is condensed to `size name` rows first, then cut to 20 head and 5 tail rows (`ls -la internal/execwrap`: 16,765 to about 1,350 bytes). Time-sorted listings keep their columns.
 - **`git status` short form for detached HEAD and conflicts.** `HEAD detached at X` becomes `* HEAD detached at X`, unmerged paths become `UU`/`AA`/`DD`/`AU`/`UA`/`DU`/`UD`, and merge, rebase, cherry-pick, revert and bisect notices are kept verbatim. Any unrecognised line still leaves the status raw.
+- **pytest failed runs.** The session header (banner, platform, rootdir, cachedir, plugins, collected), progress lines and `-v` PASSED/SKIPPED/XFAIL lines are cut; a `Pytest: 1 failed, 40 passed in 0.03s` lead line comes first, and the FAILURES and ERRORS sections, FAILED lines, warnings summary and stop notice stay verbatim. Collection errors, `INTERNALERROR`, `no tests ran` and unknown lines keep the run raw.
+- **cargo diagnostics.** `cargo build`, `check` and `clippy` read stderr, drop progress lines and group warnings by message (`warning: <msg> (Nx)` with up to 3 locations) under a `cargo build: 0 errors, 1 warning` header. Error frames stay verbatim; an error next to an unknown line (a panic or ICE) keeps the whole run raw. A failed `cargo test` condenses its build prefix the same way.
+- **Short retrieve marker on small outputs.** A kept output under 4 KiB ends with `[downshift retrieve <id>]` (the id is found across sessions); larger outputs keep the full marker. A cut that saves under 64 bytes with no stored original stays raw. Bench corpus with CCR: 71.2%.
+
+### Fixed
+
+- **Relative paths into `/dev`, `/proc` and `/sys`.** A read operand that climbs with `..` and then names a `dev`, `proc` or `sys` segment (`cat ../../../../dev/zero`) is no longer wrapped, as absolute `/dev/...` already was. On harnesses where a rewrite implies approval this kept a never-ending read from running unapproved.
 
 ## [0.26.0] - 2026-11-30
 

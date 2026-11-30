@@ -80,7 +80,7 @@ func balance(keep func(raw []byte) (string, bool), family Family, argv []string,
 		return nil, false
 	}
 	body := shown
-	if i := bytes.LastIndex(body, []byte(markerPrefix)); i >= 0 && bytes.IndexByte(body[i:], '\n') == len(body)-i-1 {
+	if i := markerIndex(body); i >= 0 && bytes.IndexByte(body[i:], '\n') == len(body)-i-1 {
 		body = body[:i]
 	}
 	cut, applied := cutBody(family, argv, exitCode, raw, body, cfg.limits)

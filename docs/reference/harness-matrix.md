@@ -604,6 +604,7 @@ written. The family name is the only command fact telemetry keeps.
 | `sail-artisan` | `sail artisan <command>` | compresses |
 | `vitest` | `vitest`, `npx vitest`, `pnpm exec vitest`, `yarn vitest`; not `vitest watch`, `vitest dev`, `--watch` or `-w` | compresses |
 | `jest` | `jest`, `npx jest`, `pnpm exec jest`, `yarn jest`; not `--watch` or `--watchAll` | compresses |
+| `node-test` | `node --test [PATH...]` with bare path operands only (`--eval`, `--require`, `--watch`, `--test-reporter` and every other flag refused); also the TAP report of `npm test` that runs it. Passing results, their YAML blocks and `# Subtest:` lines are cut; every `not ok` block and the summary are kept verbatim | compresses |
 | `playwright` | `playwright test`, `npx playwright test`, `pnpm exec playwright test`, `yarn playwright test` | compresses |
 | `cypress` | `cypress run`, `npx cypress run`, `pnpm exec cypress run`, `yarn cypress run` | compresses |
 | `tsc` | `tsc`, `npx tsc`, `pnpm exec tsc`, `yarn tsc`; not `--watch` or `-w` | compresses |
@@ -694,7 +695,7 @@ written. The family name is the only command fact telemetry keeps.
 | `govulncheck` | `govulncheck` | passes through |
 | `cargo-build` | `cargo build` | compresses |
 | `cargo-run` | `cargo run` | passes through |
-| `cargo-check` | `cargo check` | passes through |
+| `cargo-check` | `cargo check` | compresses |
 | `cargo-clippy` | `cargo clippy` | compresses |
 | `cargo-fmt` | `cargo fmt` | passes through |
 | `cargo-doc` | `cargo doc` | passes through |
@@ -744,7 +745,7 @@ written. The family name is the only command fact telemetry keeps.
 | `wget` | `wget [-q] -O - URL` (also `-O-`, `-qO-`, `--output-document=-`): the document must go to standard output, since wget otherwise writes a file; any other option is refused. Same cap and redaction as `curl` | compresses |
 | `glab` | `glab mr list\|view\|diff`, `glab issue list\|view`, `glab ci status\|list`, `glab pipeline list`; `-w`/`--web`, `--show-token`, `-l`/`--live` (also inside a short cluster such as `-cw`) and every other subcommand (`api`, `auth`, `config`, `variable`, `ci view`, `ci trace`, `job`, every write verb) refused. Redacts GitLab tokens, `PRIVATE-TOKEN`/`Bearer` values and URL credentials; cuts nothing. Never offered to the raw-output store | compresses |
 | `agent-desktop` | `agent-desktop snapshot ...` and `agent-desktop find ...` with the subcommand first; `--debug`, `--screenshot`, `--help`, `--version` and any global flag before the subcommand refused. A successful envelope is re-encoded one line per element with every field kept (refs as `eN` under a legend, the common action list written once); a repeat read of the same window, in the same hook session or (for a direct call) the same working directory, is sent as a delta against the previous view ([agent-desktop guide](../guides/agent-desktop.md)). An error envelope, `find --count`/`--first` and any other subcommand stay raw | compresses |
-| `wc` | `wc -l FILE...`; any other flag, `-` and `/dev`, `/proc`, `/sys` are refused | passes through |
+| `wc` | `wc -l|-w|-c|-m FILE...` (or a join such as `-lw`); an unquoted glob is accepted for `wc` only, when its wildcard is in the last path segment and the word starts with a literal letter, digit, `_` or `.`; long options (`--files0-from`), any other flag, `-` and `/dev`, `/proc`, `/sys` are refused. Leading padding and column runs are stripped; every count and name is kept | compresses |
 | `dotnet-build` | `dotnet build` | compresses |
 | `dotnet-test` | `dotnet test`; `-d`/`--diag` and `--results-directory` refused (green run only) | compresses |
 | `dotnet-run` | `dotnet run` | passes through |
@@ -890,7 +891,7 @@ Threat note: [compactor-default-on-adr.md](../design/compactor-default-on-adr.md
 
 1. Make sure the Downshift plugin is installed and no deny or ask rule matches `go test`. No allow rule is needed, and none should be added for `downshift compact`.
 2. Start a new Claude Code session in a Go repository and ask it to run `go test ./...` (a repository with a dozen or more packages, all passing).
-3. Look at the tool call Claude Code shows. The command must read `'<path>/downshift' compact -- go test ./...`, and a passing result must end with a `[downshift compact: N to M bytes; ...]` line.
+3. Look at the tool call Claude Code shows. The command must read `'<path>/downshift' compact -- go test ./...`, and a passing result must end with a `[downshift compact: N to M bytes; ...]` line (a small output ends `[downshift retrieve <id>]`).
 4. Run `downshift context metrics`: `exec_metrics.commands` must have grown. With `DOWNSHIFT_EXEC=0` in the environment the command must run as typed.
 
 If the command runs as typed with the hook on, Claude Code ignores the rewrite without a decision: nothing breaks and nothing is saved, and this feature should stay documented as not working there.

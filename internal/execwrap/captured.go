@@ -29,6 +29,9 @@ func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteS
 	if h.compacted {
 		h.out = keepRawFor(family, exitCode, keep, data, h.out)
 		h.out = applyDesktop(desktop, family, data, h.out)
+		if keep != nil && unkeptTiny(data, h.out) {
+			h.out, h.compacted, h.passthrough = data, false, PassthroughSmallOutput
+		}
 	} else if folded, ok := keepUncompacted(keep, data, exitCode, family, wroteStderr); ok {
 		h = held{out: folded, compacted: true, folded: true}
 	}
@@ -189,5 +192,5 @@ func IsWrapped(command string) bool {
 // count.
 func HasMarker(text string) bool {
 	text = strings.TrimRight(text, "\n")
-	return strings.HasPrefix(text[strings.LastIndexByte(text, '\n')+1:], markerPrefix)
+	return hasMarkerPrefix(text[strings.LastIndexByte(text, '\n')+1:])
 }

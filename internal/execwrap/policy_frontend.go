@@ -50,6 +50,11 @@ func frontendFamily(argv []string) Family {
 	}
 	argv = stripNodeModulesBin(argv)
 
+	// node --test [paths]: the built-in runner, bare path operands only.
+	if nodeTestArgs(argv) {
+		return FamilyNodeTest
+	}
+
 	// Vitest
 	if argv[0] == "vitest" || (len(argv) >= 2 && argv[0] == "npx" && argv[1] == "vitest") {
 		return FamilyVitest

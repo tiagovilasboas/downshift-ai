@@ -24,7 +24,10 @@ import subprocess
 import sys
 import tempfile
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # `python3 -I` leaves the script dir off sys.path
+import polyglot  # noqa: E402
+
+REPO =os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_BIN = os.path.abspath(os.environ.get("DOWNSHIFT_BIN", os.path.join(REPO, "downshift")))
 DEFAULT_OUT = os.path.join(REPO, "dist", "bench-h2h.md")  # dist/ is git-ignored
 PINNED_COMMIT = "3357e60c8c30c82b61a05e1c69a082ee8ae83efc"
@@ -53,6 +56,7 @@ COMMANDS = (
 FAILURE_LINE = re.compile(r"--- FAIL|_test\.go:\d+:")
 TIMING = re.compile(rb"\d+\.\d+s")
 TIMEOUT = 60
+SUITES = ("go", "polyglot", "all")
 SCRUBBED_ENV_PREFIXES = ("DOWNSHIFT_", "RTK_", "KIRO", "CLAUDE", "CODEX_", "CURSOR_", "OPENCODE", "ANTIGRAVITY_")
 
 
@@ -103,6 +107,10 @@ def prepare(base: str) -> tuple[str, dict]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(SCRUBBED_ENV_PREFIXES)}
     for key in ("GOPATH", "GOCACHE", "GOMODCACHE"):  # keep Go offline under the temp HOME
         env[key] = subprocess.run(["go", "env", key], capture_output=True, text=True, timeout=TIMEOUT).stdout.strip()
+    real_home = os.path.expanduser("~")  # cargo and rustup keep their toolchains there
+    env.setdefault("CARGO_HOME", os.path.join(real_home, ".cargo"))
+    env.setdefault("RUSTUP_HOME", os.path.join(real_home, ".rustup"))
+    env.update(CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1", NO_COLOR="1", npm_config_update_notifier="false")
     home = os.path.join(base, "home")
     env.update(HOME=home, XDG_DATA_HOME=os.path.join(home, "data"), XDG_CONFIG_HOME=os.path.join(home, "config"),
                XDG_CACHE_HOME=os.path.join(home, "cache"), DOWNSHIFT_STATE_DIR=os.path.join(base, "state"),
@@ -120,8 +128,26 @@ def sh(cmd: str, env: dict, cwd: str) -> tuple[int, bytes]:
         return 124, b"[bench: timeout]\n"
 
 
-def failure_lines(raw: bytes) -> list[str]:
-    return [ln.strip() for ln in raw.decode("utf-8", "replace").splitlines() if FAILURE_LINE.search(ln)]
+def failure_lines(raw: bytes, pattern=FAILURE_LINE) -> list[str]:
+    return [ln.strip() for ln in raw.decode("utf-8", "replace").splitlines() if pattern.search(ln)]
+
+
+def suite_rows(suite: str) -> list[tuple[int, dict]]:
+    """(number, row) pairs. The Go rows are 1-18 and polyglot rows start at 19, whichever suite runs."""
+    go = [(i, polyglot.row(c, "repo", fail=FAILURE_LINE.pattern if c == FAILING else ""))
+          for i, c in enumerate(COMMANDS, 1)]
+    poly = list(enumerate(polyglot.rows(), len(COMMANDS) + 1))
+    return {"go": go, "polyglot": poly, "all": go + poly}[suite]
+
+
+def skip_reason(spec: dict, env: dict) -> str:
+    """Why a row cannot run here, or "" when it can."""
+    missing = [n for n in spec["needs"] if not shutil.which(n, path=env.get("PATH"))]
+    if missing:
+        return "not on PATH: " + ", ".join(missing)
+    if spec["probe"] and not polyglot.PROBES[spec["probe"]]():
+        return f"{spec['probe']} unavailable (probe failed or took over {polyglot.PROBE_TIMEOUT} s)"
+    return ""
 
 
 def recover(tool: dict, out: bytes, raw: bytes, env: dict, cwd: str) -> str:
@@ -148,33 +174,47 @@ def recover(tool: dict, out: bytes, raw: bytes, env: dict, cwd: str) -> str:
     return "byte-exact" if all(ln in shown for ln in rest.splitlines()) else "not exact"
 
 
-def measure(tool: dict, cmd: str, raw_rc: int, raw: bytes, env: dict, cwd: str) -> dict:
+def measure(tool: dict, spec: dict, raw_rc: int, raw: bytes, env: dict, cwd: str) -> dict:
+    cmd, fail = spec["cmd"], re.compile(spec["fail"] or r"(?!)", re.M)
     form = tool["rewrite"](tool, cmd, env, cwd)
     if not form or form == cmd:
         return {"rewritten": False, "form": "", "bytes": len(raw), "exit_kept": True, "recover": "not rewritten",
-                "failure_kept": len(failure_lines(raw)), "output": raw}
+                "failure_kept": len(failure_lines(raw, fail)), "output": raw}
+    if spec["prep"]:
+        sh(spec["prep"], env, cwd)
     rc, out = sh(form, env, cwd)
     text = TIMING.sub(b"", out).decode("utf-8", "replace")
-    kept = sum(1 for ln in failure_lines(TIMING.sub(b"", raw)) if ln in text)
+    kept = sum(1 for ln in failure_lines(TIMING.sub(b"", raw), fail) if ln in text)
     return {"rewritten": True, "form": form, "bytes": len(out), "exit_kept": rc == raw_rc,
             "recover": recover(tool, out, raw, env, cwd), "failure_kept": kept, "output": out}
 
 
-def run_all(bin_path: str, dump: str = "") -> dict:
+def run_all(bin_path: str, dump: str = "", suite: str = "all") -> dict:
     if not os.path.isfile(bin_path):
         raise FileNotFoundError(f"downshift binary not found at {bin_path} (run `make build` first)")
     tools = detect_tools(bin_path)
     base = tempfile.mkdtemp(prefix="ds-h2h-")
     try:
         clone, env = prepare(base)
+        if suite != "go":
+            polyglot.generate(base)
         rows = []
-        for idx, cmd in enumerate(COMMANDS, 1):
-            sh(cmd, env, clone)  # warm the Go build and test caches, so raw and tools see the same run
-            raw_rc, raw = sh(cmd, env, clone)
-            row = {"command": cmd, "raw_bytes": len(raw), "raw_exit": raw_rc,
-                   "failure_lines": len(failure_lines(raw)) if cmd == FAILING else 0, "tools": {}}
+        for idx, spec in suite_rows(suite):
+            cmd, cwd = spec["cmd"], os.path.join(base, spec["cwd"])
+            reason = skip_reason(spec, env)
+            if reason:
+                rows.append({"command": cmd, "skipped": reason, "number": idx})
+                continue
+            if spec["prep"]:  # a build that must run in full each time, not a warm cache
+                sh(spec["prep"], env, cwd)
+            else:
+                sh(cmd, env, cwd)  # warm the Go build and test caches, so raw and tools see the same run
+            raw_rc, raw = sh(cmd, env, cwd)
+            fail = re.compile(spec["fail"] or r"(?!)", re.M)
+            row = {"command": cmd, "number": idx, "raw_bytes": len(raw), "raw_exit": raw_rc,
+                   "failure_lines": len(failure_lines(raw, fail)), "tools": {}}
             for tool in tools:
-                m = measure(tool, cmd, raw_rc, raw, env, clone)
+                m = measure(tool, spec, raw_rc, raw, env, cwd)
                 output = m.pop("output")
                 if dump:
                     os.makedirs(dump, exist_ok=True)
@@ -194,7 +234,8 @@ def cut(raw: int, n: int) -> str:
 
 def render_markdown(report: dict) -> str:
     names = [t["name"] for t in report["tools"]]
-    rows = report["rows"]
+    all_rows = report["rows"]
+    rows = [r for r in all_rows if "skipped" not in r]
     lines = [
         "# Head to head: output compaction", "",
         f"Commit `{report['commit'][:12]}`, run on {report['date']}. Versions: "
@@ -205,7 +246,12 @@ def render_markdown(report: dict) -> str:
         "|--:|---|--:|" + "--:|" * len(names) + "---|",
     ]
     wins = dict.fromkeys(names, 0)
-    for idx, row in enumerate(rows, 1):
+    for row in all_rows:
+        idx = row["number"]
+        if "skipped" in row:
+            cmd = row["command"].replace("|", "\\|")
+            lines.append(f"| {idx} | `{cmd}` | - | " + " | ".join("skipped" for _ in names) + f" | {row['skipped']} |")
+            continue
         sizes = {n: row["tools"][n]["bytes"] for n in names}
         best = [n for n in names if sizes[n] == min(sizes.values())]
         winner = best[0] if len(best) == 1 and len(names) > 1 else ""
@@ -233,7 +279,8 @@ def render_markdown(report: dict) -> str:
               "`no pointer`: the output was changed and names no way back. `unchanged`: nothing was cut.", "",
               "| # | Raw exit | " + " | ".join(f"{n} exit kept | {n} original" for n in names) + " |",
               "|--:|--:|" + "---|---|" * len(names)]
-    for idx, row in enumerate(rows, 1):
+    for row in rows:
+        idx = row["number"]
         cells = [f"{'yes' if row['tools'][n]['exit_kept'] else 'NO'} | {row['tools'][n]['recover']}" for n in names]
         lines.append(f"| {idx} | {row['raw_exit']} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
@@ -245,9 +292,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="Emit machine-readable JSON instead of Markdown")
     ap.add_argument("--write", default=DEFAULT_OUT, help="Markdown results file (default: dist/bench-h2h.md)")
     ap.add_argument("--dump", default="", help="Directory to save each tool's output per command, for inspection")
+    ap.add_argument("--suite", choices=SUITES, default="all", help="go (18 repo commands), polyglot (fixture projects) or all")
     args = ap.parse_args(argv)
     try:
-        report = run_all(os.path.abspath(args.bin), args.dump)
+        report = run_all(os.path.abspath(args.bin), args.dump, args.suite)
     except FileNotFoundError as exc:
         missing = exc.filename or str(exc)
         print(f"error: executable not found: {missing} ({exc})", file=sys.stderr)

@@ -18,6 +18,10 @@ const cargoSummary = "Cargo test: "
 // cargo prints for a crate that passed: its header, blank lines and counts.
 var reCargoPassNoise = regexp.MustCompile(`^$|^\s+Running |^\s+Doc-tests |^running \d+ tests?$|^test .* \.\.\. (?:ok|ignored.*)$|^test result: ok\. `)
 
+var reCargoRunStart = regexp.MustCompile(`^\s+(?:Running |Doc-tests )`)
+
+var reCargoCondensedWarning = regexp.MustCompile(`^warning: .* \(\d+x\)$|^  --> |^  \.\.\. \d+ more$`)
+
 // assertCargoOnlyPassingCut checks the conformance rule: the output after the
 // summary line is a subsequence of the input, and every line that was cut is
 // passing noise, so no failure, warning or error line was lost.
@@ -27,8 +31,21 @@ func assertCargoOnlyPassingCut(t *testing.T, in, out []byte) {
 	if !strings.HasPrefix(outLines[0], cargoSummary) {
 		t.Fatalf("missing summary line: %q", outLines[0])
 	}
+	// The build output ahead of the first test binary is condensed on purpose
+	// (progress cut, warnings grouped): compare only what follows it.
+	inLines := strings.Split(strings.TrimSuffix(string(in), "\n"), "\n")
+	for len(inLines) > 0 && !reCargoRunStart.MatchString(inLines[0]) {
+		inLines = inLines[1:]
+	}
+	var kept []string
+	kept = append(kept, outLines[0])
+	rest := outLines[1:]
+	for len(rest) > 0 && reCargoCondensedWarning.MatchString(rest[0]) {
+		rest = rest[1:]
+	}
+	outLines = append(kept, rest...)
 	i := 0
-	for _, l := range strings.Split(strings.TrimSuffix(string(in), "\n"), "\n") {
+	for _, l := range inLines {
 		if i+1 < len(outLines) && outLines[i+1] == l {
 			i++
 			continue
@@ -86,8 +103,7 @@ func TestCompressFailedCargoMultiCrate(t *testing.T) {
 		}
 	}
 	assertContains(t, r.Output, []string{
-		"warning: unused variable: `rate`",
-		"     Running tests/api.rs (target/debug/deps/api-9c8b7a6f5e4d3c2b)",
+		"warning: unused variable: `rate` (1x)\n  --> src/tax.rs:22:9",
 		"test refund_twice_is_conflict ... FAILED",
 		"thread 'refund_twice_is_conflict' panicked at tests/api.rs:204:5:",
 		"expected status 409, got 200",
