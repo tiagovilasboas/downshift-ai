@@ -167,8 +167,8 @@ func TestRun_SearchBreadthForms(t *testing.T) {
 	}{
 		{"rg without -n", "rg", []string{"rg", "handleRequest", "internal"}, rows, []string{"internal/some/long/path/module.go\n return handleRequest("}},
 		{"grep -r without -n", "grep", []string{"grep", "-r", "handleRequest", "internal"}, rows, []string{"internal/some/long/path/module.go\n return handleRequest("}},
-		{"rg -l", "rg", []string{"rg", "-l", "handleRequest", "internal"}, list, []string{"module.go\n"}},
-		{"grep -rl", "grep", []string{"grep", "-rl", "handleRequest", "internal"}, list, []string{"module.go\n"}},
+		{"rg -l", "rg", []string{"rg", "-l", "handleRequest", "internal"}, list, []string{"#root: internal/some/long/path/", "./ module.go other.go"}},
+		{"grep -rl", "grep", []string{"grep", "-rl", "handleRequest", "internal"}, list, []string{"#root: internal/some/long/path/", "./ module.go other.go"}},
 		{"rg -c", "rg", []string{"rg", "-c", "handleRequest", "internal"}, counts, []string{"... 9 files with 0 matches folded"}},
 		{"grep -rc", "grep", []string{"grep", "-rc", "handleRequest", "internal"}, counts, []string{"... 9 files with 0 matches folded"}},
 	}
