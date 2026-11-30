@@ -14,6 +14,9 @@ import (
 // and its columns as printed: lsFlags without t (sort by time).
 const lsByNameFlags = "aAl1prSFh"
 
+// Rows kept at each end of a condensed listing that is still cut.
+const lsLongHeadRows, lsLongTailRows = 20, 5
+
 // lsQuietSetup are the programs that may run beside ls in such a command.
 var lsQuietSetup = map[string]bool{"cd": true, "pushd": true, "pwd": true, "echo": true}
 
@@ -59,14 +62,14 @@ func listsLongByName(command string) bool {
 // stored or cut yet, the form with its marker is shorter than what h shows,
 // and keep stored the listing: the dropped columns come back with `downshift
 // retrieve`. Otherwise, and on a panic, it returns h.
-func lsLongHeld(h held, byName bool, family Family, exitCode int, wroteStderr bool, data []byte, keep func([]byte) (string, bool)) (res held) {
+func lsLongHeld(h held, byName bool, family Family, argv []string, bal balanceConfig, exitCode int, wroteStderr bool, data []byte, keep func([]byte) (string, bool)) (res held) {
 	res = h
 	defer func() {
 		if recover() != nil {
 			res = h
 		}
 	}()
-	if !byName || family != FamilyLs || keep == nil || exitCode != 0 || wroteStderr || h.folded {
+	if !byName || family != FamilyLs || keep == nil || exitCode != 0 || wroteStderr {
 		return h
 	}
 	out, ok := compressor.CondenseLsLong(data)
@@ -80,7 +83,22 @@ func lsLongHeld(h held, byName bool, family Family, exitCode int, wroteStderr bo
 	if h.compacted {
 		shown = len(h.out)
 	}
-	if len(out)+len(MarkerWithID(len(data), len(out), longestHintID)) >= shown {
+	// A listing long enough for the balanced cut is cut after the columns go,
+	// so the cut keeps rows of names and sizes, not raw `ls -l` lines.
+	// The raw listing passed the threshold, so the condensed rows are cut even
+	// when they fall under it; a raw listing under it is never cut here.
+	if bal.threshold <= 0 {
+		bal.threshold = BalanceThreshold
+	}
+	if len(data) > bal.threshold {
+		bal.threshold = 1
+	}
+	// Condensed rows are short, so the log caps keep a few dozen of them.
+	bal.limits.LogHead, bal.limits.LogTail = lsLongHeadRows, lsLongTailRows
+	if cut, ok := balance(keep, family, argv, exitCode, data, out, bal); ok && len(cut) < shown {
+		return held{out: cut, compacted: true, folded: true}
+	}
+	if h.folded || len(out)+len(MarkerWithID(len(data), len(out), longestHintID)) >= shown {
 		return h
 	}
 	id, stored := keep(append([]byte(nil), data...))

@@ -68,6 +68,11 @@ func cutBody(family Family, argv []string, exitCode int, raw, body []byte, lim c
 		if bc, ok := compressor.BalanceBytes(body); ok && (!applied || len(bc) < len(cut)) {
 			cut, applied = bc, true
 		}
+		if family == FamilyFind {
+			if gc, ok := compressor.CutFindGroups(body); ok && (!applied || len(gc) < len(cut)) {
+				cut, applied = gc, true
+			}
+		}
 	}
 	return cut, applied
 }

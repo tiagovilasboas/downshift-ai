@@ -97,7 +97,7 @@ func TestRun_GitBranchRemoteAndLsFilesCompact(t *testing.T) {
 		raw := findRaw()
 		fakeBin(t, "git", "cat <<'EOF'\n"+raw+"EOF")
 		r, out, _ := run(t, []string{"git", "ls-files"}, true)
-		if r.ExitCode != 0 || !r.Compacted || r.Family != FamilyGitLsFiles || !strings.Contains(out, "internal/\n") {
+		if r.ExitCode != 0 || !r.Compacted || r.Family != FamilyGitLsFiles || !strings.Contains(out, "#root: internal/pipeline/\n") {
 			t.Fatalf("exit=%d compacted=%v family=%q out=%.200q", r.ExitCode, r.Compacted, r.Family, out)
 		}
 	})
