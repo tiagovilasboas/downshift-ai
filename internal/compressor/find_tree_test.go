@@ -8,6 +8,28 @@ import (
 	"testing"
 )
 
+// findGroupedPathSet rebuilds the input paths from a grouped listing: the
+// root header, then "dir/ name name" lines.
+func findGroupedPathSet(listing string) map[string]bool {
+	set := map[string]bool{}
+	root := ""
+	for _, line := range strings.Split(strings.TrimSuffix(listing, "\n"), "\n") {
+		if strings.HasPrefix(line, findRootMark) {
+			root = strings.TrimPrefix(line, findRootMark)
+			continue
+		}
+		f := strings.Fields(line)
+		dir := root + f[0]
+		if f[0] == "./" {
+			dir = root
+		}
+		for _, n := range f[1:] {
+			set[dir+n] = true
+		}
+	}
+	return set
+}
+
 // findPathSet rebuilds the input paths from a find tree. Each line is one
 // component, indented by its depth; a name without a trailing slash is an
 // input path, and a name with one is a directory the filter did not print.
@@ -94,7 +116,7 @@ func TestCompressFindTable(t *testing.T) {
 			wantReason: "find tree",
 		},
 		{
-			name: "absolute paths hang under a root slash",
+			name: "absolute paths group under their shared root",
 			input: lines(
 				"/Users/dev/Github/project/internal/alpha.go",
 				"/Users/dev/Github/project/internal/beta.go",
@@ -102,19 +124,11 @@ func TestCompressFindTable(t *testing.T) {
 			),
 			wantApplied: true,
 			wantOut: lines(
-				"/",
-				" Users/",
-				"  dev/",
-				"   Github/",
-				"    project/",
-				"     internal/",
-				"      alpha.go",
-				"      beta.go",
-				"    other/",
-				"     internal/",
-				"      gamma.go",
+				"#root: /Users/dev/Github/",
+				"other/internal/ gamma.go",
+				"project/internal/ alpha.go beta.go",
 			),
-			wantReason: "find tree",
+			wantReason: "find grouped",
 		},
 		{
 			name: "a danger word in a path is kept, not dropped",
@@ -183,7 +197,12 @@ func TestCompressFindTable(t *testing.T) {
 			for _, p := range strings.Split(strings.TrimSuffix(tc.input, "\n"), "\n") {
 				want[p] = true
 			}
-			got := findPathSet(t, string(out))
+			var got map[string]bool
+			if reason == "find grouped" {
+				got = findGroupedPathSet(string(out))
+			} else {
+				got = findPathSet(t, string(out))
+			}
 			if len(got) != len(want) {
 				t.Fatalf("path set size %d, want %d", len(got), len(want))
 			}
