@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`find` and path lists grouped by directory.** A listing of plain paths (`find`, and `git ls-files`, `rg -l`, `rg --files`, `grep -l` when shorter) prints one `dir/ name name …` line per directory under a `#root:` header; a large `find` keeps about 1 KB of whole directory lines and a `+N more dirs, M more paths` count. `find: …` diagnostics stay verbatim; output with a line that is not a plain path keeps the tree form. The raw listing stays in CCR.
+- **Large `ls -l` listings condensed before the cut.** A wrapped `ls -la` over the 16 KiB threshold is condensed to `size name` rows first, then cut to 20 head and 5 tail rows (`ls -la internal/execwrap`: 16,765 to about 1,350 bytes). Time-sorted listings keep their columns.
+- **`git status` short form for detached HEAD and conflicts.** `HEAD detached at X` becomes `* HEAD detached at X`, unmerged paths become `UU`/`AA`/`DD`/`AU`/`UA`/`DU`/`UD`, and merge, rebase, cherry-pick, revert and bisect notices are kept verbatim. Any unrecognised line still leaves the status raw.
+
 ## [0.26.0] - 2026-11-30
 
 Release notes: [docs/releases/v0.26.0.md](docs/releases/v0.26.0.md).
