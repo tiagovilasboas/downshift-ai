@@ -10,13 +10,15 @@ Downshift by Tiago Vilas Boas — https://github.com/tiagovilasboas/downshift-ai
 make bench-h2h                 # builds ./downshift, prints the tables, writes dist/bench-h2h.md
 python3 -I scripts/bench-proof/head_to_head.py --json          # for machines
 python3 -I scripts/bench-proof/head_to_head.py --dump /tmp/h2h # keeps each tool's output per command
+python3 -I scripts/bench-proof/head_to_head.py --suite polyglot # go | polyglot | all (default all)
 ```
 
-It needs `git`, `go` and Python 3; no network. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
+It needs `git`, `go` and Python 3; no network. The polyglot suite also uses whatever of `pytest`, `cargo`, `npm`/`node`, `make`, `rg`, `tree`, `docker` and `kubectl` is on `PATH`. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
 
 ## What it measures
 
-- 18 read-only commands, run in a throwaway clone of this repository at commit `3357e60c8c30`. One is a test that fails on purpose (`testdata/failing`).
+- Suite `go`: 18 read-only commands (rows 1-18), run in a throwaway clone of this repository at commit `3357e60c8c30`. One is a test that fails on purpose (`testdata/failing`).
+- Suite `polyglot` (rows 19 onward): about 20 commands over small fixture projects that `polyglot.py` writes into the temp dir from fixed seeds, with no install and no network: a Python package (40 passing tests, plus one failing in a second copy of the package), a Rust crate with no dependencies (30 tests, one failing, one warning), a Node package on `node --test` (31 tests, one failing), a 260-line log with one `ERROR`, 120 small text files and a 60-line Makefile. Failing rows record the test name and assertion lines to check "failure lines kept". A row whose tool is not on `PATH`, or whose daemon does not answer within 2 s (`docker`, `kubectl`, the `pytest` module of `python3`), prints `skipped` with the reason and does not count in the totals.
 - Each command runs raw, then in the form each tool's own rewrite prints: Downshift's `PreToolUse` hook (`downshift compact -- …`) and `rtk rewrite`. When a rewrite leaves the command alone, the row says `not rewritten` and counts the raw bytes.
 - Bytes are stdout plus stderr, markers included. Tokens~ are bytes/4, not a tokenizer.
 - Exit code kept, the failure lines of the failing test kept word for word, and whether the pointers a tool prints (`downshift retrieve`, `rtk recall --full`) return the raw bytes.
@@ -74,6 +76,42 @@ Notes on the rows:
 - rtk is smaller on rows 1 and 15. On row 1 both tools print the same two lines; Downshift adds its `downshift retrieve` pointer line, which costs more than it saves on a 217-byte output. On row 15 rtk replaces the `ok` line with a pass count. On rows 8 and 9 both tools keep a head of the listing and hide the rest behind a pointer; only Downshift's returns the raw bytes.
 - Row 16, the failing test: both tools keep the exit code and the assertion line. rtk prints `[FAIL] TestBenchFixtureFails` in place of the `--- FAIL:` line, which is why it scores 1/2 on word-for-word lines; the test name is still there.
 - `rtk recall --full` returned rtk's own listing (rows 8, 9), part of the matches (10, 17) or the `go test -json` stream (16), not the raw bytes. On rows 5 and 6 rtk names a command that reruns in full, not a stored copy.
+
+## Results, polyglot
+
+2026-11-30, Downshift `v0.26.0-1-g68244f70` (built from this checkout), `rtk 1.1.0`, macOS arm64, Python 3.14 with pytest 9.2 as a standalone tool (so `python3 -m pytest` has no module), cargo and node 20. `rg`, `tree`, Docker and kubectl gave no answer here, so those rows are skipped. Rows 19-21 and 23-25 are pytest; 26-28 cargo.
+
+| # | Command | Raw bytes | downshift bytes (cut) | rtk bytes (cut) | Smallest |
+|--:|---|--:|--:|--:|---|
+| 19 | `pytest` (1 failing) | 1,205 | 799 (33.7%) | 178 (85.2%) | rtk |
+| 20 | `pytest -q` (1 failing) | 572 | 485 (15.2%) | 178 (68.9%) | rtk |
+| 21 | `pytest -x` (1 failing) | 1,232 | 907 (26.4%) | 178 (85.6%) | rtk |
+| 22 | `python3 -m pytest -x` | - | skipped | skipped | no pytest module |
+| 23 | `pytest -v` (1 failing) | 4,185 | 4,185 (0.0%) | 221 (94.7%) | rtk |
+| 24 | `pytest` (all pass) | 662 | 118 (82.2%) | 27 (95.9%) | rtk |
+| 25 | `pytest -q` (all pass) | 99 | 89 (10.1%) | 27 (72.7%) | rtk |
+| 26 | `cargo build` | 555 | 555 (0.0%) | 301 (45.8%) | rtk |
+| 27 | `cargo test` (1 failing) | 1,970 | 1,364 (30.8%) | 383 (80.6%) | rtk |
+| 28 | `cargo clippy` | 568 | 568 (0.0%) | 87 (84.7%) | rtk |
+| 29 | `npm test` (1 failing) | 3,216 | 3,215 (0.0%) | 3,216 (not rewritten) | downshift |
+| 30 | `node --test` (1 failing) | 3,183 | 3,183 (not rewritten) | 3,183 (not rewritten) | tie |
+| 31 | `rg -n "def test_" .` | - | skipped | skipped | no `rg` on PATH |
+| 32 | `git log --stat -5` | 12,428 | 12,428 (0.0%) | 12,428 (0.0%) | tie |
+| 33 | `git diff --stat HEAD~5` | 2,438 | 2,438 (0.0%) | 2,438 (0.0%) | tie |
+| 34 | `wc -l file_*.txt` | 2,655 | 2,655 (not rewritten) | 1,921 (27.6%) | rtk |
+| 35 | `cat logs/app.log` | 17,034 | 17,034 (0.0%) | 17,034 (0.0%) | tie |
+| 36 | `tree` | - | skipped | skipped | no `tree` on PATH |
+| 37 | `make` | 5,340 | 5,340 (0.0%) | 2,292 (57.1%) | rtk |
+| 38 | `docker ps -a` | - | skipped | skipped | no daemon answer |
+| 39 | `kubectl get pods -A` | - | skipped | skipped | no cluster answer |
+
+| Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| raw | 57,342 | 14,335 | - | - | - | - | - |
+| downshift | 55,363 | 13,840 | 3.5% | 14/16 | 1/16 | 16/16 | 22/26 |
+| rtk | 44,092 | 11,023 | 23.1% | 14/16 | 11/16 | 16/16 | 12/26 |
+
+Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (22/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion), and its pytest, cargo-test and `node --test` cuts do keep the failing test. On this suite Downshift cuts far less than rtk: `pytest -v`, `cargo build`, `cargo clippy`, `make`, `wc -l`, `git log --stat` and `cat` of a log come back at their raw size or close to it, and `node --test` is not rewritten by either tool. Rows 19, 24 and 27 read `not exact` on recovery; pytest and cargo print a run time that differs between runs, which may be the cause (not checked).
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 
