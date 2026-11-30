@@ -6,6 +6,7 @@ package execwrap
 import (
 	"bytes"
 	"fmt"
+	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 )
@@ -13,10 +14,50 @@ import (
 // markerPrefix starts the marker line compactSafely appends to a summary.
 const markerPrefix = "[downshift compact: "
 
+// shortMarkerPrefix starts the short marker of a small kept output: the line is
+// the retrieve command itself, with neither byte counts nor a session flag.
+const shortMarkerPrefix = "[downshift retrieve "
+
+// shortMarkerBelow is the raw size under which MarkerWithID prints the short
+// form: there the long marker costs more than the cut saves. Larger outputs
+// keep the counts and the session flag (the session charges the read-back).
+var shortMarkerBelow = 4096
+
 // MarkerWithID is the marker of a compacted run whose raw output was kept: it
-// tells the reader which id to pass to `downshift retrieve`.
+// tells the reader which id to pass to `downshift retrieve`. A small output
+// (raw under shortMarkerBelow) gets `[downshift retrieve <id>]`; the id is
+// resolved store-wide, so the session flag is not needed to find the entry
+// (a read without it is charged by id, see splitRetrievals).
 func MarkerWithID(raw, summary int, id string) string {
+	if raw < shortMarkerBelow {
+		if i := strings.LastIndexByte(id, ' '); i >= 0 {
+			id = id[i+1:]
+		}
+		return shortMarkerPrefix + id + "]\n"
+	}
 	return fmt.Sprintf("[downshift compact: %d to %d bytes; downshift retrieve %s]\n", raw, summary, id)
+}
+
+// markerIndex is the index of the last marker line start in out (long or short
+// form), -1 when there is none.
+func markerIndex(out []byte) int {
+	return max(bytes.LastIndex(out, []byte(markerPrefix)), bytes.LastIndex(out, []byte(shortMarkerPrefix)))
+}
+
+// hasMarkerPrefix reports whether line starts with either marker form.
+func hasMarkerPrefix(line string) bool {
+	return strings.HasPrefix(line, markerPrefix) || strings.HasPrefix(line, shortMarkerPrefix)
+}
+
+// minUnkeptGain is the least a cut must save when no copy of the original is
+// kept: a smaller saving is not worth a lossy cut with no way back.
+const minUnkeptGain = 64
+
+// unkeptTiny reports whether out is a cut that kept no original (the plain
+// marker) and saves under minUnkeptGain bytes of raw.
+func unkeptTiny(raw, out []byte) bool {
+	i := bytes.LastIndex(out, []byte(markerPrefix))
+	return i >= 0 && bytes.Contains(out[i:], []byte("original not kept]")) && len(raw)-len(out) < minUnkeptGain
 }
 
 // longestHintID is the longest retrieve argument a marker can carry: the

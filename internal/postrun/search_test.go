@@ -238,19 +238,16 @@ func TestCompact_SearchMediumBandAndLineThreshold(t *testing.T) {
 			fmt.Fprintf(&grep, "f%02d.go:1:x\n", i)
 			paths[i] = fmt.Sprintf("f%02d", i)
 		}
-		called := false
 		keep := func([]byte) (string, bool) {
-			called = true
 			return "nope", true
 		}
 		if res := Compact(allCaps, hookport.ToolOutput{Category: core.CategorySearch, Content: grep.String(), HasContent: true}, Options{Keep: keep, Balanced: true}); res.Replaced {
 			t.Errorf("tiny grep lengthened/replaced: %+v", res)
 		}
-		if res := Compact(allCaps, hookport.ToolOutput{Category: core.CategorySearch, Paths: paths, HasPaths: true}, Options{Keep: keep, Balanced: true}); res.Replaced {
-			t.Errorf("tiny glob lengthened/replaced: %+v", res)
-		}
-		if called {
-			t.Error("CCR Keep called when marker would lengthen output")
+		// The short marker of a small output is cheap enough that the glob now
+		// shrinks; it must never grow, and the grep above (no gain) stays raw.
+		if res := Compact(allCaps, hookport.ToolOutput{Category: core.CategorySearch, Paths: paths, HasPaths: true}, Options{Keep: keep, Balanced: true}); res.Replaced && res.EmittedBytes >= res.RawBytes {
+			t.Errorf("tiny glob lengthened: %+v", res)
 		}
 	})
 }

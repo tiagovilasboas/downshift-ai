@@ -8,73 +8,73 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Family | Class | Fixtures | Raw bytes | Downshift bytes | Saving % | Raw tokens~ | Downshift tokens~ | with CCR bytes | with CCR saving % |
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| agent_desktop | lossless | 3 | 61032 | 26329 | 56.9 | 15258 | 6582 | 26371 | 56.8 |
-| artisan_migrate | lossless | 1 | 463 | 252 | 45.6 | 115 | 63 | 266 | 42.5 |
-| artisan_routes | lossless | 1 | 910 | 160 | 82.4 | 227 | 40 | 174 | 80.9 |
-| az_pipelines | lossless | 1 | 850 | 622 | 26.8 | 212 | 155 | 636 | 25.2 |
-| bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 368 | 59.6 |
-| cargo_build | lossy | 1 | 440 | 333 | 24.3 | 110 | 83 | 347 | 21.1 |
-| cargo_clippy | lossless | 1 | 261 | 146 | 44.1 | 65 | 36 | 160 | 38.7 |
-| cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 299 | 91.8 |
-| cargo_tree | lossless | 2 | 393 | 225 | 42.7 | 98 | 56 | 239 | 39.2 |
-| composer | lossless | 1 | 405 | 104 | 74.3 | 101 | 26 | 118 | 70.9 |
-| ctest | lossless | 1 | 1359 | 90 | 93.4 | 339 | 22 | 95 | 93.0 |
-| cypress | lossless | 1 | 910 | 162 | 82.2 | 227 | 40 | 164 | 82.0 |
-| docker_build | lossy | 1 | 388 | 196 | 49.5 | 97 | 49 | 210 | 45.9 |
-| docker_images | lossy | 1 | 248 | 133 | 46.4 | 62 | 33 | 147 | 40.7 |
-| docker_ps | lossy | 1 | 475 | 237 | 50.1 | 118 | 59 | 251 | 47.2 |
-| dotnet_build | lossy | 1 | 468 | 360 | 23.1 | 117 | 90 | 374 | 20.1 |
-| dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 120 | 64.0 |
-| eslint | lossy | 3 | 2091 | 1080 | 48.4 | 522 | 270 | 1122 | 46.3 |
+| agent_desktop | lossless | 3 | 61032 | 26329 | 56.9 | 15258 | 6582 | 26332 | 56.9 |
+| artisan_migrate | lossless | 1 | 463 | 252 | 45.6 | 115 | 63 | 229 | 50.5 |
+| artisan_routes | lossless | 1 | 910 | 160 | 82.4 | 227 | 40 | 137 | 84.9 |
+| az_pipelines | lossless | 1 | 850 | 622 | 26.8 | 212 | 155 | 599 | 29.5 |
+| bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 294 | 67.7 |
+| cargo_build | lossy | 1 | 440 | 183 | 58.4 | 110 | 45 | 160 | 63.6 |
+| cargo_clippy | lossless | 1 | 261 | 139 | 46.7 | 65 | 34 | 117 | 55.2 |
+| cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 189 | 94.8 |
+| cargo_tree | lossless | 2 | 393 | 225 | 42.7 | 98 | 56 | 181 | 53.9 |
+| composer | lossless | 1 | 405 | 104 | 74.3 | 101 | 26 | 82 | 79.8 |
+| ctest | lossless | 1 | 1359 | 90 | 93.4 | 339 | 22 | 58 | 95.7 |
+| cypress | lossless | 1 | 910 | 162 | 82.2 | 227 | 40 | 128 | 85.9 |
+| docker_build | lossy | 1 | 388 | 196 | 49.5 | 97 | 49 | 173 | 55.4 |
+| docker_images | lossy | 1 | 248 | 133 | 46.4 | 62 | 33 | 111 | 55.2 |
+| docker_ps | lossy | 1 | 475 | 237 | 50.1 | 118 | 59 | 214 | 54.9 |
+| dotnet_build | lossy | 1 | 468 | 360 | 23.1 | 117 | 90 | 337 | 28.0 |
+| dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 84 | 74.8 |
+| eslint | lossy | 3 | 2091 | 1080 | 48.4 | 522 | 270 | 1010 | 51.7 |
 | file_read | lossy | 1 | 11594 | 2422 | 79.1 | 2898 | 605 | 2436 | 79.0 |
-| flutter_test | lossless | 5 | 6624 | 558 | 91.6 | 1656 | 139 | 583 | 91.2 |
-| generic | lossy | 4 | 41608 | 34006 | 18.3 | 10402 | 8501 | 2773 | 93.3 |
-| gh_checks | lossless | 1 | 515 | 127 | 75.3 | 128 | 31 | 141 | 72.6 |
-| gh_pr | lossless | 2 | 1843 | 1774 | 3.7 | 460 | 443 | 1802 | 2.2 |
-| gh_run_list | lossless | 1 | 378 | 230 | 39.2 | 94 | 57 | 244 | 35.4 |
-| gh_run_log | lossy | 2 | 2451 | 655 | 73.3 | 612 | 163 | 683 | 72.1 |
-| git_branch | lossless | 2 | 887 | 789 | 11.0 | 221 | 197 | 803 | 9.5 |
-| git_diff | lossless | 3 | 810 | 807 | 0.4 | 202 | 201 | 807 | 0.4 |
-| git_log | lossy | 5 | 2265 | 655 | 71.1 | 566 | 163 | 725 | 68.0 |
-| git_remote_list | lossless | 2 | 488 | 349 | 28.5 | 122 | 87 | 363 | 25.6 |
+| flutter_test | lossless | 5 | 6624 | 558 | 91.6 | 1656 | 139 | 400 | 94.0 |
+| generic | lossy | 4 | 41608 | 34006 | 18.3 | 10402 | 8501 | 2735 | 93.4 |
+| gh_checks | lossless | 1 | 515 | 127 | 75.3 | 128 | 31 | 105 | 79.6 |
+| gh_pr | lossless | 2 | 1843 | 1774 | 3.7 | 460 | 443 | 1727 | 6.3 |
+| gh_run_list | lossless | 1 | 378 | 230 | 39.2 | 94 | 57 | 207 | 45.2 |
+| gh_run_log | lossy | 2 | 2451 | 655 | 73.3 | 612 | 163 | 607 | 75.2 |
+| git_branch | lossless | 2 | 887 | 789 | 11.0 | 221 | 197 | 766 | 13.6 |
+| git_diff | lossless | 3 | 810 | 807 | 0.4 | 202 | 201 | 784 | 3.2 |
+| git_log | lossy | 5 | 2265 | 655 | 71.1 | 566 | 163 | 543 | 76.0 |
+| git_remote_list | lossless | 2 | 488 | 349 | 28.5 | 122 | 87 | 326 | 33.2 |
 | git_show | lossless | 2 | 786 | 786 | 0.0 | 196 | 196 | 786 | 0.0 |
-| git_stash | lossy | 1 | 192 | 184 | 4.2 | 48 | 46 | 184 | 4.2 |
-| git_status | lossless | 7 | 1618 | 755 | 53.3 | 404 | 188 | 825 | 49.0 |
+| git_stash | lossy | 1 | 192 | 184 | 4.2 | 48 | 46 | 161 | 16.1 |
+| git_status | lossless | 7 | 1618 | 755 | 53.3 | 404 | 188 | 622 | 61.6 |
 | glab | lossy | 2 | 1673 | 1574 | 5.9 | 418 | 393 | 1574 | 5.9 |
-| go_build | lossy | 2 | 632 | 515 | 18.5 | 158 | 128 | 529 | 16.3 |
-| go_test | lossless | 13 | 13425 | 6079 | 54.7 | 3356 | 1519 | 4504 | 66.5 |
-| golangci_lint | lossy | 2 | 569 | 415 | 27.1 | 142 | 103 | 443 | 22.1 |
-| gradle | lossy | 4 | 1875 | 840 | 55.2 | 468 | 210 | 882 | 53.0 |
-| grep_counts | lossy | 1 | 226 | 123 | 45.6 | 56 | 30 | 137 | 39.4 |
-| grep_rows | lossless | 1 | 1920 | 1307 | 31.9 | 480 | 326 | 975 | 49.2 |
+| go_build | lossy | 2 | 632 | 515 | 18.5 | 158 | 128 | 492 | 22.2 |
+| go_test | lossless | 13 | 13425 | 6079 | 54.7 | 3356 | 1519 | 4099 | 69.5 |
+| golangci_lint | lossy | 2 | 569 | 415 | 27.1 | 142 | 103 | 369 | 35.1 |
+| gradle | lossy | 4 | 1875 | 840 | 55.2 | 468 | 210 | 771 | 58.9 |
+| grep_counts | lossy | 1 | 226 | 123 | 45.6 | 56 | 30 | 101 | 55.3 |
+| grep_rows | lossless | 1 | 1920 | 1307 | 31.9 | 480 | 326 | 937 | 51.2 |
 | http_fetch | lossy | 1 | 4980 | 1850 | 62.9 | 1245 | 462 | 1275 | 74.4 |
-| jest | lossless | 2 | 459 | 226 | 50.8 | 114 | 56 | 254 | 44.7 |
-| kubectl_pods | lossy | 1 | 229 | 191 | 16.6 | 57 | 47 | 205 | 10.5 |
-| lockfile_diff | lossy | 2 | 4998 | 675 | 86.5 | 1249 | 168 | 703 | 85.9 |
-| markdown | lossy | 2 | 1063 | 901 | 15.2 | 265 | 225 | 915 | 13.9 |
-| maven | lossy | 3 | 6676 | 907 | 86.4 | 1669 | 226 | 949 | 85.8 |
-| mix_test | lossless | 1 | 226 | 103 | 54.4 | 56 | 25 | 108 | 52.2 |
-| mypy | lossy | 2 | 710 | 391 | 44.9 | 177 | 97 | 419 | 41.0 |
-| next_build | lossless | 1 | 578 | 144 | 75.1 | 144 | 36 | 158 | 72.7 |
-| npm_audit | lossy | 1 | 1052 | 431 | 59.0 | 263 | 107 | 445 | 57.7 |
-| npm_install | lossless | 1 | 714 | 87 | 87.8 | 178 | 21 | 101 | 85.9 |
-| nx | lossless | 1 | 350 | 105 | 70.0 | 87 | 26 | 119 | 66.0 |
-| phpstan | lossless | 1 | 112 | 79 | 29.5 | 28 | 19 | 93 | 17.0 |
-| phpunit | lossless | 1 | 260 | 120 | 53.8 | 65 | 30 | 134 | 48.5 |
-| pip_install | lossless | 1 | 250 | 86 | 65.6 | 62 | 21 | 100 | 60.0 |
-| playwright | lossless | 2 | 906 | 185 | 79.6 | 226 | 46 | 197 | 78.3 |
-| progress | lossy | 1 | 2181 | 128 | 94.1 | 545 | 32 | 142 | 93.5 |
-| pytest | lossless | 2 | 1216 | 180 | 85.2 | 304 | 45 | 190 | 84.4 |
-| rspec | lossless | 1 | 443 | 100 | 77.4 | 110 | 25 | 106 | 76.1 |
-| rubocop | lossless | 2 | 685 | 510 | 25.5 | 171 | 127 | 538 | 21.5 |
-| ruff | lossy | 2 | 492 | 357 | 27.4 | 123 | 89 | 385 | 21.7 |
-| swift_test | lossless | 1 | 2254 | 95 | 95.8 | 563 | 23 | 99 | 95.6 |
-| terraform_plan | lossless | 1 | 317 | 82 | 74.1 | 79 | 20 | 96 | 69.7 |
-| tsc | lossless | 3 | 946 | 231 | 75.6 | 236 | 57 | 273 | 71.1 |
-| turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 124 | 74.9 |
-| vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 989 | 72.7 |
-| uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1152 | 81.3 |
-| TOTAL | - | 130 | 204191 | 95355 | 53.3 | 51047 | 23838 | 62777 | 69.3 |
+| jest | lossless | 2 | 459 | 226 | 50.8 | 114 | 56 | 182 | 60.3 |
+| kubectl_pods | lossy | 1 | 229 | 191 | 16.6 | 57 | 47 | 168 | 26.6 |
+| lockfile_diff | lossy | 2 | 4998 | 675 | 86.5 | 1249 | 168 | 627 | 87.5 |
+| markdown | lossy | 2 | 1063 | 901 | 15.2 | 265 | 225 | 878 | 17.4 |
+| maven | lossy | 3 | 6676 | 907 | 86.4 | 1669 | 226 | 835 | 87.5 |
+| mix_test | lossless | 1 | 226 | 103 | 54.4 | 56 | 25 | 72 | 68.1 |
+| mypy | lossy | 2 | 710 | 391 | 44.9 | 177 | 97 | 345 | 51.4 |
+| next_build | lossless | 1 | 578 | 144 | 75.1 | 144 | 36 | 122 | 78.9 |
+| npm_audit | lossy | 1 | 1052 | 431 | 59.0 | 263 | 107 | 407 | 61.3 |
+| npm_install | lossless | 1 | 714 | 87 | 87.8 | 178 | 21 | 65 | 90.9 |
+| nx | lossless | 1 | 350 | 105 | 70.0 | 87 | 26 | 83 | 76.3 |
+| phpstan | lossless | 1 | 112 | 79 | 29.5 | 28 | 19 | 57 | 49.1 |
+| phpunit | lossless | 1 | 260 | 120 | 53.8 | 65 | 30 | 98 | 62.3 |
+| pip_install | lossless | 1 | 250 | 86 | 65.6 | 62 | 21 | 64 | 74.4 |
+| playwright | lossless | 2 | 906 | 185 | 79.6 | 226 | 46 | 125 | 86.2 |
+| progress | lossy | 1 | 2181 | 128 | 94.1 | 545 | 32 | 105 | 95.2 |
+| pytest | lossless | 2 | 1216 | 180 | 85.2 | 304 | 45 | 118 | 90.3 |
+| rspec | lossless | 1 | 443 | 100 | 77.4 | 110 | 25 | 70 | 84.2 |
+| rubocop | lossless | 2 | 685 | 510 | 25.5 | 171 | 127 | 465 | 32.1 |
+| ruff | lossy | 2 | 492 | 357 | 27.4 | 123 | 89 | 311 | 36.8 |
+| swift_test | lossless | 1 | 2254 | 95 | 95.8 | 563 | 23 | 62 | 97.2 |
+| terraform_plan | lossless | 1 | 317 | 82 | 74.1 | 79 | 20 | 60 | 81.1 |
+| tsc | lossless | 3 | 946 | 231 | 75.6 | 236 | 57 | 165 | 82.6 |
+| turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
+| vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
+| uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
+| TOTAL | - | 130 | 204191 | 95198 | 53.4 | 51047 | 23799 | 58672 | 71.3 |
 
 ## Lossless and lossy split
 
@@ -82,15 +82,15 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 81 | 113704 | 45456 | 60.0 |
-| lossy | 49 | 90487 | 49899 | 44.9 |
+| lossless | 81 | 113704 | 45449 | 60.0 |
+| lossy | 49 | 90487 | 49749 | 45.0 |
 
 ## Relationship to live token savings
 
 The figures above measure raw byte reduction across a synthetic corpus of 130 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **69.3% fewer bytes** (and **53.3%** with CCR disabled).
+- With CCR enabled, overall corpus reduction is **71.3% fewer bytes** (and **53.4%** with CCR disabled).
 - Lossless families (81 fixtures) have **60.0% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
