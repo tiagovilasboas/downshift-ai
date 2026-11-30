@@ -813,10 +813,13 @@ allowlisted command inside them; the rest is kept as written:
 | `<cmd> \| tail -N` (also `head`, `-n N`, `-nN`, N up to 5 digits) | `'<bin>' compact -- <cmd> \| tail -N` | the pipe's last command, as before |
 | `<cmd> 2>&1 \| tail -N` | `'<bin>' compact -- <cmd> 2>&1 \| tail -N` | same |
 | `cd <dir> && <cmd> 2>&1 \| tail -N` | both of the above | same |
+| `<cmd> \| grep <pat> \| sort \| head -N` (up to three stages, each a line filter or one of the accepted `grep`/`rg`/`sort`/`uniq`/`wc`/`cut` stdin filters) | `'<bin>' compact -- <cmd> \| grep <pat> \| sort \| head -N` | the pipe's last command, as before |
 
 `<dir>` passes the same safe-byte gate as the command (no `~`, `$`, quote, glob)
-and cannot start with `-`. A deny or ask rule that matches the whole command,
-the inner command, `cd <dir>` or the `tail`/`head` part stops the rewrite. Under
+and cannot start with `-`. A
+fourth pipe stage, and any stage that is not one of those filters (`sh`, `awk`,
+`xargs`, `tee`, a filter that names a file), refuse the command. A deny or ask rule that matches the whole command,
+the inner command, `cd <dir>` or any pipe stage stops the rewrite. Under
 `| head -N` the wrapped command runs to its end before the output is cut, where
 the bare command could have been stopped early by the closed pipe.
 
@@ -858,6 +861,14 @@ words and trailing `2>/dev/null` (`go test -run 'A|B' ./... 2>&1 | tail -20`,
 `2>&1` merge, are refused, because the list or the merge would change what
 they mean. Such a command keeps the reason `allowlisted_quoted`, so the
 `quoted_rule` skip still applies to it.
+Since 2026-11-30 an argument of a git command may hold a `~` or `^` right
+after a letter, a digit, `@` or another such suffix (`git show HEAD~2`,
+`git diff main^`, `git log main~3..HEAD^`, `git show HEAD~1:path`;
+`internal/execwrap/policy_refname.go`). `sh`, `bash` and `zsh` with default
+options pass that position literally, and the command goes through the same
+quoted rewrite, so the revision reaches git single-quoted whatever the shell's
+options. A leading `~` or `^`, a suffix after `:` or `=`, `^!`, `^{...}`,
+`@{...}` and either byte outside git stay refused.
 The read-only approval path of Codex and Cursor still refuses all of them.
 Threat note: [compactor-default-on-adr.md](../design/compactor-default-on-adr.md).
 
