@@ -195,7 +195,9 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	threshold := balanceThreshold(o)
 	if !cut {
 		shapes := execwrap.Shapes{}
-		if family == execwrap.FamilyNone {
+		if family == execwrap.FamilyNone || family == execwrap.FamilyLs {
+			// An ls listing reads only Shapes.LsLong: the other shapes run on
+			// unclassified output alone.
 			shapes = execwrap.ShapesFor(in.Command, []byte(in.Stdout))
 		}
 		out = compactShellStream(argv, family, in.Stdout, exit, o, balanced, threshold, shapes)

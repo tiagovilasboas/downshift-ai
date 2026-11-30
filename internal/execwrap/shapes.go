@@ -12,6 +12,7 @@ type Shapes struct {
 	Limited   bool // the agent piped through a head or tail these lines already fit: no byte cut
 	SearchLed bool // the command is led by a search, so rows are grep rows
 	FileRead  bool // the command prints a file (cat, sed, head, tail, bat): long lines are content
+	LsLong    bool // the command is `ls -l` by name: its mode, owner and date columns may go once stored
 }
 
 // ShapesFor reads the shapes a command's output allows. The shapes keep every
@@ -21,7 +22,7 @@ func ShapesFor(command string, data []byte) Shapes {
 	if len(data) == 0 {
 		return Shapes{}
 	}
-	return Shapes{On: true, Limited: withinRequestedLimit(command, data), SearchLed: LedBySearch(command), FileRead: readsFile(command)}
+	return Shapes{On: true, Limited: withinRequestedLimit(command, data), SearchLed: LedBySearch(command), FileRead: readsFile(command), LsLong: listsLongByName(command)}
 }
 
 // rewrite tries, in order, grep grouping (search-led only), the diff rules and

@@ -167,7 +167,7 @@ All git subcommands are supported:
 | Command | Description |
 |---------|-------------|
 | `ls` | Names only; lossy, so any danger word keeps it raw |
-| `find` | Indented path tree, lossless; `-exec`, `-delete` and other acting primaries are refused |
+| `ls -l`, `ls -la` (8 rows or more, 512 bytes or more) | `size name` per row, led by `d` or `l` for a directory or symlink (the `-> target` stays); permission bits, link count, owner, group, date and the `total N` line are dropped. Lossy: it runs only when CCR stored the listing, and a row with a danger word stays whole. Also inside a compound command of `ls`, `cd`, `pushd`, `pwd` and `echo`. It never runs when the command sorts by time (`-t`), carries any other flag or an environment assignment, pipes the listing (`\| grep`, `\| sort`, `\| awk`, `\| head`) or redirects it; such a listing keeps its date || `find` | Indented path tree, lossless; `-exec`, `-delete` and other acting primaries are refused |
 | `grep -r`, `rg` | Matches grouped by file (`path:line:text` with `-n`, `path:text` without); up to 20 rows per file and 200 in all, then a count of what was cut; a row is read only under a path operand, so a single-file search stays raw |
 | `grep -rl`, `rg -l` | A list of paths, shown as the find tree |
 | `grep -rc`, `rg -c` | `path:count` rows; files with a count of 0 folded into one count |
