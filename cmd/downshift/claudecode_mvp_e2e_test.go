@@ -35,6 +35,9 @@ func TestClaudeCodeMVP_E2E(t *testing.T) {
 		t.Fatal("claude-code catalog missing tier models")
 	}
 	setSessionAllowlist(t, "claude-code", []string{smallID, frontierID})
+	// The spawns carry their own project dir, so the checkout's
+	// .downshift/policy.json never decides this test.
+	projectDir := t.TempDir()
 
 	// --- 1. PreToolUse Shell Compactor ---
 	t.Run("1_ShellCompactorRewrite", func(t *testing.T) {
@@ -61,10 +64,8 @@ func TestClaudeCodeMVP_E2E(t *testing.T) {
 			"hook_event_name": "PreToolUse",
 			"tool_name":       "Agent",
 			"session_id":      sessionID,
+			"cwd":             projectDir,
 			"model":           frontierID,
-			// A project directory of its own: without one the hook falls back to
-			// the process directory and walks up to whatever policy lies above it.
-			"cwd": tempHome,
 			"tool_input": map[string]any{
 				"subagent_type": "general-purpose",
 				"prompt":        taskPrompt,
@@ -89,6 +90,7 @@ func TestClaudeCodeMVP_E2E(t *testing.T) {
 			"hook_event_name": "PreToolUse",
 			"tool_name":       "Agent",
 			"session_id":      sessionID,
+			"cwd":             projectDir,
 			"model":           frontierID,
 			"tool_input": map[string]any{
 				"subagent_type": "general-purpose",

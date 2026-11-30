@@ -138,6 +138,7 @@ func compactCaptured(argv []string, family Family, data []byte, exitCode int, ke
 	}
 	bal := balanceConfig{threshold: balanceThreshold, fallbackOnly: fallbackOnly, bypassFail: exitCode != 0 && AntiLoopActive(session)}
 	h := compactHeld(argv, work, family, exitCode, false, captureKept(keep, &kept, session), nil, balanced, bal)
+	h = lsLongHeld(h, shapes.LsLong && balanced, family, exitCode, false, data, captureKept(keep, &kept, session))
 	if lossless && !h.compacted {
 		h.compacted, h.passthrough, h.detail = true, "", ""
 	}
