@@ -1,0 +1,78 @@
+# Head to head: output compaction
+
+Downshift by Tiago Vilas Boas — https://github.com/tiagovilasboas/downshift-ai
+
+`head_to_head.py` compares Downshift with other output-compaction tools on one fixed list of commands. The page is here, not in [docs/reference/bench.md](../../docs/reference/bench.md), because `make bench` generates that file and a test keeps it byte-for-byte.
+
+## How to run it
+
+```bash
+make bench-h2h                 # builds ./downshift, prints the tables, writes dist/bench-h2h.md
+python3 -I scripts/bench-proof/head_to_head.py --json          # for machines
+python3 -I scripts/bench-proof/head_to_head.py --dump /tmp/h2h # keeps each tool's output per command
+```
+
+It needs `git`, `go` and Python 3; no network. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
+
+## What it measures
+
+- 18 read-only commands, run in a throwaway clone of this repository at commit `3357e60c8c30`. One is a test that fails on purpose (`testdata/failing`).
+- Each command runs raw, then in the form each tool's own rewrite prints: Downshift's `PreToolUse` hook (`downshift compact -- …`) and `rtk rewrite`. When a rewrite leaves the command alone, the row says `not rewritten` and counts the raw bytes.
+- Bytes are stdout plus stderr, markers included. Tokens~ are bytes/4, not a tokenizer.
+- Exit code kept, the failure lines of the failing test kept word for word, and whether the pointers a tool prints (`downshift retrieve`, `rtk recall --full`) return the raw bytes.
+- `HOME` and the Downshift state dir are temp dirs, so each tool runs with its default settings and no history of yours is read or written.
+
+## What it does not measure
+
+- Real sessions. This is a fixed command list on one repository, chosen by the Downshift author.
+- Whether the shorter output is enough for an agent to do its work. Smaller is not the same as better.
+- Downshift's post-run hook, which can cut the output of a command the pre-run hook did not rewrite (row 6) in a harness that lets a hook replace tool output.
+- Speed. Byte counts also move by a few bytes between machines and days (dates in `ls -la`, relative dates in `rtk git log`, test timings).
+
+## Results, 2026-11-30
+
+Downshift `v0.25.0-1-g3357e60c` (built from commit `3357e60c`), `rtk 1.1.0`, macOS arm64.
+
+| # | Command | Raw bytes | downshift bytes (cut) | rtk bytes (cut) | Smallest |
+|--:|---|--:|--:|--:|---|
+| 1 | `git status` | 217 | 217 (0.0%) | 61 (71.9%) | rtk |
+| 2 | `git log -20` | 27,998 | 1,888 (93.3%) | 5,572 (80.1%) | downshift |
+| 3 | `git log -p -3` | 71,551 | 6,027 (91.6%) | 71,551 (0.0%) | downshift |
+| 4 | `git show HEAD --stat` | 3,049 | 3,049 (0.0%) | 3,049 (0.0%) | tie |
+| 5 | `git show HEAD` | 34,583 | 4,129 (88.1%) | 22,516 (34.9%) | downshift |
+| 6 | `git diff HEAD~3` | 66,094 | 66,094 (not rewritten) | 28,316 (57.2%) | rtk |
+| 7 | `ls -la` | 2,414 | 640 (73.5%) | 667 (72.4%) | downshift |
+| 8 | `ls -la internal/execwrap` | 16,765 | 4,604 (72.5%) | 1,477 (91.2%) | rtk |
+| 9 | `find internal -name '*_test.go'` | 33,291 | 4,731 (85.8%) | 1,260 (96.2%) | rtk |
+| 10 | `grep -rn "func Test" internal/compressor` | 91,744 | 15,388 (83.2%) | 20,466 (77.7%) | downshift |
+| 11 | `grep -n "func " internal/execwrap/policy.go` | 398 | 398 (not rewritten) | 398 (0.0%) | tie |
+| 12 | `cat go.mod` | 3,079 | 3,079 (0.0%) | 3,079 (0.0%) | tie |
+| 13 | `sed -n 1,200p internal/postrun/postrun.go` | 8,360 | 8,360 (0.0%) | 8,360 (not rewritten) | tie |
+| 14 | `go vet ./internal/compressor` | 0 | 0 (0.0%) | 0 (0.0%) | tie |
+| 15 | `go test ./internal/lazyre` | 69 | 69 (0.0%) | 32 (53.6%) | rtk |
+| 16 | `go test ./scripts/bench-proof/testdata/failing` | 193 | 193 (0.0%) | 202 (-4.7%) | downshift |
+| 17 | `cd internal && ls -la && grep -rn "TODO" compressor \| head -20` | 5,195 | 2,441 (53.0%) | 2,719 (47.7%) | downshift |
+| 18 | `git status && git log -5` | 10,002 | 785 (92.2%) | 1,445 (85.6%) | downshift |
+
+| Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| raw | 375,002 | 93,750 | - | - | - | - | - |
+| downshift | 122,092 | 30,523 | 67.4% | 16/18 | 8/18 | 18/18 | 2/2 |
+| rtk | 171,170 | 42,792 | 54.4% | 17/18 | 5/18 | 18/18 | 1/2 |
+
+Recovery of the original, by row number (`unchanged`: nothing was cut; `no pointer`: the output changed and names no stored copy):
+
+| Tool | byte-exact | not exact | no pointer | unchanged | not rewritten |
+|---|---|---|---|---|---|
+| downshift | 2, 3, 5, 7, 8, 9, 10, 17, 18 | - | - | 1, 4, 12, 13, 14, 15, 16 | 6, 11 |
+| rtk | - | 8, 9, 10, 16, 17 | 1, 2, 5, 6, 7, 15, 18 | 3, 4, 11, 12, 14 | 13 |
+
+Notes on the rows:
+
+- rtk is smaller on rows 1, 6, 8, 9 and 15. On row 8 it hides 175 entries and on row 9 it hides 778 of 828 paths, each behind an `rtk recall` pointer. On row 6 Downshift's hook does not rewrite `git diff HEAD~3` at all.
+- Row 16, the failing test: both tools keep the exit code and the assertion line. rtk prints `[FAIL] TestBenchFixtureFails` in place of the `--- FAIL:` line, which is why it scores 1/2 on word-for-word lines; the test name is still there.
+- `rtk recall --full` returned rtk's own listing (rows 8, 9), part of the matches (10, 17) or the `go test -json` stream (16), not the raw bytes. On rows 5 and 6 rtk names a command that reruns in full, not a stored copy.
+
+## Why `make bench-proof` says 89.2% and bench.md says 80.9%
+
+Both are current and use the same four fixtures. bench.md replays the compressor and the balanced cut in-process (324,913 to 62,126 bytes). `make bench-proof` sends the fixtures through the post-run hook of the built binary, which also applies the diff and search cuts (324,913 to 35,113 bytes).

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Head-to-head compaction benchmark (`make bench-h2h`).** `scripts/bench-proof/head_to_head.py` runs 18 read-only commands in a clone of this repository at a pinned commit, raw and in the form each tool's own rewrite prints (Downshift, and `rtk` when on `PATH`), and reports bytes, tokens as bytes/4, exit code, failure lines and recovery of the original. Method and the 2026-11-30 run: [scripts/bench-proof/README.md](scripts/bench-proof/README.md).
+
 ## [0.25.0] - 2026-11-28
 
 Release notes: [docs/releases/v0.25.0.md](docs/releases/v0.25.0.md).
