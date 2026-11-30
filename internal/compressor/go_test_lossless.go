@@ -17,6 +17,12 @@ import (
 // text is what the program said, only shorter.
 const GoTestLosslessReason = "go_test_lossless_rewrite"
 
+// IsLosslessReason reports whether a Result.Reason names a rewrite that loses
+// nothing the agent could want back: the wrapper prints it with no marker.
+func IsLosslessReason(reason string) bool {
+	return reason == GoTestLosslessReason || reason == PytestLosslessReason
+}
+
 // goLosslessMinGain is the least the rewrite must save: padding alone on a
 // short run is not worth changing the text.
 const goLosslessMinGain = 16

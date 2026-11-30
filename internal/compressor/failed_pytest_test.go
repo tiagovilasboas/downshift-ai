@@ -93,10 +93,14 @@ func TestCompressFailedPytestForms(t *testing.T) {
 			"tests/test_a.py::test_add_00 PASSED                                      [  2%]\ntests/test_a.py::test_add_01 SKIPPED (no db)                             [  4%]\ntests/test_a.py::test_add_02 XFAIL (known)                               [  7%]\n" +
 			"tests/test_zz_broken.py::test_scale_breaks FAILED                        [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "=== 1 failed, 38 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
-			"Pytest: 1 failed, 38 passed, 1 skipped, 1 xfailed\ntests/test_zz_broken.py::test_scale_breaks FAILED\n" + pyKeptHeader + pyKeptBody},
+			"Pytest: 1 failed, 38 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody},
 		{"stop at first failure", pySession + "tests/test_a.py ....F                                                   [ 12%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + pyStopping + "========================= 1 failed, 4 passed in 0.03s =========================\n",
-			"Pytest: 1 failed, 4 passed\n" + pyKeptHeader + pyKeptBody + "stopping after 1 failures\n"},
+			"Pytest: 1 failed, 4 passed\n" + pyKeptHeader + pyKeptBody},
+		{"verbose keeps a FAILED line with no FAILURES header", pyBanner + "collecting ... collected 3 items\n\n" +
+			"tests/test_a.py::test_one PASSED                                         [ 33%]\ntests/test_a.py::test_odd FAILED                                         [ 66%]\n\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "=== 1 failed, 1 passed in 0.03s ===\n",
+			"Pytest: 1 failed, 1 passed\ntests/test_a.py::test_odd FAILED\n" + pyKeptHeader + pyKeptBody},
 		{"skip and xfail summary", pySession + "tests/test_a.py ..sx.F                                                   [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n" + pyFailedSum + "=== 1 failed, 3 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
 			"Pytest: 1 failed, 3 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody + pySummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n"},

@@ -18,7 +18,7 @@ func TestCompress_Pytest_PassCompaction(t *testing.T) {
 	if !res.Applied {
 		t.Fatalf("expected applied=true for passing pytest: %s", res.Reason)
 	}
-	want := "Pytest: PASS (10 passed in 0.42s)\n"
+	want := "10 passed in 0.42s\n"
 	if string(res.Output) != want {
 		t.Errorf("got %q, want %q", string(res.Output), want)
 	}
@@ -33,7 +33,7 @@ func TestCompress_Pytest_QuietPassCompaction(t *testing.T) {
 	if !res.Applied {
 		t.Fatalf("expected applied=true for passing pytest -q: %s", res.Reason)
 	}
-	want := "Pytest: PASS (40 passed in 0.03s)\n"
+	want := "40 passed in 0.03s\n"
 	if string(res.Output) != want {
 		t.Errorf("got %q, want %q", string(res.Output), want)
 	}
@@ -45,9 +45,34 @@ func TestCompress_Pytest_PassWithSkipped(t *testing.T) {
 	if !res.Applied {
 		t.Fatalf("expected applied=true for pytest with skipped: %s", res.Reason)
 	}
-	want := "Pytest: PASS (10 passed, 2 skipped in 1.15s)\n"
+	want := "10 passed, 2 skipped in 1.15s\n"
 	if string(res.Output) != want {
 		t.Errorf("got %q, want %q", string(res.Output), want)
+	}
+	if res.Reason != compressor.PytestLosslessReason || !compressor.IsLosslessReason(res.Reason) {
+		t.Errorf("reason = %q, want the lossless pytest reason", res.Reason)
+	}
+}
+
+// A passing run that holds anything beyond the header, the dots and the
+// closing counts keeps the summary-plus-marker path: it is never lossless.
+func TestCompress_Pytest_PassWithExtrasKeepsMarkerPath(t *testing.T) {
+	const head = "============================= test session starts ==============================\ncollected 12 items / 2 deselected\n\ntest_a.py ..........\n\n"
+	cases := []struct{ name, in string }{
+		{"warnings summary", head + "=============================== warnings summary ===============================\ntest_a.py::t\n  /w/a.py:1: DeprecationWarning: old\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n======================== 10 passed, 1 warning in 0.42s =========================\n"},
+		{"deselected count", head + "================== 10 passed, 2 deselected in 0.42s ====================\n"},
+		{"xfail count", head + "================== 9 passed, 1 xfailed in 0.42s ====================\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			res := compressor.Compress([]byte(tc.in), compressor.ModeSafe)
+			if compressor.IsLosslessReason(res.Reason) {
+				t.Fatalf("lossless rewrite dropped more than header and dots: %q", res.Output)
+			}
+			if res.Applied && !strings.HasPrefix(string(res.Output), "Pytest: PASS") {
+				t.Fatalf("output = %q", res.Output)
+			}
+		})
 	}
 }
 
