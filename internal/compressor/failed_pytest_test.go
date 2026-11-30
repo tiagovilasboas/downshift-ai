@@ -5,157 +5,40 @@ package compressor_test
 
 import (
 	"bytes"
-	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 )
 
-var (
-	pytestDotsMark    = regexp.MustCompile(`^(?:\S+\.py )?\.+(?: +\[ *\d+%\])?$`)
-	pytestVerboseMark = regexp.MustCompile(`^\S+::\S.* PASSED(?: +\[ *\d+%\])?$`)
-	pytestSummaryMark = regexp.MustCompile(`^PASSED \S`)
-	pytestTestHeader  = regexp.MustCompile(`^_{3,}\s*(.*?)\s*_{3,}$`)
-	pytestErrorMark   = regexp.MustCompile(`^E(?:\s.*)?$`)
-	pytestFileMark    = regexp.MustCompile(`^\S+:\d+: .*$`)
-	pytestSectionMark = regexp.MustCompile(`^=+ (.+?) =+$`)
-	pytestFinalMark   = regexp.MustCompile(`^(?:=+ )?.*\b(?:failed|errors?)\b.* in .+`)
-	pytestSumFailed   = regexp.MustCompile(`^FAILED\s+(\S+?)(?:\s+-\s+.*)?$`)
-	pytestColorEscape = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-)
-
-// pytestNoise builds the predicate of lines cut by the compressor for this input.
-func pytestNoise(in []byte) func(string) bool {
-	plain := pytestColorEscape.ReplaceAllString(string(in), "")
-	lines := strings.Split(strings.TrimSuffix(plain, "\n"), "\n")
-
-	hasFailures := false
-	failedTests := map[string]bool{}
-	for _, l := range lines {
-		if strings.Contains(l, "FAILURES") || strings.Contains(l, "ERRORS") {
-			hasFailures = true
-		}
-		if m := pytestTestHeader.FindStringSubmatch(l); m != nil {
-			name := strings.TrimSpace(m[1])
-			failedTests[name] = true
-			if parts := strings.Split(name, "."); len(parts) > 1 {
-				failedTests[parts[len(parts)-1]] = true
-			}
-		}
-	}
-
-	inSummaryScan := false
-	hasKeptSummaryLine := false
-	for _, l := range lines {
-		if inSummaryScan {
-			if pytestFinalMark.MatchString(l) || pytestSectionMark.MatchString(l) {
-				break
-			}
-			if pytestSummaryMark.MatchString(l) {
-				continue
-			}
-			if m := pytestSumFailed.FindStringSubmatch(l); m != nil && hasFailures {
-				nodeid := m[1]
-				parts := strings.Split(nodeid, "::")
-				last := parts[len(parts)-1]
-				if failedTests[nodeid] || failedTests[last] {
-					continue
-				}
-			}
-			hasKeptSummaryLine = true
-		} else if m := pytestSectionMark.FindStringSubmatch(l); m != nil && m[1] == "short test summary info" {
-			inSummaryScan = true
-		}
-	}
-
-	inFailBlock := false
-	inCaptured := false
-	inSummary := false
-
-	return func(l string) bool {
-		if m := pytestDotsMark.FindStringSubmatch(l); m != nil {
-			return true
-		}
-		if m := pytestVerboseMark.FindStringSubmatch(l); m != nil {
-			return true
-		}
-		if pytestFinalMark.MatchString(l) {
-			inFailBlock = false
-			inSummary = false
-			return false
-		}
-		if m := pytestSectionMark.FindStringSubmatch(l); m != nil {
-			inFailBlock = false
-			inCaptured = false
-			if m[1] == "short test summary info" {
-				inSummary = true
-				return !hasKeptSummaryLine
-			}
-			return false
-		}
-		if strings.HasPrefix(l, "___") && strings.HasSuffix(l, "___") {
-			inFailBlock = true
-			inCaptured = false
-			return false
-		}
-		if inFailBlock {
-			if strings.HasPrefix(l, "--") && strings.Contains(l, "Captured ") {
-				inCaptured = true
-				return false
-			}
-			if inCaptured {
-				return false
-			}
-			if pytestErrorMark.MatchString(l) || pytestFileMark.MatchString(l) {
-				return false
-			}
-			return true
-		}
-		if inSummary {
-			if pytestSummaryMark.MatchString(l) {
-				return true
-			}
-			if m := pytestSumFailed.FindStringSubmatch(l); m != nil && hasFailures {
-				nodeid := m[1]
-				parts := strings.Split(nodeid, "::")
-				last := parts[len(parts)-1]
-				if failedTests[nodeid] || failedTests[last] {
-					return true
-				}
-			}
-			return false
-		}
-		return false
-	}
-}
-
 // Real-looking pytest runs (testdata/corpus): the default dot progress, -v with
-// colour, -rA with a warnings summary, and --tb=no. Each keeps every failure
-// line and cuts only the lines of passed tests; the summary states the count.
-func TestCompressFailedPytestCutsOnlyPassedTests(t *testing.T) {
+// colour, -rA with a warnings summary, and --tb=no. Each leads with the closing
+// summary, keeps every failure line, and cuts the session header, the progress
+// and the passed tests.
+func TestCompressFailedPytestCorpus(t *testing.T) {
 	cases := []struct {
 		file    string
-		summary string
+		lead    string
 		failure []string
+		cut     []string
 	}{
-		{"pytest_fail.txt", "Pytest: 24 passing tests cut", []string{
+		{"pytest_fail.txt", "Pytest: 1 failed, 24 passed in 0.48s", []string{
 			"tests/test_billing.py:42: AssertionError",
 			"E       assert 100 == 110",
-		}},
-		{"pytest_fail_verbose_colour.txt", "Pytest: 5 passing tests cut", []string{
+		}, []string{"test session starts", "platform ", "rootdir:", "collected 25 items", "tests/test_auth.py ."}},
+		{"pytest_fail_verbose_colour.txt", "Pytest: 1 failed, 5 passed in 0.22s", []string{
 			"E       assert 0 == 30",
 			"tests/test_orders.py:21: AssertionError",
-		}},
-		{"pytest_fail_warnings_rA.txt", "Pytest: 22 passing tests cut", []string{
+		}, []string{"test session starts", "PASSED", "rootdir:"}},
+		{"pytest_fail_warnings_rA.txt", "Pytest: 1 failed, 11 passed, 1 warning in 0.31s", []string{
 			"tests/test_cart.py::test_totals",
 			"  /home/ci/shop/shop/tax.py:12: DeprecationWarning: round_half_even is deprecated",
 			"-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
 			"tests/test_checkout.py:31: AssertionError",
-		}},
-		{"pytest_fail_tb_no.txt", "Pytest: 7 passing tests cut", []string{
+		}, []string{"test session starts", "PASSED tests/", "rootdir:"}},
+		{"pytest_fail_tb_no.txt", "Pytest: 1 failed, 7 passed in 0.12s", []string{
 			"FAILED tests/test_billing.py::test_charge - assert 100 == 110",
-		}},
+		}, []string{"test session starts", "rootdir:"}},
 	}
 	for _, c := range cases {
 		t.Run(c.file, func(t *testing.T) {
@@ -164,26 +47,111 @@ func TestCompressFailedPytestCutsOnlyPassedTests(t *testing.T) {
 			if !r.Applied || r.Format != compressor.FormatPytest || len(r.Output) >= len(in) {
 				t.Fatalf("not compacted: applied=%v format=%s reason=%q %d -> %d", r.Applied, r.Format, r.Reason, len(in), len(r.Output))
 			}
-			assertOnlyNoiseCut(t, in, r.Output, c.summary, pytestNoise(in))
+			out := string(r.Output)
+			if first, _, _ := strings.Cut(out, "\n"); first != c.lead {
+				t.Fatalf("lead = %q, want %q", first, c.lead)
+			}
 			assertContains(t, r.Output, c.failure)
+			for _, gone := range c.cut {
+				if strings.Contains(out, gone) {
+					t.Errorf("kept noise %q in:\n%s", gone, out)
+				}
+			}
 		})
 	}
 }
 
-// A run where every test failed has nothing to cut, and a --tb=line run prints
-// a traceback line the grammar does not know: both stay raw.
-func TestCompressFailedPytestStaysRawWhenNothingCutOrUnknown(t *testing.T) {
-	assertRaw(t, compressor.FormatPytest, readFixture(t, "pytest_fail_all.txt"), "pytest_failed_run_no_gain")
-	assertRaw(t, compressor.FormatPytest, readFixture(t, "pytest_fail_tb_line.txt"), "pytest_failed_run_unrecognized_line_preserved")
+const (
+	pyRule      = "=================================== FAILURES ===================================\n"
+	pyHeader    = "______________________________ test_scale_breaks _______________________________\n"
+	pyBody      = "\n    def test_scale_breaks():\n        total = scale(6, 7)\n>       assert total == 43\nE       assert 42 == 43\n\ntests/test_zz_broken.py:6: AssertionError\n"
+	pyKeptBody  = ">       assert total == 43\nE       assert 42 == 43\ntests/test_zz_broken.py:6: AssertionError\n"
+	pyBanner    = "============================= test session starts ==============================\nplatform darwin -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: /work/proj\nconfigfile: pytest.ini\nplugins: anyio-4.0.0\n"
+	pySession   = pyBanner + "collected 41 items\n\n"
+	pySummaryLn = "=========================== short test summary info ============================\n"
+	pyFailedSum = "FAILED tests/test_zz_broken.py::test_scale_breaks - assert 42 == 43\n"
+	pyWarnings  = "=============================== warnings summary ===============================\ntests/test_a.py::test_one\n  /work/proj/a.py:1: DeprecationWarning: old\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n"
+	pyStopping  = "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+)
+
+// The runs of the polyglot benchmark: default, -q, -v, -x, skips and xfails,
+// and a warnings summary. Each is checked against its exact output.
+func TestCompressFailedPytestForms(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"default", pySession + "tests/test_a.py ....................                                      [ 48%]\ntests/test_zz_broken.py F                                                [100%]\n\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "========================= 1 failed, 40 passed in 0.03s =========================\n",
+			"Pytest: 1 failed, 40 passed in 0.03s\n" + pyRule + pyHeader + pyKeptBody},
+		{"quiet", "....................                                                     [ 97%]\nF                                                                        [100%]\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "1 failed, 40 passed in 0.03s\n",
+			"Pytest: 1 failed, 40 passed in 0.03s\n" + pyRule + pyHeader + pyKeptBody},
+		{"verbose", pyBanner + "collecting ... collected 41 items\n\n" +
+			"tests/test_a.py::test_add_00 PASSED                                      [  2%]\ntests/test_a.py::test_add_01 SKIPPED (no db)                             [  4%]\ntests/test_a.py::test_add_02 XFAIL (known)                               [  7%]\n" +
+			"tests/test_zz_broken.py::test_scale_breaks FAILED                        [100%]\n\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "=== 1 failed, 38 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
+			"Pytest: 1 failed, 38 passed, 1 skipped, 1 xfailed in 0.03s\ntests/test_zz_broken.py::test_scale_breaks FAILED                        [100%]\n" + pyRule + pyHeader + pyKeptBody},
+		{"stop at first failure", pySession + "tests/test_a.py ....F                                                   [ 12%]\n\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + pyStopping + "========================= 1 failed, 4 passed in 0.03s =========================\n",
+			"Pytest: 1 failed, 4 passed in 0.03s\n" + pyRule + pyHeader + pyKeptBody + pyStopping},
+		{"skip and xfail summary", pySession + "tests/test_a.py ..sx.F                                                   [100%]\n\n" +
+			pyRule + pyHeader + pyBody + pySummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n" + pyFailedSum + "=== 1 failed, 3 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
+			"Pytest: 1 failed, 3 passed, 1 skipped, 1 xfailed in 0.03s\n" + pyRule + pyHeader + pyKeptBody + pySummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n"},
+		{"warnings summary", pySession + "tests/test_a.py ..F                                                   [100%]\n\n" +
+			pyRule + pyHeader + pyBody + pyWarnings + pySummaryLn + pyFailedSum + "=== 1 failed, 2 passed, 1 warning in 0.03s ===\n",
+			"Pytest: 1 failed, 2 passed, 1 warning in 0.03s\n" + pyRule + pyHeader + pyKeptBody + pyWarnings},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := compressor.CompressFailed([]byte(c.in), compressor.FormatPytest)
+			if !r.Applied {
+				t.Fatalf("not compacted: reason=%q", r.Reason)
+			}
+			if string(r.Output) != c.want {
+				t.Fatalf("output differs\n got: %q\nwant: %q", r.Output, c.want)
+			}
+		})
+	}
 }
 
-func TestCompressFailedPytestQuietMode(t *testing.T) {
-	in := []byte("....................                                                     [ 80%]\n..F..                                                                    [100%]\n=================================== FAILURES ===================================\n_________________________________ test_charge __________________________________\nE       assert 100 == 110\n=========================== short test summary info ============================\nFAILED tests/test_billing.py::test_charge - assert 100 == 110\n1 failed, 24 passed in 0.05s\n")
-	r := compressor.CompressFailed(in, compressor.FormatPytest)
-	if !r.Applied || r.Format != compressor.FormatPytest || len(r.Output) >= len(in) {
-		t.Fatalf("not compacted: applied=%v format=%s reason=%q %d -> %d", r.Applied, r.Format, r.Reason, len(in), len(r.Output))
+// A collection error, an INTERNALERROR and a line from a plugin stay raw: the
+// grammar does not know them, so every line is kept. A run with no test too.
+func TestCompressFailedPytestKeepsUnknownRunsRaw(t *testing.T) {
+	collect := pyBanner + "collected 0 items / 1 error\n\n" +
+		"==================================== ERRORS ====================================\n" +
+		"_________________________ ERROR collecting tests/test_x.py _____________________\n" +
+		"ImportError: No module named 'nope'\n" +
+		pySummaryLn + "ERROR tests/test_x.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n" +
+		"=============================== 1 error in 0.04s ===============================\n"
+	closing := "=== 1 failed, 2 passed in 0.03s ===\n"
+	cases := map[string]string{
+		"collection error": collect,
+		"internal error":   pySession + "INTERNALERROR> Traceback (most recent call last):\n" + pyRule + pyHeader + pyBody + closing,
+		"plugin line":      pySession + "Using --randomly-seed=123\n" + pyRule + pyHeader + pyBody + closing,
+		"no tests ran":     pyBanner + "collected 0 items\n\n============================ no tests ran in 0.01s =============================\n",
 	}
-	assertOnlyNoiseCut(t, in, r.Output, "Pytest: 24 passing tests cut", pytestNoise(in))
+	for name, in := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := compressor.CompressFailed([]byte(in), compressor.FormatPytest)
+			if r.Applied || string(r.Output) != in {
+				t.Fatalf("must stay raw: applied=%v reason=%q", r.Applied, r.Reason)
+			}
+		})
+	}
+}
+
+// A run where every test failed still sheds its session header and leads with
+// the summary; a --tb=line run prints a traceback line the grammar does not
+// know and stays raw.
+func TestCompressFailedPytestAllFailedAndUnknown(t *testing.T) {
+	in := readFixture(t, "pytest_fail_all.txt")
+	r := compressor.CompressFailed(in, compressor.FormatPytest)
+	if !r.Applied || !strings.HasPrefix(string(r.Output), "Pytest: ") || strings.Contains(string(r.Output), "test session starts") {
+		t.Fatalf("all-failed run: applied=%v reason=%q output=%q", r.Applied, r.Reason, r.Output)
+	}
+	assertRaw(t, compressor.FormatPytest, readFixture(t, "pytest_fail_tb_line.txt"), "pytest_failed_run_unrecognized_line_preserved")
 }
 
 func TestCompressFailedPytestBenchmarkFactPreservation(t *testing.T) {

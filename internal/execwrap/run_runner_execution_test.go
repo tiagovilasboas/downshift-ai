@@ -15,6 +15,7 @@ import (
 // and byte-for-byte raw preservation on exit != 0 or errors for pytest and vitest.
 func TestRun_PytestVitestExecution(t *testing.T) {
 	pytestClean := "============================= test session starts ==============================\nrootdir: /tmp\ncollected 25 items\n\ntest_a.py .....\ntest_b.py .....\ntest_c.py .....\ntest_d.py .....\ntest_e.py .....\n\n============================== 25 passed in 0.42s ==============================\n"
+	pytestFailCompact := "Pytest: 1 failed, 24 passed in 0.48s\n=================================== FAILURES ===================================\n_________________________________ test_charge __________________________________\n"
 	pytestFail := "============================= test session starts ==============================\nrootdir: /tmp\ncollected 25 items\n\ntest_a.py ..F..\n\n=================================== FAILURES ===================================\n_________________________________ test_charge __________________________________\nAssertionError\n========================= 1 failed, 24 passed in 0.48s =========================\n"
 
 	vitestClean := "\n RUN  v1.6.0 /Users/tiago.boas/web\n\n ✓ test/a.test.ts (5)\n ✓ test/b.test.ts (5)\n ✓ test/c.test.ts (5)\n ✓ test/d.test.ts (5)\n ✓ test/e.test.ts (5)\n\n Test Files  5 passed (5)\n      Tests  25 passed (25)\n   Start at  19:20:00\n   Duration  412ms\n"
@@ -46,10 +47,11 @@ func TestRun_PytestVitestExecution(t *testing.T) {
 			wantCode: 0, wantClass: ExitClassZero, wantOut: pytestClean, wantFamily: Family("pytest"),
 		},
 		{
-			name: "failing pytest stays raw", bin: "pytest",
+			name: "failing pytest cuts the session header and keeps the failure", bin: "pytest",
 			script: "printf '" + strings.ReplaceAll(pytestFail, "\n", "\\n") + "'; exit 1",
 			argv:   []string{"pytest"}, compact: true,
-			wantCode: 1, wantClass: ExitClassNonZero, wantOut: pytestFail, wantFamily: Family("pytest"),
+			wantCode: 1, wantClass: ExitClassNonZero, wantFamily: Family("pytest"), compacted: true,
+			wantOut: pytestFailCompact + Marker(len(pytestFail), len(pytestFailCompact)),
 		},
 		{
 			name: "clean pytest with stderr compacts stdout and keeps stderr whole", bin: "pytest",
