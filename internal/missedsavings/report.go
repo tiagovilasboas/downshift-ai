@@ -35,6 +35,9 @@ type Stat struct {
 	SkipReason        map[string]int `json:"skipped_by_reason"`
 	// MetacharKind splits the metachar skips by execwrap.MetacharKind.
 	MetacharKind map[string]int `json:"metachar_by_kind"`
+	// SkipStage splits the metachar and not_allowlisted skips by
+	// execwrap.SkipRefusedStage, the precise refusal.
+	SkipStage map[string]int `json:"skipped_by_stage"`
 }
 
 // Missed is one group of bare, compactible commands: a family plus the first
@@ -66,7 +69,7 @@ type tally struct {
 
 func newTally(harness string) *tally {
 	return &tally{
-		stat: Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}},
+		stat: Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{}},
 		miss: map[missKey]*Missed{},
 	}
 }
@@ -102,6 +105,9 @@ func (t *tally) add(c Class, bytes int64, compacted bool) {
 		if c.Meta != "" {
 			t.stat.MetacharKind[c.Meta]++
 		}
+		if c.Stage != "" {
+			t.stat.SkipStage[c.Stage]++
+		}
 		if compacted {
 			t.stat.Coverage.BashCompactedBytes += bytes
 		}
@@ -122,6 +128,7 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 	r := Report{Since: since, Files: files, Dedup: dedup, Harnesses: []Stat{}, Top: []Missed{}}
 	r.Total.SkipReason = map[string]int{}
 	r.Total.MetacharKind = map[string]int{}
+	r.Total.SkipStage = map[string]int{}
 	all := map[missKey]*Missed{}
 	for _, t := range tallies {
 		s := t.stat
@@ -142,6 +149,9 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		}
 		for k, v := range s.MetacharKind {
 			r.Total.MetacharKind[k] += v
+		}
+		for k, v := range s.SkipStage {
+			r.Total.SkipStage[k] += v
 		}
 		for k, m := range t.miss {
 			a := all[k]
