@@ -80,6 +80,8 @@ func TestKeepRaw_FoldsSummaryAfterStore(t *testing.T) {
 }
 
 func TestKeepRaw_SkipsStoreWhenIDMarkerWouldExceedRaw(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker is the one sized here
 	// A 99-byte pytest -q output compacts to 34 bytes + 46-byte plain Marker = 80 bytes (< 99).
 	// Swapping Marker for MarkerWithID (92 bytes) would produce 126 bytes (>= 99), so keepRaw
 	// must skip storing in CCR and keep the 80-byte output with the plain Marker.
@@ -106,6 +108,8 @@ const padRun = 35
 // the marker with a bare id, so the real output must be measured again: it
 // never ends up as long as, or longer than, the raw output.
 func TestKeepUncompacted_NeverLongerWithSessionHint(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker is the one sized here
 	var b strings.Builder
 	for i := 0; i < 101; i++ { // 101 lines of distinct shape (letters, not digits)
 		fmt.Fprintf(&b, "%c%c\n", 'a'+i/26, 'a'+i%26)

@@ -45,7 +45,7 @@ func parseTime(s string) time.Time {
 	return t
 }
 
-var compactMarkerRe = lazyre.New(`^\[downshift compact: (?:compacted )?\d+ to \d+ bytes\b`)
+var compactMarkerRe = lazyre.New(`^\[downshift (?:compact: (?:compacted )?\d+ to \d+ bytes\b|retrieve (?:--session=[0-9a-f]{12} )?[0-9a-f]{12}\])`)
 
 // hasCompactMarker reports whether text ends with a downshift compaction
 // marker line (ignoring trailing wrapper tail notes such as exit/stderr notes).
@@ -58,7 +58,7 @@ func hasCompactMarker(text string) bool {
 		if compactMarkerRe.MatchString(line) {
 			return true
 		}
-		if !strings.HasPrefix(line, "[downshift compact: ") {
+		if !strings.HasPrefix(line, "[downshift compact: ") && !strings.HasPrefix(line, "[downshift retrieve ") {
 			return false
 		}
 		if i < 0 {

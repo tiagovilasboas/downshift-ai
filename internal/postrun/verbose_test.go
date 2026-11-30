@@ -211,7 +211,7 @@ func TestCompact_MCPJSONPruningAndFallback(t *testing.T) {
 		if strings.Contains(res.Output.Content, "node_id") || strings.Contains(res.Output.Content, "followers_url") {
 			t.Errorf("noisy fields leaked:\n%s", res.Output.Content)
 		}
-		if !strings.Contains(res.Output.Content, "fix login bug") || !strings.Contains(res.Output.Content, "downshift retrieve --session=abababababab ccrmcpjson01") {
+		if !strings.Contains(res.Output.Content, "fix login bug") || !strings.Contains(res.Output.Content, "[downshift retrieve ccrmcpjson01]") {
 			t.Errorf("core content or retrieve hint missing:\n%s", res.Output.Content)
 		}
 	})
