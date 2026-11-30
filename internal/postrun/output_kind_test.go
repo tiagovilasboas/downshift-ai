@@ -28,6 +28,7 @@ func distinctLines(size int, format string) string {
 // file, 16 KiB for several files, 4 KiB for anything else.
 func TestCompact_ThresholdByOutputKind(t *testing.T) {
 	const rows, text = "pkg/%[1]s/file_%[1]s.go:12:\tbuild check for %[1]s\n", "step %s ok: build check\n"
+	const wide = "step %s ok: build check of the generated sources finished without any warnings\n"
 	stored := Options{Keep: keepOK, Balanced: true}
 	cases := []struct {
 		name, command, stdout string
@@ -37,6 +38,8 @@ func TestCompact_ThresholdByOutputKind(t *testing.T) {
 		{"3 KiB grep", "cd src && grep -rn build . | sort", distinctLines(3<<10, rows), stored, true},
 		{"3 KiB git log", "cd src && git log --oneline | cat", distinctLines(3<<10, text), stored, true},
 		{"3 KiB find", "cd src && find . -name '*.go' | sort", distinctLines(3<<10, text), stored, true},
+		{"3 KiB git log under head limit", "git log --oneline | head -50", distinctLines(3<<10, wide), stored, false},
+		{"3 KiB git log, no limit", "git log --oneline | cat", distinctLines(3<<10, wide), stored, true},
 		{"3 KiB unclassified", "custom-tool --run | sort", distinctLines(3<<10, text), stored, false},
 		{"3 KiB sed range", "cd src && sed -n 1,130p main.txt", distinctLines(3<<10, text), stored, false},
 		{"6 KiB single-file range", "cd src && sed -n 1,260p main.txt", distinctLines(6<<10, text), stored, false},

@@ -114,6 +114,8 @@ func OutputKindOf(command string) OutputKind {
 
 // isGitRead reports a git subcommand that only prints repository state. A
 // `git show REV:PATH` prints a file, so it is not one.
+var branchWrites = map[string]bool{"-d": true, "-D": true, "-m": true, "-M": true, "-c": true, "-C": true, "-u": true, "-f": true, "--delete": true, "--move": true, "--copy": true, "--force": true, "--set-upstream-to": true, "--unset-upstream": true, "--edit-description": true}
+
 func isGitRead(argv []string) bool {
 	if len(argv) == 0 || argv[0] != "git" {
 		return false
@@ -129,6 +131,9 @@ func isGitRead(argv []string) bool {
 		return false
 	}
 	for _, a := range args[1:] {
+		if args[0] == "branch" && (!strings.HasPrefix(a, "-") || branchWrites[a]) {
+			return false // git branch NAME, or a delete, move, copy or upstream change
+		}
 		if args[0] == "show" && !strings.HasPrefix(a, "-") && strings.Contains(a, ":") {
 			return false
 		}

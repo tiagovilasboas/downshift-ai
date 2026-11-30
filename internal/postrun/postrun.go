@@ -198,8 +198,13 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	threshold := balanceThreshold(o)
 	if o.BalanceThreshold <= 0 && exit == 0 {
 		// No configured size: the kind of output decides (search, git and
-		// listing sooner, file reads later). A failed run keeps the default.
-		threshold = execwrap.OutputKindOf(in.Command).PostRunThreshold()
+		// listing sooner, file reads later). A failed run keeps the default,
+		// and so does a lookup that already fits a head/tail limit the agent
+		// chose: those rows are what it asked for.
+		kind := execwrap.OutputKindOf(in.Command)
+		if kind != execwrap.OutputLookup || !execwrap.WithinRequestedLimit(in.Command, []byte(limitText)) {
+			threshold = kind.PostRunThreshold()
+		}
 	}
 	if !cut {
 		shapes := execwrap.Shapes{}
