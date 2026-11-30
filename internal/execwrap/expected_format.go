@@ -52,7 +52,8 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyMypy:         {compressor.FormatMypy},
 	FamilyGolangciLint: {compressor.FormatGolangciLint},
 	FamilyGoBuild:      {compressor.FormatGoBuild},
-	FamilyCargoBuild:   {compressor.FormatCargoBuild},
+	FamilyCargoBuild:   {compressor.FormatCargoBuild, compressor.FormatCargoClippy},
+	FamilyCargoCheck:   {compressor.FormatCargoBuild, compressor.FormatCargoClippy},
 	FamilyDotnetBuild:  {compressor.FormatDotnetBuild},
 	FamilyNpmInstall:   {compressor.FormatProgress, compressor.FormatNpmAudit, compressor.FormatNpmInstall},
 	FamilyPipInstall:   {compressor.FormatPipInstall},
@@ -81,7 +82,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyKubectlLogs:   {compressor.FormatKubectlLogs},
 	FamilyTerraformPlan: {compressor.FormatTerraformPlan},
 	FamilyAzPipelines:   {compressor.FormatAzPipelines},
-	FamilyCargoClippy:   {compressor.FormatCargoClippy},
+	FamilyCargoClippy:   {compressor.FormatCargoClippy, compressor.FormatCargoBuild},
 	FamilyCargoTree:     {compressor.FormatCargoTree},
 	FamilyComposer:      {compressor.FormatComposer},
 	FamilyArtisan:       {compressor.FormatArtisanMigrate, compressor.FormatArtisanRoutes},
@@ -204,8 +205,12 @@ var stderrIsReport = map[Family]bool{
 	FamilyGitFetch:  true,
 	FamilyGoTest:    true,
 	FamilyCargoTest: true,
-	FamilyBazel:     true,
-	FamilyTurboRun:  true,
+	// cargo prints its diagnostics and progress on stderr.
+	FamilyCargoBuild:  true,
+	FamilyCargoCheck:  true,
+	FamilyCargoClippy: true,
+	FamilyBazel:       true,
+	FamilyTurboRun:    true,
 }
 
 // compactibleFamily reports whether a family may be compacted at all. A

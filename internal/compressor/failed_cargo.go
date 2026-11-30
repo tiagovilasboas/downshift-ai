@@ -65,7 +65,16 @@ func compactFailedCargo(text string) (string, string) {
 	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 	var kept []string
 	var cut cargoCut
-	for i := 0; i < len(lines); {
+	// The build output ahead of the first test binary is the only place
+	// diagnostics are condensed: a test's own stdout is never touched.
+	first := 0
+	for first < len(lines) && !reCargoBlockStart.MatchString(lines[first]) {
+		first++
+	}
+	diag := condenseCargoDiagnostics(lines[:first], true)
+	kept = append(kept, diag.warningLines()...)
+	kept = append(kept, diag.rest...)
+	for i := first; i < len(lines); {
 		if !reCargoBlockStart.MatchString(lines[i]) {
 			kept = append(kept, lines[i])
 			i++
@@ -73,6 +82,9 @@ func compactFailedCargo(text string) (string, string) {
 		}
 		end := cargoBlockEnd(lines, i)
 		out, crate, n := cutCargoBlock(lines[i:end])
+		if len(out) > 0 && reCargoBlockStart.MatchString(out[0]) {
+			out = out[1:] // "Running ..." / "Doc-tests ..." is progress
+		}
 		kept = append(kept, out...)
 		cut.lines += n
 		if crate {

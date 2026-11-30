@@ -694,7 +694,7 @@ written. The family name is the only command fact telemetry keeps.
 | `govulncheck` | `govulncheck` | passes through |
 | `cargo-build` | `cargo build` | compresses |
 | `cargo-run` | `cargo run` | passes through |
-| `cargo-check` | `cargo check` | passes through |
+| `cargo-check` | `cargo check` | compresses |
 | `cargo-clippy` | `cargo clippy` | compresses |
 | `cargo-fmt` | `cargo fmt` | passes through |
 | `cargo-doc` | `cargo doc` | passes through |
