@@ -15,8 +15,8 @@ import (
 // and byte-for-byte raw preservation on exit != 0 or errors for pytest and vitest.
 func TestRun_PytestVitestExecution(t *testing.T) {
 	pytestClean := "============================= test session starts ==============================\nrootdir: /tmp\ncollected 25 items\n\ntest_a.py .....\ntest_b.py .....\ntest_c.py .....\ntest_d.py .....\ntest_e.py .....\n\n============================== 25 passed in 0.42s ==============================\n"
-	pytestFailCompact := "Pytest: 1 failed, 24 passed in 0.48s\n=================================== FAILURES ===================================\n_________________________________ test_charge __________________________________\n"
-	pytestFail := "============================= test session starts ==============================\nrootdir: /tmp\ncollected 25 items\n\ntest_a.py ..F..\n\n=================================== FAILURES ===================================\n_________________________________ test_charge __________________________________\nAssertionError\n========================= 1 failed, 24 passed in 0.48s =========================\n"
+	pytestFailCompact := "Pytest: 1 failed, 24 passed\n_ test_charge _\n"
+	pytestFail := "============================= test session starts ==============================\nrootdir: /tmp\ncollected 25 items\n\ntest_a.py ..F..\n\n=================================== FAILURES ===================================\n_______________________________ test_charge ________________________________\nAssertionError\n========================= 1 failed, 24 passed in 0.48s =========================\n"
 
 	vitestClean := "\n RUN  v1.6.0 /Users/tiago.boas/web\n\n ✓ test/a.test.ts (5)\n ✓ test/b.test.ts (5)\n ✓ test/c.test.ts (5)\n ✓ test/d.test.ts (5)\n ✓ test/e.test.ts (5)\n\n Test Files  5 passed (5)\n      Tests  25 passed (25)\n   Start at  19:20:00\n   Duration  412ms\n"
 	vitestFail := "\n RUN  v1.6.0 /Users/tiago.boas/web\n\n ❯ test/b.test.ts (5)\n   × test_charge\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/b.test.ts > test_charge\nAssertionError: expected 100 to be 110\n\n Test Files  1 failed | 4 passed (5)\n      Tests  1 failed | 24 passed (25)\n"

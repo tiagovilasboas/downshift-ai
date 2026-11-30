@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (131 fixtures)** | **204.625 bytes**<br>*(~51.156 tokens)* | **95.542 bytes**<br>*(~23.885 tokens)* | **53.3%** | **58.993 bytes**<br>*(~14.748 tokens)* | **71.2%** |
+| **Total do Corpus (131 fixtures)** | **204.625 bytes**<br>*(~51.156 tokens)* | **95.542 bytes**<br>*(~23.885 tokens)* | **53.4%** | **58.993 bytes**<br>*(~14.748 tokens)* | **71.2%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -106,7 +106,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **turbo** | lossless | 1 | 494 | 110 | 77.7% | 123 | 27 | 124 | 74.9% |
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **131** | **204.625** | **95.542** | **53.3%** | **51.156** | **23.885** | **58.993** | **71.2%** |
+| **TOTAL** | — | **131** | **204.625** | **95.542** | **53.4%** | **51.156** | **23.885** | **58.993** | **71.2%** |
 
 ---
 
