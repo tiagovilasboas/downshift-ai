@@ -41,10 +41,16 @@ func (s Shapes) rewriteStored(data []byte, balanced bool, keep func([]byte) (str
 	return append(out, MarkerWithID(len(data), len(out), id)...), true
 }
 
-// rewriteLossy runs the passes that drop text the agent can retrieve: shell
-// JSON pruning, then near-repeat folding and long-line capping. The line cap
-// skips a file read, where long lines are content.
+// rewriteLossy runs the passes that drop text the agent can retrieve: the
+// `ls -l` columns of a listing by name, shell JSON pruning, then near-repeat
+// folding and long-line capping. The line cap skips a file read, where long
+// lines are content.
 func (s Shapes) rewriteLossy(data []byte) ([]byte, bool) {
+	if s.LsLong {
+		if out, ok := compressor.CondenseLsLong(data); ok {
+			return out, true
+		}
+	}
 	if out, ok := compressor.CondenseShellJSON(data); ok {
 		return out, true
 	}

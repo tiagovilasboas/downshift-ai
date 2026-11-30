@@ -113,13 +113,28 @@ func LedBySearch(command string) bool {
 		seg = seg[:i]
 	}
 	_, argv := splitEnvAssignments(strings.Fields(seg))
+	return isSearch(argv)
+}
+
+// isSearch reports whether argv runs a search program or `git grep`.
+func isSearch(argv []string) bool {
 	if len(argv) == 0 {
 		return false
 	}
-	if searchPrograms[argv[0]] {
-		return true
+	return searchPrograms[argv[0]] || (argv[0] == "git" && len(argv) > 1 && argv[1] == "grep")
+}
+
+// runsSearch reports whether any segment of command starts a search, led or
+// not (`cd p && sed -n 1,9p f && grep -rn x .`): its output may hold search
+// rows among other text. A command with no search prints no rows of its own,
+// so a file whose text looks like rows is never rewritten.
+func runsSearch(command string) bool {
+	for _, seg := range compoundSegments(command) {
+		if _, argv := splitEnvAssignments(strings.Fields(seg)); isSearch(argv) {
+			return true
+		}
 	}
-	return argv[0] == "git" && len(argv) > 1 && argv[1] == "grep"
+	return false
 }
 
 // CutSearch cuts data, the stdout of a command with no family, when the

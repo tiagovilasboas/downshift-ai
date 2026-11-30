@@ -210,10 +210,12 @@ func TestCompact_SearchLedCut(t *testing.T) {
 		fmt.Fprintf(&rows, "plain file text line %d\n", i) // distinct: identical rows would be folded losslessly
 	}
 	in.Stdout = stdout + rows.String()
-	// A chained output is unclassified: just over the threshold it takes the
-	// proportional cut (CCR keeps the original), like any other unclassified text.
-	if res := Compact(allCaps, in, Options{Keep: keepOK, Balanced: true}); !res.Replaced || res.KeptID != "0123456789ab" {
-		t.Errorf("chained unclassified output not cut:\n%s", res.Output.Stdout)
+	// A chained output is unclassified: its block of rows is folded under one
+	// path with no loss, which brings it under the threshold, so nothing is cut.
+	res = Compact(allCaps, in, Options{Keep: keepOK, Balanced: true})
+	if !res.Replaced || !strings.Contains(res.Output.Stdout, "internal/execwrap/compound_search.go:\n  1:\tif keep == nil {\n") ||
+		!strings.Contains(res.Output.Stdout, "  60:\tif keep == nil {\n"+rows.String()) {
+		t.Errorf("chained unclassified output not folded whole:\n%s", res.Output.Stdout)
 	}
 	in.Stdout = stdout
 	in.Command = "cat rows.txt | head -80"
