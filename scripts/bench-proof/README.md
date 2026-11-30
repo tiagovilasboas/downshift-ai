@@ -83,11 +83,11 @@ Notes on the rows:
 
 | # | Command | Raw bytes | downshift bytes (cut) | rtk bytes (cut) | Smallest |
 |--:|---|--:|--:|--:|---|
-| 19 | `pytest` | 1,205 | 326 (72.9%) | 178 (85.2%) | rtk |
-| 20 | `pytest -q` | 572 | 326 (43.0%) | 178 (68.9%) | rtk |
-| 21 | `pytest -x` | 1,232 | 407 (67.0%) | 178 (85.6%) | rtk |
+| 19 | `pytest` | 1,205 | 177 (85.3%) | 178 (85.2%) | downshift |
+| 20 | `pytest -q` | 572 | 177 (69.1%) | 178 (68.9%) | downshift |
+| 21 | `pytest -x` | 1,232 | 203 (83.5%) | 178 (85.6%) | rtk |
 | 22 | `python3 -m pytest -x` | - | skipped | skipped | pytest-module unavailable (probe failed or took over 2 s) |
-| 23 | `pytest -v` | 4,185 | 467 (88.8%) | 221 (94.7%) | rtk |
+| 23 | `pytest -v` | 4,185 | 288 (93.1%) | 221 (94.7%) | rtk |
 | 24 | `pytest` | 662 | 59 (91.1%) | 27 (95.9%) | rtk |
 | 25 | `pytest -q` | 99 | 59 (40.4%) | 27 (72.7%) | rtk |
 | 26 | `cargo build` | 555 | 88 (84.1%) | 301 (45.8%) | downshift |
@@ -111,7 +111,7 @@ Notes on the rows:
 | downshift | 37,173 | 9,293 | 35.2% | 16/16 | 5/16 | 16/16 | 21/26 |
 | rtk | 44,084 | 11,021 | 23.1% | 14/16 | 8/16 | 16/16 | 12/26 |
 
-Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). rtk prints fewer bytes on the pytest rows and, by one byte, on `cargo clippy`, because it drops the failing test's traceback frames that Downshift keeps; Downshift drops the cargo code frames too. Neither tool cuts `git log --stat`, `git diff --stat` or a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts the `cat`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc` and short-marker work, cut 3.5% here.
+Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test and drops the cargo code frames, so it prints fewer bytes on the default and `-q` pytest rows and on `cargo test`. rtk still prints fewer bytes on `pytest -x`, `pytest -v`, the passing pytest rows (it prints no pointer to the original) and, by one byte, on `cargo clippy`. Neither tool cuts `git log --stat`, `git diff --stat` or a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts the `cat`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc` and short-marker work, cut 3.5% here.
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 
