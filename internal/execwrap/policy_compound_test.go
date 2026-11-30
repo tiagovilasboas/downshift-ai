@@ -55,7 +55,7 @@ func TestDecide_CompoundShapes(t *testing.T) {
 		{"pipe to wc with file refused", "go test ./... | wc -l /etc/passwd", false, "", nil, ReasonUnsafeChar},
 		{"pipe to awk refused", "go test ./... | awk '{print}'", false, "", nil, ReasonUnsafeChar},
 		{"two pipes", "go test | tail -5 | head -2", true, w + "go test | tail -5 | head -2", []string{"tail -5", "head -2"}, ReasonAllowlistedCompound},
-		{"three pipes refused", "go test | grep FAIL | sort | head -2", false, "", nil, ReasonUnsafeChar},
+		{"four pipes refused", "go test | grep FAIL | sort | uniq | head -2", false, "", nil, ReasonUnsafeChar},
 		{"tail follow", "go test | tail -f", false, "", nil, ReasonUnsafeChar},
 		{"tail plus", "go test | tail -n +5", false, "", nil, ReasonUnsafeChar},
 		{"tail with file", "go test | tail -5 out.txt", false, "", nil, ReasonUnsafeChar},

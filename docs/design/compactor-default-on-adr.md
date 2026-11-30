@@ -76,6 +76,7 @@ parse(rewrite(argv)) == argv with no unquoted metacharacter.
 | `$(`, backtick, `$` outside quotes | refused | Substitution runs code before the argv exists. |
 | `>`, `<`, `2>&1 \|\| true`, `1>/dev/null`, `&>`, `2> f` | refused | A redirect other than the one exact form writes or reads a file. |
 | `*`, `?`, `[`, `{`, `~` outside quotes | refused | Globs and tildes expand to words the policy did not see. |
+| `~` or `^` right after a letter, a digit, `@` or another such suffix, in an argument of a git command (`HEAD~2`, `main^`) | accepted (2026-11-30) | No shell expands a tilde there, and `^` is literal under default options; the rewrite quotes the word, so git receives it as written whatever the shell's options. A leading `~` or `^`, a suffix after `:` or `=`, and either byte outside git stay refused. |
 | newline, `#`, `(`, `\` outside quotes | refused | A second command, a comment or an escape changes the words. |
 | `FOO="a b" cmd`, `'FOO=1' cmd` | refused | A quoted assignment is not passed on; a quoted word ends the assignments, as in the shell. |
 | unquoted word starting with `=` | refused | zsh expands `=cmd` to a path; the rewrite would quote it and run a different argv. |

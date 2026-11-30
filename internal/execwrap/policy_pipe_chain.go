@@ -33,12 +33,14 @@ func unquotedPipes(command string) []int {
 	return pipes
 }
 
-// maxPipeStages bounds the pipe stages that may follow the wrapped command.
-const maxPipeStages = 2
+// maxPipeStages bounds the pipe stages that may follow the wrapped command:
+// `grep x | sort | head -5` is the longest form agents write often.
+const maxPipeStages = 3
 
 // parsePipeStages validates 1 to maxPipeStages pipe tail stages (e.g.
-// `tail -15`, `grep FAIL | head -20`, `sort | uniq -c`). Every stage must pass
-// either lineFilter or parsePipeFilter.
+// `tail -15`, `grep FAIL | head -20`, `sort | uniq -c | head`). Every stage,
+// whatever its position, must pass either lineFilter or parsePipeFilter: one
+// stage that is no accepted filter refuses the whole pipe.
 func parsePipeStages(stages []string) (out string, segs []string, kind pipeKindFlags, ok bool) {
 	if len(stages) == 0 || len(stages) > maxPipeStages {
 		return "", nil, pipeKindFlags{}, false

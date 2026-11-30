@@ -12,6 +12,7 @@ import "strings"
 //	cd <dir> && <allowlisted>
 //	<allowlisted> | tail -N        (also head, -n N, -nN)
 //	<allowlisted> | grep <pat>     (also rg/egrep/fgrep, sort/uniq/wc/cut stdin filters)
+//	<allowlisted> | grep <pat> | sort | head -N   (up to maxPipeStages such stages)
 //	<allowlisted> 2>&1 | tail -N
 //	<allowlisted> 2>&1 | grep <pat>
 //	cd <dir> && <allowlisted> 2>&1 | tail -N
@@ -130,7 +131,7 @@ type pipeKindFlags struct {
 // pipeSuffix splits `core [2>&1] | <stage1> [| <stage2>]`. suffix is what
 // follows the wrapped command in the rewrite; segs are the pipe's command
 // forms for the permission check. No pipe returns ok=true and empty parts; an
-// unsafe, unsupported, or 3+ stage pipe returns ok=false.
+// unsafe or unsupported stage, or more than maxPipeStages, returns ok=false.
 func pipeSuffix(command string) (core, suffix string, segs []string, kind pipeKindFlags, ok bool) {
 	pipes := unquotedPipes(command)
 	if len(pipes) == 0 {

@@ -98,8 +98,8 @@ func TestDecide_TightPipesAndTwoStageTails(t *testing.T) {
 			reason:  ReasonUnsafeChar,
 		},
 		{
-			name:    "three-stage pipe refused",
-			command: "go test ./... | grep FAIL | sort | head -5",
+			name:    "four-stage pipe refused",
+			command: "go test ./... | grep FAIL | sort | uniq | head -5",
 			rewrite: false,
 			reason:  ReasonUnsafeChar,
 		},
