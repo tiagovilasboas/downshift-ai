@@ -12,15 +12,10 @@ import "strings"
 type OutputKind string
 
 const (
-	// OutputOther is any command not proven to be one of the kinds below,
-	// mixed kinds included.
-	OutputOther OutputKind = "other"
-	// OutputLookup: every printing segment is a search, a git read or a listing.
-	OutputLookup OutputKind = "lookup"
-	// OutputFileRange: one file, read with a range or limit the agent chose.
-	OutputFileRange OutputKind = "file-range"
-	// OutputFiles: two or more files printed.
-	OutputFiles OutputKind = "files"
+	OutputOther     OutputKind = "other"      // not proven to be a kind below, mixed kinds included
+	OutputLookup    OutputKind = "lookup"     // every printing segment is a search, a git read or a listing
+	OutputFileRange OutputKind = "file-range" // one file, read with a range or limit the agent chose
+	OutputFiles     OutputKind = "files"      // two or more files printed
 )
 
 // PostRunDefaultThreshold is the post-run balanced-cut threshold of a command
@@ -64,12 +59,12 @@ func OutputKindOf(command string) OutputKind {
 	lookups, unranged, many := 0, 0, false
 	files := map[string]bool{}
 	for _, cmd := range splitCommands(command) {
-		stages := splitUnquoted(cmd, '|')
-		argv, ok := stageWords(stages[0])
+		stages, ok := pipelineWords(cmd)
 		if !ok {
 			return OutputOther
 		}
-		if _, argv = splitEnvAssignments(argv); len(argv) > 0 && argv[0] == "for" {
+		_, argv := splitEnvAssignments(stages[0])
+		if len(argv) > 0 && argv[0] == "for" {
 			many = true // `for f in a b` prints nothing; its body reads each file
 			continue
 		}
@@ -80,9 +75,8 @@ func OutputKindOf(command string) OutputKind {
 			continue
 		}
 		limited := false // a later stage keeps a range of the lines
-		for _, st := range stages[1:] {
-			w, ok := stageWords(st)
-			if !ok || len(w) == 0 || !outputFilters[w[0]] || silentPrograms[argv[0]] {
+		for _, w := range stages[1:] {
+			if len(w) == 0 || !outputFilters[w[0]] || silentPrograms[argv[0]] {
 				return OutputOther
 			}
 			limited = limited || w[0] == "head" || w[0] == "tail" || w[0] == "sed"
@@ -193,36 +187,16 @@ func readOperands(argv []string) (files []string, ranged, ok bool) {
 	return args, ranged, len(args) > 0
 }
 
-// splitUnquoted splits s at sep outside single and double quotes.
-func splitUnquoted(s string, sep byte) []string {
-	var out []string
-	var quote byte
-	start := 0
-	for i := 0; i < len(s); i++ {
-		switch c := s[i]; {
-		case quote != 0:
-			if c == quote {
-				quote = 0
-			}
-		case c == '\'' || c == '"':
-			quote = c
-		case c == sep:
-			out = append(out, s[start:i])
-			start = i + 1
-		}
-	}
-	return append(out, s[start:])
-}
-
-// stageWords splits one pipeline stage into words with quotes removed. ok is
-// false when the stage holds, outside quotes, a redirect other than a
-// discarded or merged stderr, a subshell, a brace, a backslash or a lone `&`,
-// or when a quote is left open.
-func stageWords(stage string) (words []string, ok bool) {
+// pipelineWords splits one pipeline into its stages, each a list of words with
+// quotes removed. ok is false when it holds, outside quotes, a redirect other
+// than a discarded or merged stderr, a subshell, a brace, a backslash or a
+// lone `&`, or when a quote is left open.
+func pipelineWords(pipeline string) (stages [][]string, ok bool) {
+	var words []string
 	var cur strings.Builder
 	var quote byte
 	inWord := false
-	for _, c := range []byte(stderrRedirects.Replace(stage) + " ") {
+	for _, c := range []byte(stderrRedirects.Replace(pipeline) + " |") {
 		switch {
 		case quote != 0:
 			if c == quote {
@@ -238,6 +212,8 @@ func stageWords(stage string) (words []string, ok bool) {
 				cur.Reset()
 				inWord = false
 			}
+		case c == '|':
+			stages, words = append(stages, words), nil
 		case strings.IndexByte(`<>&(){}\`, c) >= 0:
 			return nil, false
 		default:
@@ -245,5 +221,5 @@ func stageWords(stage string) (words []string, ok bool) {
 			inWord = true
 		}
 	}
-	return words, quote == 0
+	return stages, quote == 0
 }

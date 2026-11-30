@@ -71,11 +71,9 @@ prints, read from the command line (`execwrap.OutputKindOf`):
 | two or more files | 16 KiB | `cat a b`, `cat a && cat b`, `for f in a b; do cat $f; done` |
 
 File reads are cut later because an agent reads a cut file again (one time in four for
-one file, two in three for several files, against about one in a hundred for a cut
-search), which costs more than the cut saved. `cd`, `pwd`, `echo`, `printf` and `true`
-segments are ignored; a substitution, a subshell, a redirect to a file or an unknown
-program keeps 4 KiB. A failed run keeps 4 KiB, and a `balanced_threshold_kb` set in the
-config file replaces all four sizes.
+one file, two in three for several, against one in a hundred for a cut search), which
+costs more than the cut saved. `cd`, `pwd`, `echo` and `true` segments are ignored; any
+doubt and a failed run keep 4 KiB; a configured `balanced_threshold_kb` replaces all four.
 
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
 off; `downshift doctor` shows the mode, the threshold and the line caps in effect as

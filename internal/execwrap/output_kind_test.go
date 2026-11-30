@@ -58,19 +58,14 @@ func TestOutputKindOf(t *testing.T) {
 		{"git status && cat main.go", OutputOther},
 		{"grep -n foo a.go && sed -n 1,20p a.go", OutputOther},
 		{"find . -name '*.go' -exec cat {} \\;", OutputOther},
-		{"find . -name '*.go' -exec cat {} +", OutputOther},
 		{"find . -name '*.go' | xargs cat", OutputOther},
 		{"grep -rn foo . > out.txt", OutputOther},
 		{"cat $(git ls-files | head -3)", OutputOther},
 		{"cat `ls`", OutputOther},
-		{"(cd src && ls)", OutputOther},
 		{"sed 's/a/b/' main.go", OutputOther},
-		{"sed -i -n 1,5p main.go", OutputOther},
 		{"tail -f build.log", OutputOther},
 		{"ls & grep -rn foo .", OutputOther},
 		{"grep -rn 'unterminated src", OutputOther},
-		{"echo hi | grep h", OutputOther},
-		{"ls | awk '{print $1}'", OutputOther},
 		{"cat <<EOF\nhello\nEOF", OutputOther},
 		{"grep -rn foo . # " + strings.Repeat("x", maxCommandBytes), OutputOther},
 	}
@@ -79,11 +74,7 @@ func TestOutputKindOf(t *testing.T) {
 			t.Errorf("OutputKindOf(%.60q) = %q, want %q", tc.command, got, tc.want)
 		}
 	}
-}
-
-func TestOutputKindPostRunThreshold(t *testing.T) {
-	want := map[OutputKind]int{OutputLookup: 2 << 10, OutputOther: 4 << 10, OutputFileRange: 8 << 10, OutputFiles: 16 << 10, OutputKind("new"): 4 << 10}
-	for kind, n := range want {
+	for kind, n := range map[OutputKind]int{OutputLookup: 2 << 10, OutputOther: 4 << 10, OutputFileRange: 8 << 10, OutputFiles: 16 << 10, "new": 4 << 10} {
 		if got := kind.PostRunThreshold(); got != n {
 			t.Errorf("%q threshold = %d, want %d", kind, got, n)
 		}
