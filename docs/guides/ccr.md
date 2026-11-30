@@ -60,6 +60,23 @@ steps, after the run on a harness that replaces tool output:
    250 and last 100 bytes. A command whose output may carry credentials (`curl`, `wget` or
    `glab` anywhere in it) is never stored, so this step never runs for it.
 
+After the run, the size above which a shell output is cut depends on what the command
+prints, read from the command line (`execwrap.OutputKindOf`):
+
+| The command prints | Cut above | Examples |
+|--------------------|-----------|----------|
+| search, git read or listing output, in every printing segment | 2 KiB | `cd p && grep -rn x . \| sort`, `git status && git diff`, `find . -name '*.go' \| head -100` |
+| anything else, mixed kinds included | 4 KiB | `./job.sh \| tee log`, `git status && cat a.go`, `find . -exec cat {} +` |
+| one file, with a range or limit the agent chose | 8 KiB | `sed -n 10,80p f`, `head -50 f`, `tail -n 200 f`, `cat f \| head -n 120` |
+| two or more files | 16 KiB | `cat a b`, `cat a && cat b`, `for f in a b; do cat $f; done` |
+
+File reads are cut later because an agent reads a cut file again (one time in four for
+one file, two in three for several files, against about one in a hundred for a cut
+search), which costs more than the cut saved. `cd`, `pwd`, `echo`, `printf` and `true`
+segments are ignored; a substitution, a subshell, a redirect to a file or an unknown
+program keeps 4 KiB. A failed run keeps 4 KiB, and a `balanced_threshold_kb` set in the
+config file replaces all four sizes.
+
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
 off; `downshift doctor` shows the mode, the threshold and the line caps in effect as
 `compactor mode`.

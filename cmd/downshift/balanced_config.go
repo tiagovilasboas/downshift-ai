@@ -22,7 +22,7 @@ const maxBalancedThresholdKB = compressor.MaxProcessableBytes >> 10
 type balancedSettings struct {
 	on            bool
 	threshold     int // bytes (pre-run)
-	postThreshold int // bytes (post-run hook)
+	postThreshold int // bytes (post-run hook); 0 keeps postrun's defaults, by output kind
 	limits        compressor.BalanceLimits
 }
 
@@ -31,9 +31,8 @@ type balancedSettings struct {
 // contextopt.BalancedEnabled) with the default limits.
 func balancedFrom(cfg contextopt.Config, cfgErr error, env string) balancedSettings {
 	s := balancedSettings{
-		on:            contextopt.BalancedEnabled(cfg, cfgErr, env),
-		threshold:     execwrap.BalanceThreshold,
-		postThreshold: postrun.PostRunBalanceThreshold,
+		on:        contextopt.BalancedEnabled(cfg, cfgErr, env),
+		threshold: execwrap.BalanceThreshold,
 	}
 	if cfgErr != nil {
 		s.limits = compressor.DefaultBalanceLimits()
@@ -67,7 +66,10 @@ func (s balancedSettings) apply(o *execwrap.Options) {
 func (s balancedSettings) describe() string {
 	l := s.limits
 	postNote := ""
-	if s.postThreshold > 0 && s.postThreshold != s.threshold {
+	if s.postThreshold <= 0 {
+		postNote = fmt.Sprintf(" (post-run over %d KB; shell output by kind: search, git and listing %d KB, one file range %d KB, several files %d KB)",
+			postrun.PostRunBalanceThreshold>>10, execwrap.OutputLookup.PostRunThreshold()>>10, execwrap.OutputFileRange.PostRunThreshold()>>10, execwrap.OutputFiles.PostRunThreshold()>>10)
+	} else if s.postThreshold != s.threshold {
 		postNote = fmt.Sprintf(" (post-run over %d KB)", s.postThreshold>>10)
 	}
 	return fmt.Sprintf("outputs over %d KB%s are cut (log: first %d and last %d lines; diff: %d lines per hunk, %d in all; search: %d matches per file, %d in all), full output via downshift retrieve",

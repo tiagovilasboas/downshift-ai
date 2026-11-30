@@ -38,7 +38,9 @@ const FamilySearchTool execwrap.Family = "search-tool"
 
 // PostRunBalanceThreshold is the default size (4 KiB) above which post-run
 // shell compaction applies the balanced cut when Options.BalanceThreshold <= 0.
-const PostRunBalanceThreshold = 4 << 10
+// A shell command of a known output kind uses that kind's size instead
+// (execwrap.OutputKind.PostRunThreshold).
+const PostRunBalanceThreshold = execwrap.PostRunDefaultThreshold
 
 // Options are the ports and switches the runner reads at the edge.
 type Options struct {
@@ -47,7 +49,8 @@ type Options struct {
 	Keep func(raw []byte) (id string, ok bool)
 	// Balanced allows the balanced cut (DOWNSHIFT_BALANCED).
 	Balanced bool
-	// BalanceThreshold overrides PostRunBalanceThreshold when positive.
+	// BalanceThreshold, when positive, overrides PostRunBalanceThreshold and
+	// the per-kind shell thresholds.
 	BalanceThreshold int
 	// Session is the hashed session of the call, empty when unknown. With it
 	// the marker's hint reads `downshift retrieve --session=<ref> <id>`.
@@ -193,6 +196,11 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 		balanced = false // the agent's head/tail already chose these rows
 	}
 	threshold := balanceThreshold(o)
+	if o.BalanceThreshold <= 0 && exit == 0 {
+		// No configured size: the kind of output decides (search, git and
+		// listing sooner, file reads later). A failed run keeps the default.
+		threshold = execwrap.OutputKindOf(in.Command).PostRunThreshold()
+	}
 	if !cut {
 		shapes := execwrap.Shapes{}
 		if family == execwrap.FamilyNone || family == execwrap.FamilyLs {
