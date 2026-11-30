@@ -60,8 +60,8 @@ clean     git_status  gitstatus_clean_no_upstream.txt
 preserve  git_status  gitstatus_clean_stash.txt
 preserve  git_status  gitstatus_clean_upstream_gone.txt
 clean     git_status  gitstatus_clean_uptodate.txt
-preserve  git_status  gitstatus_conflict.txt
-preserve  git_status  gitstatus_detached_dirty.txt
+clean     git_status  gitstatus_conflict.txt
+clean     git_status  gitstatus_detached_dirty.txt
 preserve  git_status  gitstatus_merge_concluding.txt
 clean     git_status  gitstatus_modified_staged.txt
 preserve  git_status  gitstatus_porcelain_v2.txt

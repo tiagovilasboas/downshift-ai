@@ -14,7 +14,10 @@ import (
 var (
 	reGitLogCommit            = lazyre.New(`(?m)^commit\s+[0-9a-f]{40}`)
 	reGitStatusHead           = lazyre.New(`(?m)^(?:On branch |HEAD detached at )`)
-	reGitStatusAdvice         = lazyre.New(`^\s+\(use "git [^"]+" .*\)$`)
+	reGitStatusAdvice         = lazyre.New(`^\s+\((?:use "git [^"]+" .*|fix conflicts and run "git [^"]+"|all conflicts fixed: run "git [^"]+")\)$`)
+	reGitStatusDetached       = lazyre.New(`^HEAD detached (?:at|from) \S+$`)
+	reGitStatusUnmerged       = lazyre.New(`^\t(both modified|both added|both deleted|added by us|added by them|deleted by us|deleted by them):\s+(.+)$`)
+	reGitStatusNotice         = lazyre.New(`^(?:You have unmerged paths\.|All conflicts fixed but you are still merging\.|You are currently (?:rebasing|editing|bisecting|cherry-picking|reverting|splitting)\b.*|(?:interactive )?rebase in progress\b.*|You are in the middle of an? .*)$`)
 	reGitStatusChangeLine     = lazyre.New(`^\t(modified|new file|deleted|renamed|copied|typechange):\s+(.+)$`)
 	reGitStatusBranch         = lazyre.New(`^On branch (\S+)`)
 	reGitStatusUpToDate       = lazyre.New(`^Your branch is up to date with '([^']+)'`)
@@ -33,7 +36,8 @@ type gitStatusEntry struct {
 // compressGitStatus squelches a clean working tree to one line, or compacts a
 // dirty working tree to a short status format: branch line with tracking and
 // ahead/behind counts, followed by XY status code rows for changed files.
-// Detached HEAD, conflicts, and rebase/merge states stay raw.
+// A detached HEAD and unmerged paths are converted too; merge/rebase notices
+// stay verbatim, and any line not recognised keeps the whole output raw.
 func compressGitStatus(input []byte) ([]byte, bool, string) {
 	s := string(input)
 	if !strings.Contains(s, "nothing to commit, working tree clean") {
@@ -64,6 +68,7 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 	behind := 0
 	section := ""
 	var entries []gitStatusEntry
+	var notices []string
 	entryIndex := make(map[string]int)
 
 	lines := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
@@ -71,6 +76,10 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 		line := lines[i]
 		switch {
 		case strings.TrimSpace(line) == "":
+		case reGitStatusDetached.MatchString(line) && branch == "" && len(entries) == 0:
+			branch = line
+		case reGitStatusNotice.MatchString(line):
+			notices = append(notices, line)
 		case strings.HasPrefix(line, "On branch ") && branch == "" && len(entries) == 0:
 			m := reGitStatusBranch.FindStringSubmatch(line)
 			if m == nil {
@@ -102,6 +111,8 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 			section = "staged"
 		case line == "Changes not staged for commit:":
 			section = "unstaged"
+		case line == "Unmerged paths:":
+			section = "unmerged"
 		case line == "Untracked files:", line == "Ignored files:":
 			section = "untracked"
 		case section == "staged" && reGitStatusChangeLine.MatchString(line):
@@ -125,6 +136,9 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 				entries = append(entries, gitStatusEntry{staged: ' ', unstaged: code, path: path})
 				entryIndex[path] = len(entries) - 1
 			}
+		case section == "unmerged" && reGitStatusUnmerged.MatchString(line):
+			m := reGitStatusUnmerged.FindStringSubmatch(line)
+			entries = append(entries, gitStatusEntry{staged: gitUnmergedCode[m[1]][0], unstaged: gitUnmergedCode[m[1]][1], path: m[2]})
 		case section == "untracked" && strings.HasPrefix(line, "\t") && strings.TrimSpace(line) != "":
 			path := strings.TrimSpace(line)
 			entries = append(entries, gitStatusEntry{staged: '?', unstaged: '?', path: path})
@@ -138,7 +152,7 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 		return input, false, "git_status_has_changes_preserved"
 	}
 	if len(lines) > gitStatusLargeMinLines {
-		out := formatLargeGitStatus(branch, upstream, ahead, behind, entries)
+		out := formatLargeGitStatus(branch, upstream, ahead, behind, notices, entries)
 		if len(out) >= len(input) {
 			return input, false, "no_compression_gain"
 		}
@@ -147,6 +161,10 @@ func compressDirtyGitStatus(input []byte, s string) ([]byte, bool, string) {
 	var b strings.Builder
 	b.WriteString(formatGitBranchHeader(branch, upstream, ahead, behind))
 	b.WriteByte('\n')
+	for _, n := range notices {
+		b.WriteString(n)
+		b.WriteByte('\n')
+	}
 	for _, e := range entries {
 		b.WriteByte(e.staged)
 		b.WriteByte(e.unstaged)
@@ -166,9 +184,13 @@ const (
 	gitStatusHeadPerGroup  = 5
 )
 
-func formatLargeGitStatus(branch, upstream string, ahead, behind int, entries []gitStatusEntry) []byte {
-	var staged, unstaged, untracked []gitStatusEntry
+func formatLargeGitStatus(branch, upstream string, ahead, behind int, notices []string, entries []gitStatusEntry) []byte {
+	var staged, unstaged, untracked, unmerged []gitStatusEntry
 	for _, e := range entries {
+		if isGitUnmerged(e) {
+			unmerged = append(unmerged, e)
+			continue
+		}
 		if e.staged == '?' && e.unstaged == '?' {
 			untracked = append(untracked, e)
 			continue
@@ -183,7 +205,18 @@ func formatLargeGitStatus(branch, upstream string, ahead, behind int, entries []
 	var b strings.Builder
 	b.WriteString(formatGitBranchHeader(branch, upstream, ahead, behind))
 	b.WriteByte('\n')
+	for _, n := range notices {
+		b.WriteString(n)
+		b.WriteByte('\n')
+	}
 	fmt.Fprintf(&b, "Summary: %d staged, %d unstaged, %d untracked\n", len(staged), len(unstaged), len(untracked))
+	if len(unmerged) > 0 {
+		// Conflicts are never cut to a head: every one is listed.
+		fmt.Fprintf(&b, "Unmerged (%d):\n", len(unmerged))
+		for _, e := range unmerged {
+			fmt.Fprintf(&b, "  %c%c %s\n", e.staged, e.unstaged, e.path)
+		}
+	}
 	writeStatusGroup(&b, "Staged", staged)
 	writeStatusGroup(&b, "Unstaged", unstaged)
 	writeStatusGroup(&b, "Untracked", untracked)
@@ -241,4 +274,24 @@ func formatGitBranchHeader(branch, upstream string, ahead, behind int) string {
 	default:
 		return tracking
 	}
+}
+
+// gitUnmergedCode maps the long-form unmerged label to its XY status code.
+var gitUnmergedCode = map[string]string{
+	"both modified":   "UU",
+	"both added":      "AA",
+	"both deleted":    "DD",
+	"added by us":     "AU",
+	"added by them":   "UA",
+	"deleted by us":   "DU",
+	"deleted by them": "UD",
+}
+
+func isGitUnmerged(e gitStatusEntry) bool {
+	for _, c := range gitUnmergedCode {
+		if c[0] == e.staged && c[1] == e.unstaged {
+			return true
+		}
+	}
+	return false
 }
