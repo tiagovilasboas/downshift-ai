@@ -1,0 +1,30 @@
+TAP version 13
+# Subtest: adds two numbers
+ok 1 - adds two numbers
+  ---
+  duration_ms: 0.541209
+  ...
+# Subtest: adds zero
+ok 2 - adds zero
+  ---
+  duration_ms: 0.052375
+  ...
+# Subtest: adds negatives
+ok 3 - adds negatives
+  ---
+  duration_ms: 0.043375
+  ...
+# Subtest: adds floats
+ok 4 - adds floats
+  ---
+  duration_ms: 0.042
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31.5

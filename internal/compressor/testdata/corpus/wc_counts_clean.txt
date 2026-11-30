@@ -1,0 +1,6 @@
+      22 file_000.txt
+      16 file_001.txt
+      53 file_002.txt
+      65 file_003.txt
+      11 file_004.txt
+     167 total

@@ -85,8 +85,11 @@ func TestFamilyOf_FileReads(t *testing.T) {
 		{"wc", FamilyNone},
 		{"wc -l", FamilyNone},
 		{"wc main.go", FamilyNone},
-		{"wc -c main.go", FamilyNone},
-		{"wc -lc main.go", FamilyNone},
+		{"wc -c main.go", FamilyWc},
+		{"wc -lc main.go", FamilyWc},
+		{"wc -lx main.go", FamilyNone},
+		{"wc --lines main.go", FamilyNone},
+		{"wc --files0-from=list.txt -l a", FamilyNone},
 		{"wc -l -", FamilyNone},
 		{"wc -l --files0-from=list.txt", FamilyNone},
 

@@ -31,13 +31,15 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyGitLsFiles: {compressor.FormatFind},
 	FamilyPytest:     {compressor.FormatPytest},
 	FamilyVitest:     {compressor.FormatVitest},
+	FamilyNodeTest:   {compressor.FormatNodeTest},
+	FamilyWc:         {compressor.FormatWcCounts},
 	FamilyPlaywright: {compressor.FormatPlaywright},
 	FamilyCargoTest:  {compressor.FormatCargoTest},
 	FamilyTSC:        {compressor.FormatTSC},
 	FamilyJest:       {compressor.FormatJest},
 	// A package script runs vitest or jest; the compressor tells them apart
 	// by their output (compressor.JSTestRunner on a failed run).
-	FamilyNpmTest:      {compressor.FormatVitest, compressor.FormatJest},
+	FamilyNpmTest:      {compressor.FormatVitest, compressor.FormatJest, compressor.FormatNodeTest},
 	FamilyPnpmTest:     {compressor.FormatVitest, compressor.FormatJest},
 	FamilyYarnTest:     {compressor.FormatVitest, compressor.FormatJest},
 	FamilyCypress:      {compressor.FormatCypress},
@@ -154,6 +156,7 @@ var expectedFormats = map[Family][]compressor.Format{
 // so the compressor does not detect it from the text.
 var commandFormats = map[Family]compressor.Format{
 	FamilyLs:         compressor.FormatLs,
+	FamilyWc:         compressor.FormatWcCounts,
 	FamilyFind:       compressor.FormatFind,
 	FamilyGitBranch:  compressor.FormatGitBranch,
 	FamilyGitRemote:  compressor.FormatGitRemoteList,
@@ -277,6 +280,9 @@ func failedFormat(f Family, data []byte) compressor.Format {
 		}
 	}
 	if formatAccepted(f, compressor.FormatVitest) && formatAccepted(f, compressor.FormatJest) {
+		if compressor.IsNodeTap(data) {
+			return compressor.FormatNodeTest
+		}
 		return compressor.JSTestRunner(data)
 	}
 	if len(formats) > 0 {

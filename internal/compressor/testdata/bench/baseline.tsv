@@ -48,6 +48,7 @@ maven	3	6676	907
 mix_test	1	226	103
 mypy	2	710	391
 next_build	1	578	144
+node_test	1	434	187
 npm_audit	1	1052	431
 npm_install	1	714	87
 nx	1	350	105
@@ -65,6 +66,6 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 vitest	4	3624	967
-@lossless	81	113704	45456
+@lossless	82	114138	45643
 @lossy	49	90487	49899
-@total	130	204191	95355
+@total	131	204625	95542
