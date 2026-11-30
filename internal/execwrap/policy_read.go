@@ -138,9 +138,24 @@ func sedRangeArgs(args []string) (from, to int, file string, ok bool) {
 	return from, to, args[2], to >= from
 }
 
-// wcListArgs reads `-l FILE...`: the line count only, of one or more files.
+// wcCountFlag reports whether s is -l, -w, -c, -m or a join of them.
+func wcCountFlag(s string) bool {
+	if len(s) < 2 || s[0] != '-' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if !strings.ContainsRune("lwcm", rune(s[i])) {
+			return false
+		}
+	}
+	return true
+}
+
+// wcListArgs reads `-l|-w|-c|-m FILE...` (or a join such as -lw): counts only,
+// of one or more files. No long option is accepted, so --files0-from (file
+// names read from a file) never passes.
 func wcListArgs(args []string) bool {
-	if len(args) < 2 || args[0] != "-l" {
+	if len(args) < 2 || !wcCountFlag(args[0]) {
 		return false
 	}
 	for _, f := range args[1:] {

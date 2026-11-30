@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`node --test` and `npm test` running it.** `node --test [PATH...]` (bare path operands only; `--eval`, `--require`, `--watch` and every other flag stay unwrapped) is a compacted test runner. The TAP report drops passing results, their duration blocks and `# Subtest:` lines, leads with `node --test: N passed, M failed`, and keeps every `not ok` block and the `# tests`..`# duration_ms` summary verbatim (`npm test`: 3.2 KB to about 1.2 KB). New bench baseline row `node_test`.
+- **`wc` counts.** `wc -l|-w|-c|-m FILE...` (also a join such as `-lw`; never `--files0-from`) has its alignment padding stripped, and `wc -l file_*.txt` is wrapped: the one unquoted glob the policy accepts, with the wildcard in the last path segment and a literal first byte so no expansion can read as an option.
+- **`make` echoed recipe lines.** A zero-exit `make` run drops an `echo X` recipe line when the next line is exactly `X`; errors, warnings and failed runs are untouched.
+
 ### Changed
 
 - **`find` and path lists grouped by directory.** A listing of plain paths (`find`, and `git ls-files`, `rg -l`, `rg --files`, `grep -l` when shorter) prints one `dir/ name name …` line per directory under a `#root:` header; a large `find` keeps about 1 KB of whole directory lines and a `+N more dirs, M more paths` count. `find: …` diagnostics stay verbatim; output with a line that is not a plain path keeps the tree form. The raw listing stays in CCR.

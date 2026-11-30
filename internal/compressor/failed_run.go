@@ -30,6 +30,7 @@ var failedRunFormats = map[Format]failedRunFormat{
 	FormatPlaywright: {name: "playwright", label: "playwright", text: colourFreeFailedText, compact: compactFailedPlaywright},
 	FormatJest:       {name: "jest", label: "jest", text: colourFreeFailedText, compact: compactFailedJest},
 	FormatPytest:     {name: "pytest", label: "pytest", text: colourFreeFailedText, compact: compactFailedPytest},
+	FormatNodeTest:   {name: "node_test", label: "node --test", text: colourFreeFailedText, compact: compactNodeTap},
 	FormatCargoTest:  {name: "cargo_test", label: "cargo test", text: plainFailedCargoText, compact: compactFailedCargo},
 	// make wraps another program's transcript; FormatGoTestRuns names it.
 	FormatGoTestRuns: {name: "make", label: "make", text: plainMakeFailedText, compact: compactMakeFailedRun},
