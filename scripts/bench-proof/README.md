@@ -93,8 +93,8 @@ Notes on the rows:
 | 26 | `cargo build` | 555 | 88 (84.1%) | 301 (45.8%) | downshift |
 | 27 | `cargo test` | 1,970 | 352 (82.1%) | 383 (80.6%) | downshift |
 | 28 | `cargo clippy` | 568 | 88 (84.5%) | 87 (84.7%) | rtk |
-| 29 | `npm test` | 3,218 | 1,131 (64.9%) | 3,218 (not rewritten) | downshift |
-| 30 | `node --test` | 3,173 | 1,091 (65.6%) | 3,173 (not rewritten) | downshift |
+| 29 | `npm test` | 3,211 | 1,131 (64.8%) | 3,211 (not rewritten) | downshift |
+| 30 | `node --test` | 3,182 | 1,093 (65.7%) | 3,182 (not rewritten) | downshift |
 | 31 | `rg -n "def test_" .` | - | skipped | skipped | not on PATH: rg |
 | 32 | `git log --stat -5` | 12,428 | 12,428 (0.0%) | 12,428 (0.0%) | tie |
 | 33 | `git diff --stat HEAD~5` | 2,438 | 2,438 (0.0%) | 2,438 (0.0%) | tie |
@@ -107,9 +107,9 @@ Notes on the rows:
 
 | Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| raw | 57,334 | 14,333 | - | - | - | - | - |
-| downshift | 37,173 | 9,293 | 35.2% | 16/16 | 5/16 | 16/16 | 21/26 |
-| rtk | 44,084 | 11,021 | 23.1% | 14/16 | 8/16 | 16/16 | 12/26 |
+| raw | 57,336 | 14,334 | - | - | - | - | - |
+| downshift | 36,106 | 9,026 | 37.0% | 16/16 | 8/16 | 16/16 | 20/26 |
+| rtk | 44,086 | 11,021 | 23.1% | 14/16 | 5/16 | 16/16 | 12/26 |
 
 Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test and drops the cargo code frames, so it prints fewer bytes on the default and `-q` pytest rows and on `cargo test`. rtk still prints fewer bytes on `pytest -x`, `pytest -v`, the passing pytest rows (it prints no pointer to the original) and, by one byte, on `cargo clippy`. Neither tool cuts `git log --stat`, `git diff --stat` or a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts the `cat`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc` and short-marker work, cut 3.5% here.
 
