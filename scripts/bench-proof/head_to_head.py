@@ -55,6 +55,9 @@ COMMANDS = (
 )
 FAILURE_LINE = re.compile(r"--- FAIL|_test\.go:\d+:")
 TIMING = re.compile(rb"\d+\.\d+s")
+# Values that change on every run of the same command: durations, test-thread ids. Raw comes from one run and
+# the recalled copy from another, so recovery compares with these removed (see recover()).
+RUN_NOISE = re.compile(rb"\d+\.\d+s|duration_ms:? [\d.]+|\(\d{3,}\)")
 TIMEOUT = 60
 SUITES = ("go", "polyglot", "all")
 SCRUBBED_ENV_PREFIXES = ("DOWNSHIFT_", "RTK_", "KIRO", "CLAUDE", "CODEX_", "CURSOR_", "OPENCODE", "ANTIGRAVITY_")
@@ -153,25 +156,35 @@ def skip_reason(spec: dict, env: dict) -> str:
 def recover(tool: dict, out: bytes, raw: bytes, env: dict, cwd: str) -> str:
     """How the original comes back: follow every pointer the output prints and compare with raw.
 
-    byte-exact means one recalled blob is raw, or the recalled blobs are pieces of raw and the output
-    still shows every other raw line (a chain where one command was cut and the other left whole).
+    raw and the recalled copy come from two runs of the command, so durations and thread ids (RUN_NOISE) are
+    removed from both sides. byte-exact means one recalled blob is raw, or the recalled blobs are pieces of raw
+    and the output still shows every other raw line (a chain where one command was cut and the other left
+    whole). "same lines, order varies" means one blob has exactly raw's lines in another order (parallel tests
+    print in scheduler order). A blob with a missing, extra or changed line is "not exact".
     """
-    if TIMING.sub(b"", out) == TIMING.sub(b"", raw):
+    clean = lambda b: RUN_NOISE.sub(b"", b)
+    raw_n = clean(raw)
+    if clean(out) == raw_n:
         return "unchanged"
     refs = list(dict.fromkeys(tool["pointer"].findall(out.decode("utf-8", "replace"))))
     if not refs:
         return "no pointer"
-    blobs = [subprocess.run([tool["exe"], *tool["recall"], *ref.split()], capture_output=True, env=env, cwd=cwd,
-                            timeout=TIMEOUT).stdout for ref in refs]
-    if raw in blobs:
+    blobs = [clean(subprocess.run([tool["exe"], *tool["recall"], *ref.split()], capture_output=True, env=env,
+                                  cwd=cwd, timeout=TIMEOUT).stdout) for ref in refs]
+    if raw_n in blobs:
         return "byte-exact"
-    rest = raw
+    rest = raw_n
     for blob in blobs:
         if not blob or blob not in rest:
-            return "not exact"
+            break
         rest = rest.replace(blob, b"", 1)
-    shown = out.splitlines()
-    return "byte-exact" if all(ln in shown for ln in rest.splitlines()) else "not exact"
+    else:
+        shown = clean(out).splitlines()
+        if all(ln in shown for ln in rest.splitlines()):
+            return "byte-exact"
+    if any(sorted(b.splitlines()) == sorted(raw_n.splitlines()) for b in blobs):
+        return "same lines, order varies"
+    return "not exact"
 
 
 def measure(tool: dict, spec: dict, raw_rc: int, raw: bytes, env: dict, cwd: str) -> dict:
@@ -275,7 +288,7 @@ def render_markdown(report: dict) -> str:
                      f"{sum(m['rewritten'] for m in ms)}/{len(rows)} | {wins[n]}/{len(rows)} | "
                      f"{sum(m['exit_kept'] for m in ms)}/{len(rows)} | {kept}/{fail_total} |")
     lines += ["", "## Exit code and recovery of the original", "",
-              "`byte-exact`: the pointers the output prints return the raw bytes. `not exact`: they return something else.",
+              "`byte-exact`: the pointers the output prints return the raw bytes, durations and thread ids aside (raw is a separate run). `same lines, order varies`: the same lines in another order (parallel tests). `not exact`: they return something else.",
               "`no pointer`: the output was changed and names no way back. `unchanged`: nothing was cut.", "",
               "| # | Raw exit | " + " | ".join(f"{n} exit kept | {n} original" for n in names) + " |",
               "|--:|--:|" + "---|---|" * len(names)]
