@@ -52,6 +52,14 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
+## Novo na v0.26.0
+
+- **Mais compactação (`#256`, `#257`, `#259`)**: `ls -l` vira `tamanho nome`, blocos de grep do mesmo arquivo são agrupados sem perda, `git show HEAD~N` e pipes de três estágios passam a ser reescritos, e o corte pós-execução escolhe o limite pelo tipo de saída (2 KiB para buscas, leituras git e listagens).
+- **Benchmark contra outras ferramentas (`#258`)**: `make bench-h2h` mede 18 comandos fixos; na rodada de 2026-11-30 o Downshift cortou 67,4% contra 54,4% do rtk, mantendo exit code e recuperação byte a byte.
+- **Estágio da recusa (`#255`)**: cada comando não reescrito registra em que etapa foi recusado, visível em `downshift discover`.
+
+[Notas da v0.26.0](../releases/v0.26.0.md)
+
 ## Novo na v0.25.0
 
 - **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (`*.lock`, `go.sum`, `*.jsonl`, `*.log`, `*.min.*`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).

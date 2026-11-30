@@ -9,9 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-30
+
+Release notes: [docs/releases/v0.26.0.md](docs/releases/v0.26.0.md).
+
 ### Added
 
-- **Head-to-head compaction benchmark (`make bench-h2h`).** `scripts/bench-proof/head_to_head.py` runs 18 read-only commands in a clone of this repository at a pinned commit, raw and in the form each tool's own rewrite prints (Downshift, and `rtk` when on `PATH`), and reports bytes, tokens as bytes/4, exit code, failure lines and recovery of the original. Method and the 2026-11-30 run: [scripts/bench-proof/README.md](scripts/bench-proof/README.md).
+- **Head-to-head compaction benchmark (`make bench-h2h`, `#258`).** `scripts/bench-proof/head_to_head.py` runs 18 read-only commands in a clone of this repository at a pinned commit, raw and in the form each tool's own rewrite prints (Downshift, and `rtk` when on `PATH`), and reports bytes, tokens as bytes/4, exit code, failure lines and recovery of the original. Method and the 2026-11-30 run: [scripts/bench-proof/README.md](scripts/bench-proof/README.md).
+- **`ls -l` condensing and grep block folding (`#256`).** `ls -l`/`ls -la` listings keep `size name` per row (permissions, owner, date, `total`, `.` and `..` dropped; the original stays in CCR). Eight or more `path:line:text` rows sharing a file are folded losslessly, printing the path once.
+- **Git revision suffixes and a third pipe stage (`#257`).** `git show HEAD~3`, `git diff HEAD^ HEAD` and similar `~N`/`^` forms are rewritten (single-quoted in the rewrite), and a read-only pipe may have three stages. Output-writing flags (`--output`, `-O`, `--ext-diff`, `sort -o`) stay refused.
+- **Refusal stage on skipped commands (`#255`).** Each skip record carries the stage that refused it, so `downshift discover` and missed-savings reports show where coverage is lost.
+
+### Changed
+
+- **Post-run cut threshold by output kind (`#259`).** Unclassified shell output is cut at 2 KiB for searches, git reads and listings, 8 KiB for a ranged single-file read, 16 KiB for two or more files, and 4 KiB otherwise (unchanged). Chosen from 30 days of re-read data; a configured `balanced_threshold_kb` still overrides every kind.
 
 ## [0.25.0] - 2026-11-28
 
