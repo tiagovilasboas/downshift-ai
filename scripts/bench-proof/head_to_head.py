@@ -248,7 +248,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         report = run_all(os.path.abspath(args.bin), args.dump)
-    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+    except FileNotFoundError as exc:
+        missing = exc.filename or str(exc)
+        print(f"error: executable not found: {missing} ({exc})", file=sys.stderr)
+        return 2
+    except subprocess.CalledProcessError as exc:
         print(f"error: {exc} (the pinned commit must exist in this clone)", file=sys.stderr)
         return 2
     md = render_markdown(report)
