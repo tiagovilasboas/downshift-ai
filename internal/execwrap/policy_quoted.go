@@ -45,6 +45,7 @@ type shellWord struct {
 	raw   string // the word as written, quotes included
 	plain bool   // written with no quote
 	start int    // index of the word in the command
+	ref   bool   // holds a mid-word ~ or ^ (policy_refname.go)
 }
 
 // decideQuoted wraps one allowlisted command with quoted words or one of the
@@ -65,6 +66,9 @@ func decideQuoted(trimmed, exe string) Decision {
 		}
 	}
 	words, bad := lexQuoted(core)
+	if bad >= 0 {
+		words, bad = lexWords(core, true)
+	}
 	if bad >= 0 || len(words) == 0 {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
@@ -80,6 +84,9 @@ func decideQuoted(trimmed, exe string) Decision {
 		return Decision{Reason: ReasonNotAllowlisted}
 	}
 	normArgv, resolved := normalizeBinaryPath(argv)
+	if !refWordsAreGitArgs(normArgv, words, n) {
+		return Decision{Reason: ReasonUnsafeChar}
+	}
 	if isWrappedDownshift(normArgv) {
 		return Decision{Reason: ReasonAlreadyWrapped}
 	}
@@ -152,14 +159,20 @@ func hasExitZeroTail(command string) bool {
 // unclosed quote, the opening quote), and -1 when the whole command is
 // accepted.
 func lexQuoted(command string) (words []shellWord, bad int) {
+	return lexWords(command, false)
+}
+
+// lexWords is lexQuoted, and with refs set it also takes a ~ or ^ that
+// follows a revision byte inside an unquoted word (policy_refname.go).
+func lexWords(command string, refs bool) (words []shellWord, bad int) {
 	var text strings.Builder
-	start, plain, singleEnd := -1, true, -2
+	start, plain, ref, singleEnd := -1, true, false, -2
 	flush := func(end int) {
 		if start >= 0 {
-			words = append(words, shellWord{text: text.String(), raw: command[start:end], plain: plain, start: start})
+			words = append(words, shellWord{text: text.String(), raw: command[start:end], plain: plain, start: start, ref: ref})
 		}
 		text.Reset()
-		start, plain = -1, true
+		start, plain, ref = -1, true, false
 	}
 	for i := 0; i < len(command); {
 		c := command[i]
@@ -184,6 +197,8 @@ func lexQuoted(command string) (words []shellWord, bad int) {
 			text.WriteString(command[i+1 : end])
 			plain, i = false, end+1
 			continue
+		case refs && start >= 0 && refSuffixByte(command, i):
+			ref = true
 		case !safeByte(c), c == '=' && start < 0:
 			return nil, i // an unquoted leading = is zsh's =cmd expansion
 		}
