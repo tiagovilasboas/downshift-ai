@@ -46,6 +46,7 @@ jest	2	459	226
 karma	1	905	155
 kubectl_pods	1	229	191
 lockfile_diff	2	4998	675
+ls_recursive	2	2015	1604
 markdown	2	1063	901
 maven	7	20188	1903
 minitest	1	287	138
@@ -74,6 +75,6 @@ tsc	3	946	231
 turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
-@lossless	90	117630	47524
+@lossless	92	119645	49128
 @lossy	57	117878	55836
-@total	147	235508	103360
+@total	149	237523	104964
