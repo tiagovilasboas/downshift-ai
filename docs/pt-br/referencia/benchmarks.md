@@ -4,14 +4,14 @@
 > Repositório oficial: https://github.com/tiagovilasboas/downshift-ai  
 > Licença: Apache 2.0
 
-Este documento apresenta a análise técnica detalhada e os resultados oficiais do benchmark de compactação de saídas de comando do **Downshift**, gerados diretamente a partir do corpus sintético de 150 fixtures compactadas (`internal/compressor/testdata/corpus`) através do comando `make bench`.
+Este documento apresenta a análise técnica detalhada e os resultados oficiais do benchmark de compactação de saídas de comando do **Downshift**, gerados diretamente a partir do corpus sintético de 152 fixtures compactadas (`internal/compressor/testdata/corpus`) através do comando `make bench`.
 
 ---
 
 ## 1. Metodologia do Benchmark
 
 ### Critérios de Medição:
-- **Corpus Oficial:** Composto por **150 fixtures** compactadas, reais e sintéticas, que simulam transcripts de comandos de desenvolvimento comuns (testes, builds, linters e git) e leituras do desktop pelo `agent-desktop`.
+- **Corpus Oficial:** Composto por **152 fixtures** compactadas, reais e sintéticas, que simulam transcripts de comandos de desenvolvimento comuns (testes, builds, linters e git) e leituras do desktop pelo `agent-desktop`.
 - **Modo Seguro e Exit 0:** Apenas fixtures que o Downshift reconhece e compacta com sucesso são computadas. Fixtures em formatos não suportados passam diretamente pelo comportamento *fail-open* e não são computadas como taxas falsas de economia.
 - **Aproximação de Tokens:** A quantidade de tokens é estimada usando a convenção padrão de engenharia de `bytes / 4` (representando uma média realista para saídas textuais em inglês e código-fonte nos tokenizers modernos).
 - **Inclusão do Marcador de Execução:** Tanto os bytes do Downshift quanto os do CCR já incluem o tamanho do marcador informativo injetado ao final de cada execução (`[downshift compact: ...]`).
@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (150 fixtures)** | **241.592 bytes**<br>*(~60.398 tokens)* | **104.185 bytes**<br>*(~26.046 tokens)* | **56.9%** | **67.057 bytes**<br>*(~16.764 tokens)* | **72.2%** |
+| **Total do Corpus (152 fixtures)** | **241.592 bytes**<br>*(~60.398 tokens)* | **104.185 bytes**<br>*(~26.046 tokens)* | **56.6%** | **67.057 bytes**<br>*(~16.764 tokens)* | **71.8%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -34,10 +34,10 @@ O Downshift divide formalmente suas gramáticas em duas categorias de segurança
 
 | Categoria | Fixtures | Bytes Brutos (Raw) | Bytes Downshift | Economia (%) |
 |---|--:|--:|--:|--:|
-| **Lossless (Sem Perda)** | **93** | **123.714** | **48.349** | **60.9%** |
+| **Lossless (Sem Perda)** | **93** | **123.714** | **48.349** | **60.3%** |
 | **Lossy (Sumarizada)** | **49** | **90.487** | **49.749** | **45.0%** |
 
-> **Destaque:** Nas famílias *lossless*, o Downshift obtém **60.9% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
+> **Destaque:** Nas famílias *lossless*, o Downshift obtém **60.3% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
 
 ---
 
@@ -47,7 +47,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 
 | Família do Comando | Categoria | Fixtures | Bytes Brutos | Bytes Downshift | Redução (%) | Tokens Brutos~ | Tokens Downshift~ | Bytes com CCR | Redução com CCR (%) |
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| **agent_desktop** | lossless | 3 | 61.032 | 26.329 | 56.9% | 15.258 | 6.582 | 26.371 | 56.8% |
+| **agent_desktop** | lossless | 3 | 61.032 | 26.329 | 56.6% | 15.258 | 6.582 | 26.371 | 56.8% |
 | **bazel** | lossy | 2 | 911 | 340 | 62.7% | 227 | 85 | 368 | 59.6% |
 | **cargo_build** | lossy | 1 | 440 | 183 | 58.4% | 110 | 45 | 197 | 55.2% |
 | **cargo_test** | lossless | 3 | 3.660 | 284 | **92.2%** | 915 | 71 | 299 | 91.8% |
@@ -84,6 +84,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **jest** | lossless | 2 | 459 | 226 | 50.8% | 114 | 56 | 254 | 44.7% |
 | **kubectl_pods** | lossy | 1 | 229 | 191 | 16.6% | 57 | 47 | 205 | 10.5% |
 | **lockfile_diff** | lossy | 2 | 4.998 | 675 | **86.5%** | 1.249 | 168 | 703 | 85.9% |
+| **ls_recursive** | lossless | 2 | 2.015 | 1.604 | 20.4% | 503 | 401 | 1.556 | 22.8% |
 | **markdown** | lossy | 2 | 1.063 | 901 | 15.2% | 265 | 225 | 915 | 13.9% |
 | **maven** | lossy | 7 | 20.188 | 1.903 | **90.6%** | 5.047 | 475 | 1.735 | **91.4%** |
 | **mix_test** | lossless | 1 | 226 | 103 | 54.4% | 56 | 25 | 108 | 52.2% |
@@ -107,7 +108,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **wget_download** | lossless | 3 | 6.084 | 825 | **86.4%** | 1.521 | 206 | 756 | **87.6%** |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **150** | **241.592** | **104.185** | **56.9%** | **60.398** | **26.046** | **67.057** | **72.2%** |
+| **TOTAL** | — | **152** | **243.607** | **105.789** | **56.6%** | **60.901** | **26.447** | **68.613** | **71.8%** |
 
 ---
 
@@ -133,7 +134,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 O Downshift adota um compromisso de transparência científica em relação a métricas de economia:
 
 1. **Degrau A — Preço de Tabela Teórico:** Suposições matemáticas de quanto um modelo custaria. O Downshift não baseia seus produtos nisso.
-2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (56.9% e 72.2% de economia medidos byte a byte em 150 fixtures).
+2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (56.6% e 71.8% de economia medidos byte a byte em 152 fixtures).
 3. **Degrau C — Telemetria Local Real:** O que o seu ambiente registrou em `events.jsonl` e `exec-events.jsonl` (consultável via `downshift stats`).
 4. **Degrau D — Experimento Controlado A/B com Grupo de Controle:** Medição de tarefas reais comparando execuções com e sem Downshift em condições idênticas.
 5. **Degrau E — Fatura e Custo por Tarefa Aceita:** A redução real observada na fatura do provedor de IA no final do mês.

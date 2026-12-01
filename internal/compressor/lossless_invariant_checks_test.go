@@ -314,6 +314,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatNodeTest:      runnerInvariant(lastOf(reNodeTapPass)),
 	compressor.FormatWcCounts:      wcCountsInvariant,
 	compressor.FormatWgetDownload:  wgetDownloadInvariant,
+	compressor.FormatLsRecursive:   lsRecursiveInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,
@@ -352,6 +353,21 @@ var invariantAllowlist = map[compressor.Format]string{
 // wcCountsInvariant: only whitespace changes, so every count and name survives
 // in order.
 func wcCountsInvariant(in, out []byte) []string {
+	lines := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
+	if dir := lines[0]; strings.HasSuffix(dir, "/") && !strings.Contains(dir, " ") {
+		// The shared directory prints once: put it back on every file row,
+		// after as many counts as the input's rows carry.
+		cols := len(strings.Fields(string(in)))/len(lines[1:]) - 1
+		lines = lines[1:]
+		for i, l := range lines {
+			if i == len(lines)-1 && strings.HasSuffix(l, " total") {
+				break
+			}
+			f := strings.SplitN(l, " ", cols+1)
+			lines[i] = strings.Join(f[:cols], " ") + " " + dir + f[cols]
+		}
+		out = []byte(strings.Join(lines, "\n"))
+	}
 	if strings.Join(strings.Fields(string(in)), " ") != strings.Join(strings.Fields(string(out)), " ") {
 		return []string{"a count or a name changed"}
 	}

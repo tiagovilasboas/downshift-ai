@@ -49,6 +49,17 @@ func isListing(family Family, argv []string) bool {
 	return (family != FamilyNone && listingFamilies[family]) || isNameListDiff(family, argv)
 }
 
+// rawSizedBalance is cfg for the balanced cut of an `ls -R` run: when its raw
+// output passed the threshold, its lossless view is cut even if that view
+// fell under it, as lsLongHeld does for `ls -l` (CCR keeps the original). Any
+// other run keeps cfg, sized by what it would print.
+func rawSizedBalance(family Family, argv []string, raw []byte, cfg balanceConfig) balanceConfig {
+	if family == FamilyLs && len(argv) > 1 && lsRecursive(argv[1:]) && len(raw) > cfg.limit() {
+		cfg.threshold = 1
+	}
+	return cfg
+}
+
 // cutBody is the balanced cut of body, the text a run would print. Unclassified
 // output takes the line cut, or the byte cut when the lines are too few. A
 // listing takes the shorter of the two, and only when its exit is 0 and the

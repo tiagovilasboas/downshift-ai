@@ -282,7 +282,7 @@ func TestBenchReport(t *testing.T) {
 func benchCompress(in []byte, f compressor.Format) compressor.Result {
 	switch f {
 	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList,
-		compressor.FormatWgetDownload:
+		compressor.FormatWgetDownload, compressor.FormatLsRecursive:
 		return compressFor(in, f, 0)
 	}
 	return compressor.CompressExit(in, compressor.ModeSafe, 0)

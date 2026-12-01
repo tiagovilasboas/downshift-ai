@@ -1,0 +1,11 @@
+     185 internal/service/handler.go
+      97 internal/service/handler_test.go
+     222 internal/service/router.go
+     353 internal/service/router_test.go
+      44 internal/service/store.go
+      57 internal/service/store_test.go
+     294 internal/service/config.go
+      68 internal/service/server.go
+     207 internal/service/middleware.go
+     318 internal/service/metrics.go
+    1845 total
