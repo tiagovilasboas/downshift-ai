@@ -1,0 +1,6 @@
+Graphite has not been initialized, attempting to setup now...
+
+Welcome to Graphite!
+
+ERROR: No branches found in current repo; cannot initialize Graphite.
+Please create your first commit and then re-run your Graphite command. 

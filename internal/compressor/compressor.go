@@ -91,6 +91,8 @@ func CompressExitExpected(input []byte, mode Mode, exitCode int, expected ...For
 	if !collapsed {
 		text, workspace = stripWorkspacePrefix(text)
 	}
+	// Graphite's pass-through preamble sits before git's own output.
+	text = stripGtPassthrough(text)
 
 	// Detect format
 	format, isError := detectFormatExpected(text, expected)
