@@ -48,6 +48,12 @@ func TestCompressWgetDownload(t *testing.T) {
 			"2026-12-01 12:48:40 (33,1 KB/s) - ‘a.txt’ saved [2/2]\n\nFINISHED --2026-12-01 12:48:40--\n" +
 			"Total wall clock time: 0,007s\nDownloaded: 1 files, 2 in 0s (488 KB/s)\n", 0,
 			"http://example.test/a.txt 200 OK [text/plain] -> a.txt [2]\nDownloaded: 1 files, 2 in 0s\n"},
+		{"terabyte rate on the last dot line", "--2026-12-01 12:48:40--  http://example.test/big.bin\n" + wgetResolve +
+			"HTTP request sent, awaiting response... 200 OK\nLength: 65536 (64K) [application/octet-stream]\nSaving to: ‘big.bin’\n\n" +
+			"     0K .......... .......... .......... .......... .......... 78% 7.89G 0s\n" +
+			"    50K .......... ....                                       100% 26.1T=0s\n\n" +
+			"2026-12-01 12:48:40 (1.20 TB/s) - ‘big.bin’ saved [65536/65536]\n\n", 0,
+			"http://example.test/big.bin 200 OK [application/octet-stream] -> big.bin [65536]\n"},
 		{"redirect, unknown length", "--2026-12-01 12:48:40--  http://example.test/old\n" + wgetResolve +
 			"HTTP request sent, awaiting response... 301 Moved Permanently\nLocation: https://example.test/new [following]\n" +
 			"--2026-12-01 12:48:40--  https://example.test/new\nReusing existing connection to example.test:443.\n" +

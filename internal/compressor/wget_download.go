@@ -30,8 +30,8 @@ var (
 	reWgetNoLookup = lazyre.New(`^Resolving (\S+) \([^)]*\)\.\.\. (failed: .+)$`)
 	reWgetNoConn   = lazyre.New(`^Connecting to .+?\.\.\. (failed: .+)$`)
 	reWgetNoHost   = lazyre.New(`^wget: unable to resolve host address ['‘](\S+)['’]$`)
-	reWgetTotal    = lazyre.New(`^(Downloaded: \d+ files?, .+) \([0-9.,]+ [KMG]?B/s\)$`)
-	reWgetDots     = lazyre.New(`^ *\d+K [ .,]*(?: \d{1,3}%)? [ 0-9.,KMG]*[0-9KMG](?:[ =][0-9.,]+[smhd](?: ?[0-9]+[smhd])*)?$`)
+	reWgetTotal    = lazyre.New(`^(Downloaded: \d+ files?, .+) \([0-9.,]+ [KMGTP]?B/s\)$`)
+	reWgetDots     = lazyre.New(`^ *\d+K [ .,]*(?: \d{1,3}%)? [ 0-9.,KMGTP]*[0-9KMGTP](?:[ =][0-9.,]+[smhd](?: ?[0-9]+[smhd])*)?$`)
 	reWgetChatter  = lazyre.New(`^(?:Connecting to .+\.\.\. connected\.|Reusing existing connection to \S+\.|Resolving \S+ \([^)]*\)\.\.\. [0-9a-fA-F.:]+(?:, [0-9a-fA-F.:]+)*|Spider mode enabled\. Check if remote file exists\.|FINISHED --\d{4}-\d\d-\d\d \d\d:\d\d:\d\d--|Total wall clock time: \S+)$`)
 )
 
