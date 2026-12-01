@@ -57,15 +57,22 @@ func compressLogRead(input []byte, h CommandHint) ([]byte, bool, string) {
 		}
 		i = j
 	}
+	if folded > 0 {
+		first := max(h.First, 1)
+		fmt.Fprintf(&b, "[downshift read: %d of %d lines folded; full text: %s]\n", folded, len(lines), fullTextCommand(h, first, len(lines)))
+		if b.Len()*100 < len(input)*logMaxRatio {
+			return []byte(b.String()), true, "repeated log lines collapsed"
+		}
+	}
+	// Runs too short to fold: the lines may still repeat in shape across the
+	// whole read.
+	if out, ok := summarizeLogShapes(lines, h); ok && len(out)*100 < len(input)*logMaxRatio {
+		return out, true, "log lines grouped by shape"
+	}
 	if folded == 0 {
 		return input, false, "log_no_repeats_preserved"
 	}
-	first := max(h.First, 1)
-	fmt.Fprintf(&b, "[downshift read: %d of %d lines folded; full text: %s]\n", folded, len(lines), fullTextCommand(h, first, len(lines)))
-	if b.Len()*100 >= len(input)*logMaxRatio {
-		return input, false, "no_compression_gain"
-	}
-	return []byte(b.String()), true, "repeated log lines collapsed"
+	return input, false, "no_compression_gain"
 }
 
 // collapsible reports whether a run may be cut: its lines are identical, or
