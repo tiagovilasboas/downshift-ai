@@ -143,7 +143,8 @@ var ObserveUncompactedHook func(argv []string, sample []byte, family Family)
 // family CompressFailed supports, which keeps every failure; stayed under
 // HoldBound (when configured), and the compressor recognised the family's own
 // format. Stderr of a family outside stderrIsReport is never compacted: it
-// follows the compacted stdout whole. Output past
+// follows the compacted stdout whole, unless it is a log the compressor
+// rewrites without loss (stderrLogFormats, wget -O -). Output past
 // compressor.MaxProcessableBytes is cut to its head and tail when its raw
 // output is kept (gate_spool.go). Otherwise it is byte-identical.
 // Any internal error prints the raw output: output is never lost.

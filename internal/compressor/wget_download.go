@@ -10,7 +10,8 @@ import (
 )
 
 // FormatWgetDownload is wget's log of a download to a file (wget URL, -O FILE,
-// -r, --spider). Command-directed: the wrapper names it from the argv.
+// -r, --spider), and the stderr log of wget -O -, whose body goes to stdout.
+// Command-directed: the wrapper names it from the argv.
 const FormatWgetDownload Format = "wget_download"
 
 // WgetDownloadReason is the Result.Reason of a wget log rewritten without
@@ -24,7 +25,7 @@ var (
 	reWgetStart    = lazyre.New(`^--\d{4}-\d\d-\d\d \d\d:\d\d:\d\d--  (\S+)$`)
 	reWgetStatus   = lazyre.New(`^HTTP request sent, awaiting response\.\.\. (\S.*)$`)
 	reWgetLocation = lazyre.New(`^Location: (\S+) \[following\]$`)
-	reWgetSaved    = lazyre.New(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \([^)]*\) - (.+) saved \[(\d+)(?:/(\d+))?\]$`)
+	reWgetSaved    = lazyre.New(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \([^)]*\) - (?:(.+) saved|written to (stdout)) \[(\d+)(?:/(\d+))?\]$`)
 	reWgetError    = lazyre.New(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d (ERROR (\d+): .*)$`)
 	reWgetLength   = lazyre.New(`^(\d+)(?: \([^)]*\))?( \[[^\]]+\])?$`)
 	reWgetNoLookup = lazyre.New(`^Resolving (\S+) \([^)]*\)\.\.\. (failed: .+)$`)
@@ -96,9 +97,12 @@ func (t *wgetTransfer) read(l string) bool {
 		return true
 	}
 	if m := reWgetSaved.FindStringSubmatch(l); m != nil && t.saved == "" {
-		t.saved, t.counts = m[1], m[2]
-		if m[3] != "" && m[3] != m[2] {
-			t.counts += "/" + m[3]
+		t.saved, t.counts = m[1], m[3]
+		if m[2] != "" {
+			t.saved = "STDOUT" // wget -O -: "Saving to: ‘STDOUT’"
+		}
+		if m[4] != "" && m[4] != m[3] {
+			t.counts += "/" + m[4]
 		}
 		return true
 	}
@@ -149,7 +153,7 @@ func (t *wgetTransfer) write(b *strings.Builder) {
 	switch {
 	case t.saved != "":
 		b.WriteString(" -> " + wgetName(t.saved) + " [" + t.counts + "]")
-		if t.saveTo != "" && t.saveTo != t.saved {
+		if t.saveTo != "" && wgetName(t.saveTo) != wgetName(t.saved) {
 			b.WriteString(" (saving to " + t.saveTo + ")")
 		}
 	case t.saveTo != "":
