@@ -187,6 +187,9 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyAgentDesktop: compressor.FormatAgentDesktop,
 	FamilyDockerLogs:   compressor.FormatDockerLogs,
 	FamilyKubectlLogs:  compressor.FormatKubectlLogs,
+	// ESLint exits 1 when it reports an error; the format reads that run too
+	// (compressor.failureKept).
+	FamilyESLint: compressor.FormatEslint,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

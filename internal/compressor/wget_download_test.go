@@ -100,10 +100,11 @@ func TestCompressWgetDownload(t *testing.T) {
 	}
 }
 
-// A failed run of any other command format still stays raw.
-func TestCommandOutputFailureKeptIsWgetOnly(t *testing.T) {
+// A failed run of any other command format still stays raw. wget keeps every
+// unknown line; ESLint keeps the whole report raw on one.
+func TestCommandOutputFailureKeptIsWgetAndEslintOnly(t *testing.T) {
 	for f := range failureKept {
-		if f != FormatWgetDownload {
+		if f != FormatWgetDownload && f != FormatEslint {
 			t.Errorf("%s reads failed runs; only formats that keep every unknown line may", f)
 		}
 	}

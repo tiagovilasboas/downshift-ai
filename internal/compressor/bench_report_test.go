@@ -100,6 +100,12 @@ func benchCorpus(t *testing.T) []benchRow {
 		row.reduced += withMarker
 		folded := foldedLen(res.Output)
 		withID := folded + len(execwrap.MarkerWithID(len(in), folded, benchID))
+		if d, ok := compressor.StoredDigest(in, res.Format, ""); ok {
+			// With CCR on, the wrapper prints the format's stored digest instead.
+			if dl := len(d) + len(execwrap.MarkerWithID(len(in), len(d), benchID)); dl < withID {
+				withID = dl
+			}
+		}
 		if withID < len(in) {
 			row.ccr += withID
 		} else {
@@ -135,7 +141,7 @@ func benchCorpus(t *testing.T) []benchRow {
 // (it keeps every failure and signal line, or replaces an all-pass transcript by
 // its summary). The raw output of a lossy family is recoverable only through CCR.
 var lossyFamilies = map[string]bool{
-	"bazel": true, "cargo_build": true, "dotnet_build": true, "eslint": true,
+	"bazel": true, "cargo_build": true, "dotnet_build": true,
 	"generic": true, "gh_run_log": true, "git_log": true, "golangci_lint": true,
 	"go_build": true, "gradle": true, "lockfile_diff": true, "markdown": true,
 	"maven": true, "mypy": true, "npm_audit": true, "progress": true, "ruff": true,

@@ -1,0 +1,346 @@
+
+/work/proj/b10.js
+  1:5   error  'x10' is assigned a value but never used  no-unused-vars
+  1:23  error  'f10' is defined but never used           no-unused-vars
+  1:37  error  'y10' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b11.js
+  1:5   error  'x11' is assigned a value but never used  no-unused-vars
+  1:23  error  'f11' is defined but never used           no-unused-vars
+  1:37  error  'y11' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b12.js
+  1:5   error  'x12' is assigned a value but never used  no-unused-vars
+  1:23  error  'f12' is defined but never used           no-unused-vars
+  1:37  error  'y12' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b13.js
+  1:5   error  'x13' is assigned a value but never used  no-unused-vars
+  1:23  error  'f13' is defined but never used           no-unused-vars
+  1:37  error  'y13' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b14.js
+  1:5   error  'x14' is assigned a value but never used  no-unused-vars
+  1:23  error  'f14' is defined but never used           no-unused-vars
+  1:37  error  'y14' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b15.js
+  1:5   error  'x15' is assigned a value but never used  no-unused-vars
+  1:23  error  'f15' is defined but never used           no-unused-vars
+  1:37  error  'y15' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b16.js
+  1:5   error  'x16' is assigned a value but never used  no-unused-vars
+  1:23  error  'f16' is defined but never used           no-unused-vars
+  1:37  error  'y16' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b17.js
+  1:5   error  'x17' is assigned a value but never used  no-unused-vars
+  1:23  error  'f17' is defined but never used           no-unused-vars
+  1:37  error  'y17' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b18.js
+  1:5   error  'x18' is assigned a value but never used  no-unused-vars
+  1:23  error  'f18' is defined but never used           no-unused-vars
+  1:37  error  'y18' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b19.js
+  1:5   error  'x19' is assigned a value but never used  no-unused-vars
+  1:23  error  'f19' is defined but never used           no-unused-vars
+  1:37  error  'y19' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b20.js
+  1:5   error  'x20' is assigned a value but never used  no-unused-vars
+  1:23  error  'f20' is defined but never used           no-unused-vars
+  1:37  error  'y20' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b21.js
+  1:5   error  'x21' is assigned a value but never used  no-unused-vars
+  1:23  error  'f21' is defined but never used           no-unused-vars
+  1:37  error  'y21' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b22.js
+  1:5   error  'x22' is assigned a value but never used  no-unused-vars
+  1:23  error  'f22' is defined but never used           no-unused-vars
+  1:37  error  'y22' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b23.js
+  1:5   error  'x23' is assigned a value but never used  no-unused-vars
+  1:23  error  'f23' is defined but never used           no-unused-vars
+  1:37  error  'y23' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b24.js
+  1:5   error  'x24' is assigned a value but never used  no-unused-vars
+  1:23  error  'f24' is defined but never used           no-unused-vars
+  1:37  error  'y24' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b25.js
+  1:5   error  'x25' is assigned a value but never used  no-unused-vars
+  1:23  error  'f25' is defined but never used           no-unused-vars
+  1:37  error  'y25' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b26.js
+  1:5   error  'x26' is assigned a value but never used  no-unused-vars
+  1:23  error  'f26' is defined but never used           no-unused-vars
+  1:37  error  'y26' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b27.js
+  1:5   error  'x27' is assigned a value but never used  no-unused-vars
+  1:23  error  'f27' is defined but never used           no-unused-vars
+  1:37  error  'y27' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b28.js
+  1:5   error  'x28' is assigned a value but never used  no-unused-vars
+  1:23  error  'f28' is defined but never used           no-unused-vars
+  1:37  error  'y28' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b29.js
+  1:5   error  'x29' is assigned a value but never used  no-unused-vars
+  1:23  error  'f29' is defined but never used           no-unused-vars
+  1:37  error  'y29' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b30.js
+  1:5   error  'x30' is assigned a value but never used  no-unused-vars
+  1:23  error  'f30' is defined but never used           no-unused-vars
+  1:37  error  'y30' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b31.js
+  1:5   error  'x31' is assigned a value but never used  no-unused-vars
+  1:23  error  'f31' is defined but never used           no-unused-vars
+  1:37  error  'y31' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b32.js
+  1:5   error  'x32' is assigned a value but never used  no-unused-vars
+  1:23  error  'f32' is defined but never used           no-unused-vars
+  1:37  error  'y32' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b33.js
+  1:5   error  'x33' is assigned a value but never used  no-unused-vars
+  1:23  error  'f33' is defined but never used           no-unused-vars
+  1:37  error  'y33' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b34.js
+  1:5   error  'x34' is assigned a value but never used  no-unused-vars
+  1:23  error  'f34' is defined but never used           no-unused-vars
+  1:37  error  'y34' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b35.js
+  1:5   error  'x35' is assigned a value but never used  no-unused-vars
+  1:23  error  'f35' is defined but never used           no-unused-vars
+  1:37  error  'y35' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b36.js
+  1:5   error  'x36' is assigned a value but never used  no-unused-vars
+  1:23  error  'f36' is defined but never used           no-unused-vars
+  1:37  error  'y36' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b37.js
+  1:5   error  'x37' is assigned a value but never used  no-unused-vars
+  1:23  error  'f37' is defined but never used           no-unused-vars
+  1:37  error  'y37' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b38.js
+  1:5   error  'x38' is assigned a value but never used  no-unused-vars
+  1:23  error  'f38' is defined but never used           no-unused-vars
+  1:37  error  'y38' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b39.js
+  1:5   error  'x39' is assigned a value but never used  no-unused-vars
+  1:23  error  'f39' is defined but never used           no-unused-vars
+  1:37  error  'y39' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b40.js
+  1:5   error  'x40' is assigned a value but never used  no-unused-vars
+  1:23  error  'f40' is defined but never used           no-unused-vars
+  1:37  error  'y40' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b41.js
+  1:5   error  'x41' is assigned a value but never used  no-unused-vars
+  1:23  error  'f41' is defined but never used           no-unused-vars
+  1:37  error  'y41' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b42.js
+  1:5   error  'x42' is assigned a value but never used  no-unused-vars
+  1:23  error  'f42' is defined but never used           no-unused-vars
+  1:37  error  'y42' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b43.js
+  1:5   error  'x43' is assigned a value but never used  no-unused-vars
+  1:23  error  'f43' is defined but never used           no-unused-vars
+  1:37  error  'y43' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b44.js
+  1:5   error  'x44' is assigned a value but never used  no-unused-vars
+  1:23  error  'f44' is defined but never used           no-unused-vars
+  1:37  error  'y44' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b45.js
+  1:5   error  'x45' is assigned a value but never used  no-unused-vars
+  1:23  error  'f45' is defined but never used           no-unused-vars
+  1:37  error  'y45' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b46.js
+  1:5   error  'x46' is assigned a value but never used  no-unused-vars
+  1:23  error  'f46' is defined but never used           no-unused-vars
+  1:37  error  'y46' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b47.js
+  1:5   error  'x47' is assigned a value but never used  no-unused-vars
+  1:23  error  'f47' is defined but never used           no-unused-vars
+  1:37  error  'y47' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b48.js
+  1:5   error  'x48' is assigned a value but never used  no-unused-vars
+  1:23  error  'f48' is defined but never used           no-unused-vars
+  1:37  error  'y48' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b49.js
+  1:5   error  'x49' is assigned a value but never used  no-unused-vars
+  1:23  error  'f49' is defined but never used           no-unused-vars
+  1:37  error  'y49' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b5.js
+  1:5   error  'x5' is assigned a value but never used  no-unused-vars
+  1:22  error  'f5' is defined but never used           no-unused-vars
+  1:35  error  'y5' is not defined                      no-undef
+  1:37  error  Missing semicolon                        semi
+
+/work/proj/b50.js
+  1:5   error  'x50' is assigned a value but never used  no-unused-vars
+  1:23  error  'f50' is defined but never used           no-unused-vars
+  1:37  error  'y50' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b51.js
+  1:5   error  'x51' is assigned a value but never used  no-unused-vars
+  1:23  error  'f51' is defined but never used           no-unused-vars
+  1:37  error  'y51' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b52.js
+  1:5   error  'x52' is assigned a value but never used  no-unused-vars
+  1:23  error  'f52' is defined but never used           no-unused-vars
+  1:37  error  'y52' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b53.js
+  1:5   error  'x53' is assigned a value but never used  no-unused-vars
+  1:23  error  'f53' is defined but never used           no-unused-vars
+  1:37  error  'y53' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b54.js
+  1:5   error  'x54' is assigned a value but never used  no-unused-vars
+  1:23  error  'f54' is defined but never used           no-unused-vars
+  1:37  error  'y54' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b55.js
+  1:5   error  'x55' is assigned a value but never used  no-unused-vars
+  1:23  error  'f55' is defined but never used           no-unused-vars
+  1:37  error  'y55' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b56.js
+  1:5   error  'x56' is assigned a value but never used  no-unused-vars
+  1:23  error  'f56' is defined but never used           no-unused-vars
+  1:37  error  'y56' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b57.js
+  1:5   error  'x57' is assigned a value but never used  no-unused-vars
+  1:23  error  'f57' is defined but never used           no-unused-vars
+  1:37  error  'y57' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b58.js
+  1:5   error  'x58' is assigned a value but never used  no-unused-vars
+  1:23  error  'f58' is defined but never used           no-unused-vars
+  1:37  error  'y58' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b59.js
+  1:5   error  'x59' is assigned a value but never used  no-unused-vars
+  1:23  error  'f59' is defined but never used           no-unused-vars
+  1:37  error  'y59' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b6.js
+  1:5   error  'x6' is assigned a value but never used  no-unused-vars
+  1:22  error  'f6' is defined but never used           no-unused-vars
+  1:35  error  'y6' is not defined                      no-undef
+  1:37  error  Missing semicolon                        semi
+
+/work/proj/b60.js
+  1:5   error  'x60' is assigned a value but never used  no-unused-vars
+  1:23  error  'f60' is defined but never used           no-unused-vars
+  1:37  error  'y60' is not defined                      no-undef
+  1:40  error  Missing semicolon                         semi
+
+/work/proj/b7.js
+  1:5   error  'x7' is assigned a value but never used  no-unused-vars
+  1:22  error  'f7' is defined but never used           no-unused-vars
+  1:35  error  'y7' is not defined                      no-undef
+  1:37  error  Missing semicolon                        semi
+
+/work/proj/b8.js
+  1:5   error  'x8' is assigned a value but never used  no-unused-vars
+  1:22  error  'f8' is defined but never used           no-unused-vars
+  1:35  error  'y8' is not defined                      no-undef
+  1:37  error  Missing semicolon                        semi
+
+/work/proj/b9.js
+  1:5   error  'x9' is assigned a value but never used  no-unused-vars
+  1:22  error  'f9' is defined but never used           no-unused-vars
+  1:35  error  'y9' is not defined                      no-undef
+  1:37  error  Missing semicolon                        semi
+
+/work/proj/bad.js
+  1:5   error  'x' is assigned a value but never used  no-unused-vars
+  1:21  error  'f' is defined but never used           no-unused-vars
+  1:33  error  'y' is not defined                      no-undef
+  1:34  error  Missing semicolon                       semi
+
+✖ 228 problems (228 errors, 0 warnings)
+  57 errors and 0 warnings potentially fixable with the `--fix` option.
+
