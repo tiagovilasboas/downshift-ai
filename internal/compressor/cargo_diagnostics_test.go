@@ -63,7 +63,7 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 		{
 			name:  "one warning",
 			in:    compiling + cargoWarn("unused", 2) + fmt.Sprintf(rollUp, 1) + finished,
-			exact: "warning: unused variable: `unused` --> src/lib.rs:2:9\n",
+			exact: "src/lib.rs:2:9: warning: unused variable: `unused`\n",
 		},
 		{
 			name: "many warnings of one kind keep three locations",
@@ -78,7 +78,7 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 			in:   compiling + cargoWarn("a", 2) + cargoWarn("b", 5) + cargoWarn("a", 9) + finished,
 			exact: "cargo build: 0 errors, 3 warnings\n" +
 				"warning: unused variable: `a` (2x)\n  --> src/lib.rs:2:9\n  --> src/lib.rs:9:9\n" +
-				"warning: unused variable: `b` --> src/lib.rs:5:9\n",
+				"src/lib.rs:5:9: warning: unused variable: `b`\n",
 		},
 		{
 			name:    "error frame keeps headline, location, labels and help, not the code",
@@ -89,13 +89,13 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 		{
 			name:    "error and warning mixed",
 			in:      compiling + cargoWarn("unused", 2) + cargoErrFrame + "error: aborting due to 1 previous error; 1 warning emitted\n",
-			want:    []string{cargoErrTrimmed, "warning: unused variable: `unused` --> src/lib.rs:2:9\n", "cargo build: 1 error, 1 warning\n"},
+			want:    []string{cargoErrTrimmed, "src/lib.rs:2:9: warning: unused variable: `unused`\n", "cargo build: 1 error, 1 warning\n"},
 			dropped: []string{"#[warn", "prefix it with an underscore"},
 		},
 		{
 			name: "unknown line is kept",
 			in:   compiling + cargoWarn("unused", 2) + "linker said something odd\n" + finished,
-			want: []string{"linker said something odd\n", "unused variable: `unused` --> src/lib.rs:2:9"},
+			want: []string{"linker said something odd\n", "src/lib.rs:2:9: warning: unused variable: `unused`"},
 		},
 		{
 			name: "cargo level warning has no location",
@@ -105,17 +105,17 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 		{
 			name:  "check label",
 			in:    "    Checking h2h v0.1.0 (/p)\n" + cargoWarn("unused", 2) + finished,
-			exact: "warning: unused variable: `unused` --> src/lib.rs:2:9\n",
+			exact: "src/lib.rs:2:9: warning: unused variable: `unused`\n",
 		},
 		{
 			name:  "clippy label",
 			in:    "    Checking h2h v0.1.0 (/p)\nwarning: this is bad\n --> src/lib.rs:4:5\n  |\n4 | x\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#bad\n  = note: `#[warn(clippy::bad)]` on by default\n\n" + finished,
-			exact: "warning: this is bad --> src/lib.rs:4:5\n",
+			exact: "src/lib.rs:4:5: warning: this is bad\n",
 		},
 		{
 			name:  "clippy label with two lints",
 			in:    "    Checking h2h v0.1.0 (/p)\nwarning: this is bad\n --> src/lib.rs:4:5\n  |\n4 | x\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#bad\n\nwarning: this is worse\n --> src/lib.rs:9:1\n  |\n9 | y\n  |\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#worse\n\n" + finished,
-			exact: "cargo clippy: 0 errors, 2 warnings\nwarning: this is bad --> src/lib.rs:4:5\nwarning: this is worse --> src/lib.rs:9:1\n",
+			exact: "cargo clippy: 0 errors, 2 warnings\nsrc/lib.rs:4:5: warning: this is bad\nsrc/lib.rs:9:1: warning: this is worse\n",
 		},
 	}
 	for _, tc := range tests {
@@ -174,7 +174,7 @@ func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
 		"error: test failed, to rerun pass `--lib`\n"
 	got := string(CompressFailed([]byte(in), FormatCargoTest).Output)
 	for _, w := range []string{
-		"warning: unused variable: `unused` --> src/lib.rs:2:9\n",
+		"src/lib.rs:2:9: warning: unused variable: `unused`\n",
 		"thread 'tests::adds_wrongly' panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
 		"test result: FAILED. 3 passed; 1 failed;", "error: test failed, to rerun pass `--lib`\n",
 	} {
