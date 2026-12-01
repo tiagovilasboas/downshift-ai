@@ -97,6 +97,24 @@ func TestFamilyOf_WiredFamiliesAcceptAndRefuse(t *testing.T) {
 		{"kubectl get pods --watch-only", FamilyNone},
 		{"kubectl delete pod api", FamilyNone},
 		{"kubectl apply -f x.yaml", FamilyNone},
+		// oc (OpenShift) prints kubectl's tables and keeps its refusals.
+		{"oc get pods", FamilyKubectlGet},
+		{"oc get pods -w", FamilyNone},
+		{"oc describe pod api", FamilyKubectlDescribe},
+		{"oc logs api", FamilyKubectlLogs},
+		{"oc top pods", FamilyKubectlTop},
+		{"oc delete pod api", FamilyNone},
+		{"oc apply -f x.yaml", FamilyNone},
+
+		// bunx and bundle exec run the same tool.
+		{"bunx vitest run", FamilyVitest},
+		{"bunx vitest watch", FamilyNone},
+		{"bunx bun test", FamilyNone},
+		{"bundle exec rspec", FamilyRspec},
+		{"bundle exec rspec --init", FamilyNone},
+		{"bundle exec rubocop", FamilyRubocop},
+		{"bundle exec rubocop -a", FamilyNone},
+		{"bundle exec rails server", FamilyNone},
 
 		{"git stash list", FamilyGitStash},
 

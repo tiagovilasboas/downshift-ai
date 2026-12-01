@@ -25,7 +25,7 @@ var guardedPrograms = map[string]bool{
 	// chain segment that names one rides into the rewritten line, and a harness
 	// that approves the rewrite approves it (Codex emits allow). Their own
 	// families accept only the read shapes they can prove.
-	"psql": true, "kubectl": true, "helm": true, "terraform": true, "tofu": true, "terragrunt": true,
+	"psql": true, "kubectl": true, "oc": true, "helm": true, "terraform": true, "tofu": true, "terragrunt": true,
 	"pulumi": true, "ansible": true, "ansible-playbook": true, "gcloud": true, "aws": true, "az": true,
 	"doctl": true, "flyctl": true, "heroku": true, "vercel": true, "netlify": true, "docker": true,
 	"podman": true, "ssh": true, "scp": true, "rsync": true, "dd": true, "mkfs": true, "shred": true,
