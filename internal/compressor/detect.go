@@ -32,6 +32,9 @@ func detectFormat(input []byte) (Format, bool) {
 	if isGitDiff(input) || isGitStatOnly(input) {
 		return FormatGitDiff, false
 	}
+	if isUnifiedDiff(input) {
+		return FormatUnifiedDiff, false
+	}
 	if isNodeTap(input) {
 		return FormatNodeTest, reNodeTapFailure.Match(input)
 	}

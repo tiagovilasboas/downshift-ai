@@ -152,6 +152,7 @@ func (w stderrWriter) Write(p []byte) (int, error) {
 func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacted, folded bool, passthrough string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	exitCode = cleanExitFor(family, exitCode)
 	raw = g.nOut + g.nErr
 	if g.streaming {
 		passthrough = g.reason
