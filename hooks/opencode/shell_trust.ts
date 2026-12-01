@@ -52,10 +52,11 @@ function sameFile(a: string, b: string): boolean {
 }
 
 // REWRAP matches the prefix Downshift puts before a command it wraps: the
-// absolute, single-quoted binary path, ` compact `, an optional hashed
-// session tag, and `-- ` (internal/execwrap/policy.go: QuoteExecutable,
-// execTail, WithSession).
-const REWRAP = /'(\/[^'\u0000-\u001f\u007f]*)' compact(?: --session=[0-9a-f]+)? -- /g
+// absolute, single-quoted binary path, ` compact `, an optional harness name,
+// an optional hashed session tag, and `-- ` (internal/execwrap: QuoteExecutable,
+// execTail, WithSession, WithHarness). The shell policy adds the harness name
+// to every rewrite, so a pattern without it refuses them all.
+const REWRAP = /'(\/[^'\u0000-\u001f\u007f]*)' compact(?: --harness=[a-z0-9-]+)?(?: --session=[0-9a-f]+)? -- /g
 
 // UNQUOTED is a command with no quoting, expansion or control character: no
 // quote of either kind, no `$`, no backtick, no backslash, and nothing in the control range

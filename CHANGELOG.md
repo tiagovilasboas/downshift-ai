@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Healthy pods fold into one count line.** In `kubectl get pods` (with or without `-A`), when three or more pods are Running with every container ready, or Completed, and never restarted, they print as one line such as `9 pods Running and ready, no restarts: kube-system 8, local-path-storage 1`; every other pod keeps its row above it. On a fresh kind cluster (9 pods) the table goes from 1,100 bytes to 75 plus the retrieve marker, where it was 522.
 
+### Fixed
+
+- **OpenCode compacts shell commands again.** The bridge plugin checks that a rewrite is exactly the wrapper Downshift emits, and its pattern did not allow the `--harness=` flag the shell policy adds to every rewrite, so the plugin refused them all and every command ran raw. The pattern now allows it, and the plugin test feeds it the rewrite in the form the policy sends. Verified live on OpenCode 2.4.3: `go test` and `git status` compact and log as `opencode`.
+
 ## [0.28.0] - 2026-12-01
 
 ### Added
