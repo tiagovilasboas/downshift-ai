@@ -272,7 +272,13 @@ func TestOpenCodePluginAcceptsTheGoRewrites(t *testing.T) {
 			if !d.Rewrite {
 				t.Fatalf("execwrap does not rewrite %q (%s)", orig, d.Reason)
 			}
-			for _, rewrite := range []string{d.Command, execwrap.WithSession(d.Command, "ab12")} {
+			// The last form is what the shell policy sends (shellwrap.handleRewrite):
+			// session tag first, then the harness name.
+			for _, rewrite := range []string{
+				d.Command,
+				execwrap.WithSession(d.Command, "ab12"),
+				execwrap.WithHarness(execwrap.WithSession(d.Command, "ab12"), "opencode"),
+			} {
 				t.Setenv("REWRITE", rewrite)
 				if got := runPluginSettled(t, dir, stub, orig); got != rewrite {
 					t.Fatalf("command = %q, want the Go rewrite %q", got, rewrite)
