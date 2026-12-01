@@ -33,6 +33,7 @@ var (
 	rePsqlRecord  = lazyre.New(`^-\[ RECORD (\d+) \]-*(?:\+-*)?$`)
 	rePsqlRecLine = lazyre.New(`^(\S(?:.*\S)?) *\|(?: (.*))?$`)
 	rePsqlDetect  = lazyre.New(`(?m)(?:^[^\n]* \| [^\n]*\n-+(?:\+-+)+$|^-\[ RECORD 1 \]-*)`)
+	rePsqlSection = lazyre.New(`^[A-Z][A-Za-z -]*:$`)
 )
 
 // A long table keeps its first and last rows and counts the ones between.
@@ -46,13 +47,15 @@ func isPsqlTable(input []byte) bool {
 // blank line after it from every aligned table, joining cells with "|", and
 // keeps the first and last rows of a long table with a count of the rows
 // between. Each expanded
-// record becomes one line. Any other line (a NOTICE, an ERROR, a command tag,
-// a `\d` section) stays as it is. A row that does not line up with its rule
-// (a wrapped cell) keeps the whole output raw.
+// record becomes one line. The items of a `\d` section ("Indexes:") lose their
+// indent; any other line (a NOTICE, an ERROR, a command tag) stays as it is. A
+// row that does not line up with its rule (a wrapped cell) keeps the whole
+// output raw.
 func compressPsqlTable(input []byte) ([]byte, bool, string) {
 	lines := strings.Split(strings.TrimRight(string(input), "\n"), "\n")
 	var out []string
 	reason := "psql_padding_stripped"
+	section := false // inside a `\d` footer section such as "Indexes:"
 	for i := 0; i < len(lines); i++ {
 		var (
 			next int
@@ -80,7 +83,13 @@ func compressPsqlTable(input []byte) ([]byte, bool, string) {
 			i = next
 			continue
 		default:
-			out = append(out, psqlTitle(lines, i))
+			line := psqlTitle(lines, i)
+			if item, ok := strings.CutPrefix(line, "    "); section && ok {
+				line = item
+			} else {
+				section = rePsqlSection.MatchString(line)
+			}
+			out = append(out, line)
 			continue
 		}
 		out = append(out, psqlCap(rows, &reason)...)
@@ -198,7 +207,7 @@ func psqlColumn(lines []string, i int) (int, []string, bool) {
 }
 
 // psqlRecord folds the expanded record that starts at lines[i] into one line,
-// "[N] key=value | key=value". It ends at a blank line, the next record or the
+// "[N] key=value key=value". It ends at a blank line, the next record or the
 // end of the output. A line without a key (a wrapped value) fails it.
 func psqlRecord(lines []string, i int) (int, []string, bool) {
 	fields := []string{}
@@ -211,5 +220,5 @@ func psqlRecord(lines []string, i int) (int, []string, bool) {
 		fields = append(fields, m[1]+"="+m[2])
 	}
 	n := rePsqlRecord.FindStringSubmatch(lines[i])[1]
-	return j - 1, []string{"[" + n + "] " + strings.Join(fields, " | ")}, true
+	return j - 1, []string{"[" + n + "] " + strings.Join(fields, " ")}, true
 }

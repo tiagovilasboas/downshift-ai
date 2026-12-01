@@ -20,9 +20,11 @@ func TestCompressPsqlTable(t *testing.T) {
 		{"one column", " count \n-------\n   200\n(1 row)\n\n status | n \n--------+---\n new    | 5\n(1 row)\n\n",
 			"count\n200\nstatus|n\nnew|5\n"},
 		{"describe", "          Table \"public.t\"\n Column |  Type   \n--------+---------\n id     | integer\nIndexes:\n    \"t_pkey\" PRIMARY KEY, btree (id)\n\n",
-			"Table \"public.t\"\nColumn|Type\nid|integer\nIndexes:\n    \"t_pkey\" PRIMARY KEY, btree (id)\n"},
+			"Table \"public.t\"\nColumn|Type\nid|integer\nIndexes:\n\"t_pkey\" PRIMARY KEY, btree (id)\n"},
 		{"expanded", "-[ RECORD 1 ]---------\nid      | 1\nname    | Ann\nnote    |\n-[ RECORD 2 ]---------\nid      | 2\nname    | Bob\nnote    | vip\n\n",
-			"[1] id=1 | name=Ann | note=\n[2] id=2 | name=Bob | note=vip\n"},
+			"[1] id=1 name=Ann note=\n[2] id=2 name=Bob note=vip\n"},
+		{"indent outside a section", " a | b \n---+---\n 1 | 2\n(1 row)\n\nNOTICE:  done\n    kept as is\n",
+			"a|b\n1|2\nNOTICE:  done\n    kept as is\n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
