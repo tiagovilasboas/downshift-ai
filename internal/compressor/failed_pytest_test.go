@@ -24,18 +24,18 @@ func TestCompressFailedPytestCorpus(t *testing.T) {
 	}{
 		{"pytest_fail.txt", "Pytest: 1 failed, 24 passed", []string{
 			"tests/test_billing.py:42: AssertionError",
-			"E       assert 100 == 110",
+			"E assert 100 == 110",
 		}, []string{"test session starts", "platform ", "rootdir:", "collected 25 items", "tests/test_auth.py ."}},
 		{"pytest_fail_verbose_colour.txt", "Pytest: 1 failed, 5 passed", []string{
-			"E       assert 0 == 30",
+			"E assert 0 == 30",
 			"tests/test_orders.py:21: AssertionError",
 		}, []string{"test session starts", "PASSED", "rootdir:"}},
 		{"pytest_fail_warnings_rA.txt", "Pytest: 1 failed, 11 passed, 1 warning", []string{
 			"tests/test_cart.py::test_totals",
 			"  /home/ci/shop/shop/tax.py:12: DeprecationWarning: round_half_even is deprecated",
 			"-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-			"tests/test_checkout.py:31: AssertionError",
-		}, []string{"test session starts", "PASSED tests/", "rootdir:"}},
+			"tests/test_checkout.py:31",
+		}, []string{"test session starts", "PASSED tests/", "rootdir:", "test_checkout.py:31: AssertionError"}},
 		{"pytest_fail_tb_no.txt", "Pytest: 1 failed, 7 passed", []string{
 			"FAILED tests/test_billing.py::test_charge - assert 100 == 110",
 		}, []string{"test session starts", "rootdir:"}},
@@ -66,7 +66,7 @@ const (
 	pyHeader     = "____________________________ test_scale_breaks _____________________________\n"
 	pyKeptHeader = "_ test_scale_breaks _\n"
 	pyBody       = "\n    def test_scale_breaks():\n        total = scale(6, 7)\n>       assert total == 43\nE       assert 42 == 43\n\ntests/test_zz_broken.py:6: AssertionError\n"
-	pyKeptBody   = ">       assert total == 43\nE       assert 42 == 43\ntests/test_zz_broken.py:6: AssertionError\n"
+	pyKeptBody   = "> assert total == 43\nE assert 42 == 43\ntests/test_zz_broken.py:6: AssertionError\n"
 	pyBanner     = "============================= test session starts ==============================\nplatform darwin -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0\nrootdir: /work/proj\nconfigfile: pytest.ini\nplugins: anyio-4.0.0\n"
 	pySession    = pyBanner + "collected 41 items\n\n"
 	pySummaryLn  = "=========================== short test summary info ============================\n"
@@ -253,8 +253,8 @@ func TestCompressFailedPytestFailsOpen(t *testing.T) {
 	}
 }
 
-// A traceback keeps its innermost frame only; captured output and a collection
-// error stay whole.
+// A traceback keeps the file:line of each outer frame and the innermost frame
+// whole; captured output (under a short heading) and a collection error stay whole.
 func TestCompressFailedPytestFrames(t *testing.T) {
 	multi := pySession + "tests/test_a.py F\n\n" + pyRule +
 		"_____________________________ test_charge ______________________________\n\n" +
@@ -262,12 +262,12 @@ func TestCompressFailedPytestFrames(t *testing.T) {
 		"    def charge(n):\n>       return check(n)\n\nsrc/pay.py:4: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\n" +
 		"    def check(n):\n>       raise ValueError(\"bad\")\nE       ValueError: bad\n\nsrc/pay.py:8: ValueError\n" +
 		pySummaryLn + "FAILED tests/test_a.py::test_charge - ValueError: bad\n=== 1 failed in 0.01s ===\n"
-	wantMulti := "Pytest: 1 failed\n_ test_charge _\n>       raise ValueError(\"bad\")\nE       ValueError: bad\nsrc/pay.py:8: ValueError\n"
+	wantMulti := "Pytest: 1 failed\n_ test_charge _\ntests/test_a.py:9\nsrc/pay.py:4\n> raise ValueError(\"bad\")\nE ValueError: bad\nsrc/pay.py:8\n"
 	captured := pySession + "tests/test_a.py F\n\n" + pyRule + pyHeader + pyBody +
 		"------------------------------ Captured stdout call ------------------------------\nhello\nworld\n" +
 		pySummaryLn + pyFailedSum + "=== 1 failed in 0.01s ===\n"
 	wantCaptured := "Pytest: 1 failed\n" + pyKeptHeader + pyKeptBody +
-		"------------------------------ Captured stdout call ------------------------------\nhello\nworld\n"
+		"-- Captured stdout call --\nhello\nworld\n"
 	errors := pySession + "\n=================================== ERRORS ====================================\n" +
 		"_____________________ ERROR collecting tests/test_a.py _____________________\n" +
 		"tests/test_a.py:1: in <module>\n    import nope\nE   ModuleNotFoundError: No module named 'nope'\n" +
