@@ -97,6 +97,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressWcCounts(input)
 	case FormatLs:
 		return compressLs(input)
+	case FormatTree:
+		return compressTree(input)
 	case FormatFind:
 		return compressFind(input)
 	case FormatGrep:

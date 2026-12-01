@@ -17,6 +17,7 @@ const (
 	FamilyLs   Family = "ls"
 	FamilyFind Family = "find"
 	FamilyGrep Family = "grep"
+	FamilyTree Family = "tree"
 )
 
 // lsFlags are the ls options that keep the output a list of names: the long
@@ -50,6 +51,10 @@ func listingFamily(argv []string) Family {
 	case "grep":
 		if grepPlainForm(argv[1:]) {
 			return FamilyGrep
+		}
+	case "tree":
+		if treePlainForm(argv[1:]) {
+			return FamilyTree
 		}
 	case "cat", "head", "tail", "sed", "wc", "jq":
 		return readFamily(argv)

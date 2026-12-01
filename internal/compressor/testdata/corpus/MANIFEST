@@ -446,6 +446,8 @@ preserve  ls_listing  ls_listing_danger.txt
 preserve  ls_listing  ls_listing_headers.txt
 clean     find_tree   find_tree_clean.txt
 preserve  find_tree   find_tree_duplicate.txt
+clean     tree_listing  tree_listing_clean.txt
+preserve  tree_listing  tree_listing_error.txt
 clean     grep_group  grep_group_clean.txt
 preserve  grep_group  grep_group_context.txt
 # File reads (cat, head, tail, sed -n of one source file): a long file folds to its

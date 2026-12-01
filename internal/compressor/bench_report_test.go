@@ -145,6 +145,8 @@ var lossyFamilies = map[string]bool{
 	"kubectl_pods": true, "git_stash": true,
 	// A long source file folded to its outline; zero-count rows of grep -c folded.
 	"file_read": true, "grep_counts": true,
+	// A long run of sibling files in a tree listing folded to a count.
+	"tree_listing": true,
 	// A long response cut to its key headers and the ends of its body.
 	"http_fetch": true,
 	// Secrets replaced by [redacted]; nothing else cut.

@@ -41,6 +41,7 @@ const (
 	FormatFileList      Format = "file_listing"  // ls -R, tree, find
 	FormatLs            Format = "ls_listing"    // ls names; command-directed (CompressCommandOutput)
 	FormatFind          Format = "find_tree"     // find path tree; command-directed
+	FormatTree          Format = "tree_listing"  // tree drawn with indentation; command-directed
 	FormatGrep          Format = "grep_group"    // grep matches grouped by file; command-directed
 	FormatGrepRows      Format = "grep_rows"     // grep/rg path:text rows (no line numbers); command-directed
 	FormatGrepCounts    Format = "grep_counts"   // grep -c / rg -c path:count rows; command-directed

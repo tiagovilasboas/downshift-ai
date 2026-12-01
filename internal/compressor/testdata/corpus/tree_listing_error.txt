@@ -1,0 +1,6 @@
+.
+├── main.go
+├── private [error opening dir]
+└── util.go
+
+1 directory, 2 files
