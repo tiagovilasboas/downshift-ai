@@ -109,7 +109,7 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 		return r.Output, "", ""
 	}
 	if compressor.IsLosslessReason(r.Reason) {
-		// Lossless rewrite (module prefix, padding or session header dropped): no marker, no
+		// Lossless rewrite (module prefix, padding, git advice or session header dropped): no marker, no
 		// stored original, nothing the agent could want back.
 		if len(r.Output) >= len(data) {
 			return nil, PassthroughSmallOutput, ""

@@ -14,8 +14,8 @@ func TestMarkerWithID_ShortFormForSmallOutput(t *testing.T) {
 	for _, tc := range []struct{ name, got, want string }{
 		{"small bare id", MarkerWithID(217, 61, "a229fdda2cf6"), "[downshift retrieve a229fdda2cf6]\n"},
 		{"small with session", MarkerWithID(217, 61, "--session=875bb980d39a a229fdda2cf6"), "[downshift retrieve a229fdda2cf6]\n"},
-		{"at the limit", MarkerWithID(shortMarkerBelow, 100, "a229fdda2cf6"), "[downshift compact: 4096 to 100 bytes; downshift retrieve a229fdda2cf6]\n"},
-		{"large with session", MarkerWithID(9000, 100, "--session=875bb980d39a a229fdda2cf6"), "[downshift compact: 9000 to 100 bytes; downshift retrieve --session=875bb980d39a a229fdda2cf6]\n"},
+		{"at the limit", MarkerWithID(shortMarkerBelow, 100, "a229fdda2cf6"), "[downshift compact: 16384 to 100 bytes; downshift retrieve a229fdda2cf6]\n"},
+		{"large with session", MarkerWithID(20000, 100, "--session=875bb980d39a a229fdda2cf6"), "[downshift compact: 20000 to 100 bytes; downshift retrieve --session=875bb980d39a a229fdda2cf6]\n"},
 	} {
 		if tc.got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, tc.got, tc.want)
