@@ -44,6 +44,7 @@ type gate struct {
 	spool           *spool                  // stdout past the hold limit, nil unless spooling
 	digest          *compressor.FetchDigest // binary fetch body past the hold limit (gate_digest.go)
 	passed          int64                   // stderr bytes passed through while spooling or digesting
+	digestLog       bool                    // stderr held in errBuf while digesting (gate_stderr_log.go)
 	timer           *time.Timer
 	nOut            int64
 	nErr            int64
@@ -127,12 +128,17 @@ func (w stderrWriter) Write(p []byte) (int, error) {
 	g.nErr += int64(len(p))
 	switch {
 	case g.streaming:
+	case g.digest != nil && g.holdLog(p):
+		return len(p), nil
 	case g.spool != nil, g.digest != nil:
 		g.passed += int64(len(p))
 	case g.stderrReleases:
 		g.release(PassthroughStderr)
 	case g.heldLen()+len(p) > compressor.MaxProcessableBytes:
 		g.overLimit()
+		if g.digest != nil && g.holdLog(p) {
+			return len(p), nil
+		}
 		if g.spool != nil || g.digest != nil {
 			g.passed += int64(len(p))
 		}
@@ -148,7 +154,8 @@ func (w stderrWriter) Write(p []byte) (int, error) {
 // formats CompressFailed supports) when nothing was released early and the
 // compressor applied the expected format, raw otherwise, in write order. Held
 // stderr of a family outside stderrIsReport is not compacted: it follows the
-// compacted stdout whole, on the stderr writer. Spooled stdout is cut to its
+// compacted stdout whole, on the stderr writer, but for a log the compressor
+// rewrites without loss (gate_stderr_log.go), which follows stdout rewritten. Spooled stdout is cut to its
 // head and tail (finishSpool). It returns the raw and emitted byte counts,
 // whether the compacted output was a lossy fold (raw kept in CCR) and, when
 // the output was not compacted, the Passthrough reason. Output that streamed
@@ -173,7 +180,7 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 		return g.finishSpool(exitCode, family)
 	}
 	if g.digest != nil {
-		return g.finishDigest()
+		return g.finishDigest(exitCode)
 	}
 	defer g.dropHeld()
 	data, errHeld := g.buf.Bytes(), g.errBuf.Bytes()
@@ -185,14 +192,20 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 		// The notes Run appends count against the never-longer-than-raw rule.
 		compacted, passthrough = false, PassthroughSmallOutput
 	}
-	if !compacted {
+	errOut := g.heldStderr(errHeld, exitCode)
+	if !compacted && len(errOut)+g.noteBytes >= len(errHeld) {
 		g.replay()
 		g.observe(data)
 		return raw, raw, false, false, passthrough
 	}
+	if !compacted {
+		// Only the stderr log was rewritten (gate_stderr_log.go): stdout as printed.
+		g.observe(data)
+		out = data
+	}
 	_, _ = g.out.Write(out)
-	_, _ = g.err.Write(errHeld)
-	return raw, int64(len(out) + len(errHeld)), true, folded, ""
+	_, _ = g.err.Write(errOut)
+	return raw, int64(len(out) + len(errOut)), true, folded, ""
 }
 
 // observe runs the learning hook on output that was not compacted. The
