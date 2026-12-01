@@ -26,9 +26,9 @@ func systemFamily(argv []string) Family {
 	return FamilyNone
 }
 
-// kubectlExtFamily detects extended kubectl commands.
+// kubectlExtFamily detects extended kubectl (or oc) commands.
 func kubectlExtFamily(argv []string) Family {
-	if len(argv) < 2 || argv[0] != "kubectl" {
+	if len(argv) < 2 || (argv[0] != "kubectl" && argv[0] != "oc") {
 		return FamilyNone
 	}
 	if argv[1] == "top" {

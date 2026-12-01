@@ -55,7 +55,7 @@ const (
 	FamilyAzPipelines Family = "az-pipelines"
 )
 
-// infraFamily detects infrastructure tooling: kubectl, helm, terraform, az,
+// infraFamily detects infrastructure tooling: kubectl (and oc), helm, terraform, az,
 // aws, docker, argocd, kustomize. Only read-only or safe local build/plan
 // subcommands are allowlisted; anything that applies, deletes, installs,
 // upgrades or syncs a live resource returns FamilyNone and is left unwrapped.
@@ -66,7 +66,8 @@ func infraFamily(argv []string) Family {
 	prog := argv[0]
 	cmd := argv[1]
 	switch prog {
-	case "kubectl":
+	// oc, the OpenShift CLI, prints kubectl's own tables for these reads.
+	case "kubectl", "oc":
 		switch cmd {
 		case "get":
 			return FamilyKubectlGet
