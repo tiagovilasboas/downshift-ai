@@ -62,6 +62,20 @@ func benchCorpus(t *testing.T) []benchRow {
 		}
 		res := benchCompress(in, formats[name])
 		if !res.Applied || len(res.Output) >= len(in) {
+			if d, ok := compressor.StoredDigest(in, formats[name], ""); ok && !res.Applied {
+				// No default rewrite (a one-line log): with CCR on, the wrapper
+				// prints the format's stored digest.
+				row := by[string(formats[name])]
+				if row == nil {
+					row = &benchRow{family: string(formats[name])}
+					by[row.family] = row
+				}
+				row.files++
+				row.raw += len(in)
+				row.reduced += len(in)
+				row.ccr += len(d) + len(execwrap.MarkerWithID(len(in), len(d), benchID))
+				continue
+			}
 			if f := compressor.FoldRepeats(in); f.Applied {
 				row := by[ccrOnlyFamily]
 				if row == nil {
