@@ -16,7 +16,7 @@ Running 25 tests using 4 workers
          |                                                        ^
       34 |   });
 
-        at /Users/tiago.boas/web/e2e/billing.spec.ts:33:56
+        at /Users/developer1/web/e2e/billing.spec.ts:33:56
 
   1 failed
     [chromium] › e2e/billing.spec.ts:30:5 › stripe checkout ────────────────────────────────────────────
