@@ -15,7 +15,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 294 | 67.7 |
 | brew_outdated | lossless | 1 | 1002 | 912 | 9.0 | 250 | 228 | 888 | 11.4 |
 | bun_pm_ls | lossless | 2 | 9072 | 5577 | 38.5 | 2268 | 1394 | 5527 | 39.1 |
-| cargo_build | lossy | 6 | 26289 | 12467 | 52.6 | 6572 | 3116 | 12320 | 53.1 |
+| cargo_build | lossy | 6 | 26289 | 12467 | 52.6 | 6572 | 3116 | 7467 | 71.6 |
 | cargo_clippy | lossless | 1 | 261 | 103 | 60.5 | 65 | 25 | 81 | 69.0 |
 | cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 189 | 94.8 |
 | cargo_tree | lossless | 2 | 393 | 225 | 42.7 | 98 | 56 | 181 | 53.9 |
@@ -92,7 +92,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 177 | 367849 | 160244 | 56.4 | 91962 | 40061 | 110638 | 69.9 |
+| TOTAL | - | 177 | 367849 | 160244 | 56.4 | 91962 | 40061 | 105785 | 71.2 |
 
 ## Lossless and lossy split
 
@@ -108,7 +108,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 The figures above measure raw byte reduction across a synthetic corpus of 177 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **69.9% fewer bytes** (and **56.4%** with CCR disabled).
+- With CCR enabled, overall corpus reduction is **71.2% fewer bytes** (and **56.4%** with CCR disabled).
 - Lossless families (109 fixtures) have **51.8% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).

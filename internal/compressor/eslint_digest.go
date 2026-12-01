@@ -30,6 +30,8 @@ func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
 		return eslintStoredDigest(input, cwd)
 	case FormatGolangciLint:
 		return golangciStoredDigest(input, cwd)
+	case FormatCargoBuild, FormatCargoClippy:
+		return cargoFailedDigest(input)
 	}
 	return nil, false
 }

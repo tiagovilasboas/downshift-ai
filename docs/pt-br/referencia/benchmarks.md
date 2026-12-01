@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (177 fixtures)** | **254.205 bytes**<br>*(~63.551 tokens)* | **113.408 bytes**<br>*(~28.352 tokens)* | **56.4%** | **76.132 bytes**<br>*(~19.033 tokens)* | **69.9%** |
+| **Total do Corpus (177 fixtures)** | **254.205 bytes**<br>*(~63.551 tokens)* | **113.408 bytes**<br>*(~28.352 tokens)* | **56.4%** | **76.132 bytes**<br>*(~19.033 tokens)* | **71.2%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -49,7 +49,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|
 | **agent_desktop** | lossless | 3 | 61.032 | 26.329 | 56.6% | 15.258 | 6.582 | 26.371 | 56.8% |
 | **bazel** | lossy | 2 | 911 | 340 | 62.7% | 227 | 85 | 368 | 59.6% |
-| **cargo_build** | lossy | 6 | 26.289 | 12.467 | 52.6% | 6.572 | 3.116 | 12.320 | 53.1% |
+| **cargo_build** | lossy | 6 | 26.289 | 12.467 | 52.6% | 6.572 | 3.116 | 7.467 | 71.6% |
 | **cargo_test** | lossless | 3 | 3.660 | 284 | **92.2%** | 915 | 71 | 299 | 91.8% |
 | **ctest** | lossless | 1 | 1.359 | 90 | **93.4%** | 339 | 22 | 95 | 93.0% |
 | **cypress** | lossless | 1 | 910 | 162 | **82.2%** | 227 | 40 | 164 | 82.0% |
@@ -111,7 +111,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **wget_download** | lossless | 3 | 6.084 | 825 | **86.4%** | 1.521 | 206 | 756 | **87.6%** |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **177** | **367.849** | **160.244** | **56.4%** | **91.962** | **40.061** | **110.638** | **69.9%** |
+| **TOTAL** | — | **177** | **367.849** | **160.244** | **56.4%** | **91.962** | **40.061** | **105.785** | **71.2%** |
 
 ---
 
@@ -137,7 +137,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 O Downshift adota um compromisso de transparência científica em relação a métricas de economia:
 
 1. **Degrau A — Preço de Tabela Teórico:** Suposições matemáticas de quanto um modelo custaria. O Downshift não baseia seus produtos nisso.
-2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (56.4% e 69.9% de economia medidos byte a byte em 177 fixtures).
+2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (56.4% e 71.2% de economia medidos byte a byte em 177 fixtures).
 3. **Degrau C — Telemetria Local Real:** O que o seu ambiente registrou em `events.jsonl` e `exec-events.jsonl` (consultável via `downshift stats`).
 4. **Degrau D — Experimento Controlado A/B com Grupo de Controle:** Medição de tarefas reais comparando execuções com e sem Downshift em condições idênticas.
 5. **Degrau E — Fatura e Custo por Tarefa Aceita:** A redução real observada na fatura do provedor de IA no final do mês.
