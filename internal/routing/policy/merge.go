@@ -12,7 +12,7 @@ import (
 // combine merges the project layer over the user layer. A setting the project
 // file sets wins; otherwise the user's value is used; otherwise the default.
 // Profiles and rules the project declares replace the user's with the same
-// name or id, and the project's come first, so a project rule is tried before
+// name (for the same harness) or id, and the project's come first, so a project rule is tried before
 // a user rule.
 func combine(project, user layer) *Policy {
 	p := &Policy{
@@ -40,7 +40,7 @@ func combine(project, user layer) *Policy {
 	if v := firstSet(project.agentTier, user.agentTier); v != nil {
 		p.AgentDefault = *v
 	}
-	p.Profiles = overlay(project.profiles, user.profiles, func(x Profile) string { return string(x.Name) })
+	p.Profiles = overlay(project.profiles, user.profiles, func(x Profile) string { return profileKey(x.Name, x.Harness) })
 	p.Rules = overlay(project.rules, user.rules, func(x Rule) string { return string(x.ID) })
 	return p
 }
@@ -81,7 +81,10 @@ func (p *Policy) checkRefs() error {
 			continue
 		}
 		field := fmt.Sprintf("routing.profiles[%s].fallback", pr.Name)
-		target, ok := p.ProfileNamed(pr.Fallback)
+		target, ok := p.ProfileFor(pr.Fallback, pr.Harness)
+		if !ok {
+			target, ok = p.ProfileNamed(pr.Fallback)
+		}
 		switch {
 		case !ok:
 			return unknownProfile(pr.source, field, pr.Fallback)

@@ -115,7 +115,23 @@ func (p *Policy) AgentDefaultRouting() bool { return p == nil || p.AgentDefault 
 // to mid. Off by default, and off for a nil policy.
 func (p *Policy) ClassRaise() bool { return p != nil && p.RaiseComplex }
 
-// ProfileNamed returns the profile with the given name. Nil-safe.
+// ProfileFor returns the profile with the given name declared for harness. A
+// name is unique per harness, so one name can serve every harness (the
+// `explore` profile `policy init` writes for each). Nil-safe.
+func (p *Policy) ProfileFor(name contract.ProfileName, harness contract.HarnessID) (Profile, bool) {
+	if p == nil {
+		return Profile{}, false
+	}
+	for _, pr := range p.Profiles {
+		if pr.Name == name && pr.Harness == harness {
+			return pr, true
+		}
+	}
+	return Profile{}, false
+}
+
+// ProfileNamed returns the first profile with the given name, for any harness.
+// Routing uses ProfileFor; this only checks that a name exists. Nil-safe.
 func (p *Policy) ProfileNamed(name contract.ProfileName) (Profile, bool) {
 	if p == nil {
 		return Profile{}, false
