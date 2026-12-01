@@ -11,6 +11,9 @@ func routeFamily(argv []string) Family {
 	if argv[0] == "git" && len(argv) >= 2 {
 		return gitFamilyOf(argv[1:])
 	}
+	if argv[0] == "gt" {
+		return gtFamily(argv)
+	}
 	if family := frontendFamily(argv); family != FamilyNone {
 		return family
 	}

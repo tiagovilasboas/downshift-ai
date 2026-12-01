@@ -597,6 +597,7 @@ written. The family name is the only command fact telemetry keeps.
 | `phpstan` | `phpstan`, `phpstan analyse`; `--generate-baseline`, `--watch`, `--fix`, `--pro` and other subcommands refused (clean run only) | compresses |
 | `psalm` | `psalm` | passes through |
 | `ecs` | `ecs check`, `vendor/bin/ecs check`, `php vendor/bin/ecs check` (clean run only; any finding keeps the diff raw); `--fix` refused | compresses |
+| `gt-log` | `gt log`, `gt log --stack`/`--reverse`/`--all` (Graphite stack graph; rails-only lines fold, every branch and commit line stays); other `gt log` forms and every `gt` write command are not wrapped | compresses |
 | `php-cs-fixer` | `php-cs-fixer` | passes through |
 | `pint` | `pint` | passes through |
 | `pest` | `pest` | passes through |
@@ -657,9 +658,9 @@ written. The family name is the only command fact telemetry keeps.
 | `sentry-cli` | `sentry-cli` | passes through |
 | `grafana-cli` | `grafana-cli` | passes through |
 | `datadog-ci` | `datadog-ci` | passes through |
-| `git-status` | `git status` | compresses |
+| `git-status` | `git status`, `gt status` (Graphite pass-through) | compresses |
 | `git-log` | `git log` | compresses |
-| `git-diff` | `git diff` | compresses |
+| `git-diff` | `git diff`, `gt diff` (Graphite pass-through) | compresses |
 | `git-show` | `git show` | compresses |
 | `git-branch` | `git branch` (padding, remote prefix headers; lossless) | compresses |
 | `git-fetch` | `git fetch` (progress and hook noise cut; refs and errors kept) | compresses |
