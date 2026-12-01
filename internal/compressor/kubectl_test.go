@@ -4,6 +4,7 @@
 package compressor
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -86,5 +87,33 @@ func TestCompressKubectlGetPodsAllNamespaces(t *testing.T) {
 		"[kube-system]\ncoredns-5d78c9869d-abcde\t1/1\tRunning\t2\n"
 	if string(out) != want {
 		t.Errorf("got\n%s\nwant\n%s", out, want)
+	}
+}
+
+// Healthy pods fold into one count line; a pod that is not ready, restarted or
+// not Running keeps its row.
+func TestCompressKubectlGetPodsFoldsHealthy(t *testing.T) {
+	head := "NAMESPACE            NAME                         READY   STATUS             RESTARTS      AGE\n"
+	row := func(ns, name, ready, status, restarts string) string {
+		return fmt.Sprintf("%-20s %-28s %-7s %-18s %-13s 44s\n", ns, name, ready, status, restarts)
+	}
+	healthy := row("kube-system", "coredns-559f6c778d-52cqd", "1/1", "Running", "0") +
+		row("kube-system", "etcd-control-plane", "1/1", "Running", "0") +
+		row("kube-system", "kube-proxy-v8trj", "2/2", "Running", "0") +
+		row("local-path-storage", "local-path-provisioner-7gztn", "1/1", "Running", "0") +
+		row("batch", "migrate-29dk2", "0/1", "Completed", "0")
+	out, applied, _ := compressKubectlGetPods([]byte(head + healthy))
+	if want := "5 pods healthy (4 Running and ready, 1 Completed), no restarts: kube-system 3, local-path-storage 1, batch 1\n"; !applied || string(out) != want {
+		t.Errorf("all healthy: got %q, want %q", out, want)
+	}
+	mixed := head + healthy +
+		row("checkout", "worker-q8w4z", "0/1", "CrashLoopBackOff", "14 (2m ago)") +
+		row("checkout", "api-x2k9p", "0/1", "Running", "0") +
+		row("checkout", "cache-k2j3", "1/1", "Running", "1")
+	out, _, _ = compressKubectlGetPods([]byte(mixed))
+	want := "NAME\tREADY\tSTATUS\tRESTARTS\n[checkout]\nworker-q8w4z\t0/1\tCrashLoopBackOff\t14\napi-x2k9p\t0/1\tRunning\t0\ncache-k2j3\t1/1\tRunning\t1\n" +
+		"+ 5 pods healthy (4 Running and ready, 1 Completed), no restarts: kube-system 3, local-path-storage 1, batch 1\n"
+	if string(out) != want {
+		t.Errorf("mixed: got\n%s\nwant\n%s", out, want)
 	}
 }

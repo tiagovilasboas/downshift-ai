@@ -119,7 +119,7 @@ Both tools keep the exit code on every row. Downshift keeps the failure lines wo
 
 ## Results, three tools
 
-One run of `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. Its local embedding model (`bge-small-en-v1.5`) was not in the cache and the run had no network, so any headroom transform that needs that model did not run. Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
+One run of `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. On 2026-12-01 the run was repeated with its embedding model (`bge-small-en-v1.5`) cached: headroom loaded it and its output did not change by one byte. The transform that would cut this text is Kompress, which needs a further model (`chopratejas/kompress-v2-base`, about 280 MB as int8 ONNX) that was not downloaded; without it headroom logs "Kompress model not ready; requests will not be compressed". Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
 
 | Tool | Bytes | Cut | Smallest alone |
 |---|--:|--:|--:|
@@ -129,6 +129,17 @@ One run of `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_com
 | headroom 0.40.0 | 394,156 | 11.9% | 0/37 |
 
 The five other rows are ties: `git status` (Downshift and rtk at 61 bytes), and four outputs no tool cut (`grep -n` of one file, `cat go.mod`, `sed -n 1,200p`, and a 193-byte failing `go test` that rtk grows). headroom cut most on the search and log rows: `grep -rn` to 61,477 bytes (Downshift 15,388), `rg -n` to 1,021 (773), `cat logs/app.log` to 1,049 (609) and `kubectl get pods -A` to 3,464 (2,536).
+
+## Real daemon and cluster
+
+On 2026-12-01 rows 38 and 39 ran against Docker 28.3.2 and a fresh kind v0.33.0 cluster (`kindest/node:v1.37.0`), not the stand-ins. A fresh cluster is small: one container and nine healthy pods.
+
+| Row | Raw | Downshift | rtk 1.1.0 |
+|---|--:|--:|--:|
+| `docker ps -a` | 294 | 149 | 102 |
+| `kubectl get pods -A` | 1,100 | 522; 109 since healthy pods fold | 10 |
+
+rtk is smaller on both. Its `kubectl` output is `9 pods: 9`, with no pod name or namespace; Downshift prints `9 pods Running and ready, no restarts: kube-system 8, local-path-storage 1` and the retrieve marker (34 of its 109 bytes). On `docker ps -a` both keep name, image, status and ports; Downshift's marker is 34 of its 149 bytes. On outputs this small the marker is a large share; on the 36-container and 64-pod stand-ins Downshift is smaller.
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 
