@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`tree` compacts.** A plain `tree` (`-a`, `-d`, `-F`, `--dirsfirst`, `--gitignore`, `-L N`, `-I PAT`, `-P PAT`, one directory at most) is a read-only listing family. Each entry prints indented two spaces a level instead of the drawn prefix (`│   ` costs 6 bytes, `├── ` 10), a directory ends in `/`, and a run of more than 24 sibling files folds to the first 12 and a count unless a name holds a danger word. tree's own error notes keep the output whole. The `internal/` tree of this repository goes from 90,976 to 12,399 bytes, where rtk 1.1.0 prints 90,947.
+- **The head-to-head bench compares a third tool and runs every row.** `scripts/bench-proof/standins/` holds a fixed `tree`, `docker` and `kubectl`, so the rows that were skipped without a daemon or cluster run for both tools. `head_to_head.py --dump` also saves each raw output, and `headroom_compare.py` passes them through headroom 0.40.0 (`headroom.compress`, telemetry off). Over the 37 rows: Downshift 62,148 bytes (86.1% cut, smallest alone on 32), rtk 1.1.0 226,677 (49.3%, none), headroom 394,156 (11.9%, none; its local embedding model was not cached).
 
 ### Changed
 

@@ -11,7 +11,11 @@ make bench-h2h                 # builds ./downshift, prints the tables, writes d
 python3 -I scripts/bench-proof/head_to_head.py --json          # for machines
 python3 -I scripts/bench-proof/head_to_head.py --dump /tmp/h2h # keeps each tool's output per command
 python3 -I scripts/bench-proof/head_to_head.py --suite polyglot # go | polyglot | all (default all)
+PATH="$PWD/scripts/bench-proof/standins:$PATH" python3 -I scripts/bench-proof/head_to_head.py --dump /tmp/h2h  # rows 36, 38, 39 without tree, docker or kubectl
+<headroom python> -I scripts/bench-proof/headroom_compare.py /tmp/h2h  # adds headroom, see "Results, three tools"
 ```
+
+`standins/` holds a `tree`, a `docker` and a `kubectl` that print fixed, realistic output (36 containers, 64 pods sorted by namespace; `docker ps --format` answers the template rtk asks for). Both tools run the same stand-in, so their rows compare the filters, not a live daemon or cluster.
 
 It needs `git`, `go` and Python 3; no network. The polyglot suite also uses whatever of `pytest`, `cargo`, `npm`/`node`, `make`, `rg`, `tree`, `docker` and `kubectl` is on `PATH`. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
 
@@ -112,6 +116,19 @@ Notes on the rows:
 | rtk | 44,076 | 11,019 | 23.1% | 14/16 | 0/16 | 16/16 | 12/26 |
 
 Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test, drops the cargo code frames, prints a plain passing pytest run as its closing line (`40 passed in 0.02s`, no pointer: only the session header goes) and drops the `+++---` bars of `--stat` blocks, which rtk does not cut. A lone cargo warning prints as one line in the compiler's `file:line:col: warning: message` form, so rtk no longer prints fewer bytes on any row. A 17 KB log whose levels and workers alternate prints each line shape once, with its count and line span, and keeps the `ERROR` line whole with its number (17,034 to 609 bytes, byte-exact recovery); rtk leaves it whole. Recovery compares a separate raw run with the stored copy, so durations and thread ids are set aside; `cargo test` prints its parallel tests in another order on each run (`same lines, order varies`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc`, `--stat` and short-marker work, cut 3.5% here.
+
+## Results, three tools
+
+One run of `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. Its local embedding model (`bge-small-en-v1.5`) was not in the cache and the run had no network, so any headroom transform that needs that model did not run. Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
+
+| Tool | Bytes | Cut | Smallest alone |
+|---|--:|--:|--:|
+| raw | 447,242 | - | - |
+| downshift | 62,148 | 86.1% | 32/37 |
+| rtk 1.1.0 | 226,677 | 49.3% | 0/37 |
+| headroom 0.40.0 | 394,156 | 11.9% | 0/37 |
+
+The five other rows are ties: `git status` (Downshift and rtk at 61 bytes), and four outputs no tool cut (`grep -n` of one file, `cat go.mod`, `sed -n 1,200p`, and a 193-byte failing `go test` that rtk grows). headroom cut most on the search and log rows: `grep -rn` to 61,477 bytes (Downshift 15,388), `rg -n` to 1,021 (773), `cat logs/app.log` to 1,049 (609) and `kubectl get pods -A` to 3,464 (2,536).
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 
