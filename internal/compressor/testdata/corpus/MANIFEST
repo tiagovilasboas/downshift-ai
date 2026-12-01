@@ -557,6 +557,10 @@ clean     rubocop        rubocop_clean.txt
 clean     rubocop        rubocop_offenses.txt
 clean     http_fetch    http_fetch_clean.txt
 preserve  http_fetch    http_fetch_error_status.txt
+# curl -si of invented pages served by a local python http.server: an HTML page
+# (scripts, styles, nav) and plain text (trailing blanks, blank-line runs).
+clean     http_fetch    http_fetch_html_page.txt
+clean     http_fetch    http_fetch_plain_text.txt
 clean     glab          glab_mr_view_token.txt
 clean     glab          glab_issue_view_header.txt
 preserve  glab          glab_ci_list_plain.txt

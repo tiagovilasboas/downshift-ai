@@ -14,11 +14,10 @@ import (
 const (
 	// HTTPFetchMinBytes is the shortest response that is capped.
 	HTTPFetchMinBytes = 2048
-	fetchBodyHead     = 1024 // first body bytes kept
-	fetchBodyTail     = 512  // last body bytes kept
-	fetchMinCut       = 256  // a body cut by less than this is kept whole
-	fetchMaxDanger    = 30   // danger lines kept from the cut stretch; more stays raw
-	fetchMaxRatio     = 70   // the view must be under this percent of the input
+	fetchBodyHead     = 512 // first body bytes kept
+	fetchBodyTail     = 256 // last body bytes kept
+	fetchMaxDanger    = 30  // danger lines kept from the cut stretch; more stays raw
+	fetchMaxRatio     = 70  // the view must be under this percent of the input
 )
 
 // fetchKeyHeaders are the response headers worth the model's attention; every
@@ -64,20 +63,42 @@ func compressHTTPFetch(input []byte, h CommandHint) ([]byte, bool, string) {
 			return input, false, "http_status_preserved"
 		}
 	}
-	cut := writeFetchBody(&b, text)
-	if cut < 0 {
+	kind, view, how := fetchTextView(text)
+	cut := writeFetchBody(&b, view)
+	if cut < 0 && how == "" {
 		return input, false, "http_danger_lines_preserved"
+	}
+	if cut < 0 {
+		b.WriteString(view)
+		cut = 0
 	}
 	if b.Len() > 0 && !strings.HasSuffix(b.String(), "\n") {
 		b.WriteString("\n")
 	}
-	if cut > 0 {
-		fmt.Fprintf(&b, "[downshift fetch: %d body bytes cut; run the command again for the whole response]\n", cut)
+	if cut > 0 || how != "" {
+		writeFetchMarker(&b, kind, len(text), how, cut)
 	}
 	if b.Len()*100 >= len(input)*fetchMaxRatio {
 		return input, false, "no_compression_gain"
 	}
 	return []byte(b.String()), true, "HTTP response capped"
+}
+
+// writeFetchMarker says what the view left out of a body of n bytes: how it
+// was shaped and how many bytes of the shaped text were cut. Nothing is kept
+// elsewhere, so the only way to the whole body is to fetch it again.
+func writeFetchMarker(b *strings.Builder, kind string, n int, how string, cut int) {
+	fmt.Fprintf(b, "[downshift fetch: %s body, %d bytes", kind, n)
+	if how != "" {
+		b.WriteString("; " + how)
+	}
+	switch {
+	case cut > 0 && how != "":
+		fmt.Fprintf(b, "; %d bytes of that text cut", cut)
+	case cut > 0:
+		fmt.Fprintf(b, "; %d bytes cut", cut)
+	}
+	b.WriteString("; not stored, run the command again for the whole response]\n")
 }
 
 // writeFetchHeaders writes the header blocks at the start of text and returns
@@ -152,7 +173,7 @@ func fetchSecretName(lower string) bool {
 // A stretch with more than fetchMaxDanger such lines is not cut: it returns -1
 // and writes nothing.
 func writeFetchBody(b *strings.Builder, body string) int {
-	if len(body) < fetchBodyHead+fetchBodyTail+fetchMinCut {
+	if len(body) < fetchTextMinBytes {
 		b.WriteString(body)
 		return 0
 	}
