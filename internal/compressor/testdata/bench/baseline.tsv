@@ -47,7 +47,7 @@ karma	1	905	155
 kubectl_pods	1	229	191
 lockfile_diff	2	4998	675
 markdown	2	1063	901
-maven	3	6676	907
+maven	7	20188	1903
 minitest	1	287	138
 mix_test	1	226	103
 mypy	2	710	391
@@ -75,5 +75,5 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 @lossless	90	117630	47524
-@lossy	53	104366	54856
-@total	143	221996	102380
+@lossy	57	117878	55852
+@total	147	235508	103376
