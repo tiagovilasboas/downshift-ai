@@ -52,13 +52,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.27.0
+## New in v0.28.0
 
-- **Beyond Go (`#262`, `#264`, `#265`)**: pytest, cargo, `node --test`, `make`, `wc` and `git --stat` output are compacted; failure lines stay word for word and every original stays retrievable.
-- **Head to head with rtk 1.1.0**: on 34 offline commands Downshift cut 83.1% against rtk's 50.2% and printed the smallest output on 27 of them (rtk on 1).
-- **Lossless lines, no pointer (`#263`, `#266`)**: a passing `go test`, a short `git status` and a plain passing pytest run print one short line; the retrieve marker is `[downshift retrieve <id>]` up to 16 KiB.
+- **More compaction (`#268`-`#271`)**: `tree` prints indented names and folds long file runs, `kubectl get pods -A` groups pods by namespace, a log read with alternating levels groups lines by shape, and a lone cargo warning is one `file:line:col: warning:` line.
+- **Three-way benchmark (`#272`)**: on 37 offline commands Downshift cut 86.1% of the bytes, rtk 1.1.0 49.3% and headroom 0.40.0 11.9%; Downshift printed the smallest output alone on 32 of them, the other two on none.
 
-[v0.27.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.27.0.md)
+[v0.28.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.28.0.md)
 
 ## New in v0.25.0
 
