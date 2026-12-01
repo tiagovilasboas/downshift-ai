@@ -196,8 +196,9 @@ def measure(tool: dict, spec: dict, raw_rc: int, raw: bytes, env: dict, cwd: str
     if spec["prep"]:
         sh(spec["prep"], env, cwd)
     rc, out = sh(form, env, cwd)
-    text = TIMING.sub(b"", out).decode("utf-8", "replace")
-    kept = sum(1 for ln in failure_lines(TIMING.sub(b"", raw), fail) if ln in text)
+    # raw and out are two runs: durations and thread ids differ (RUN_NOISE), not the failure.
+    text = RUN_NOISE.sub(b"", out).decode("utf-8", "replace")
+    kept = sum(1 for ln in failure_lines(RUN_NOISE.sub(b"", raw), fail) if ln in text)
     return {"rewritten": True, "form": form, "bytes": len(out), "exit_kept": rc == raw_rc,
             "recover": recover(tool, out, raw, env, cwd), "failure_kept": kept, "output": out}
 
