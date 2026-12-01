@@ -36,6 +36,10 @@ func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteS
 		if keep != nil && unkeptTiny(data, h.out) {
 			h.out, h.compacted, h.passthrough = data, false, PassthroughSmallOutput
 		}
+	} else if d, ok := storedDigest(family, exitCode, keep, bal, data, data); ok {
+		// A format with no lossless rewrite of this shape (a one-line git log)
+		// still prints its digest once CCR keeps the raw output.
+		h = held{out: d, compacted: true, folded: true}
 	} else if folded, ok := keepUncompacted(keep, data, exitCode, family, wroteStderr); ok {
 		h = held{out: folded, compacted: true, folded: true}
 	}

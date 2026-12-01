@@ -75,3 +75,29 @@ func TestCompactHeld_ESLintStoredDigest(t *testing.T) {
 		}
 	}
 }
+
+// A long one-line log has no lossless rewrite: with CCR on it prints its
+// digest and the retrieve marker and stores the raw log; with no store it
+// prints the raw log, as before.
+func TestCompactHeld_OnelineLogStoredDigest(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < 120; i++ {
+		fmt.Fprintf(&b, "%07x commit subject %d\n", 0xabc000+i, i)
+	}
+	raw := []byte(b.String())
+	argv := []string{"git", "log", "--oneline"}
+	var stored []byte
+	keep := func(d []byte) (string, bool) { stored = d; return "abc123", true }
+
+	h := compactHeld(argv, raw, FamilyGitLog, 0, false, keep, nil, false, balanceConfig{})
+	out := string(h.out)
+	if !h.compacted || string(stored) != string(raw) || !strings.Contains(out, "\n... +80 more commits\n") ||
+		!strings.Contains(out, "downshift retrieve abc123]") || len(out) > len(raw)/2 {
+		t.Fatalf("compacted=%v stored=%d:\n%s", h.compacted, len(stored), out)
+	}
+	stored = nil
+	h = compactHeld(argv, raw, FamilyGitLog, 0, false, nil, nil, false, balanceConfig{})
+	if stored != nil || string(h.out) != string(raw) {
+		t.Errorf("no store: want the raw log, got %d bytes", len(h.out))
+	}
+}

@@ -636,3 +636,5 @@ preserve  brew_outdated brew_outdated_names.txt
 clean     bun_pm_ls   bun_pm_ls_flat.txt
 clean     bun_pm_ls   bun_pm_ls_all.txt
 preserve  bun_pm_ls   bun_pm_ls_nested_group_preserve.txt
+preserve  git_log          gitlog_oneline_long.txt
+clean     git_branch       gitbranch_all_long.txt

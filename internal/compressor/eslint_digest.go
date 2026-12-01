@@ -32,6 +32,10 @@ func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
 		return golangciStoredDigest(input, cwd)
 	case FormatCargoBuild, FormatCargoClippy:
 		return cargoFailedDigest(input)
+	case FormatGitLog:
+		return gitLogOnelineDigest(input)
+	case FormatGitBranch:
+		return gitBranchListDigest(input)
 	}
 	return nil, false
 }
