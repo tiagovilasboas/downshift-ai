@@ -28,6 +28,8 @@ var refusedFlags = map[Family][]string{
 	FamilyCTest: {"S", "SP", "script", "script-new-process", "build-and-test", "output-log", "output-junit", "D", "dashboard"},
 	// phpstan writes a baseline or runs a watcher/server.
 	FamilyPHPStan: {"generate-baseline", "watch", "fix", "pro"},
+	// ecs check --fix rewrites the files it checks.
+	FamilyECS: {"fix"},
 	// docker build --push publishes; --output exports to the host; the
 	// secret, ssh and cache-to flags hand credentials or write a cache; --iidfile
 	// and --metadata-file write a file.

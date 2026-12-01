@@ -79,6 +79,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilySwiftTest:     {compressor.FormatSwiftTest},
 	FamilyMixTest:       {compressor.FormatMixTest},
 	FamilyPHPStan:       {compressor.FormatPHPStan},
+	FamilyECS:           {compressor.FormatECS},
 	FamilyDockerBuild:   {compressor.FormatDockerBuild},
 	FamilyDockerPS:      {compressor.FormatDockerPs},
 	FamilyDockerImages:  {compressor.FormatDockerImages},
@@ -213,6 +214,8 @@ var stderrIsReport = map[Family]bool{
 	FamilyGitFetch:  true,
 	FamilyGoTest:    true,
 	FamilyCargoTest: true,
+	// ecs prints its progress bars on stderr and the verdict on stdout.
+	FamilyECS: true,
 	// cargo prints its diagnostics and progress on stderr.
 	FamilyCargoBuild:  true,
 	FamilyCargoCheck:  true,

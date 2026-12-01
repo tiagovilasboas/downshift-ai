@@ -167,6 +167,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressComposer(input)
 	case FormatPHPStan:
 		return compressPHPStan(input)
+	case FormatECS:
+		return compressECS(input)
 	case FormatPsalm:
 		return compressPsalm(input)
 	case FormatArtisanMigrate:

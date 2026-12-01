@@ -17,6 +17,7 @@ docker_images	1	248	133
 docker_ps	1	475	237
 dotnet_build	1	468	360
 dotnet_test	1	333	111
+ecs	1	277	85
 eslint	3	2091	1080
 file_read	1	11594	2422
 flutter_test	5	6624	558
@@ -56,7 +57,7 @@ npm_audit	1	1052	431
 npm_install	1	714	87
 nx	1	350	105
 phpstan	1	112	79
-phpunit	1	260	120
+phpunit	2	567	240
 pip_install	1	250	86
 playwright	2	906	185
 progress	1	2181	128
@@ -69,6 +70,6 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 vitest	4	3624	967
-@lossless	84	115330	45863
+@lossless	86	115914	46068
 @lossy	50	92123	50551
-@total	134	207453	96414
+@total	136	208037	96619

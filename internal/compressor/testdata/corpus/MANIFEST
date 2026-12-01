@@ -520,6 +520,10 @@ clean     mix_test      mix_test_pass_clean.txt
 preserve  mix_test      mix_test_fail.txt
 clean     phpstan       phpstan_clean.txt
 preserve  phpstan       phpstan_version_banner.txt
+clean     ecs           ecs_check_clean.txt
+preserve  ecs           ecs_check_fixable.txt
+clean     phpunit       paratest_pass_clean.txt
+preserve  phpunit       paratest_fail.txt
 clean     docker_build  docker_build_clean.txt
 preserve  docker_build  docker_build_daemon_error.txt
 clean     docker_ps     docker_ps_clean.txt
