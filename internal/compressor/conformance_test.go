@@ -108,7 +108,7 @@ func compressFor(in []byte, f compressor.Format, exitCode int) compressor.Result
 		}
 		return compressor.CompressGitRemote(in, exitCode)
 	}
-	if f == compressor.FormatWcCounts || f == compressor.FormatLs || f == compressor.FormatFind || f == compressor.FormatGrep || f == compressor.FormatGrepCounts {
+	if f == compressor.FormatWcCounts || f == compressor.FormatLs || f == compressor.FormatFind || f == compressor.FormatTree || f == compressor.FormatGrep || f == compressor.FormatGrepCounts {
 		return compressor.CompressCommandOutput(in, f, exitCode)
 	}
 	if f == compressor.FormatGitBranch || f == compressor.FormatGitRemoteList {

@@ -81,6 +81,7 @@ var readOnlyFamilies = map[Family]func(argv []string) bool{
 		return findPlainForm(argv[1:]) && !namesFlag(argv[1:], findUnsafePrimaries...)
 	},
 	FamilyGrep:         func([]string) bool { return true },
+	FamilyTree:         func(argv []string) bool { return treePlainForm(argv[1:]) },
 	FamilyRg:           func([]string) bool { return true },
 	FamilyRgFiles:      func([]string) bool { return true },
 	FamilyFileRead:     func(argv []string) bool { return readFamily(argv) == FamilyFileRead },

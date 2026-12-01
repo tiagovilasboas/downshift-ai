@@ -1,0 +1,62 @@
+.
+├── agenttier
+│   ├── agenttier.go
+│   └── agenttier_test.go
+├── contract
+│   ├── doc.go
+│   ├── enum_test.go
+│   ├── note.go
+│   ├── reading.go
+│   ├── request.go
+│   ├── shape_test.go
+│   └── tier.go
+├── decide
+│   ├── agent_default_test.go
+│   ├── agentpin.go
+│   ├── agentpin_test.go
+│   ├── class.go
+│   ├── class_test.go
+│   ├── decide.go
+│   ├── decide_test.go
+│   ├── floor.go
+│   ├── gates.go
+│   ├── gates_test.go
+│   ├── helpers_test.go
+│   └── resolve.go
+├── guard
+│   ├── guard.go
+│   └── guard_test.go
+├── headroom
+│   ├── headroom.go
+│   └── headroom_test.go
+├── hint
+│   ├── hint.go
+│   └── hint_test.go
+└── policy
+    ├── agent_default_test.go
+    ├── by_class_test.go
+    ├── errors.go
+    ├── floor.go
+    ├── floor_test.go
+    ├── legacy_mode_test.go
+    ├── load.go
+    ├── load_test.go
+    ├── merge.go
+    ├── orchestration_field.go
+    ├── parallel.go
+    ├── parallel_test.go
+    ├── policy.go
+    ├── policy_test.go
+    ├── quota_stop.go
+    ├── quota_stop_test.go
+    ├── schema.go
+    ├── token_budget.go
+    ├── token_budget_test.go
+    ├── validate.go
+    ├── validate_test.go
+    ├── workers.go
+    ├── workers_cap.go
+    ├── workers_cap_test.go
+    └── workers_test.go
+
+7 directories, 52 files

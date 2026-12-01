@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`tree` compacts.** A plain `tree` (`-a`, `-d`, `-F`, `--dirsfirst`, `--gitignore`, `-L N`, `-I PAT`, `-P PAT`, one directory at most) is a read-only listing family. Each entry prints indented two spaces a level instead of the drawn prefix (`│   ` costs 6 bytes, `├── ` 10), a directory ends in `/`, and a run of more than 24 sibling files folds to the first 12 and a count unless a name holds a danger word. tree's own error notes keep the output whole. The `internal/` tree of this repository goes from 90,976 to 12,399 bytes, where rtk 1.1.0 prints 90,947.
+
 ### Changed
 
 - **A log read groups interleaved lines by shape.** When a `.log` read (`cat`, `tail -n`, `sed -n`) has no run long enough to collapse because levels or workers alternate, each shape seen 3 times or more prints once as `Nx <first line> (lines A-B)`, and every line with a danger word or of a rarer shape prints whole with its line number. The polyglot head-to-head `cat logs/app.log` goes from 17,034 to 609 bytes (rtk: unchanged); the polyglot suite now cuts 87.1% against 23.1%, and all suites 86.9% against 50.2%, smallest alone on 29 of 34 rows.
