@@ -9,6 +9,17 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 )
 
+// digestOnlyFormats are the families that have a stored digest but are not
+// compacted by compressor.CompressCommandOutput: a failed cargo build, check
+// or clippy run goes through the failure compressor, and its digest (which
+// needs an error frame, so a clean run has none) replaces that rewrite once
+// the raw output is stored.
+var digestOnlyFormats = map[Family]compressor.Format{
+	FamilyCargoBuild:  compressor.FormatCargoBuild,
+	FamilyCargoCheck:  compressor.FormatCargoBuild,
+	FamilyCargoClippy: compressor.FormatCargoClippy,
+}
+
 // storedDigest swaps out, the lossless rewrite of a command format's run, for
 // the format's stored digest (compressor.StoredDigest) once keep stored the
 // raw output: the marker names the retrieve id, so every cut problem comes
@@ -23,6 +34,9 @@ func storedDigest(family Family, exitCode int, keep func([]byte) (string, bool),
 		}
 	}()
 	f := commandFormats[family]
+	if f == "" {
+		f = digestOnlyFormats[family]
+	}
 	if keep == nil || f == "" || (exitCode != 0 && bal.bypassFail) {
 		return out, false
 	}
