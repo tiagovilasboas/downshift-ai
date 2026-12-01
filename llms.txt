@@ -31,8 +31,8 @@ Numbers keep their qualifiers. Routing: up to about 12% cheaper on mechanical ta
 in one controlled trial (one operator, three runs per cell, Claude Code, 2026-10-15, list price;
 checks verify structure, not quality); no savings from natural use are
 attributable yet (docs/evidence/subagent-routing-ab-2026-10-15.md). Compaction:
-bytes on the current 156-fixture synthetic corpus (command output and
-agent-desktop reads): 70.1% fewer with CCR on, 55.4% with it off, 60.3% on the
+bytes on the current 158-fixture synthetic corpus (command output and
+agent-desktop reads): 73.3% fewer with CCR on, 60.7% with it off, 60.3% on the
 94 lossless fixtures (docs/reference/bench.md, `make bench`). Reports show
 tokens, not dollars.
 

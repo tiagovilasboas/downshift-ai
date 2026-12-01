@@ -43,7 +43,7 @@ gradle	4	1875	840
 grep_counts	1	226	123
 grep_rows	1	1920	1307
 gt_log	1	438	430
-http_fetch	1	4980	1850
+http_fetch	3	43931	3526
 jest	2	459	226
 karma	1	905	155
 kubectl_pods	1	229	191
@@ -79,5 +79,5 @@ unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
 @lossless	94	125351	49723
-@lossy	62	128854	63685
-@total	156	254205	113408
+@lossy	64	167805	65361
+@total	158	293156	115084
