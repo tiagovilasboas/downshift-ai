@@ -1,0 +1,21 @@
+[ERROR] Tests run: 5, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.026 s <<< FAILURE! -- in demo.CalcTest
+[ERROR] demo.CalcTest.t1 -- Time elapsed: 0.011 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <4> but was: <3>
+	at demo.CalcTest.t1(CalcTest.java:1)
+[ERROR] demo.CalcTest.t2 -- Time elapsed: 0.001 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <4> but was: <3>
+	at demo.CalcTest.t2(CalcTest.java:2)
+[ERROR] Failures: 
+[ERROR]   CalcTest.t1:1 expected: <4> but was: <3>
+[ERROR]   CalcTest.t2:2 expected: <4> but was: <3>
+[ERROR] Tests run: 5, Failures: 2, Errors: 0, Skipped: 0
+Maven reactor: 3 modules
+  parent SUCCESS [0.001 s]
+  core FAILURE [0.686 s]
+  app SKIPPED
+[INFO] BUILD FAILURE
+[INFO] Total time:  0.742 s
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project core: There are test failures.
+[ERROR] Please refer to /work/proj/core/target/surefire-reports for the individual test results.
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :core
