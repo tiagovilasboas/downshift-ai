@@ -15,12 +15,14 @@ import (
 // and the warnings printed ahead of a cargo test run.
 //
 // Progress lines (Compiling, Checking, Finished, Running, Doc-tests,
-// Downloaded, Blocking ...) go. A warning frame is replaced by its message,
-// the count of times it appeared and up to three "--> file:line:col"
-// locations; its "= note: #[warn(...)] on by default" line and the "generated
-// N warnings" roll-up go with it. An error frame keeps its headline, its
-// "--> file:line:col" locations, the text of its labels and its note and help
-// lines; the source lines and underlines go (trimCargoErrorFrame). Any line
+// Downloaded, Blocking ...) go, and so do the roll-ups that only repeat what
+// the frames say ("generated N warnings", "Some errors have detailed
+// explanations", "For more information about", "build failed, waiting for
+// other jobs"). Warnings are a digest: frames whose messages differ only in
+// their `quoted` names collapse into one entry with a count and up to three
+// "--> file:line:col" locations, each with its names; source lines, notes and
+// help go. Error frames are kept as written, carets and source lines included
+// (trimCargoErrorFrame cuts only a boilerplate note already printed). Any line
 // this grammar does not know is kept as written.
 var (
 	reCargoDiagHeader   = lazyre.New(`^(error|warning)(?:\[[A-Za-z0-9]+\])?:\s+(.*)$`)
@@ -30,90 +32,30 @@ var (
 	// A line that belongs to a rustc frame: indented, a gutter number, or the
 	// "..." elision rustc prints between distant lines.
 	reCargoDiagFrame = lazyre.New(`^(?:\s|\d|\.\.\.|(?:help|note): )`)
+	// The `quoted` names in a warning message.
+	reCargoQuoted = lazyre.New("`[^`]*`")
 )
-
-const cargoMaxLocations = 3
-
-type cargoWarning struct {
-	message string
-	count   int
-	locs    []string
-	more    int
-}
 
 // cargoDiagnostics is what condenseCargoDiagnostics found.
 type cargoDiagnostics struct {
-	warnings []*cargoWarning // first-seen order
+	warnings []*cargoWarning // first-seen order (cargo_warnings.go)
 	warnN    int             // warning frames, repeated ones included
 	errN     int             // error frames
 	rest     []string        // error frames and unknown lines, verbatim, in order
 	unknown  int             // lines in rest that no rule above knows
-}
-
-// warningLines renders the grouped warnings.
-func (d *cargoDiagnostics) warningLines() []string {
-	var out []string
-	for _, w := range d.warnings {
-		if w.count == 1 && len(w.locs) == 1 {
-			// One warning at one place: one line in the compiler's own
-			// file:line:col: warning: form, which editors and agents jump to.
-			out = append(out, fmt.Sprintf("%s: warning: %s", w.locs[0], w.message))
-			continue
-		}
-		head := "warning: " + w.message
-		if w.count > 1 {
-			head += fmt.Sprintf(" (%dx)", w.count)
-		}
-		out = append(out, head)
-		for _, l := range w.locs {
-			out = append(out, "  --> "+l)
-		}
-		if w.more > 0 {
-			out = append(out, fmt.Sprintf("  ... %d more", w.more))
-		}
-	}
-	return out
-}
-
-func (d *cargoDiagnostics) addWarning(msg, loc string) {
-	d.warnN++
-	var w *cargoWarning
-	for _, x := range d.warnings {
-		if x.message == msg {
-			w = x
-			break
-		}
-	}
-	if w == nil {
-		w = &cargoWarning{message: msg}
-		d.warnings = append(d.warnings, w)
-	}
-	w.count++
-	if loc == "" {
-		return
-	}
-	for _, l := range w.locs {
-		if l == loc {
-			return
-		}
-	}
-	if len(w.locs) < cargoMaxLocations {
-		w.locs = append(w.locs, loc)
-	} else {
-		w.more++
-	}
+	seen     map[string]bool // boilerplate notes already kept (trimCargoErrorFrame)
 }
 
 // condenseCargoDiagnostics reads lines once. dropBlank drops the blank lines
 // outside an error frame (a build has no other use for them); a test run keeps
 // them because its failure sections are laid out with them.
 func condenseCargoDiagnostics(lines []string, dropBlank bool) *cargoDiagnostics {
-	d := &cargoDiagnostics{}
+	d := &cargoDiagnostics{seen: map[string]bool{}}
 	for i := 0; i < len(lines); {
 		line := lines[i]
 		m := reCargoDiagHeader.FindStringSubmatch(line)
 		switch {
-		case reCargoDiagProgress.MatchString(line), reCargoDiagRollUp.MatchString(line):
+		case reCargoDiagProgress.MatchString(line), reCargoDiagRollUp.MatchString(line), isCargoRepeatRollUp(line):
 			i++
 		case m != nil && m[1] == "warning":
 			loc := ""
@@ -133,10 +75,10 @@ func condenseCargoDiagnostics(lines []string, dropBlank bool) *cargoDiagnostics 
 			j := i + 1
 			for ; j < len(lines) && lines[j] != "" && reCargoDiagFrame.MatchString(lines[j]); j++ {
 			}
+			d.rest = append(d.rest, trimCargoErrorFrame(lines[i:j], d.seen)...)
 			if j < len(lines) && lines[j] == "" {
 				j++
 			}
-			d.rest = append(d.rest, trimCargoErrorFrame(lines[i:j])...)
 			i = j
 		case line == "" && dropBlank:
 			i++
@@ -151,9 +93,21 @@ func condenseCargoDiagnostics(lines []string, dropBlank bool) *cargoDiagnostics 
 	return d
 }
 
+// isCargoRepeatRollUp is true for the lines that only point back at what the
+// frames already say (the error codes, the explanation hint) and for cargo
+// waiting on its other jobs after one failed.
+func isCargoRepeatRollUp(line string) bool {
+	for _, p := range []string{"For more information about this error", "For more information about an error", "Some errors have detailed explanations", "warning: build failed, waiting for other jobs to finish"} {
+		if strings.HasPrefix(line, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // isCargoRollUp is true for the lines cargo and rustc print around an error.
 func isCargoRollUp(line string) bool {
-	for _, p := range []string{"error: aborting due to", "error: could not compile", "error: test failed", "For more information about this error", "Some errors have detailed explanations"} {
+	for _, p := range []string{"error: aborting due to", "error: could not compile", "error: test failed"} {
 		if strings.HasPrefix(line, p) {
 			return true
 		}
@@ -205,19 +159,26 @@ func compressCargoDiagnostics(input []byte, reasonPrefix string) ([]byte, bool, 
 		// internal compiler error): keep the whole transcript.
 		return input, false, reasonPrefix + "_unrecognized_line"
 	}
+	out := renderCargoDiagnostics(d, s)
+	if len(out) >= len(input) {
+		return input, false, "no_compression_gain"
+	}
+	return []byte(out), true, fmt.Sprintf("compressed cargo diagnostics (%d errors, %d warnings)", d.errN, d.warnN)
+}
+
+// renderCargoDiagnostics writes the count line, the warning digest, then the
+// error frames and unknown lines in the order they came.
+func renderCargoDiagnostics(d *cargoDiagnostics, input string) string {
 	var b strings.Builder
 	if d.errN != 0 || d.warnN != 1 {
 		// A lone warning needs no count line: the diagnostic is the whole output.
-		fmt.Fprintf(&b, "%s: %s, %s\n", cargoToolLabel(s),
+		fmt.Fprintf(&b, "%s: %s, %s\n", cargoToolLabel(input),
 			pluralCount(d.errN, "error", "errors"), pluralCount(d.warnN, "warning", "warnings"))
 	}
 	for _, l := range append(d.warningLines(), d.rest...) {
 		b.WriteString(l + "\n")
 	}
-	if b.Len() >= len(input) {
-		return input, false, "no_compression_gain"
-	}
-	return []byte(b.String()), true, fmt.Sprintf("compressed cargo diagnostics (%d errors, %d warnings)", d.errN, d.warnN)
+	return b.String()
 }
 
 func validCargoText(s string) bool {

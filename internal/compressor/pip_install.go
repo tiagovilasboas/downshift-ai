@@ -37,12 +37,14 @@ func pipHasFindings(input []byte) bool {
 	return rePipError.Match(input) || reDangerWord.Match(input)
 }
 
-// isPipInstall detects pip install output.
+// isPipInstall detects pip install output. cargo prints " Downloading crates
+// ..." too, so a Downloading line next to a cargo Compiling, Checking or
+// Finished line is not pip's.
 func isPipInstall(input []byte) bool {
 	return rePipInstalled.Match(input) ||
 		rePipAlreadySatisfied.Match(input) ||
 		rePipCollecting.Match(input) ||
-		rePipDownloading.Match(input)
+		(rePipDownloading.Match(input) && !reCargoBuildMarker.Match(input))
 }
 
 // detectPipInstall reports the format and whether the output is error-shaped.

@@ -1,0 +1,190 @@
+    Updating crates.io index
+     Locking 1 package to highest Rust 1.99.1 compatible version
+ Downloading crates ...
+  Downloaded itoa v1.0.19
+   Compiling itoa v1.0.19
+   Compiling warnlib v0.1.0 (/work/warnlib)
+warning: unused import: `std::collections::HashMap`
+ --> src/net.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::io::Read`
+ --> src/net.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src/store.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Read`
+ --> src/store.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src/parse.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Read`
+ --> src/parse.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+ --> src/net.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+  |
+  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `tries`
+ --> src/net.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `label`
+ --> src/net.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/net.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: variable does not need to be mutable
+ --> src/store.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+
+warning: unused variable: `tries`
+ --> src/store.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+
+warning: unused variable: `label`
+ --> src/store.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/store.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: variable does not need to be mutable
+ --> src/parse.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+
+warning: unused variable: `tries`
+ --> src/parse.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+
+warning: unused variable: `label`
+ --> src/parse.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/parse.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: unused variable: `unused_buf`
+ --> src/lib.rs:7:9
+  |
+7 |     let unused_buf = 3;
+  |         ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused_buf`
+
+warning: function `net_open` is never used
+ --> src/net.rs:4:4
+  |
+4 | fn net_open() {}
+  |    ^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `net_close` is never used
+ --> src/net.rs:5:4
+  |
+5 | fn net_close() {}
+  |    ^^^^^^^^^
+
+warning: function `net_retry` is never used
+ --> src/net.rs:6:4
+  |
+6 | fn net_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^
+
+warning: function `store_open` is never used
+ --> src/store.rs:4:4
+  |
+4 | fn store_open() {}
+  |    ^^^^^^^^^^
+
+warning: function `store_close` is never used
+ --> src/store.rs:5:4
+  |
+5 | fn store_close() {}
+  |    ^^^^^^^^^^^
+
+warning: function `store_retry` is never used
+ --> src/store.rs:6:4
+  |
+6 | fn store_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^^^
+
+warning: function `parse_open` is never used
+ --> src/parse.rs:4:4
+  |
+4 | fn parse_open() {}
+  |    ^^^^^^^^^^
+
+warning: function `parse_close` is never used
+ --> src/parse.rs:5:4
+  |
+5 | fn parse_close() {}
+  |    ^^^^^^^^^^^
+
+warning: function `parse_retry` is never used
+ --> src/parse.rs:6:4
+  |
+6 | fn parse_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^^^
+
+warning: `warnlib` (lib) generated 28 warnings (run `cargo fix --lib -p warnlib` to apply 19 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.73s
