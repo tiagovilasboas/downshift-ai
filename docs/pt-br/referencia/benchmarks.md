@@ -34,8 +34,8 @@ O Downshift divide formalmente suas gramáticas em duas categorias de segurança
 
 | Categoria | Fixtures | Bytes Brutos (Raw) | Bytes Downshift | Economia (%) |
 |---|--:|--:|--:|--:|
-| **Lossless (Sem Perda)** | **93** | **123.714** | **48.349** | **60.3%** |
-| **Lossy (Sumarizada)** | **49** | **90.487** | **49.749** | **45.0%** |
+| **Lossless (Sem Perda)** | **95** | **125.729** | **49.953** | **60.3%** |
+| **Lossy (Sumarizada)** | **57** | **117.878** | **55.836** | **52.6%** |
 
 > **Destaque:** Nas famílias *lossless*, o Downshift obtém **60.3% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
 
