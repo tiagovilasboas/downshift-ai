@@ -18,6 +18,7 @@ const (
 	FamilyPint       Family = "pint"
 	FamilyPest       Family = "pest"
 	FamilyRector     Family = "rector"
+	FamilyECS        Family = "ecs"
 
 	// Laravel Sail (Docker wrapper)
 	FamilySailTest    Family = "sail-test"
@@ -25,8 +26,22 @@ const (
 )
 
 // phpunitBins are the PHPUnit entry points a wrapped command may name.
+// ParaTest runs PHPUnit in parallel and prints its transcript.
 var phpunitBins = map[string]bool{
 	"phpunit": true, "vendor/bin/phpunit": true, "./vendor/bin/phpunit": true,
+	"paratest": true, "vendor/bin/paratest": true, "./vendor/bin/paratest": true,
+}
+
+// ecsBins are the Easy Coding Standard entry points.
+var ecsBins = map[string]bool{"ecs": true, "vendor/bin/ecs": true, "./vendor/bin/ecs": true}
+
+// isECSCheck reports `ecs check`, bare or through the php binary. --fix
+// rewrites files and is refused in policy_refusals.go.
+func isECSCheck(argv []string) bool {
+	if argv[0] == "php" && len(argv) >= 2 {
+		argv = argv[1:]
+	}
+	return ecsBins[argv[0]] && len(argv) >= 2 && argv[1] == "check"
 }
 
 // isPHPUnit reports a PHPUnit run, bare or through the php binary.
@@ -43,6 +58,10 @@ func phpEcosystemFamily(argv []string) Family {
 		return FamilyNone
 	}
 	prog := argv[0]
+
+	if isECSCheck(argv) {
+		return FamilyECS
+	}
 
 	// Pest (PHP test runner)
 	if prog == "pest" || prog == "vendor/bin/pest" || prog == "./vendor/bin/pest" {
