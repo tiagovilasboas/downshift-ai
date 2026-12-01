@@ -5,6 +5,8 @@ artisan_migrate	1	463	252
 artisan_routes	1	910	160
 az_pipelines	1	850	622
 bazel	2	911	340
+brew_outdated	1	1002	912
+bun_pm_ls	2	9072	5577
 cargo_build	6	26289	12467
 cargo_clippy	1	261	103
 cargo_test	3	3660	284
@@ -81,6 +83,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	101	146387	65990
+@lossless	104	156461	72479
 @lossy	70	205199	82023
-@total	171	351586	148013
+@total	174	361660	154502

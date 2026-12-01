@@ -131,6 +131,10 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressDuSizes(text)
 	case FormatDfUsage:
 		return compressDfUsage(text)
+	case FormatBrewOutdated:
+		return compressBrewOutdated(text)
+	case FormatBunPmLs:
+		return compressBunPmLs(text)
 	}
 	return applyFormatCompression(text, f)
 }

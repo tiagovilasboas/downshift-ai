@@ -134,6 +134,9 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyPs: {compressor.FormatPsList},
 	FamilyDu: {compressor.FormatDuSizes},
 	FamilyDf: {compressor.FormatDfUsage},
+	// brew outdated rows and the bun package tree (policy_pkglist.go).
+	FamilyBrewOutdated: {compressor.FormatBrewOutdated},
+	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
 	FamilyDenoCheck: {compressor.FormatGeneric},
@@ -194,6 +197,8 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyPs:           compressor.FormatPsList,
 	FamilyDu:           compressor.FormatDuSizes,
 	FamilyDf:           compressor.FormatDfUsage,
+	FamilyBrewOutdated: compressor.FormatBrewOutdated,
+	FamilyBunPmLs:      compressor.FormatBunPmLs,
 	// ESLint exits 1 when it reports an error; the format reads that run too
 	// (compressor.failureKept).
 	FamilyESLint: compressor.FormatEslint,

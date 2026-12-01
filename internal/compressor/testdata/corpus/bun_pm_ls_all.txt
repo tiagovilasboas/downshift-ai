@@ -1,0 +1,160 @@
+/home/user/app node_modules
+├── @alloc/quick-lru@5.2.0
+├── @babel/helper-string-parser@7.25.9
+├── @babel/helper-validator-identifier@7.25.9
+├── @babel/parser@7.26.1
+├── @babel/runtime@7.25.6
+├── @babel/types@7.26.0
+├── @esbuild/aix-ppc64@0.25.0
+├── @esbuild/android-arm@0.25.0
+├── @esbuild/android-arm64@0.25.0
+├── @esbuild/android-x64@0.25.0
+├── @esbuild/darwin-arm64@0.25.0
+├── @esbuild/darwin-x64@0.25.0
+├── @esbuild/freebsd-arm64@0.25.0
+├── @esbuild/freebsd-x64@0.25.0
+├── @esbuild/linux-arm@0.25.0
+├── @esbuild/linux-arm64@0.25.0
+├── @esbuild/linux-ia32@0.25.0
+├── @esbuild/linux-loong64@0.25.0
+├── @esbuild/linux-mips64el@0.25.0
+├── @esbuild/linux-ppc64@0.25.0
+├── @esbuild/linux-riscv64@0.25.0
+├── @esbuild/linux-s390x@0.25.0
+├── @esbuild/linux-x64@0.25.0
+├── @esbuild/netbsd-arm64@0.25.0
+├── @esbuild/netbsd-x64@0.25.0
+├── @esbuild/openbsd-arm64@0.25.0
+├── @esbuild/openbsd-x64@0.25.0
+├── @esbuild/sunos-x64@0.25.0
+├── @esbuild/win32-arm64@0.25.0
+├── @esbuild/win32-ia32@0.25.0
+├── @esbuild/win32-x64@0.25.0
+├── @eslint-community/eslint-utils@4.4.0
+│   └── eslint-visitor-keys@3.4.3
+├── @eslint-community/regexpp@4.11.1
+├── @eslint/config-array@0.18.0
+├── @eslint/eslintrc@3.1.0
+│   └── globals@14.0.0
+├── @eslint/js@9.10.0
+├── @eslint/object-schema@2.1.4
+├── @eslint/plugin-kit@0.1.0
+├── @floating-ui/core@1.6.8
+├── @floating-ui/dom@1.6.11
+├── @floating-ui/react-dom@2.1.2
+├── @floating-ui/utils@0.2.8
+├── @hookform/resolvers@3.9.0
+├── @humanwhocodes/module-importer@1.0.1
+├── @humanwhocodes/retry@0.3.0
+├── @isaacs/cliui@8.0.2
+│   └── strip-ansi@7.1.0
+│       └── ansi-regex@6.1.0
+├── @jridgewell/gen-mapping@0.3.5
+├── @jridgewell/resolve-uri@3.1.2
+├── @jridgewell/set-array@1.2.1
+├── @jridgewell/sourcemap-codec@1.5.0
+├── @jridgewell/trace-mapping@0.3.25
+├── @nodelib/fs.scandir@2.1.5
+├── @nodelib/fs.stat@2.0.5
+├── @nodelib/fs.walk@1.2.8
+├── @pkgjs/parseargs@0.11.0
+├── @radix-ui/number@1.1.0
+├── @radix-ui/primitive@1.1.0
+├── @radix-ui/react-accordion@1.2.0
+├── @radix-ui/react-alert-dialog@1.1.1
+│   └── @radix-ui/react-dialog@1.1.1
+│       ├── @radix-ui/react-dismissable-layer@1.1.0
+│       ├── @radix-ui/react-focus-guards@1.1.0
+│       ├── @radix-ui/react-portal@1.1.1
+│       └── react-remove-scroll@2.5.7
+├── @radix-ui/react-arrow@1.1.0
+├── @radix-ui/react-aspect-ratio@1.1.0
+├── @radix-ui/react-avatar@1.1.0
+├── @radix-ui/react-checkbox@1.1.1
+├── @radix-ui/react-collapsible@1.1.0
+├── @radix-ui/react-collection@1.1.0
+├── @radix-ui/react-compose-refs@1.1.0
+├── @radix-ui/react-context@1.1.0
+├── @radix-ui/react-context-menu@2.2.1
+├── @radix-ui/react-dialog@1.1.2
+│   ├── @radix-ui/react-context@1.1.1
+│   └── @radix-ui/react-presence@1.1.1
+├── @radix-ui/react-direction@1.1.0
+├── @radix-ui/react-dismissable-layer@1.1.1
+├── @radix-ui/react-dropdown-menu@2.1.1
+├── @radix-ui/react-focus-guards@1.1.1
+├── @radix-ui/react-focus-scope@1.1.0
+├── @radix-ui/react-hover-card@1.1.1
+│   ├── @radix-ui/react-dismissable-layer@1.1.0
+│   └── @radix-ui/react-portal@1.1.1
+├── @radix-ui/react-id@1.1.0
+├── @radix-ui/react-label@2.1.0
+├── @radix-ui/react-menu@2.1.1
+│   ├── @radix-ui/react-dismissable-layer@1.1.0
+│   ├── @radix-ui/react-focus-guards@1.1.0
+│   ├── @radix-ui/react-portal@1.1.1
+│   └── react-remove-scroll@2.5.7
+├── @radix-ui/react-menubar@1.1.1
+├── @radix-ui/react-navigation-menu@1.2.0
+│   └── @radix-ui/react-dismissable-layer@1.1.0
+├── @radix-ui/react-popover@1.1.1
+│   ├── @radix-ui/react-dismissable-layer@1.1.0
+│   ├── @radix-ui/react-focus-guards@1.1.0
+│   ├── @radix-ui/react-portal@1.1.1
+│   └── react-remove-scroll@2.5.7
+├── @radix-ui/react-popper@1.2.0
+├── @radix-ui/react-portal@1.1.2
+├── @radix-ui/react-presence@1.1.0
+├── @radix-ui/react-primitive@2.0.0
+├── @radix-ui/react-progress@1.1.0
+├── @radix-ui/react-radio-group@1.2.0
+├── @radix-ui/react-roving-focus@1.1.0
+├── @radix-ui/react-scroll-area@1.1.0
+├── @radix-ui/react-select@2.1.1
+│   ├── @radix-ui/react-dismissable-layer@1.1.0
+│   ├── @radix-ui/react-focus-guards@1.1.0
+│   ├── @radix-ui/react-portal@1.1.1
+│   └── react-remove-scroll@2.5.7
+├── @radix-ui/react-separator@1.1.0
+├── @radix-ui/react-slider@1.2.0
+├── @radix-ui/react-slot@1.1.0
+├── @radix-ui/react-switch@1.1.0
+├── @radix-ui/react-tabs@1.1.0
+├── @radix-ui/react-toast@1.2.1
+│   ├── @radix-ui/react-dismissable-layer@1.1.0
+│   └── @radix-ui/react-portal@1.1.1
+├── @radix-ui/react-toggle@1.1.0
+├── @radix-ui/react-toggle-group@1.1.0
+├── @radix-ui/react-tooltip@1.1.4
+│   ├── @radix-ui/react-context@1.1.1
+│   └── @radix-ui/react-presence@1.1.1
+├── @radix-ui/react-use-callback-ref@1.1.0
+├── @radix-ui/react-use-controllable-state@1.1.0
+├── @radix-ui/react-use-escape-keydown@1.1.0
+├── @radix-ui/react-use-layout-effect@1.1.0
+├── @radix-ui/react-use-previous@1.1.0
+├── @radix-ui/react-use-rect@1.1.0
+├── @radix-ui/react-use-size@1.1.0
+├── @radix-ui/react-visually-hidden@1.1.0
+├── @radix-ui/rect@1.1.0
+├── @remix-run/router@1.19.2
+├── @rollup/rollup-android-arm-eabi@4.21.3
+├── @rollup/rollup-android-arm64@4.21.3
+├── @rollup/rollup-darwin-arm64@4.21.3
+├── @rollup/rollup-darwin-x64@4.21.3
+├── @rollup/rollup-linux-arm-gnueabihf@4.21.3
+├── @rollup/rollup-linux-arm-musleabihf@4.21.3
+├── @rollup/rollup-linux-arm64-gnu@4.21.3
+├── @rollup/rollup-linux-arm64-musl@4.21.3
+├── @rollup/rollup-linux-powerpc64le-gnu@4.21.3
+├── @rollup/rollup-linux-riscv64-gnu@4.21.3
+├── @rollup/rollup-linux-s390x-gnu@4.21.3
+├── @rollup/rollup-linux-x64-gnu@4.21.3
+├── @rollup/rollup-linux-x64-musl@4.21.3
+├── @rollup/rollup-win32-arm64-msvc@4.21.3
+├── @rollup/rollup-win32-ia32-msvc@4.21.3
+├── @rollup/rollup-win32-x64-msvc@4.21.3
+├── @swc/core@1.7.26
+├── @swc/core-darwin-arm64@1.7.26
+├── @swc/core-darwin-x64@1.7.26
+└── @swc/core-linux-arm-gnueabihf@1.7.26
