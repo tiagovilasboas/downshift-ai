@@ -20,7 +20,7 @@ const GoTestLosslessReason = "go_test_lossless_rewrite"
 // IsLosslessReason reports whether a Result.Reason names a rewrite that loses
 // nothing the agent could want back: the wrapper prints it with no marker.
 func IsLosslessReason(reason string) bool {
-	return reason == GoTestLosslessReason || reason == PytestLosslessReason
+	return reason == GoTestLosslessReason || reason == PytestLosslessReason || reason == GitStatusShortReason
 }
 
 // goLosslessMinGain is the least the rewrite must save: padding alone on a

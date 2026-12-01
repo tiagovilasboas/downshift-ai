@@ -138,7 +138,7 @@ With CCR on, when `downshift compact -- <cmd>` compacts output:
    `[downshift compact: N to M bytes; downshift retrieve <id>]`
    (with a session: `... downshift retrieve --session=<ref> <id>]`, see
    [Bytes read back are subtracted](#bytes-read-back-are-subtracted)).
-   An output under 4096 bytes gets the short form `[downshift retrieve <id>]`
+   An output under 16384 bytes gets the short form `[downshift retrieve <id>]`
    instead: the marker costs more than a small cut saves, so it drops the byte
    counts and the session flag. `downshift retrieve` looks the id up in the whole
    store, so it needs neither; a read without a session is matched to the runs
@@ -213,7 +213,7 @@ paths or text the command echoed.
 ## Measured effect
 
 `make bench` ([bench.md](../reference/bench.md)): total saving is 53.4% with CCR off and
-71.2% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
+71.3% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
 
 The exec log records raw and emitted bytes after the fold, so savings include CCR.
 

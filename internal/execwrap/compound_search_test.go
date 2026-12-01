@@ -76,6 +76,8 @@ func TestCutSearch_Gate(t *testing.T) {
 }
 
 func TestCutSearch_HintNamesSession(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker carries the session
 	keep := func([]byte) (string, bool) { return "0123456789ab", true }
 	res, ok := CutSearch("grep -rn keep internal | head", manyRows(60), 0, keep, strings.Repeat("ab", 32))
 	if !ok || !strings.HasSuffix(string(res.Output), "downshift retrieve --session=abababababab 0123456789ab]\n") {

@@ -102,6 +102,8 @@ func TestRun_FileReadNeverCompactsOrStoresSecretOrIrregularFiles(t *testing.T) {
 // The kept-output hint names the session when the run has one, and is the plain
 // `retrieve <id>` otherwise. KeptID stays the bare CCR id.
 func TestRun_KeptHintCarriesSession(t *testing.T) {
+	defer func(v int) { shortMarkerBelow = v }(shortMarkerBelow)
+	shortMarkerBelow = 0 // the long marker carries the session
 	long, _ := readSource(t, t.TempDir(), "long.go", 40)
 	for _, tc := range []struct{ session, want string }{
 		{"", "downshift retrieve abc123abc123]"},
