@@ -10,7 +10,7 @@ import (
 
 // golangciStoredDigest is the golangci-lint form of StoredDigest: false
 // unless the input is a report whose lossless rewrite passes
-// StoredDigestBudget.
+// StoredDigestBudget; the digest then prints LintDigestBudget.
 func golangciStoredDigest(input []byte, cwd string) ([]byte, bool) {
 	rep, reason := parseGolangci(input)
 	if reason != "" {
@@ -23,7 +23,7 @@ func golangciStoredDigest(input []byte, cwd string) ([]byte, bool) {
 	if len(rep.lossless()) <= StoredDigestBudget {
 		return nil, false
 	}
-	return []byte(rep.digest(StoredDigestBudget)), true
+	return []byte(rep.digest(LintDigestBudget)), true
 }
 
 // digest prints the summary as printed (v2 counts every linter; a v1 report

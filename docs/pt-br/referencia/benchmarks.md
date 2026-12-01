@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (179 fixtures)** | **254.205 bytes**<br>*(~63.551 tokens)* | **113.408 bytes**<br>*(~28.352 tokens)* | **55.0%** | **76.132 bytes**<br>*(~19.033 tokens)* | **71.1%** |
+| **Total do Corpus (179 fixtures)** | **254.205 bytes**<br>*(~63.551 tokens)* | **113.408 bytes**<br>*(~28.352 tokens)* | **55.0%** | **76.132 bytes**<br>*(~19.033 tokens)* | **71.8%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -60,7 +60,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **dotnet_build** | lossy | 1 | 468 | 360 | 23.1% | 117 | 90 | 374 | 20.1% |
 | **dotnet_test** | lossless | 1 | 333 | 111 | 66.7% | 83 | 27 | 120 | 64.0% |
 | **du_sizes** | lossy | 2 | 3.265 | 1.169 | 64.2% | 816 | 292 | 1.122 | 65.6% |
-| **eslint** | lossless | 5 | 19.763 | 15.205 | 23.1% | 4.940 | 3.801 | 4.756 | 75.9% |
+| **eslint** | lossless | 5 | 19.763 | 15.205 | 23.1% | 4.940 | 3.801 | 3.453 | 82.5% |
 | **file_read** | lossy | 1 | 11.594 | 2.422 | 79.1% | 2.898 | 605 | 2.436 | 79.0% |
 | **flutter_test** | lossless | 5 | 6.624 | 558 | **91.6%** | 1.656 | 139 | 583 | 91.2% |
 | **generic** | lossy | 4 | 41.608 | 34.006 | 18.3% | 10.402 | 8.501 | 2.773 | 93.3% |
@@ -78,7 +78,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **glab** | lossy | 2 | 1.673 | 1.574 | 5.9% | 418 | 393 | 1.574 | 5.9% |
 | **go_build** | lossy | 2 | 632 | 515 | 18.5% | 158 | 128 | 529 | 16.3% |
 | **go_test** | lossless | 13 | 13.425 | 6.079 | 54.7% | 3.356 | 1.519 | 4.504 | 66.5% |
-| **golangci_lint** | lossless | 5 | 6.758 | 6.157 | 8.9% | 1.689 | 1.539 | 3.924 | 41.9% |
+| **golangci_lint** | lossless | 5 | 6.758 | 6.157 | 8.9% | 1.689 | 1.539 | 2.670 | 60.5% |
 | **gradle** | lossy | 4 | 1.875 | 840 | 55.2% | 468 | 210 | 882 | 53.0% |
 | **grep_counts** | lossy | 1 | 226 | 123 | 45.6% | 56 | 30 | 137 | 39.4% |
 | **grep_rows** | lossless | 1 | 1.920 | 1.307 | 31.9% | 480 | 326 | 975 | 49.2% |
@@ -111,7 +111,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **wget_download** | lossless | 3 | 6.084 | 825 | **86.4%** | 1.521 | 206 | 756 | **87.6%** |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **179** | **378.499** | **170.174** | **55.0%** | **94.624** | **42.543** | **109.223** | **71.1%** |
+| **TOTAL** | — | **179** | **378.499** | **170.174** | **55.0%** | **94.624** | **42.543** | **106.666** | **71.8%** |
 
 ---
 
@@ -137,7 +137,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 O Downshift adota um compromisso de transparência científica em relação a métricas de economia:
 
 1. **Degrau A — Preço de Tabela Teórico:** Suposições matemáticas de quanto um modelo custaria. O Downshift não baseia seus produtos nisso.
-2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (55.0% e 71.1% de economia medidos byte a byte em 179 fixtures).
+2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (55.0% e 71.8% de economia medidos byte a byte em 179 fixtures).
 3. **Degrau C — Telemetria Local Real:** O que o seu ambiente registrou em `events.jsonl` e `exec-events.jsonl` (consultável via `downshift stats`).
 4. **Degrau D — Experimento Controlado A/B com Grupo de Controle:** Medição de tarefas reais comparando execuções com e sem Downshift em condições idênticas.
 5. **Degrau E — Fatura e Custo por Tarefa Aceita:** A redução real observada na fatura do provedor de IA no final do mês.
