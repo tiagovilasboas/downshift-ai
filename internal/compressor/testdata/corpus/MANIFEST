@@ -134,7 +134,11 @@ preserve  gradle        gradle_test_output.txt
 clean     maven         maven_ansi.txt
 preserve  maven         maven_downloads.txt
 preserve  maven         maven_fail_test.txt
-preserve  maven         maven_multimodule.txt
+clean     maven         maven_multimodule.txt
+clean     maven         maven_mvnd_test.txt
+preserve  maven         maven_mvnd_test_fail.txt
+clean     maven         maven_reactor_compile.txt
+clean     maven         maven_reactor_test.txt
 clean     maven         maven_pass_package.txt
 clean     maven         maven_pass_test.txt
 preserve  maven         maven_skipped.txt

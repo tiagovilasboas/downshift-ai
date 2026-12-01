@@ -32,12 +32,14 @@ var failedRunFormats = map[Format]failedRunFormat{
 	FormatPytest:     {name: "pytest", label: "pytest", text: colourFreeFailedText, compact: compactFailedPytest},
 	FormatNodeTest:   {name: "node_test", label: "node --test", text: colourFreeFailedText, compact: compactNodeTap},
 	FormatCargoTest:  {name: "cargo_test", label: "cargo test", text: plainFailedCargoText, compact: compactFailedCargo},
+	FormatMaven:      {name: "maven", label: "maven", text: plainFailedMavenText, compact: compactFailedMaven},
 	// make wraps another program's transcript; FormatGoTestRuns names it.
 	FormatGoTestRuns: {name: "make", label: "make", text: plainMakeFailedText, compact: compactMakeFailedRun},
 }
 
 // CompressFailed compacts the output of a command that exited non-zero, for
-// the formats that support it (go test, vitest, playwright, jest, pytest and cargo test). It cuts only
+// the formats that support it (go test, vitest, playwright, jest, pytest, cargo test and
+// Maven, which also cuts stack frames: maven_failed.go). It cuts only
 // the lines of tests and packages that passed and keeps every other line byte
 // for byte, so each failure keeps its context. Output it cannot classify,
 // CRLF, a missing final newline, or output without a failure signal comes back

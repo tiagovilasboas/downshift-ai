@@ -11,9 +11,10 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
-// mavenPath is one path token: it must start with "/", "./" or a drive letter,
-// and holds no spaces or other characters. Anything else is not a path.
-const mavenPath = `(?:/|\./|[A-Za-z]:[\\/])[A-Za-z0-9_.\-/+@:~\\]*`
+// mavenPath is one path token: it starts with "/", "./" or a drive letter,
+// or is a relative path with at least one "/" ("target/classes"), and holds
+// no spaces or other characters. Anything else is not a path.
+const mavenPath = `(?:(?:/|\./|[A-Za-z]:[\\/])[A-Za-z0-9_.\-/+@:~\\]*|[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-/]*)`
 
 // mavenJavacOptions is the closed set of bracketed javac options Maven prints,
 // for example "[debug release 17]" or "[debug target 17 -parameters]".
@@ -49,7 +50,7 @@ var (
 	reMavenResults     = lazyre.New(`^\[INFO\] Results:$`)
 	reMavenTotalTests  = lazyre.New(`^\[INFO\] Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)$`)
 	reMavenSuccess     = lazyre.New(`^\[INFO\] BUILD SUCCESS$`)
-	reMavenTotalTime   = lazyre.New(`^\[INFO\] Total time: +(?:\d+(?:\.\d+)? s|\d+:\d\d min)$`)
+	reMavenTotalTime   = lazyre.New(`^\[INFO\] Total time: +(?:\d+(?:\.\d+)? s|\d+:\d\d min)(?: \(Wall Clock\))?$`)
 	reMavenFinished    = lazyre.New(`^\[INFO\] Finished at: \d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d)$`)
 	reMavenReactor     = lazyre.New(`Reactor (?:Build Order|Summary)`)
 
@@ -58,24 +59,27 @@ var (
 	reMavenFailure = lazyre.New(`(?m)^\[(?:WARNING|ERROR)\]|BUILD FAILURE|Failures: [1-9]|Errors: [1-9]|\bFAIL`)
 )
 
-// isMaven recognises Maven's own first console line. Nothing else prints it.
+// isMaven recognises Maven's own first console line, after the mvnd client
+// lines when the daemon ran the build. Nothing else prints it.
 func isMaven(input []byte) bool {
-	first, _, _ := strings.Cut(string(input), "\n")
-	return first == mavenScanLine
+	rest := stripMvndPreamble(strings.SplitN(string(input), "\n", 4))
+	return len(rest) > 0 && rest[0] == mavenScanLine
 }
 
-// compressMaven compacts only a complete, single-module, all-pass Maven 3.9
-// transcript made of lines it fully understands: per-goal section chatter is
-// reduced to one line per goal and the Surefire total, BUILD SUCCESS and Total
-// time lines are kept verbatim. Warnings, errors, downloads, skipped tests,
-// test output, reactor builds and any unknown line return the input unchanged.
+// compressMaven compacts only a complete, all-pass Maven 3.9 transcript made
+// of lines it fully understands. A reactor build or an mvnd run goes to
+// compressMavenReactor (maven_reactor.go). A single-module mvn run has its
+// per-goal section chatter reduced to one line per goal and the Surefire total,
+// BUILD SUCCESS and Total time lines kept verbatim. Warnings, errors,
+// downloads, skipped tests, test output and any unknown line return the input
+// unchanged.
 func compressMaven(input []byte) ([]byte, bool, string) {
 	text := string(input)
 	if len(input) == 0 || input[len(input)-1] != '\n' || strings.ContainsAny(text, "\r\x1b") {
 		return input, false, "maven_incomplete_bytes_preserved"
 	}
-	if reMavenReactor.MatchString(text) {
-		return input, false, "maven_multi_module_preserved"
+	if reMavenReactor.MatchString(text) || hasMvndPreamble(text) {
+		return compressMavenReactor(input)
 	}
 
 	var (
