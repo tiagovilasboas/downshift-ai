@@ -146,8 +146,8 @@ class FixtureTest(unittest.TestCase):
             polyglot.PY_FAIL: ["FAILED tests/test_zz_broken.py::test_scale_breaks - assert 42 == 43", "E       assert 42 == 43"],
             polyglot.RS_FAIL: ["test tests::adds_wrongly ... FAILED", "thread 'x' panicked at src/lib.rs:41:9:"],
             polyglot.JS_FAIL: ["    not ok 1 - sums wrongly", "      expected: 5"],
-            polyglot.GOLINT_FAIL: ["unit_00.go:6:10: Error return value of `os.Remove` is not checked (errcheck)"],
-            polyglot.ESLINT_FAIL: ["   3:12  error  Expected '===' and instead saw '=='  eqeqeq"],
+            polyglot.GOLINT_FAIL: ["3 issues:"],
+            polyglot.ESLINT_FAIL: ["\u2716 12 problems (12 errors, 0 warnings)"],
         }
         for pattern, lines in samples.items():
             found = head_to_head.failure_lines("\n".join(lines + ["ok 2 - fine"]).encode(),

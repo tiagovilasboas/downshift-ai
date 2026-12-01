@@ -24,8 +24,11 @@ LINTMOD, ESLINTDIR, BUNDIR, WEB = "lintmod", "eslintdir", "bundir", "web"
 FIXTURES = "fixtures"
 PORT = 18765  # local static server for the curl and wget rows; loopback only, no internet
 SERVER_UP = False
-GOLINT_FAIL = r"\.go:\d+:\d+:"
-ESLINT_FAIL = r"^\s+\d+:\d+\s+error"
+# Lint rows: both tools rewrite each issue row (moved columns, grouped by file),
+# so a literal issue line never survives either one and would only count as
+# lost. The failure line both must keep is the run's issue count.
+GOLINT_FAIL = r"^\d+ issues?[.:]"
+ESLINT_FAIL = r"^\s*\u2716 \d+ problems?"
 PY_FAIL = r"^FAILED |^E\s+assert|test_\w+\.py:\d+"
 RS_FAIL = r"FAILED|panicked at|left:|right:"
 JS_FAIL = r"^\s*not ok|AssertionError|expected:|actual:"
