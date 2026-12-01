@@ -159,6 +159,9 @@ func detectFormatTail(input []byte) (Format, bool) {
 	if isComposer(input) {
 		return FormatComposer, false
 	}
+	if isPnpmList(input) {
+		return FormatPnpmList, false
+	}
 	if isGtLog(input) {
 		return FormatGtLog, false
 	}

@@ -17,6 +17,9 @@ func routeFamily(argv []string) Family {
 	if argv[0] == "diff" {
 		return diffFamily(argv)
 	}
+	if family := pnpmListFamily(argv); family != FamilyNone {
+		return family
+	}
 	if family := frontendFamily(argv); family != FamilyNone {
 		return family
 	}

@@ -61,6 +61,7 @@ phpstan	1	112	79
 phpunit	2	567	240
 pip_install	1	250	86
 playwright	2	906	185
+pnpm_list	1	1148	339
 progress	1	2181	128
 pytest	2	1216	150
 rspec	1	443	100
@@ -73,5 +74,5 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 @lossless	90	117630	47524
-@lossy	50	92123	50551
-@total	140	209753	98075
+@lossy	51	93271	50890
+@total	141	210901	98414

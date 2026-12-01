@@ -599,6 +599,7 @@ written. The family name is the only command fact telemetry keeps.
 | `ecs` | `ecs check`, `vendor/bin/ecs check`, `php vendor/bin/ecs check` (clean run only; any finding keeps the diff raw); `--fix` refused | compresses |
 | `gt-log` | `gt log`, `gt log --stack`/`--reverse`/`--all` (Graphite stack graph; rails-only lines fold, every branch and commit line stays); other `gt log` forms and every `gt` write command are not wrapped | compresses |
 | `diff` | `diff -u a b`, `diff -ru dirA dirB` (also `-N`, `-w`, `-b`, `-B`, `-i`, `-a` and their long forms); exit 1 (the files differ) compacts and is returned as 1, exit 2 stays raw; context, side-by-side, `-U N`, stdin and `--from-file` forms are not wrapped | compresses |
+| `pnpm-list` | `pnpm list`, `pnpm ls` (`--depth N`, `--prod`/`-P`, `--dev`/`-D`, `--no-optional`, `-r`, package names); each direct dependency stays with its version and its own tree becomes a ` (+N)` child count; `--json`, `--parseable`, `--long` and `pnpm ll` are not wrapped | compresses |
 | `php-cs-fixer` | `php-cs-fixer` | passes through |
 | `pint` | `pint` | passes through |
 | `pest` | `pest` | passes through |

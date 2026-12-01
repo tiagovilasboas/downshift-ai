@@ -1,0 +1,25 @@
+Legend: production dependency, optional only, dev only
+
+ledger-web@0.3.0 /work/ledger-web (PRIVATE)
+
+dependencies:
+@tailwindcss/postcss 4.3.3
+├── @alloc/quick-lru 5.3.0
+├── @tailwindcss/node 4.3.3
+├── @tailwindcss/oxide 4.3.3
+├── postcss 8.5.31
+└── tailwindcss 4.3.3
+clsx 2.1.1
+motion 11.18.2
+├── framer-motion 11.18.2
+├── react 19.3.0 peer
+├── react-dom 19.3.0 peer
+└── tslib 2.8.1
+next 15.5.28
+├── @next/env 15.5.28
+├── @next/swc-darwin-arm64 15.5.28
+├── @next/swc-linux-x64-gnu 15.5.28
+├── @swc/helpers 0.5.15
+├── busboy 1.6.0
+├── caniuse-lite 1.0.30001700
+ERR_PNPM_BROKEN_MODULES  missing: next/dist
