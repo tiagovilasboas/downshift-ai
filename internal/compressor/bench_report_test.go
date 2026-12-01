@@ -152,6 +152,8 @@ var lossyFamilies = map[string]bool{
 	"http_fetch": true,
 	// Each dependency's own tree replaced by its child count.
 	"pnpm_list": true,
+	// Padding stripped; the middle rows of a long psql table replaced by a count.
+	"psql_table": true,
 	// Secrets replaced by [redacted]; nothing else cut.
 	"glab":        true,
 	ccrOnlyFamily: true,
