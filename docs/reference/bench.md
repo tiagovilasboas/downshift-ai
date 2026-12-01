@@ -53,6 +53,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | lockfile_diff | lossy | 2 | 4998 | 675 | 86.5 | 1249 | 168 | 627 | 87.5 |
 | markdown | lossy | 2 | 1063 | 901 | 15.2 | 265 | 225 | 878 | 17.4 |
 | maven | lossy | 3 | 6676 | 907 | 86.4 | 1669 | 226 | 835 | 87.5 |
+| minitest | lossless | 1 | 287 | 138 | 51.9 | 71 | 34 | 116 | 59.6 |
 | mix_test | lossless | 1 | 226 | 103 | 54.4 | 56 | 25 | 72 | 68.1 |
 | mypy | lossy | 2 | 710 | 391 | 44.9 | 177 | 97 | 345 | 51.4 |
 | next_build | lossless | 1 | 578 | 144 | 75.1 | 144 | 36 | 122 | 78.9 |
@@ -75,7 +76,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 131 | 204625 | 95419 | 53.4 | 51156 | 23854 | 58732 | 71.3 |
+| TOTAL | - | 132 | 204912 | 95557 | 53.4 | 51228 | 23889 | 58848 | 71.3 |
 
 ## Lossless and lossy split
 
@@ -83,16 +84,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 82 | 114138 | 45570 | 60.1 |
+| lossless | 83 | 114425 | 45708 | 60.1 |
 | lossy | 49 | 90487 | 49849 | 44.9 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 131 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 132 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
 - With CCR enabled, overall corpus reduction is **71.3% fewer bytes** (and **53.4%** with CCR disabled).
-- Lossless families (82 fixtures) have **60.1% fewer bytes** while keeping every failure line, exit code and stack trace.
+- Lossless families (83 fixtures) have **60.1% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

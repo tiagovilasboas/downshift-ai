@@ -54,6 +54,7 @@ const (
 	FormatGradle        Format = "gradle"
 	FormatMaven         Format = "maven"
 	FormatRspec         Format = "rspec"           // Ruby RSpec
+	FormatMinitest      Format = "minitest"        // Ruby Minitest (rake test, rails test)
 	FormatDotnetTest    Format = "dotnet_test"     // .NET test runner
 	FormatCTest         Format = "ctest"           // CMake ctest runner
 	FormatNodeTest      Format = "node_test"       // node --test TAP report

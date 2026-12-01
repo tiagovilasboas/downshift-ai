@@ -37,6 +37,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressGradle(input)
 	case FormatRspec:
 		return compressRspec(input)
+	case FormatMinitest:
+		return compressMinitest(input)
 	case FormatDotnetTest:
 		return compressDotnetTest(input)
 	case FormatNodeTest:

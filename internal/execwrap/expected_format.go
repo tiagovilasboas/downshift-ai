@@ -70,6 +70,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	// fixed summary shape. A run that fails (non-zero exit) or prints any other
 	// shape stays raw; see policy_refusals.go for the argv shapes that wrap.
 	FamilyRspec:         {compressor.FormatRspec},
+	FamilyRakeTest:      {compressor.FormatMinitest},
 	FamilyRubocop:       {compressor.FormatRubocop},
 	FamilyDotnetTest:    {compressor.FormatDotnetTest},
 	FamilyCTest:         {compressor.FormatCTest},

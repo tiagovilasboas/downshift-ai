@@ -80,9 +80,12 @@ func TestClassify900KBUnder500ms(t *testing.T) {
 		elapsed = min(elapsed, time.Since(start))
 	}
 	t.Logf("Classify 900KB (warm, best of 3): %v", elapsed)
-	// 1 s warm path: order-of-magnitude guard. Full wall-clock including semantic
-	// fuse is in TestClassifyLatencyLargePrompts (900 KB, 10 s).
-	testenv.CheckBudget(t, "Classify of 900 KB", elapsed, time.Second)
+	// 2 s warm path: order-of-magnitude guard. The call takes about 0.25 s on a
+	// developer machine and about 1 s on the CI shard that runs every other
+	// package beside it, so a 1 s budget failed on runner load alone; 2 s still
+	// catches a 10x slowdown. Full wall-clock including semantic fuse is in
+	// TestClassifyLatencyLargePrompts (900 KB, 10 s).
+	testenv.CheckBudget(t, "Classify of 900 KB", elapsed, 2*time.Second)
 }
 
 func TestCountWordsMatchesStringsFields(t *testing.T) {

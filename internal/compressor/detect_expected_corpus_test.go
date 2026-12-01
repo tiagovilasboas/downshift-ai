@@ -26,7 +26,7 @@ var expectedFormatLists = [][]Format{
 	{FormatPHPUnit}, {FormatFlutterTest}, {FormatGradle}, {FormatMaven},
 	{FormatEslint}, {FormatRuff}, {FormatMypy}, {FormatGolangciLint},
 	{FormatGoBuild}, {FormatCargoBuild}, {FormatDotnetBuild}, {FormatPipInstall},
-	{FormatBazel}, {FormatTurbo}, {FormatNx}, {FormatMarkdown}, {FormatRspec},
+	{FormatBazel}, {FormatTurbo}, {FormatNx}, {FormatMarkdown}, {FormatRspec}, {FormatMinitest},
 	{FormatRubocop}, {FormatDotnetTest}, {FormatSwiftTest}, {FormatMixTest}, {FormatPHPStan}, {FormatDockerBuild},
 	{FormatDockerPs}, {FormatDockerImages}, {FormatKubectlPods}, {FormatGitStash},
 	{FormatGoTestRuns}, {FormatGitRemote}, {FormatFileRead}, {FormatGlab},

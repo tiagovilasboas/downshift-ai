@@ -508,6 +508,8 @@ clean     mypy          mypy_violations_optional.txt
 # carries failures or another shape stays byte-identical.
 clean     rspec         rspec_pass_clean.txt
 preserve  rspec         rspec_fail.txt
+clean     minitest      minitest_pass_clean.txt
+preserve  minitest      minitest_fail.txt
 clean     dotnet_test   dotnet_test_pass_clean.txt
 preserve  dotnet_test   dotnet_test_fail.txt
 clean     mix_test      mix_test_pass_clean.txt

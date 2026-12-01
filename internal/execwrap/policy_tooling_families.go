@@ -88,8 +88,9 @@ const (
 	FamilyDotnetRun   Family = "dotnet-run"
 
 	// Ruby ecosystem — rspec needs real compressor
-	FamilyRspec   Family = "rspec"
-	FamilyRubocop Family = "rubocop"
+	FamilyRspec    Family = "rspec"
+	FamilyRubocop  Family = "rubocop"
+	FamilyRakeTest Family = "rake-test"
 
 	// Version managers — lightweight, keep for compatibility
 	FamilyMise   Family = "mise"
