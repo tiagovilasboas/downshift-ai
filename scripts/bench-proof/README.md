@@ -108,14 +108,15 @@ Notes on the rows:
 | 37 | `make` | 5,340 | 274 (94.9%) | 2,292 (57.1%) | downshift |
 | 38 | `docker ps -a` | - | skipped | skipped | docker unavailable (probe failed or took over 2 s) |
 | 39 | `kubectl get pods -A` | - | skipped | skipped | kubectl unavailable (probe failed or took over 2 s) |
+| 40 | `diff -ru old new` | 6,392 | 4,720 (26.2%) | 6,392 (0.0%) | downshift |
 
 | Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| raw | 57,326 | 14,331 | - | - | - | - | - |
-| downshift | 7,419 | 1,854 | 87.1% | 16/16 | 16/16 | 16/16 | 20/26 |
-| rtk | 44,076 | 11,019 | 23.1% | 14/16 | 0/16 | 16/16 | 12/26 |
+| raw | 63,726 | 15,931 | - | - | - | - | - |
+| downshift | 12,138 | 3,034 | 81.0% | 17/17 | 17/17 | 17/17 | 21/26 |
+| rtk | 50,476 | 12,619 | 20.8% | 15/17 | 0/17 | 17/17 | 13/26 |
 
-Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test, drops the cargo code frames, prints a plain passing pytest run as its closing line (`40 passed in 0.02s`, no pointer: only the session header goes) and drops the `+++---` bars of `--stat` blocks, which rtk does not cut. A lone cargo warning prints as one line in the compiler's `file:line:col: warning: message` form, so rtk no longer prints fewer bytes on any row. A 17 KB log whose levels and workers alternate prints each line shape once, with its count and line span, and keeps the `ERROR` line whole with its number (17,034 to 609 bytes, byte-exact recovery); rtk leaves it whole. Recovery compares a separate raw run with the stored copy, so durations and thread ids are set aside; `cargo test` prints its parallel tests in another order on each run (`same lines, order varies`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc`, `--stat` and short-marker work, cut 3.5% here.
+Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (21/26 against 13/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test, drops the cargo code frames, prints a plain passing pytest run as its closing line (`40 passed in 0.02s`, no pointer: only the session header goes) and drops the `+++---` bars of `--stat` blocks, which rtk does not cut. A lone cargo warning prints as one line in the compiler's `file:line:col: warning: message` form, so rtk no longer prints fewer bytes on any row. A 17 KB log whose levels and workers alternate prints each line shape once, with its count and line span, and keeps the `ERROR` line whole with its number (17,034 to 609 bytes, byte-exact recovery); rtk leaves it whole. Recovery compares a separate raw run with the stored copy, so durations and thread ids are set aside; `cargo test` prints its parallel tests in another order on each run (`same lines, order varies`). Row 40, re-run on 2026-12-01, diffs two generated trees of Python views (seven of twelve files edited, one removed, one added): Downshift trims the unchanged context around each hunk (6,392 to 4,720 bytes) and rtk passes `diff` through whole. The previous run, before the pytest, cargo, `node --test`, `make`, `wc`, `--stat` and short-marker work, cut 3.5% here.
 
 ## Results, three tools
 
