@@ -1,0 +1,28 @@
+◉ auth-docs (current)
+│ 2 seconds ago
+│ 
+│ f6c5013 - docs: more
+│ d1a4d8f - feat: auth-docs
+│
+◯ auth-ui (needs restack)
+│ 57 seconds ago
+│ 
+│ b5cb8f7 - feat: auth-ui
+│
+│  ◯ side-fix
+│  │ 1 second ago
+│  │ 
+│  │ ab7169f - fix: side
+│  │
+├──┘
+◯ auth-api
+│ 1 second ago
+│ 
+│ 5cbe5a1 - fix: api
+│ c5a7d17 - feat: auth-api
+│
+◯ main
+│ 58 seconds ago
+│ 
+│ e418c09 - init
+│

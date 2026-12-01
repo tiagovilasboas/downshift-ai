@@ -558,3 +558,6 @@ clean     node_test     node_tap_pass_clean.txt
 preserve  node_test     node_tap_fail.txt
 clean     wc_counts     wc_counts_clean.txt
 preserve  wc_counts     wc_counts_error.txt
+clean     gt_log      gt_log_stack_clean.txt
+preserve  gt_log      gt_log_uninitialized.txt
+clean     git_status  gt_status_dirty.txt
