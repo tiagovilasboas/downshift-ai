@@ -36,7 +36,8 @@ func isCargoBuild(input []byte) bool {
 }
 
 // compressCargoBuild condenses cargo build and check output: see
-// compressCargoDiagnostics. A build that failed stays raw before it gets here.
+// compressCargoDiagnostics. A build that failed goes through CompressFailed
+// instead (cargo_build_failed.go).
 func compressCargoBuild(input []byte) ([]byte, bool, string) {
 	return compressCargoDiagnostics(input, "cargo_build")
 }

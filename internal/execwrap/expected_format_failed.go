@@ -30,6 +30,11 @@ var failedStderrIsReport = map[Family]bool{
 	// wget logs to stderr and exits non-zero on any failed transfer; its
 	// compressor keeps every line it does not know (ERROR 404, refused).
 	FamilyWgetDownload: true,
+	// cargo prints its diagnostics on stderr; a failed build keeps every
+	// error frame and every line it does not know (cargo_build_failed.go).
+	FamilyCargoBuild:  true,
+	FamilyCargoCheck:  true,
+	FamilyCargoClippy: true,
 }
 
 // failedFormat is the format passed to compressor.CompressFailed for a

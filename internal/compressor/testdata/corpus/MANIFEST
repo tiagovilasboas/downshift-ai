@@ -438,6 +438,16 @@ clean     go_build       go_build_violations.txt
 preserve  go_build       go_build_panic_preserved.txt
 clean     cargo_build    cargo_build_violations.txt
 preserve  cargo_build    cargo_build_panic_preserved.txt
+# Real cargo 1.99 runs (paths anonymised). Error frames stay as written,
+# carets and source lines included; warnings become a digest (raw in CCR).
+# The failed runs (exit 101) go through CompressFailed: cargo_build_failed_test.go.
+# A clippy run prints "Checking", so it reads as cargo_build, which the cargo
+# clippy family accepts.
+clean     cargo_build    cargo_build_failed_errors.txt
+clean     cargo_build    cargo_check_failed_errors.txt
+clean     cargo_build    cargo_build_warnings_deps.txt
+clean     cargo_build    cargo_clippy_warnings_lib.txt
+clean     cargo_build    cargo_clippy_failed_deny.txt
 clean     dotnet_build   dotnet_build_violations.txt
 preserve  dotnet_build   dotnet_build_crash_preserved.txt
 clean     go_test_runs  make_check_clean.txt

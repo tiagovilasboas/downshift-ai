@@ -11,12 +11,16 @@ import (
 const cargoResultFailed = "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
 
 func TestTrimCargoErrorFrame(t *testing.T) {
-	frame := "error[E0425]: cannot find value `y` in this scope\n" +
-		" --> src/lib.rs:3:5\n  |\n3 |     y\n  |     ^ not found in this scope\n  |\n" +
-		"help: a local variable with a similar name exists: `x`\n  |\n3 |     x\n  |     ~\n\n"
-	got := strings.Join(trimCargoErrorFrame(strings.Split(strings.TrimSuffix(frame, "\n"), "\n")), "\n")
-	want := "error[E0425]: cannot find value `y` in this scope\n --> src/lib.rs:3:5\n  not found in this scope\nhelp: a local variable with a similar name exists: `x`"
-	if got != want {
+	frame := []string{"error: unused variable: `y`", " --> src/lib.rs:3:5", "  |", "3 |     let y = 1;", "  |         ^ help: prefix it with an underscore: `_y`", "  |",
+		"  = note: `-D unused-variables` implied by `-D warnings`", "  = help: to override `-D warnings` add `#[allow(unused_variables)]`",
+		"   = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#x", "  = note: expected type `u32`"}
+	seen := map[string]bool{}
+	if got := trimCargoErrorFrame(frame, seen); strings.Join(got, "\n") != strings.Join(frame, "\n") {
+		t.Errorf("first frame changed:\n%s", strings.Join(got, "\n"))
+	}
+	// The same frame again loses its boilerplate notes, never a site note.
+	got := strings.Join(trimCargoErrorFrame(frame, seen), "\n")
+	if want := strings.Join(append(append([]string{}, frame[:6]...), frame[9]), "\n"); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
