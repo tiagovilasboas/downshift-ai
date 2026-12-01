@@ -119,16 +119,16 @@ Both tools keep the exit code on every row. Downshift keeps the failure lines wo
 
 ## Results, three tools
 
-One run of `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. On 2026-12-01 the run was repeated with its embedding model (`bge-small-en-v1.5`) cached: headroom loaded it and its output did not change by one byte. The transform that would cut this text is Kompress, which needs a further model (`chopratejas/kompress-v2-base`, about 280 MB as int8 ONNX) that was not downloaded; without it headroom logs "Kompress model not ready; requests will not be compressed". Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
+Run of 2026-12-01: `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. Its models were cached and loaded first in the same process: the embedding model `bge-small-en-v1.5` and the Kompress model `chopratejas/kompress-v2-base` (int8 ONNX, about 261 MB), which is what cuts plain text. Without Kompress loaded, headroom logs "Kompress model not ready" and cut 11.9%. Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
 
 | Tool | Bytes | Cut | Smallest alone |
 |---|--:|--:|--:|
-| raw | 447,242 | - | - |
-| downshift | 62,148 | 86.1% | 32/37 |
-| rtk 1.1.0 | 226,677 | 49.3% | 0/37 |
-| headroom 0.40.0 | 394,156 | 11.9% | 0/37 |
+| raw | 447,263 | - | - |
+| downshift | 61,371 | 86.3% | 32/37 |
+| rtk 1.1.0 | 226,698 | 49.3% | 0/37 |
+| headroom 0.40.0 | 379,765 | 15.1% | 1/37 |
 
-The five other rows are ties: `git status` (Downshift and rtk at 61 bytes), and four outputs no tool cut (`grep -n` of one file, `cat go.mod`, `sed -n 1,200p`, and a 193-byte failing `go test` that rtk grows). headroom cut most on the search and log rows: `grep -rn` to 61,477 bytes (Downshift 15,388), `rg -n` to 1,021 (773), `cat logs/app.log` to 1,049 (609) and `kubectl get pods -A` to 3,464 (2,536).
+headroom is smallest on `cat go.mod` (3,079 to 2,683 bytes), an explicit file read that Downshift and rtk leave whole by design. Four rows are ties: `git status` (Downshift and rtk at 61 bytes), and three outputs no tool cut (`grep -n` of one file, `sed -n 1,200p`, and a 193-byte failing `go test` that rtk grows). headroom cut most on the search and log rows: `grep -rn` to 61,477 bytes (Downshift 15,388), `rg -n` to 1,021 (773), `cat logs/app.log` to 1,049 (609) and `kubectl get pods -A` to 3,464 (1,760).
 
 ## Real daemon and cluster
 
