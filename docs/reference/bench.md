@@ -20,11 +20,13 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | composer | lossless | 1 | 405 | 104 | 74.3 | 101 | 26 | 82 | 79.8 |
 | ctest | lossless | 1 | 1359 | 90 | 93.4 | 339 | 22 | 58 | 95.7 |
 | cypress | lossless | 1 | 910 | 162 | 82.2 | 227 | 40 | 128 | 85.9 |
+| df_usage | lossless | 2 | 1273 | 1062 | 16.6 | 318 | 265 | 1016 | 20.2 |
 | docker_build | lossy | 1 | 388 | 196 | 49.5 | 97 | 49 | 173 | 55.4 |
 | docker_images | lossy | 1 | 248 | 133 | 46.4 | 62 | 33 | 111 | 55.2 |
 | docker_ps | lossy | 1 | 475 | 237 | 50.1 | 118 | 59 | 214 | 54.9 |
 | dotnet_build | lossy | 1 | 468 | 360 | 23.1 | 117 | 90 | 337 | 28.0 |
 | dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 84 | 74.8 |
+| du_sizes | lossy | 2 | 3265 | 1169 | 64.2 | 816 | 292 | 1122 | 65.6 |
 | ecs | lossless | 1 | 277 | 85 | 69.3 | 69 | 21 | 63 | 77.3 |
 | eslint | lossless | 5 | 19763 | 15205 | 23.1 | 4940 | 3801 | 4756 | 75.9 |
 | file_read | lossy | 1 | 11594 | 2422 | 79.1 | 2898 | 605 | 2396 | 79.3 |
@@ -51,7 +53,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | grep_counts | lossy | 1 | 226 | 123 | 45.6 | 56 | 30 | 101 | 55.3 |
 | grep_rows | lossless | 1 | 1920 | 1307 | 31.9 | 480 | 326 | 937 | 51.2 |
 | gt_log | lossless | 1 | 438 | 430 | 1.8 | 109 | 107 | 407 | 7.1 |
-| http_fetch | lossy | 1 | 4980 | 1850 | 62.9 | 1245 | 462 | 1236 | 75.2 |
+| http_fetch | lossy | 3 | 43931 | 3526 | 92.0 | 10982 | 881 | 3489 | 92.1 |
 | jest | lossless | 2 | 459 | 226 | 50.8 | 114 | 56 | 182 | 60.3 |
 | karma | lossless | 1 | 905 | 155 | 82.9 | 226 | 38 | 133 | 85.3 |
 | kubectl_pods | lossy | 1 | 229 | 191 | 16.6 | 57 | 47 | 168 | 26.6 |
@@ -74,6 +76,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | playwright | lossless | 2 | 906 | 185 | 79.6 | 226 | 46 | 125 | 86.2 |
 | pnpm_list | lossy | 1 | 1148 | 339 | 70.5 | 287 | 84 | 315 | 72.6 |
 | progress | lossy | 1 | 2181 | 128 | 94.1 | 545 | 32 | 105 | 95.2 |
+| ps_list | lossy | 2 | 10371 | 4389 | 57.7 | 2592 | 1097 | 4339 | 58.2 |
 | psql_table | lossy | 2 | 11095 | 3950 | 64.4 | 2773 | 987 | 3901 | 64.8 |
 | pytest | lossless | 2 | 1216 | 150 | 87.7 | 304 | 37 | 106 | 91.3 |
 | rspec | lossless | 1 | 443 | 100 | 77.4 | 110 | 25 | 70 | 84.2 |
@@ -87,7 +90,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 163 | 297726 | 139717 | 53.1 | 74431 | 34929 | 91938 | 69.1 |
+| TOTAL | - | 171 | 351586 | 148013 | 57.9 | 87896 | 37003 | 100668 | 71.4 |
 
 ## Lossless and lossy split
 
@@ -95,16 +98,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 99 | 145114 | 64928 | 55.3 |
-| lossy | 64 | 152612 | 74789 | 51.0 |
+| lossless | 101 | 146387 | 65990 | 54.9 |
+| lossy | 70 | 205199 | 82023 | 60.0 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 163 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 171 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **69.1% fewer bytes** (and **53.1%** with CCR disabled).
-- Lossless families (99 fixtures) have **55.3% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **71.4% fewer bytes** (and **57.9%** with CCR disabled).
+- Lossless families (101 fixtures) have **54.9% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

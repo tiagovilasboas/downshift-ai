@@ -4,14 +4,14 @@
 > Repositório oficial: https://github.com/tiagovilasboas/downshift-ai  
 > Licença: Apache 2.0
 
-Este documento apresenta a análise técnica detalhada e os resultados oficiais do benchmark de compactação de saídas de comando do **Downshift**, gerados diretamente a partir do corpus sintético de 163 fixtures compactadas (`internal/compressor/testdata/corpus`) através do comando `make bench`.
+Este documento apresenta a análise técnica detalhada e os resultados oficiais do benchmark de compactação de saídas de comando do **Downshift**, gerados diretamente a partir do corpus sintético de 171 fixtures compactadas (`internal/compressor/testdata/corpus`) através do comando `make bench`.
 
 ---
 
 ## 1. Metodologia do Benchmark
 
 ### Critérios de Medição:
-- **Corpus Oficial:** Composto por **163 fixtures** compactadas, reais e sintéticas, que simulam transcripts de comandos de desenvolvimento comuns (testes, builds, linters e git) e leituras do desktop pelo `agent-desktop`.
+- **Corpus Oficial:** Composto por **171 fixtures** compactadas, reais e sintéticas, que simulam transcripts de comandos de desenvolvimento comuns (testes, builds, linters e git) e leituras do desktop pelo `agent-desktop`.
 - **Modo Seguro e Exit 0:** Apenas fixtures que o Downshift reconhece e compacta com sucesso são computadas. Fixtures em formatos não suportados passam diretamente pelo comportamento *fail-open* e não são computadas como taxas falsas de economia.
 - **Aproximação de Tokens:** A quantidade de tokens é estimada usando a convenção padrão de engenharia de `bytes / 4` (representando uma média realista para saídas textuais em inglês e código-fonte nos tokenizers modernos).
 - **Inclusão do Marcador de Execução:** Tanto os bytes do Downshift quanto os do CCR já incluem o tamanho do marcador informativo injetado ao final de cada execução (`[downshift compact: ...]`).
@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (163 fixtures)** | **297.726 bytes**<br>*(~74.431 tokens)* | **139.717 bytes**<br>*(~34.929 tokens)* | **53.1%** | **91.938 bytes**<br>*(~22.985 tokens)* | **69.1%** |
+| **Total do Corpus (171 fixtures)** | **254.205 bytes**<br>*(~63.551 tokens)* | **113.408 bytes**<br>*(~28.352 tokens)* | **57.9%** | **76.132 bytes**<br>*(~19.033 tokens)* | **71.4%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -34,10 +34,10 @@ O Downshift divide formalmente suas gramáticas em duas categorias de segurança
 
 | Categoria | Fixtures | Bytes Brutos (Raw) | Bytes Downshift | Economia (%) |
 |---|--:|--:|--:|--:|
-| **Lossless (Sem Perda)** | **99** | **145.114** | **64.928** | **55.3%** |
-| **Lossy (Sumarizada)** | **64** | **152.612** | **74.789** | **51.0%** |
+| **Lossless (Sem Perda)** | **101** | **146.387** | **65.990** | **54.9%** |
+| **Lossy (Sumarizada)** | **70** | **205.199** | **82.023** | **60.0%** |
 
-> **Destaque:** Nas famílias *lossless*, o Downshift obtém **55.3% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
+> **Destaque:** Nas famílias *lossless*, o Downshift obtém **54.9% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
 
 ---
 
@@ -53,11 +53,13 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **cargo_test** | lossless | 3 | 3.660 | 284 | **92.2%** | 915 | 71 | 299 | 91.8% |
 | **ctest** | lossless | 1 | 1.359 | 90 | **93.4%** | 339 | 22 | 95 | 93.0% |
 | **cypress** | lossless | 1 | 910 | 162 | **82.2%** | 227 | 40 | 164 | 82.0% |
+| **df_usage** | lossless | 2 | 1.273 | 1.062 | 16.6% | 318 | 265 | 1.016 | 20.2% |
 | **docker_build** | lossy | 1 | 388 | 196 | 49.5% | 97 | 49 | 210 | 45.9% |
 | **docker_images** | lossy | 1 | 248 | 133 | 46.4% | 62 | 33 | 147 | 40.7% |
 | **docker_ps** | lossy | 1 | 475 | 237 | 50.1% | 118 | 59 | 251 | 47.2% |
 | **dotnet_build** | lossy | 1 | 468 | 360 | 23.1% | 117 | 90 | 374 | 20.1% |
 | **dotnet_test** | lossless | 1 | 333 | 111 | 66.7% | 83 | 27 | 120 | 64.0% |
+| **du_sizes** | lossy | 2 | 3.265 | 1.169 | 64.2% | 816 | 292 | 1.122 | 65.6% |
 | **eslint** | lossless | 5 | 19.763 | 15.205 | 23.1% | 4.940 | 3.801 | 4.756 | 75.9% |
 | **file_read** | lossy | 1 | 11.594 | 2.422 | 79.1% | 2.898 | 605 | 2.436 | 79.0% |
 | **flutter_test** | lossless | 5 | 6.624 | 558 | **91.6%** | 1.656 | 139 | 583 | 91.2% |
@@ -80,7 +82,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **gradle** | lossy | 4 | 1.875 | 840 | 55.2% | 468 | 210 | 882 | 53.0% |
 | **grep_counts** | lossy | 1 | 226 | 123 | 45.6% | 56 | 30 | 137 | 39.4% |
 | **grep_rows** | lossless | 1 | 1.920 | 1.307 | 31.9% | 480 | 326 | 975 | 49.2% |
-| **http_fetch** | lossy | 1 | 4.980 | 1.850 | 62.9% | 1.245 | 462 | 1.275 | 74.4% |
+| **http_fetch** | lossy | 3 | 43.931 | 3.526 | **92.0%** | 10.982 | 881 | 3.489 | **92.1%** |
 | **jest** | lossless | 2 | 459 | 226 | 50.8% | 114 | 56 | 254 | 44.7% |
 | **kubectl_pods** | lossy | 1 | 229 | 191 | 16.6% | 57 | 47 | 205 | 10.5% |
 | **lockfile_diff** | lossy | 2 | 4.998 | 675 | **86.5%** | 1.249 | 168 | 703 | 85.9% |
@@ -98,6 +100,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **pip_install** | lossless | 1 | 250 | 86 | 65.6% | 62 | 21 | 100 | 60.0% |
 | **playwright** | lossless | 2 | 906 | 185 | 79.6% | 226 | 46 | 197 | 78.3% |
 | **progress** | lossy | 1 | 2.181 | 128 | **94.1%** | 545 | 32 | 142 | 93.5% |
+| **ps_list** | lossy | 2 | 10.371 | 4.389 | 57.7% | 2.592 | 1.097 | 4.339 | 58.2% |
 | **pytest** | lossless | 2 | 1.216 | 180 | **85.2%** | 304 | 45 | 190 | 84.4% |
 | **rspec** | lossless | 1 | 443 | 100 | 77.4% | 110 | 25 | 106 | 76.1% |
 | **rubocop** | lossless | 2 | 685 | 510 | 25.5% | 171 | 127 | 538 | 21.5% |
@@ -108,7 +111,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **wget_download** | lossless | 3 | 6.084 | 825 | **86.4%** | 1.521 | 206 | 756 | **87.6%** |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **163** | **297.726** | **139.717** | **53.1%** | **74.431** | **34.929** | **91.938** | **69.1%** |
+| **TOTAL** | — | **171** | **351.586** | **148.013** | **57.9%** | **87.896** | **37.003** | **100.668** | **71.4%** |
 
 ---
 
@@ -134,7 +137,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 O Downshift adota um compromisso de transparência científica em relação a métricas de economia:
 
 1. **Degrau A — Preço de Tabela Teórico:** Suposições matemáticas de quanto um modelo custaria. O Downshift não baseia seus produtos nisso.
-2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (53.1% e 69.1% de economia medidos byte a byte em 163 fixtures).
+2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (57.9% e 71.4% de economia medidos byte a byte em 171 fixtures).
 3. **Degrau C — Telemetria Local Real:** O que o seu ambiente registrou em `events.jsonl` e `exec-events.jsonl` (consultável via `downshift stats`).
 4. **Degrau D — Experimento Controlado A/B com Grupo de Controle:** Medição de tarefas reais comparando execuções com e sem Downshift em condições idênticas.
 5. **Degrau E — Fatura e Custo por Tarefa Aceita:** A redução real observada na fatura do provedor de IA no final do mês.

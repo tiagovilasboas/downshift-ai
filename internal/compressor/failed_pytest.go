@@ -61,8 +61,9 @@ var (
 	rePytestVerbosePad = lazyre.New(` +\[ *\d+%\]$`)
 	// rePytestStopping is the "-x" notice, cut: the lead line holds the counts.
 	rePytestStopping = lazyre.New(`^!+ (stopping after \d+ failures?) !+$`)
-	// rePytestFrameSeparator divides the frames of a traceback: "_ _ _ _ _ _".
-	rePytestFrameSeparator = lazyre.New(`^_(?: _)+$`)
+	// rePytestFrameSeparator divides the frames of a traceback: "_ _ _ _ _ _ ",
+	// which pytest prints with a trailing space.
+	rePytestFrameSeparator = lazyre.New(`^_(?: _)+ ?$`)
 )
 
 // compactFailedPytest cuts the session header, the progress and the passing
@@ -166,6 +167,7 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	inFailBlock := false
 	inCaptured := false
 	frameStart := 0
+	var frame pytestFrame
 	var summaryLines []string
 
 	flushSummary := func() {
@@ -178,7 +180,7 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 		}
 	}
 
-	for _, l := range tail {
+	for i, l := range tail {
 		if rePytestStopping.MatchString(l) {
 			// The -x notice only repeats the counts of the lead line.
 			continue
@@ -213,12 +215,13 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 				inCaptured = false
 				kept = append(kept, "_ "+strings.TrimSpace(m[1])+" _")
 				frameStart = len(kept)
+				frame = pytestFrame{}
 				continue
 			}
 			if inFailBlock {
 				if rePytestCapturedHeader.MatchString(l) {
 					inCaptured = true
-					kept = append(kept, l)
+					kept = append(kept, pytestCapturedHeading(l))
 					continue
 				}
 				if inCaptured {
@@ -226,12 +229,28 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 					continue
 				}
 				if rePytestFrameSeparator.MatchString(l) {
-					// An outer frame: only the innermost one is kept.
-					kept = kept[:frameStart]
+					// An outer frame keeps its file:line, not its source.
+					kept = append(kept[:frameStart], outerFrameFacts(kept[frameStart:])...)
+					frameStart = len(kept)
+					frame = pytestFrame{}
 					continue
 				}
-				if rePytestErrorLine.MatchString(l) || rePytestFileLine.MatchString(l) || rePytestSourceLine.MatchString(l) {
-					kept = append(kept, l)
+				if rePytestErrorLine.MatchString(l) {
+					next := ""
+					if i+1 < len(tail) {
+						next = tail[i+1]
+					}
+					if e, ok := frame.errorLine(l, next); ok {
+						kept = append(kept, e)
+					}
+					continue
+				}
+				if rePytestFileLine.MatchString(l) {
+					kept = append(kept, frame.location(l))
+					continue
+				}
+				if rePytestSourceLine.MatchString(l) {
+					kept = append(kept, pytestSourceLine(l))
 					continue
 				}
 				continue

@@ -54,7 +54,7 @@ the lines of tests that passed are cut, and one line at the top says how many:
 | `vitest` 3, 4 and 5 | files marked `✓`, and passed tests and suites in the test tree of a file that failed | `Vitest: N passing files, M passing test lines cut (failures kept verbatim)` |
 | `playwright test` (list reporter) | `✓` lines of tests that passed at their first attempt | `Playwright: N passing tests cut (failures kept verbatim)` |
 | `jest` (also direct `jest`, whose report is on stderr) | passing files and passing test lines | `Jest: N passing files, M passing test lines cut (failures kept verbatim)` |
-| `pytest` | lines of tests that passed | one line at the top with the count cut |
+| `pytest` | lines of tests that passed; in each failure, the rulers, the test's source around the failing line, the source of outer frames (their file:line stays), blank `E` lines, pytest's `-v`/`-vv` hints, `where X = X` lines, and the short test summary that repeats the failures | one line at the top with the count cut |
 | `cargo test` | the whole block of a crate that passed, and the passing `test ... ok` lines of a crate that failed | one line at the top with the count cut |
 | `cargo build`, `cargo check`, `cargo clippy` | `Compiling`/`Checking`/`Downloaded` progress, the `generated N warnings`, `Some errors have detailed explanations` and `For more information` roll-ups, a clippy lint link or `-D warnings` note already printed, and each warning frame, which becomes a digest entry (warnings that differ only in their `quoted` names collapse into one with a count and up to three locations, each with its names; the raw output is in CCR). Every error frame stays as written, carets and source lines included | `cargo build: N errors, M warnings` |
 
@@ -354,9 +354,11 @@ header line outside `key:\tvalue` or unclosed fence keeps the whole run raw.
 `gh pr view` keeps its own summary.
 
 Not built from the same roadmap phase: web-md (HTML to markdown) and toon (TOON
-encoding of JSON). Only the read-style `curl` and `wget` forms are wrapped (see
-[supported tools](../reference/supported-tools.md)), and `gh api` returns JSON that callers parse, so no allowlisted command emits
-either input.
+encoding of JSON). The read-style `curl` and `wget -O -` forms (see
+[supported tools](../reference/supported-tools.md)) show a large HTML body as
+its text (title, headings, paragraphs, link targets) before keeping its ends,
+but that is a cut text view, not a markdown conversion; `gh api` returns JSON
+that callers parse.
 
 ## Relative paths
 
@@ -385,7 +387,7 @@ only the output of failed runs), `downshift compact` stores the raw output under
 and its marker names the id: `downshift retrieve <id>`. Runs of 8 or
 more same-shape lines then fold, because every cut line can be read back with
 `downshift retrieve <id> [--grep RE] [--head N] [--tail N] [--lines A:B]` or the
-MCP tool `retrieve`. On the bench corpus the total saving goes from 53.1% to 69.1%.
+MCP tool `retrieve`. On the bench corpus the total saving goes from 57.9% to 71.4%.
 Bytes later retrieved are subtracted from the savings figures, never below
 zero ([ccr.md](../guides/ccr.md)). The bench figures are with CCR off and on;
 on is the default. Limits, privacy and

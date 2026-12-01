@@ -507,6 +507,7 @@ preserve  pytest      pytest_fail_verbose_colour.txt
 preserve  pytest      pytest_fail_warnings_rA.txt
 preserve  pytest      pytest_fail_tb_no.txt
 preserve  pytest      pytest_fail_tb_line.txt
+preserve  pytest      pytest_fail_many.txt
 preserve  cargo_test  cargo_failed_multi_crate.txt
 preserve  cargo_test  cargo_failed_lib_only.txt
 
@@ -566,6 +567,10 @@ clean     rubocop        rubocop_clean.txt
 clean     rubocop        rubocop_offenses.txt
 clean     http_fetch    http_fetch_clean.txt
 preserve  http_fetch    http_fetch_error_status.txt
+# curl -si of invented pages served by a local python http.server: an HTML page
+# (scripts, styles, nav) and plain text (trailing blanks, blank-line runs).
+clean     http_fetch    http_fetch_html_page.txt
+clean     http_fetch    http_fetch_plain_text.txt
 clean     glab          glab_mr_view_token.txt
 clean     glab          glab_issue_view_header.txt
 preserve  glab          glab_ci_list_plain.txt
@@ -605,3 +610,17 @@ clean     wget_download wget_download_file.txt
 clean     wget_download wget_download_recursive.txt
 clean     wget_download wget_download_spider.txt
 preserve  wget_download wget_download_bar.txt
+# ps, du and df (policy_system.go). Synthetic tables in the macOS and Linux
+# layouts: users, hosts and paths are made up, but du_macos.txt, which is
+# macOS du -h -d 2 of this repository (relative paths only). ps -eo pid,lstart splits a field
+# on spaces and stays raw; a du listing of 30 rows or fewer stays raw; a df row
+# wrapped under a long filesystem name stays raw.
+clean     ps_list     ps_aux_macos.txt
+clean     ps_list     ps_ef_linux.txt
+preserve  ps_list     ps_lstart_preserve.txt
+clean     du_sizes    du_human_comma.txt
+clean     du_sizes    du_macos.txt
+preserve  du_sizes    du_short_preserve.txt
+clean     df_usage    df_macos.txt
+clean     df_usage    df_linux.txt
+preserve  df_usage    df_wrapped_preserve.txt
