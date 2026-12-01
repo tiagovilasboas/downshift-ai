@@ -12,13 +12,15 @@ cargo_tree	2	393	225
 composer	1	405	104
 ctest	1	1359	90
 cypress	1	910	162
+df_usage	2	1273	1062
 docker_build	1	388	196
 docker_images	1	248	133
 docker_ps	1	475	237
 dotnet_build	1	468	360
 dotnet_test	1	333	111
+du_sizes	2	3265	1169
 ecs	1	277	85
-eslint	3	2091	1080
+eslint	5	19763	15205
 file_read	1	11594	2422
 flutter_test	5	6624	558
 generic	4	41608	34006
@@ -66,6 +68,7 @@ pip_install	1	250	86
 playwright	2	906	185
 pnpm_list	1	1148	339
 progress	1	2181	128
+ps_list	2	10371	4389
 psql_table	2	11095	3950
 pytest	2	1216	150
 rspec	1	443	100
@@ -78,6 +81,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	94	125351	49723
-@lossy	64	167805	65361
-@total	158	293156	115084
+@lossless	101	146387	65990
+@lossy	65	179350	69839
+@total	166	325737	135829

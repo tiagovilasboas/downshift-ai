@@ -19,7 +19,8 @@ type held struct {
 
 // compactHeld is the one compaction of a finished run's output, shared by the
 // wrapper (gate.finish) and by output captured after a run (CompactCaptured):
-// the family's compressor, the CCR fold of a clean run it kept raw, then the
+// the family's compressor (or its stored digest once CCR keeps the raw
+// output, stored_digest.go), the CCR fold of a clean run it kept raw, then the
 // balanced cut. keep is the storage port for this run (nil: nothing stored, so
 // nothing is cut with loss). When compacted is false, out is data.
 func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteStderr bool, keep func([]byte) (string, bool), desktop func([]byte) []byte, balanced bool, bal balanceConfig) held {
@@ -28,6 +29,9 @@ func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteS
 	h.compacted = h.passthrough == ""
 	if h.compacted {
 		h.out = keepRawFor(family, exitCode, keep, data, h.out)
+		if d, ok := storedDigest(family, exitCode, keep, bal, data, h.out); ok {
+			h.out, h.folded = d, true
+		}
 		h.out = applyDesktop(desktop, family, data, h.out)
 		if keep != nil && unkeptTiny(data, h.out) {
 			h.out, h.compacted, h.passthrough = data, false, PassthroughSmallOutput

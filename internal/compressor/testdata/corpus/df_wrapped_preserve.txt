@@ -1,0 +1,4 @@
+Filesystem           1K-blocks      Used Available Use% Mounted on
+/dev/mapper/vg0-root-volume-with-a-long-name
+                      41152736  10345678  28693924  27% /
+tmpfs                   817184      1234    815950   1% /run

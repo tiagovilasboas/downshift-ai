@@ -100,6 +100,12 @@ func benchCorpus(t *testing.T) []benchRow {
 		row.reduced += withMarker
 		folded := foldedLen(res.Output)
 		withID := folded + len(execwrap.MarkerWithID(len(in), folded, benchID))
+		if d, ok := compressor.StoredDigest(in, res.Format, ""); ok {
+			// With CCR on, the wrapper prints the format's stored digest instead.
+			if dl := len(d) + len(execwrap.MarkerWithID(len(in), len(d), benchID)); dl < withID {
+				withID = dl
+			}
+		}
 		if withID < len(in) {
 			row.ccr += withID
 		} else {
@@ -135,7 +141,7 @@ func benchCorpus(t *testing.T) []benchRow {
 // (it keeps every failure and signal line, or replaces an all-pass transcript by
 // its summary). The raw output of a lossy family is recoverable only through CCR.
 var lossyFamilies = map[string]bool{
-	"bazel": true, "cargo_build": true, "dotnet_build": true, "eslint": true,
+	"bazel": true, "cargo_build": true, "dotnet_build": true,
 	"generic": true, "gh_run_log": true, "git_log": true, "golangci_lint": true,
 	"go_build": true, "gradle": true, "lockfile_diff": true, "markdown": true,
 	"maven": true, "mypy": true, "npm_audit": true, "progress": true, "ruff": true,
@@ -154,6 +160,9 @@ var lossyFamilies = map[string]bool{
 	"pnpm_list": true,
 	// Padding stripped; the middle rows of a long psql table replaced by a count.
 	"psql_table": true,
+	// A long ps table cut to its heaviest rows (never stored); a long du
+	// listing cut to its largest rows. df_usage is not listed: padding only.
+	"ps_list": true, "du_sizes": true,
 	// wget_download is not listed: only timestamps, rates and progress dots go,
 	// and wgetDownloadInvariant checks every other fact survives.
 	// Timestamps and the run event dropped; long titles cut.
@@ -284,7 +293,8 @@ func TestBenchReport(t *testing.T) {
 func benchCompress(in []byte, f compressor.Format) compressor.Result {
 	switch f {
 	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList,
-		compressor.FormatWgetDownload, compressor.FormatLsRecursive, compressor.FormatGhPrList, compressor.FormatGhIssueList:
+		compressor.FormatWgetDownload, compressor.FormatLsRecursive, compressor.FormatPsList, compressor.FormatDuSizes, compressor.FormatDfUsage,
+		compressor.FormatGhPrList, compressor.FormatGhIssueList:
 		return compressFor(in, f, 0)
 	}
 	return compressor.CompressExit(in, compressor.ModeSafe, 0)
