@@ -37,7 +37,7 @@ O Downshift divide formalmente suas gramáticas em duas categorias de segurança
 | **Lossless (Sem Perda)** | **82** | **113.704** | **45.449** | **60.0%** |
 | **Lossy (Sumarizada)** | **49** | **90.487** | **49.749** | **45.0%** |
 
-> **Destaque:** Nas famílias *lossless*, o Downshift obtém **60.0% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
+> **Destaque:** Nas famílias *lossless*, o Downshift obtém **60.1% de economia média de bytes** sem sacrificar absolutamente nenhuma linha de diagnóstico ou stack trace relevante.
 
 ---
 

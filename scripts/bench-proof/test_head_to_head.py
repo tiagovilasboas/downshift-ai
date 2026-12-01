@@ -70,6 +70,37 @@ def tree_of(root: str) -> dict:
     return out
 
 
+class RecoverTest(unittest.TestCase):
+    """recover() compares a recalled copy with raw from another run of the same command."""
+
+    OUT = b"compact\n[retrieve abc]\n"
+
+    def recover(self, raw: bytes, blob: bytes) -> str:
+        tool = {"exe": "x", "recall": [], "pointer": head_to_head.re.compile(r"retrieve (\w+)")}
+        with mock.patch.object(head_to_head.subprocess, "run", return_value=mock.Mock(stdout=blob)):
+            return head_to_head.recover(tool, self.OUT, raw, {}, ".")
+
+    def test_durations_and_thread_ids_do_not_count(self):
+        raw = b"Finished in 0.06s\nthread 'a' (14513177) panicked\n  duration_ms: 0.59\n"
+        blob = b"Finished in 0.02s\nthread 'a' (14513343) panicked\n  duration_ms: 0.55\n"
+        self.assertEqual(self.recover(raw, blob), "byte-exact")
+
+    def test_tap_summary_duration_does_not_count(self):
+        self.assertEqual(self.recover(b"# duration_ms 41.216\n", b"# duration_ms 42.711583\n"), "byte-exact")
+
+    def test_reordered_lines_are_reported_as_such(self):
+        self.assertEqual(self.recover(b"a\nb\nc\n", b"a\nc\nb\n"), "same lines, order varies")
+
+    def test_a_missing_line_is_not_exact(self):
+        self.assertEqual(self.recover(b"a\nb\nc\n", b"a\nb\n"), "not exact")
+
+    def test_a_changed_line_is_not_exact(self):
+        self.assertEqual(self.recover(b"a\nb\nc\n", b"a\nb\nd\n"), "not exact")
+
+    def test_a_changed_count_is_not_exact(self):
+        self.assertEqual(self.recover(b"3 passed\n", b"2 passed\n"), "not exact")
+
+
 class FixtureTest(unittest.TestCase):
     def test_generation_is_deterministic(self):
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:

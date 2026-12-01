@@ -57,7 +57,7 @@ phpunit	1	260	120
 pip_install	1	250	86
 playwright	2	906	185
 progress	1	2181	128
-pytest	2	1216	180
+pytest	2	1216	150
 rspec	1	443	100
 rubocop	2	685	510
 ruff	2	492	357
@@ -66,6 +66,6 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 vitest	4	3624	967
-@lossless	82	114138	45603
+@lossless	82	114138	45573
 @lossy	49	90487	49852
-@total	131	204625	95455
+@total	131	204625	95425

@@ -22,7 +22,7 @@ pass through unchanged.
 | Swift | `swift test` |
 | Elixir | `mix test` |
 
-A passing run of these is one count line (`Pytest: PASS (25 passed in 0.42s)`). When
+A passing run of these is one count line (`Pytest: PASS (25 passed in 0.42s)`; a plain passing pytest run prints its closing line, `25 passed in 0.42s`, with no marker). When
 CCR keeps the raw output (the default), the kept form is shorter for `go test`
 (package rows and the common prefix are cut; the header keeps the package, no-test
 and coverage min/max figures) and for Pytest, Cargo test, Playwright, Vitest,

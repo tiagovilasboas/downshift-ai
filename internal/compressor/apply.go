@@ -9,6 +9,9 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 	case FormatGoTest:
 		return compressGoTest(input)
 	case FormatPytest:
+		if out, ok := losslessPytest(input); ok {
+			return out, true, PytestLosslessReason
+		}
 		return compressPytest(input)
 	case FormatVitest:
 		return compressVitest(input)
