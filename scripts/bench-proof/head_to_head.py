@@ -226,6 +226,10 @@ def run_all(bin_path: str, dump: str = "", suite: str = "all") -> dict:
             fail = re.compile(spec["fail"] or r"(?!)", re.M)
             row = {"command": cmd, "number": idx, "raw_bytes": len(raw), "raw_exit": raw_rc,
                    "failure_lines": len(failure_lines(raw, fail)), "tools": {}}
+            if dump:
+                os.makedirs(dump, exist_ok=True)
+                with open(os.path.join(dump, f"{idx:02d}-raw.txt"), "wb") as fh:
+                    fh.write(raw)
             for tool in tools:
                 m = measure(tool, spec, raw_rc, raw, env, cwd)
                 output = m.pop("output")

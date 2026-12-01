@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Tiago Vilas Boas.
+# SPDX-License-Identifier: Apache-2.0
+# Stand-in docker for head_to_head.py: prints fixed, realistic output (see ../README.md).
+import sys, random
+a=sys.argv[1:]
+if a[:1]==["info"]: print("27.3.1"); sys.exit(0)
+if a[:1]!=["ps"]: sys.exit(1)
+fmt=a[a.index("--format")+1] if "--format" in a else None
+r=random.Random(7)
+imgs=["postgres:16","redis:7-alpine","nginx:1.27","node:22-slim","python:3.12-slim","grafana/grafana:11.2.0","prom/prometheus:v2.54.1"]
+rows=[]
+for i in range(36):
+    img=r.choice(imgs); up=r.random()<0.6
+    st=f"Up {r.randint(2,59)} minutes" if up else f"Exited ({r.choice([0,0,1,137])}) {r.randint(1,9)} hours ago"
+    ports="0.0.0.0:%d->%d/tcp"%(5000+i,80) if up and r.random()<0.5 else ""
+    cid='%012x'%r.getrandbits(48); created=str(r.randint(1,5))+' days ago'
+    rows.append(dict(ID=cid,Image=img,Command='"docker-entrypoint.s…"',CreatedAt=created,Status=st,Ports=ports,Names=f"svc-{img.split(':')[0].split('/')[-1]}-{i:02d}",State="running" if up else "exited"))
+if fmt:
+    import re
+    for row in rows: print(re.sub(r"\{\{\.(\w+)\}\}",lambda m: row[m.group(1)],fmt.replace("\\t","\t")))
+    sys.exit(0)
+print(f"{'CONTAINER ID':<15}{'IMAGE':<26}{'COMMAND':<25}{'CREATED':<17}{'STATUS':<27}{'PORTS':<29}NAMES")
+for x in rows:
+    print(f"{x['ID']:<15}{x['Image']:<26}{x['Command']:<25}{x['CreatedAt']:<17}{x['Status']:<27}{x['Ports']:<29}{x['Names']}")

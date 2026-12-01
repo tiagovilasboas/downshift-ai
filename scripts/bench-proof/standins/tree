@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Tiago Vilas Boas.
+# SPDX-License-Identifier: Apache-2.0
+# Stand-in tree for head_to_head.py: prints fixed, realistic output (see ../README.md).
+import os
+def walk(p,pre):
+    es=sorted(e for e in os.listdir(p) if not e.startswith('.'))
+    d=f=0
+    for k,e in enumerate(es):
+        last=k==len(es)-1; full=os.path.join(p,e)
+        print(pre+("└── " if last else "├── ")+e)
+        if os.path.isdir(full):
+            d+=1; dd,ff=walk(full,pre+("    " if last else "│   ")); d+=dd; f+=ff
+        else: f+=1
+    return d,f
+print("."); d,f=walk(".","")
+print(f"\n{d} directories, {f} files")
