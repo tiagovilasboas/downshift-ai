@@ -1,0 +1,8 @@
+docs
+notes_draft.md
+notes_final.md
+
+./docs:
+chef's_guide.md
+guide_install.md
+guide_usage.md

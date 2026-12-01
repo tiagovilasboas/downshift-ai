@@ -7,8 +7,8 @@ import "github.com/tiagovilasboas/downshift-ai/internal/compressor"
 
 // commandPlan names the compressor format of a command-directed family and
 // what the compressor needs to know about the argv (compressor.CommandHint).
-// Most families have one format, in commandFormats; the file-read family and
-// the rg and grep match families choose by their flags.
+// Most families have one format, in commandFormats; the file-read family,
+// the rg and grep match families and ls -R choose by their flags.
 func commandPlan(family Family, argv []string) (compressor.Format, compressor.CommandHint) {
 	if len(argv) == 0 {
 		return commandFormats[family], compressor.CommandHint{}
@@ -22,6 +22,10 @@ func commandPlan(family Family, argv []string) (compressor.Format, compressor.Co
 		return rgPlan(argv[1:])
 	case FamilyGrep:
 		return grepPlan(argv[1:])
+	case FamilyLs:
+		if lsRecursive(argv[1:]) {
+			return compressor.FormatLsRecursive, compressor.CommandHint{}
+		}
 	}
 	return commandFormats[family], compressor.CommandHint{}
 }

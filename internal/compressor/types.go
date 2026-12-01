@@ -40,6 +40,7 @@ const (
 	FormatSearch        Format = "search"        // rg, grep
 	FormatFileList      Format = "file_listing"  // ls -R, tree, find
 	FormatLs            Format = "ls_listing"    // ls names; command-directed (CompressCommandOutput)
+	FormatLsRecursive   Format = "ls_recursive"  // ls -R "dir:" blocks, names brace-grouped; command-directed
 	FormatFind          Format = "find_tree"     // find path tree; command-directed
 	FormatTree          Format = "tree_listing"  // tree drawn with indentation; command-directed
 	FormatGrep          Format = "grep_group"    // grep matches grouped by file; command-directed
