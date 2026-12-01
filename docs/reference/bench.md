@@ -78,9 +78,10 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | terraform_plan | lossless | 1 | 317 | 82 | 74.1 | 79 | 20 | 60 | 81.1 |
 | tsc | lossless | 3 | 946 | 231 | 75.6 | 236 | 57 | 165 | 82.6 |
 | turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
+| unified_diff | lossless | 2 | 951 | 949 | 0.2 | 237 | 237 | 903 | 5.0 |
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 138 | 208802 | 97126 | 53.5 | 52200 | 24281 | 60282 | 71.1 |
+| TOTAL | - | 140 | 209753 | 98075 | 53.2 | 52438 | 24518 | 61185 | 70.8 |
 
 ## Lossless and lossy split
 
@@ -88,16 +89,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 88 | 116679 | 46575 | 60.1 |
+| lossless | 90 | 117630 | 47524 | 59.6 |
 | lossy | 50 | 92123 | 50551 | 45.1 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 138 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 140 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **71.1% fewer bytes** (and **53.5%** with CCR disabled).
-- Lossless families (88 fixtures) have **60.1% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **70.8% fewer bytes** (and **53.2%** with CCR disabled).
+- Lossless families (90 fixtures) have **59.6% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 
