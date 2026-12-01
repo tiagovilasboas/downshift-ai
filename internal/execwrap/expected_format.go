@@ -127,6 +127,8 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyAgentDesktop: {compressor.FormatAgentDesktop},
 	FamilyCurl:         {compressor.FormatHTTPFetch},
 	FamilyWget:         {compressor.FormatHTTPFetch},
+	// wget to a file: its stderr log, one line per transfer, nothing lost.
+	FamilyWgetDownload: {compressor.FormatWgetDownload},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
 	FamilyDenoCheck: {compressor.FormatGeneric},
@@ -180,6 +182,7 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyGlab:         compressor.FormatGlab,
 	FamilyCurl:         compressor.FormatHTTPFetch,
 	FamilyWget:         compressor.FormatHTTPFetch,
+	FamilyWgetDownload: compressor.FormatWgetDownload,
 	FamilyAgentDesktop: compressor.FormatAgentDesktop,
 	FamilyDockerLogs:   compressor.FormatDockerLogs,
 	FamilyKubectlLogs:  compressor.FormatKubectlLogs,
@@ -226,6 +229,8 @@ var stderrIsReport = map[Family]bool{
 	FamilyCargoClippy: true,
 	FamilyBazel:       true,
 	FamilyTurboRun:    true,
+	// wget writes its whole log to stderr; a download prints nothing on stdout.
+	FamilyWgetDownload: true,
 }
 
 // compactibleFamily reports whether a family may be compacted at all. A

@@ -27,6 +27,9 @@ var failedStderrIsReport = map[Family]bool{
 	FamilyGitPush:   true,
 	FamilyGitPull:   true,
 	FamilyGitFetch:  true,
+	// wget logs to stderr and exits non-zero on any failed transfer; its
+	// compressor keeps every line it does not know (ERROR 404, refused).
+	FamilyWgetDownload: true,
 }
 
 // failedFormat is the format passed to compressor.CompressFailed for a

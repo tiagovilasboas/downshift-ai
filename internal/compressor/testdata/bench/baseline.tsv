@@ -75,6 +75,7 @@ tsc	3	946	231
 turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
-@lossless	92	119645	49128
+wget_download	3	6084	825
+@lossless	95	125729	49953
 @lossy	57	117878	55836
-@total	149	237523	104964
+@total	152	243607	105789

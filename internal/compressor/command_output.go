@@ -12,7 +12,7 @@ import (
 // CompressCommandOutput compacts the output of a command whose family the caller
 // knows (ls, find, grep). The command names the format, not the text: a plain
 // list of names has no shape that tells ls from find. The guards match
-// CompressExit: a non-zero exit, empty, oversized, binary or non-UTF-8 input
+// CompressExit: a non-zero exit (outside failureKept), empty, oversized, binary or non-UTF-8 input
 // stays raw, and the text goes through the same colour and newline screen.
 // Output the family's compressor does not recognise, or where nothing is gained,
 // comes back unchanged with Applied false (fail open).
@@ -41,12 +41,18 @@ type CommandHint struct {
 	JQ bool
 }
 
+// failureKept lists the command formats that also read a failed run: their
+// rewrite keeps every line it does not know as printed, so a failure line
+// (wget's ERROR 404, a refused connection) survives. wget exits non-zero on
+// any failed transfer, and its log is still the same shape.
+var failureKept = map[Format]bool{FormatWgetDownload: true}
+
 // CompressCommandOutputHint is CompressCommandOutput for the formats that
 // need a CommandHint (file_read, grep_rows); the others ignore it.
 func CompressCommandOutputHint(input []byte, f Format, exitCode int, h CommandHint) Result {
 	res := Result{Output: input, Format: f, OriginalBytes: len(input), ReducedBytes: len(input)}
 	switch {
-	case exitCode > 0:
+	case exitCode > 0 && !failureKept[f]:
 		res.Reason = "nonzero_exit_preserved"
 		return res
 	case len(input) == 0:
@@ -101,6 +107,8 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressAgentDesktop(text)
 	case FormatHTTPFetch:
 		return compressHTTPFetch(text, h)
+	case FormatWgetDownload:
+		return compressWgetDownload(text)
 	case FormatFileRead:
 		return compressFileRead(text, h)
 	case FormatGrepRows:

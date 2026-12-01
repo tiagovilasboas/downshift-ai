@@ -74,10 +74,9 @@ func TestFamilyOfFetchRefusals(t *testing.T) {
 		"curl https://example.com/[1-5]", "curl https://example.com/{a,b}", "curl -- https://example.com",
 		"curl -m abc https://example.com", "curl -m 99999 https://example.com", "curl -m", "curl -",
 		"curl --silent=1 https://example.com", "curl -L -- https://example.com",
-		// wget: writes a file unless the document goes to standard output
-		"wget https://example.com", "wget -q https://example.com", "wget -O out.html https://example.com",
-		"wget -O out https://example.com", "wget -qO out https://example.com", "wget --output-document=out https://example.com",
-		"wget -o log https://example.com", "wget --output-file=log https://example.com", "wget -P dir https://example.com",
+		// wget: a download to a file is FamilyWgetDownload (policy_wget_download_test.go)
+		"wget -qO out https://example.com",
+		"wget -o log https://example.com", "wget --output-file=log https://example.com",
 		"wget -O - -O out https://example.com", "wget -O", "wget -O -", "wget -qO-",
 		"wget -r -O- https://example.com", "wget -i list -O- https://example.com", "wget --post-data=a=1 -O- https://example.com",
 		"wget --post-file=f -O- https://example.com", "wget --header=X:y -O- https://example.com",

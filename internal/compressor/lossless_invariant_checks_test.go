@@ -313,6 +313,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatGitRemoteList: gitRemoteListInvariant,
 	compressor.FormatNodeTest:      runnerInvariant(lastOf(reNodeTapPass)),
 	compressor.FormatWcCounts:      wcCountsInvariant,
+	compressor.FormatWgetDownload:  wgetDownloadInvariant,
 	compressor.FormatLsRecursive:   lsRecursiveInvariant,
 }
 

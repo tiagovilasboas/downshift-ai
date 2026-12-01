@@ -1,0 +1,54 @@
+--2026-12-01 12:48:40--  http://example.test/tree/
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 67 [text/html]
+Saving to: ‘example.test/tree/index.html’
+
+     0K                                                       100% 7,10M=0s
+
+2026-12-01 12:48:40 (7,10 MB/s) - ‘example.test/tree/index.html’ saved [67/67]
+
+Loading robots.txt; please ignore errors.
+--2026-12-01 12:48:40--  http://example.test/robots.txt
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 404 File not found
+2026-12-01 12:48:40 ERROR 404: File not found.
+
+--2026-12-01 12:48:40--  http://example.test/tree/a.txt
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 2 [text/plain]
+Saving to: ‘example.test/tree/a.txt’
+
+     0K                                                       100% 33,1K=0s
+
+2026-12-01 12:48:40 (33,1 KB/s) - ‘example.test/tree/a.txt’ saved [2/2]
+
+--2026-12-01 12:48:40--  http://example.test/tree/sub/b.txt
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 2 [text/plain]
+Saving to: ‘example.test/tree/sub/b.txt’
+
+     0K                                                       100%  977K=0s
+
+2026-12-01 12:48:40 (977 KB/s) - ‘example.test/tree/sub/b.txt’ saved [2/2]
+
+--2026-12-01 12:48:40--  http://example.test/tree/sub/
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 22 [text/html]
+Saving to: ‘example.test/tree/sub/index.html’
+
+     0K                                                       100%  488K=0s
+
+2026-12-01 12:48:40 (488 KB/s) - ‘example.test/tree/sub/index.html’ saved [22/22]
+
+FINISHED --2026-12-01 12:48:40--
+Total wall clock time: 0,007s
+Downloaded: 4 files, 93 in 0s (797 KB/s)

@@ -114,7 +114,7 @@ func compressFor(in []byte, f compressor.Format, exitCode int) compressor.Result
 	if f == compressor.FormatGitBranch || f == compressor.FormatGitRemoteList {
 		return compressor.CompressCommandOutput(in, f, exitCode)
 	}
-	if f == compressor.FormatGlab || f == compressor.FormatAgentDesktop || f == compressor.FormatDockerLogs || f == compressor.FormatKubectlLogs {
+	if f == compressor.FormatGlab || f == compressor.FormatAgentDesktop || f == compressor.FormatDockerLogs || f == compressor.FormatKubectlLogs || f == compressor.FormatWgetDownload {
 		return compressor.CompressCommandOutput(in, f, exitCode)
 	}
 	if f == compressor.FormatHTTPFetch {
