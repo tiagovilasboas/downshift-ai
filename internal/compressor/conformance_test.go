@@ -115,7 +115,8 @@ func compressFor(in []byte, f compressor.Format, exitCode int) compressor.Result
 		return compressor.CompressCommandOutput(in, f, exitCode)
 	}
 	if f == compressor.FormatGlab || f == compressor.FormatAgentDesktop || f == compressor.FormatDockerLogs || f == compressor.FormatKubectlLogs || f == compressor.FormatWgetDownload ||
-		f == compressor.FormatPsList || f == compressor.FormatDuSizes || f == compressor.FormatDfUsage {
+		f == compressor.FormatPsList || f == compressor.FormatDuSizes || f == compressor.FormatDfUsage ||
+		f == compressor.FormatBrewOutdated || f == compressor.FormatBunPmLs {
 		return compressor.CompressCommandOutput(in, f, exitCode)
 	}
 	if f == compressor.FormatHTTPFetch {

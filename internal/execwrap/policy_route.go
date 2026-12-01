@@ -23,6 +23,9 @@ func routeFamily(argv []string) Family {
 	if family := pnpmListFamily(argv); family != FamilyNone {
 		return family
 	}
+	if family := pkgListFamily(argv); family != FamilyNone {
+		return family
+	}
 	if family := frontendFamily(argv); family != FamilyNone {
 		return family
 	}

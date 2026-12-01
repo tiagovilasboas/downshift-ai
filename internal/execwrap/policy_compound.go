@@ -78,7 +78,8 @@ func decideCompound(trimmed, exe string) Decision {
 		}
 		return inner
 	}
-	if pipeKind.filter && (inner.Family == FamilyFileRead || inner.Family == FamilyWc || inner.Family == FamilyAgentDesktop || inner.Family == FamilyDf) {
+	if pipeKind.filter && (inner.Family == FamilyFileRead || inner.Family == FamilyWc || inner.Family == FamilyAgentDesktop || inner.Family == FamilyDf ||
+		inner.Family == FamilyBrewOutdated || inner.Family == FamilyBunPmLs) {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	if len(pipeSegs) > 0 && rowCutFamilies[inner.Family] {
