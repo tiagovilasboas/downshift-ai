@@ -510,6 +510,10 @@ clean     rspec         rspec_pass_clean.txt
 preserve  rspec         rspec_fail.txt
 clean     minitest      minitest_pass_clean.txt
 preserve  minitest      minitest_fail.txt
+clean     karma         karma_pass_clean.txt
+preserve  karma         karma_fail.txt
+clean     ng_build      ng_build_pass_clean.txt
+preserve  ng_build      ng_build_budget_warning.txt
 clean     dotnet_test   dotnet_test_pass_clean.txt
 preserve  dotnet_test   dotnet_test_fail.txt
 clean     mix_test      mix_test_pass_clean.txt

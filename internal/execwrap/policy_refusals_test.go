@@ -21,6 +21,18 @@ func TestFamilyOf_WiredFamiliesAcceptAndRefuse(t *testing.T) {
 		{"rspec -o report.txt", FamilyNone},
 		{"rspec --out=report.txt", FamilyNone},
 
+		{"ng test --watch=false", FamilyNgTest},
+		{"npx ng test --no-watch --browsers=ChromeHeadless", FamilyNgTest},
+		{"ng test", FamilyNone},
+		{"ng test --watch=false --watch", FamilyNone},
+		{"ng build", FamilyNgBuild},
+		{"npx ng build --configuration production", FamilyNgBuild},
+		{"ng build --watch", FamilyNone},
+		{"ng serve", FamilyNone},
+		{"ng generate component foo", FamilyNone},
+		{"pnpm exec ng build", FamilyNgBuild},
+		{"bunx ng test --watch=false", FamilyNgTest},
+
 		{"rake test", FamilyRakeTest},
 		{"bundle exec rake test", FamilyRakeTest},
 		{"bundle exec rake db:migrate", FamilyNone},

@@ -49,6 +49,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | grep_rows | lossless | 1 | 1920 | 1307 | 31.9 | 480 | 326 | 937 | 51.2 |
 | http_fetch | lossy | 1 | 4980 | 1850 | 62.9 | 1245 | 462 | 1236 | 75.2 |
 | jest | lossless | 2 | 459 | 226 | 50.8 | 114 | 56 | 182 | 60.3 |
+| karma | lossless | 1 | 905 | 155 | 82.9 | 226 | 38 | 133 | 85.3 |
 | kubectl_pods | lossy | 1 | 229 | 191 | 16.6 | 57 | 47 | 168 | 26.6 |
 | lockfile_diff | lossy | 2 | 4998 | 675 | 86.5 | 1249 | 168 | 627 | 87.5 |
 | markdown | lossy | 2 | 1063 | 901 | 15.2 | 265 | 225 | 878 | 17.4 |
@@ -57,6 +58,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | mix_test | lossless | 1 | 226 | 103 | 54.4 | 56 | 25 | 72 | 68.1 |
 | mypy | lossy | 2 | 710 | 391 | 44.9 | 177 | 97 | 345 | 51.4 |
 | next_build | lossless | 1 | 578 | 144 | 75.1 | 144 | 36 | 122 | 78.9 |
+| ng_build | lossy | 1 | 1636 | 702 | 57.1 | 409 | 175 | 678 | 58.6 |
 | node_test | lossless | 1 | 434 | 187 | 56.9 | 108 | 46 | 164 | 62.2 |
 | npm_audit | lossy | 1 | 1052 | 431 | 59.0 | 263 | 107 | 407 | 61.3 |
 | npm_install | lossless | 1 | 714 | 87 | 87.8 | 178 | 21 | 65 | 90.9 |
@@ -76,7 +78,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 132 | 204912 | 95557 | 53.4 | 51228 | 23889 | 58848 | 71.3 |
+| TOTAL | - | 134 | 207453 | 96414 | 53.5 | 51863 | 24103 | 59659 | 71.2 |
 
 ## Lossless and lossy split
 
@@ -84,16 +86,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 83 | 114425 | 45708 | 60.1 |
-| lossy | 49 | 90487 | 49849 | 44.9 |
+| lossless | 84 | 115330 | 45863 | 60.2 |
+| lossy | 50 | 92123 | 50551 | 45.1 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 132 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 134 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **71.3% fewer bytes** (and **53.4%** with CCR disabled).
-- Lossless families (83 fixtures) have **60.1% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **71.2% fewer bytes** (and **53.5%** with CCR disabled).
+- Lossless families (84 fixtures) have **60.2% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

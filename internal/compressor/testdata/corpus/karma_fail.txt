@@ -1,0 +1,17 @@
+01 12 2026 09:46:49.423:INFO [karma-server]: Karma v6.4.4 server started at http://localhost:9876/
+01 12 2026 09:46:49.424:INFO [launcher]: Launching browsers ChromeHeadless with concurrency unlimited
+01 12 2026 09:46:49.426:INFO [launcher]: Starting browser ChromeHeadless
+01 12 2026 09:46:50.311:INFO [Chrome Headless 158.0.0.0 (Mac OS 10.15.7)]: Connected on socket fjrcP8yYaOAjOV0FAAAA with id 82107435
+Chrome Headless 158.0.0.0 (Mac OS 10.15.7): Executed 0 of 3 SUCCESS (0 secs / 0 secs)
+[1A[2KChrome Headless 158.0.0.0 (Mac OS 10.15.7): Executed 1 of 3 SUCCESS (0 secs / 0.046 secs)
+[1A[2KChrome Headless 158.0.0.0 (Mac OS 10.15.7): Executed 2 of 3 SUCCESS (0 secs / 0.049 secs)
+[1A[2KChrome Headless 158.0.0.0 (Mac OS 10.15.7) AppComponent should have the 'demo' title FAILED
+	Expected 'demo' to equal 'nope'.
+	    at <Jasmine>
+	    at UserContext.apply (src/app/app.component.spec.ts:20:23)
+	    at _ZoneDelegate.invoke (node_modules/zone.js/fesm2015/zone.js:398:28)
+	    at ProxyZoneSpec.onInvoke (node_modules/zone.js/fesm2015/zone-testing.js:2132:39)
+	    at _ZoneDelegate.invoke (node_modules/zone.js/fesm2015/zone.js:397:34)
+Chrome Headless 158.0.0.0 (Mac OS 10.15.7): Executed 3 of 3 (1 FAILED) (0 secs / 0.051 secs)
+[1A[2KChrome Headless 158.0.0.0 (Mac OS 10.15.7): Executed 3 of 3 (1 FAILED) (0.061 secs / 0.051 secs)
+TOTAL: 1 FAILED, 2 SUCCESS

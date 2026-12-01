@@ -55,6 +55,8 @@ const (
 	FormatMaven         Format = "maven"
 	FormatRspec         Format = "rspec"           // Ruby RSpec
 	FormatMinitest      Format = "minitest"        // Ruby Minitest (rake test, rails test)
+	FormatKarma         Format = "karma"           // Karma (ng test --watch=false)
+	FormatNgBuild       Format = "ng_build"        // Angular ng build chunk tables
 	FormatDotnetTest    Format = "dotnet_test"     // .NET test runner
 	FormatCTest         Format = "ctest"           // CMake ctest runner
 	FormatNodeTest      Format = "node_test"       // node --test TAP report

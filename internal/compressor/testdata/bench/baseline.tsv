@@ -41,6 +41,7 @@ grep_counts	1	226	123
 grep_rows	1	1920	1307
 http_fetch	1	4980	1850
 jest	2	459	226
+karma	1	905	155
 kubectl_pods	1	229	191
 lockfile_diff	2	4998	675
 markdown	2	1063	901
@@ -49,6 +50,7 @@ minitest	1	287	138
 mix_test	1	226	103
 mypy	2	710	391
 next_build	1	578	144
+ng_build	1	1636	702
 node_test	1	434	187
 npm_audit	1	1052	431
 npm_install	1	714	87
@@ -67,6 +69,6 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 vitest	4	3624	967
-@lossless	83	114425	45708
-@lossy	49	90487	49849
-@total	132	204912	95557
+@lossless	84	115330	45863
+@lossy	50	92123	50551
+@total	134	207453	96414

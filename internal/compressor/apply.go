@@ -39,6 +39,10 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressRspec(input)
 	case FormatMinitest:
 		return compressMinitest(input)
+	case FormatKarma:
+		return compressKarma(input)
+	case FormatNgBuild:
+		return compressNgBuild(input)
 	case FormatDotnetTest:
 		return compressDotnetTest(input)
 	case FormatNodeTest:

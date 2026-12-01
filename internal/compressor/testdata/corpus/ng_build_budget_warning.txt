@@ -1,0 +1,30 @@
+❯ Building...
+✔ Building...
+Initial chunk files   | Names            |  Raw size | Estimated transfer size
+chunk-ZZTMTUVS.js     | -                | 108.61 kB |                32.48 kB
+main-OFK65ARL.js      | main             | 102.03 kB |                26.10 kB
+polyfills-5CFQRCPP.js | polyfills        |  34.59 kB |                11.33 kB
+styles-5INURTSO.css   | styles           |   0 bytes |                 0 bytes
+
+                      | Initial total    | 245.22 kB |                69.92 kB
+
+Lazy chunk files      | Names            |  Raw size | Estimated transfer size
+chunk-HL7BXFDL.js     | page10-component | 309 bytes |               309 bytes
+chunk-J6KLBX5X.js     | page11-component | 309 bytes |               309 bytes
+chunk-JB3ZBAKS.js     | page12-component | 309 bytes |               309 bytes
+chunk-M4O6AP2L.js     | page8-component  | 306 bytes |               306 bytes
+chunk-CJNMXL6Q.js     | page9-component  | 306 bytes |               306 bytes
+chunk-IE6YWBKI.js     | page1-component  | 306 bytes |               306 bytes
+chunk-FGQWIAZE.js     | page2-component  | 306 bytes |               306 bytes
+chunk-2276ANAY.js     | page3-component  | 306 bytes |               306 bytes
+chunk-7GGM632N.js     | page4-component  | 306 bytes |               306 bytes
+chunk-HJGSIXAX.js     | page5-component  | 306 bytes |               306 bytes
+chunk-5HCZRDTQ.js     | page6-component  | 306 bytes |               306 bytes
+chunk-Q64QJE2O.js     | page7-component  | 306 bytes |               306 bytes
+
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 200.00 kB was not met by 45.22 kB with a total of 245.22 kB.
+
+Application bundle generation complete. [1.054 seconds]
+
+Output location: /home/dev/demo/dist/demo
+
