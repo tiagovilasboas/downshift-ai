@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-11-30
+
 ### Added
 
 - **`node --test` and `npm test` running it.** `node --test [PATH...]` (bare path operands only; `--eval`, `--require`, `--watch` and every other flag stay unwrapped) is a compacted test runner. The TAP report drops passing results, their duration blocks and `# Subtest:` lines, leads with `node --test: N passed, M failed`, and keeps every `not ok` block and the `# tests`..`# duration_ms` summary verbatim (`npm test`: 3.2 KB to about 1.2 KB). New bench baseline row `node_test`.

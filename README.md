@@ -52,13 +52,13 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.26.0
+## New in v0.27.0
 
-- **More compaction (`#256`, `#257`, `#259`)**: `ls -l` rows become `size name`, grep blocks from one file fold losslessly, `git show HEAD~N` and three-stage pipes are rewritten, and the post-run cut picks its threshold by output kind (2 KiB for searches, git reads and listings).
-- **Head-to-head benchmark (`#258`)**: `make bench-h2h` measures 18 fixed commands; in the 2026-11-30 run Downshift cut 67.4% against rtk's 54.4%, keeping exit codes and byte-exact recovery.
-- **Refusal stage (`#255`)**: every command left unrewritten records the stage that refused it, shown by `downshift discover`.
+- **Beyond Go (`#262`, `#264`, `#265`)**: pytest, cargo, `node --test`, `make`, `wc` and `git --stat` output are compacted; failure lines stay word for word and every original stays retrievable.
+- **Head to head with rtk 1.1.0**: on 34 offline commands Downshift cut 83.1% against rtk's 50.2% and printed the smallest output on 27 of them (rtk on 1).
+- **Lossless lines, no pointer (`#263`, `#266`)**: a passing `go test`, a short `git status` and a plain passing pytest run print one short line; the retrieve marker is `[downshift retrieve <id>]` up to 16 KiB.
 
-[v0.26.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.26.0.md)
+[v0.27.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.27.0.md)
 
 ## New in v0.25.0
 
