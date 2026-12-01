@@ -54,7 +54,7 @@ the lines of tests that passed are cut, and one line at the top says how many:
 | `vitest` 3, 4 and 5 | files marked `✓`, and passed tests and suites in the test tree of a file that failed | `Vitest: N passing files, M passing test lines cut (failures kept verbatim)` |
 | `playwright test` (list reporter) | `✓` lines of tests that passed at their first attempt | `Playwright: N passing tests cut (failures kept verbatim)` |
 | `jest` (also direct `jest`, whose report is on stderr) | passing files and passing test lines | `Jest: N passing files, M passing test lines cut (failures kept verbatim)` |
-| `pytest` | lines of tests that passed | one line at the top with the count cut |
+| `pytest` | lines of tests that passed; in each failure, the rulers, the test's source around the failing line, the source of outer frames (their file:line stays), blank `E` lines, pytest's `-v`/`-vv` hints, `where X = X` lines, and the short test summary that repeats the failures | one line at the top with the count cut |
 | `cargo test` | the whole block of a crate that passed, and the passing `test ... ok` lines of a crate that failed | one line at the top with the count cut |
 
 For Vitest everything from the first `Failed Tests`, `Failed Suites` or

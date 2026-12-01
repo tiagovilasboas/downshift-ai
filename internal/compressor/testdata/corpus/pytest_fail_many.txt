@@ -1,0 +1,207 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0
+rootdir: /work/shop
+configfile: pytest.ini
+testpaths: tests
+collected 22 items
+
+tests/test_cart.py .FFF...F.F.                                           [ 50%]
+tests/test_users.py .FFFFF.FF..                                          [100%]
+
+=================================== FAILURES ===================================
+_____________________________ test_total_with_tax ______________________________
+
+cart = <shop.cart.Cart object at 0x109669f90>
+
+    def test_total_with_tax(cart):
+        total = cart.total("0.08")
+>       assert total == Decimal("3.25")
+E       AssertionError: assert Decimal('3.24') == Decimal('3.25')
+E        +  where Decimal('3.25') = Decimal('3.25')
+
+tests/test_cart.py:20: AssertionError
+____________________________ test_add_zero_quantity ____________________________
+
+    def test_add_zero_quantity():
+        c = Cart()
+>       c.add("apple", 0, "0.50")
+
+tests/test_cart.py:25: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <shop.cart.Cart object at 0x109668e10>, sku = 'apple', qty = 0
+price = '0.50'
+
+    def add(self, sku, qty, price):
+        if qty <= 0:
+>           raise ValueError(f"quantity must be positive, got {qty}")
+E           ValueError: quantity must be positive, got 0
+
+shop/cart.py:10: ValueError
+_____________________________ test_coupon_unknown ______________________________
+
+cart = <shop.cart.Cart object at 0x109704640>
+
+    def test_coupon_unknown(cart):
+>       assert apply_coupon(cart, "SAVE30") == Decimal("2.10")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_cart.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cart = <shop.cart.Cart object at 0x109704640>, code = 'SAVE30'
+
+    def apply_coupon(cart, code):
+        rules = {"SAVE10": Decimal("0.10"), "SAVE20": Decimal("0.20")}
+>       rate = rules[code]
+               ^^^^^^^^^^^
+E       KeyError: 'SAVE30'
+
+shop/cart.py:22: KeyError
+___________________________ test_line_price[4-2.50] ____________________________
+
+qty = 4, expected = '2.50'
+
+    @pytest.mark.parametrize("qty,expected", [(1, "0.50"), (2, "1.00"), (4, "2.50"), (5, "2.50")])
+    def test_line_price(qty, expected):
+        c = Cart()
+        c.add("apple", qty, "0.50")
+>       assert c.subtotal() == Decimal(expected)
+E       AssertionError: assert Decimal('2.00') == Decimal('2.50')
+E        +  where Decimal('2.00') = subtotal()
+E        +    where subtotal = <shop.cart.Cart object at 0x10971c380>.subtotal
+E        +  and   Decimal('2.50') = Decimal('2.50')
+
+tests/test_cart.py:41: AssertionError
+_____________________________ test_items_snapshot ______________________________
+
+cart = <shop.cart.Cart object at 0x1096b2c50>
+
+    def test_items_snapshot(cart):
+>       assert cart.items == {"apple": (3, Decimal("0.50")), "pear": (2, Decimal("0.80"))}
+E       AssertionError: assert {'apple': (3,...imal('0.75'))} == {'apple': (3,...imal('0.80'))}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'pear': (2, Decimal('0.75'))} != {'pear': (2, Decimal('0.80'))}
+E         Use -v to get more diff
+
+tests/test_cart.py:45: AssertionError
+_______________________ test_normalize_lowercases_local ________________________
+
+    def test_normalize_lowercases_local():
+>       assert normalize_email("Ana@Example.COM") == "ana@example.com"
+E       AssertionError: assert 'Ana@example.com' == 'ana@example.com'
+E         
+E         - ana@example.com
+E         ? ^
+E         + Ana@example.com
+E         ? ^
+
+tests/test_users.py:10: AssertionError
+______________________ test_normalize_rejects_missing_at _______________________
+
+    def test_normalize_rejects_missing_at():
+>       with pytest.raises(ValueError, match="invalid email"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: Regex pattern did not match.
+E         Expected regex: 'invalid email'
+E         Actual message: 'not enough values to unpack (expected 2, got 1)'
+
+tests/test_users.py:14: AssertionError
+___________________________ test_parse_profile_roles ___________________________
+
+    def test_parse_profile_roles():
+        p = parse_profile({"name": " Ana ", "age": "31", "roles": ["admin", "billing"]})
+>       assert p == {"name": "Ana", "age": 31, "roles": ["billing", "admin"]}
+E       AssertionError: assert {'name': 'Ana...', 'billing']} == {'name': 'Ana...ng', 'admin']}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'roles': ['admin', 'billing']} != {'roles': ['billing', 'admin']}
+E         Use -v to get more diff
+
+tests/test_users.py:20: AssertionError
+__________________________ test_parse_profile_bad_age __________________________
+
+    def test_parse_profile_bad_age():
+>       assert parse_profile({"name": "Bo", "age": "thirty"})["age"] == 30
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_users.py:24: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = {'name': 'Bo', 'age': 'thirty'}
+
+    def parse_profile(raw):
+        return {
+            "name": raw["name"].strip(),
+>           "age": int(raw["age"]),
+                   ^^^^^^^^^^^^^^^
+            "roles": sorted(raw.get("roles", [])),
+        }
+E       ValueError: invalid literal for int() with base 10: 'thirty'
+
+shop/users.py:9: ValueError
+____________________________ test_load_user_missing ____________________________
+
+    def test_load_user_missing():
+>       assert load_user({}, 42) is None
+               ^^^^^^^^^^^^^^^^^
+
+tests/test_users.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+shop/users.py:16: in load_user
+    return parse_profile(record)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+raw = None
+
+    def parse_profile(raw):
+        return {
+>           "name": raw["name"].strip(),
+                    ^^^^^^^^^^^
+            "age": int(raw["age"]),
+            "roles": sorted(raw.get("roles", [])),
+        }
+E       TypeError: 'NoneType' object is not subscriptable
+
+shop/users.py:8: TypeError
+_______________________________ test_names_list ________________________________
+
+    def test_names_list():
+        names = [parse_profile({"name": n, "age": "1"})["name"] for n in ["a", "b", "c", "d"]]
+>       assert names == ["a", "b", "c", "e"]
+E       AssertionError: assert ['a', 'b', 'c', 'd'] == ['a', 'b', 'c', 'e']
+E         
+E         At index 3 diff: 'd' != 'e'
+E         Use -v to get more diff
+
+tests/test_users.py:38: AssertionError
+_____________________________ test_printing_debug ______________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x1096267b0>
+
+    def test_printing_debug(capsys):
+        print("loading fixtures for user 7")
+>       assert parse_profile({"name": "x", "age": "2"})["age"] == 3
+E       assert 2 == 3
+
+tests/test_users.py:43: AssertionError
+----------------------------- Captured stdout call -----------------------------
+loading fixtures for user 7
+=========================== short test summary info ============================
+FAILED tests/test_cart.py::test_total_with_tax - AssertionError: assert Decim...
+FAILED tests/test_cart.py::test_add_zero_quantity - ValueError: quantity must...
+FAILED tests/test_cart.py::test_coupon_unknown - KeyError: 'SAVE30'
+FAILED tests/test_cart.py::test_line_price[4-2.50] - AssertionError: assert D...
+FAILED tests/test_cart.py::test_items_snapshot - AssertionError: assert {'app...
+FAILED tests/test_users.py::test_normalize_lowercases_local - AssertionError:...
+FAILED tests/test_users.py::test_normalize_rejects_missing_at - AssertionErro...
+FAILED tests/test_users.py::test_parse_profile_roles - AssertionError: assert...
+FAILED tests/test_users.py::test_parse_profile_bad_age - ValueError: invalid ...
+FAILED tests/test_users.py::test_load_user_missing - TypeError: 'NoneType' ob...
+FAILED tests/test_users.py::test_names_list - AssertionError: assert ['a', 'b...
+FAILED tests/test_users.py::test_printing_debug - assert 2 == 3
+======================== 12 failed, 10 passed in 0.04s =========================

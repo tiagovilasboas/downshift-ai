@@ -33,6 +33,7 @@ var (
 		`|rootdir: /` + pytestPathChars +
 		`|configfile: ` + pytestPathValue +
 		`|cachedir: ` + pytestPathValue +
+		`|testpaths: ` + pytestPathChars + `(?:, ` + pytestPathChars + `)*` +
 		`|plugins: [A-Za-z0-9_.-]+-[0-9][A-Za-z0-9_.+-]*(?:, [A-Za-z0-9_.-]+-[0-9][A-Za-z0-9_.+-]*)*` +
 		`|collected \d+ items?(?: / \d+ deselected)?` +
 		`|(?:` + pytestPathChars + `\.py )?[.s]+(?: +\[ *\d+%\])?` +

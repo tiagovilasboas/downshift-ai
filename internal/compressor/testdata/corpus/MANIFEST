@@ -497,6 +497,7 @@ preserve  pytest      pytest_fail_verbose_colour.txt
 preserve  pytest      pytest_fail_warnings_rA.txt
 preserve  pytest      pytest_fail_tb_no.txt
 preserve  pytest      pytest_fail_tb_line.txt
+preserve  pytest      pytest_fail_many.txt
 preserve  cargo_test  cargo_failed_multi_crate.txt
 preserve  cargo_test  cargo_failed_lib_only.txt
 
