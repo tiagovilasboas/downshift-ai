@@ -41,7 +41,7 @@ func relieveStrain(in Input, c choice) choice {
 	if headroom.AllCritical(verdicts) {
 		return keep
 	}
-	p, ok := in.Policy.ProfileNamed(c.profile)
+	p, ok := in.Policy.ProfileFor(c.profile, in.Request.Harness)
 	if !ok || p.Fallback == "" || !critical(verdicts, p.Harness) {
 		return c
 	}

@@ -98,7 +98,8 @@ func checkPercent(source, field string, v float64) error {
 func knownHarness(h contract.HarnessID) bool { return harnessNames[h] }
 
 func validateProfiles(source string, docs []profileDoc) ([]Profile, error) {
-	seen := make(map[contract.ProfileName]bool, len(docs))
+	// A name is unique per harness: one name may serve several harnesses.
+	seen := make(map[string]bool, len(docs))
 	out := make([]Profile, 0, len(docs))
 	for i, d := range docs {
 		field := fmt.Sprintf("routing.profiles[%d]", i)
@@ -106,10 +107,6 @@ func validateProfiles(source string, docs []profileDoc) ([]Profile, error) {
 		if !name.Valid() {
 			return nil, refuse(source, field+".name", "%q is not a valid name (lowercase letters, digits, dot, underscore or dash; up to 64)", d.Name)
 		}
-		if seen[name] {
-			return nil, refuse(source, field+".name", "duplicate profile %q", d.Name)
-		}
-		seen[name] = true
 		tier := contract.Tier(d.Tier)
 		if !tier.Valid() {
 			return nil, refuse(source, field+".tier", "%q is not small, mid or frontier", d.Tier)
@@ -118,6 +115,11 @@ func validateProfiles(source string, docs []profileDoc) ([]Profile, error) {
 		if !knownHarness(harness) {
 			return nil, refuse(source, field+".harness", "unknown harness %q", d.Harness)
 		}
+		key := profileKey(name, harness)
+		if seen[key] {
+			return nil, refuse(source, field+".name", "duplicate profile %q for harness %q", d.Name, d.Harness)
+		}
+		seen[key] = true
 		fallback := contract.ProfileName(d.Fallback)
 		if d.Fallback != "" && !fallback.Valid() {
 			return nil, refuse(source, field+".fallback", "%q is not a valid profile name", d.Fallback)
@@ -231,4 +233,9 @@ func setTarget(source, field string, r *Rule, profile, tier string) error {
 		r.Tier = t
 	}
 	return nil
+}
+
+// profileKey identifies a profile: its name within its harness.
+func profileKey(name contract.ProfileName, harness contract.HarnessID) string {
+	return string(name) + "\x00" + string(harness)
 }

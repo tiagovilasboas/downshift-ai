@@ -59,7 +59,7 @@ func resolve(in Input, requested contract.Tier) choice {
 		// Profile names are lower case, and a harness reports its built-in types
 		// with a capital (Explore, Plan): the match ignores case.
 		name := contract.ProfileName(strings.ToLower(req.AgentType))
-		if _, ok := in.Policy.ProfileNamed(name); ok {
+		if _, ok := in.Policy.ProfileFor(name, req.Harness); ok {
 			if c := profileChoice(in.Policy, req, name, contract.VerdictProfile, ""); c.verdict != contract.VerdictRefusedConfig {
 				return c
 			}
@@ -97,8 +97,8 @@ func agentDefault(in Input, requested contract.Tier) contract.Tier {
 // is not declared, or declared for another harness, is a config error.
 func profileChoice(pol *policy.Policy, req contract.Request, name contract.ProfileName,
 	verdict contract.Verdict, rule contract.RuleID) choice {
-	p, ok := pol.ProfileNamed(name)
-	if !ok || p.Harness != req.Harness {
+	p, ok := pol.ProfileFor(name, req.Harness)
+	if !ok {
 		return refused(contract.ReasonUnknownProfile)
 	}
 	return choice{verdict: verdict, tier: p.Tier, ruleID: rule, profile: name}
