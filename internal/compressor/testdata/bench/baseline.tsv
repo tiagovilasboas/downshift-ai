@@ -23,8 +23,10 @@ file_read	1	11594	2422
 flutter_test	5	6624	558
 generic	4	41608	34006
 gh_checks	1	515	127
+gh_issue_list	1	1369	1149
 gh_pr	2	1843	1774
-gh_run_list	1	378	230
+gh_pr_list	1	3118	2637
+gh_run_list	3	6489	4063
 gh_run_log	2	2451	655
 git_branch	2	887	789
 git_diff	3	810	807
@@ -76,6 +78,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	100	145492	65158
-@lossy	54	115787	54756
-@total	154	261279	119914
+@lossless	99	145114	64928
+@lossy	59	126763	62605
+@total	158	271877	127533
