@@ -34,12 +34,12 @@ func TestTrimCargoFailedBody(t *testing.T) {
 		{
 			name: "named failure loses its decoration",
 			in:   []string{"test a::b ... FAILED", "", "failures:", "", "---- a::b stdout ----", "thread 'a::b' (7) panicked at src/x.rs:1:2:", "boom", "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace", "", "", "failures:", "    a::b", "", cargoResultFailed, ""},
-			want: []string{"thread 'a::b' (7) panicked at src/x.rs:1:2:", "boom", cargoResultFailed},
+			want: []string{"test a::b ... FAILED", "thread 'a::b' (7) panicked at src/x.rs:1:2:", "boom", cargoResultFailed},
 		},
 		{
 			name: "doctest keeps its section header and loses the list",
 			in:   []string{"test src/lib.rs - f (line 3) ... FAILED", "", "failures:", "", "---- src/lib.rs - f (line 3) stdout ----", "thread 'main' panicked at src/lib.rs:4:1:", "boom", "", "failures:", "    src/lib.rs - f (line 3)", "", cargoResultFailed},
-			want: []string{"---- src/lib.rs - f (line 3) stdout ----", "thread 'main' panicked at src/lib.rs:4:1:", "boom", cargoResultFailed},
+			want: []string{"test src/lib.rs - f (line 3) ... FAILED", "---- src/lib.rs - f (line 3) stdout ----", "thread 'main' panicked at src/lib.rs:4:1:", "boom", cargoResultFailed},
 		},
 		{
 			name: "a failure with no section keeps its line and the list",

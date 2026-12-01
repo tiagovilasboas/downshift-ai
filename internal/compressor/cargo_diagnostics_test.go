@@ -178,14 +178,14 @@ func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
 	got := string(CompressFailed([]byte(in), FormatCargoTest).Output)
 	for _, w := range []string{
 		"src/lib.rs:2:9: warning: unused variable: `unused`\n",
-		"thread 'tests::adds_wrongly' panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
+		"tests::adds_wrongly ... FAILED\n", "thread 'tests::adds_wrongly' panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
 		"test result: FAILED. 3 passed; 1 failed;", "error: test failed, to rerun pass `--lib`\n",
 	} {
 		if !strings.Contains(got, w) {
 			t.Errorf("missing %q in\n%s", w, got)
 		}
 	}
-	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "generated 1 warning", "running 4 tests", "failures:", "---- ", "tests::adds_wrongly ... FAILED"} {
+	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "generated 1 warning", "running 4 tests", "failures:", "---- "} {
 		if strings.Contains(got, d) {
 			t.Errorf("should not contain %q in\n%s", d, got)
 		}
