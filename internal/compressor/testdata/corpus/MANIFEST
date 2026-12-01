@@ -624,3 +624,12 @@ preserve  du_sizes    du_short_preserve.txt
 clean     df_usage    df_macos.txt
 clean     df_usage    df_linux.txt
 preserve  df_usage    df_wrapped_preserve.txt
+# brew outdated --verbose rows (invented list): parentheses and spaces go, every
+# name and version stays; a pinned row is kept as printed. Plain brew outdated off a
+# terminal prints names only and stays raw. bun pm ls (header path anonymised):
+# the tree drawing becomes indentation and a run of one scope shares a line.
+clean     brew_outdated brew_outdated_verbose.txt
+preserve  brew_outdated brew_outdated_names.txt
+clean     bun_pm_ls   bun_pm_ls_flat.txt
+clean     bun_pm_ls   bun_pm_ls_all.txt
+preserve  bun_pm_ls   bun_pm_ls_nested_group_preserve.txt
