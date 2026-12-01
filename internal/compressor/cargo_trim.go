@@ -10,11 +10,13 @@ import (
 )
 
 // Trimming of what a cargo run prints around the facts a reader needs: the
-// code frames of a rustc error, and the decoration of a failed test block. The
-// raw output stays retrievable from CCR.
+// boilerplate a rustc error frame repeats, and the decoration of a failed test
+// block. The raw output stays retrievable from CCR.
 var (
-	// An underline line has no gutter number: "  |     ^^^ expected `u32`".
-	reCargoUnderline = lazyre.New(`^\s*\|\s*[\^~+\-]+(?:\s+(\S.*))?$`)
+	// A one-line frame note that says nothing about this site: clippy's lint
+	// link and the "#[warn(...)] on by default" / "-D x implied by -D warnings"
+	// origin of a lint.
+	reCargoBoilerplate = lazyre.New("^\\s*= (?:help: for further information visit \\S+|note: `#\\[(?:warn|deny)\\([^`]*\\)\\]`.* on by default|note: `-D [^`]+` implied by `-D warnings`|help: to override `-D warnings` add `#\\[allow\\([^`]+\\)\\]`)$")
 	// The "test X ... FAILED" line, the "---- X stdout ----" section header
 	// and the panic line that names the thread.
 	reCargoFailedTest    = lazyre.New(`^test (\S.*) \.\.\. FAILED$`)
@@ -24,28 +26,21 @@ var (
 	cargoBacktraceNoteRe = lazyre.New("^note: run with `RUST_BACKTRACE")
 )
 
-// trimCargoErrorFrame keeps an error frame's headline, its locations, the text
-// of its labels and its "= note:" / "= help:" / "help:" lines. Source lines
-// ("3 |     1"), empty gutters and underlines go; a label printed after an
-// underline stays as an indented line.
-func trimCargoErrorFrame(frame []string) []string {
-	var out []string
-	for i, l := range frame {
-		switch {
-		case i == 0:
-			out = append(out, l)
-		case strings.TrimSpace(l) == "", strings.HasPrefix(l, "..."):
-		case reCargoDiagLocation.MatchString(l):
-			out = append(out, l)
-		case l[0] >= '0' && l[0] <= '9':
-			// numbered source line
-		case strings.HasPrefix(strings.TrimSpace(l), "|"):
-			if m := reCargoUnderline.FindStringSubmatch(l); m != nil && m[1] != "" {
-				out = append(out, "  "+m[1])
+// trimCargoErrorFrame keeps an error frame as written: headline, locations,
+// source lines, carets and labels. The one cut is a boilerplate note
+// (reCargoBoilerplate) already printed by an earlier frame; seen records the
+// ones printed. Each such note is one line, so nothing that continues it goes.
+func trimCargoErrorFrame(frame []string, seen map[string]bool) []string {
+	out := make([]string, 0, len(frame))
+	for _, l := range frame {
+		if reCargoBoilerplate.MatchString(l) {
+			key := strings.TrimSpace(l)
+			if seen[key] {
+				continue
 			}
-		default:
-			out = append(out, l)
+			seen[key] = true
 		}
+		out = append(out, l)
 	}
 	return out
 }

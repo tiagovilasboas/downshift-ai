@@ -1,0 +1,291 @@
+    Checking itoa v1.0.19
+    Checking warnlib v0.1.0 (/work/warnlib)
+warning: unused import: `std::collections::HashMap`
+ --> src/net.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::io::Read`
+ --> src/net.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src/store.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Read`
+ --> src/store.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+ --> src/parse.rs:1:5
+  |
+1 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::io::Read`
+ --> src/parse.rs:2:5
+  |
+2 | use std::io::Read;
+  |     ^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+ --> src/net.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+  |
+  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `tries`
+ --> src/net.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+  |
+  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `label`
+ --> src/net.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/net.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: variable does not need to be mutable
+ --> src/store.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+
+warning: unused variable: `tries`
+ --> src/store.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+
+warning: unused variable: `label`
+ --> src/store.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/store.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: variable does not need to be mutable
+ --> src/parse.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+
+warning: unused variable: `tries`
+ --> src/parse.rs:7:9
+  |
+7 |     let mut tries = 0;
+  |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_tries`
+
+warning: unused variable: `label`
+ --> src/parse.rs:8:9
+  |
+8 |     let label = "x";
+  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_label`
+
+warning: unused variable: `len`
+  --> src/parse.rs:14:9
+   |
+14 |     let len = v.len();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_len`
+
+warning: unused variable: `unused_buf`
+ --> src/lib.rs:7:9
+  |
+7 |     let unused_buf = 3;
+  |         ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused_buf`
+
+warning: function `net_open` is never used
+ --> src/net.rs:4:4
+  |
+4 | fn net_open() {}
+  |    ^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `net_close` is never used
+ --> src/net.rs:5:4
+  |
+5 | fn net_close() {}
+  |    ^^^^^^^^^
+
+warning: function `net_retry` is never used
+ --> src/net.rs:6:4
+  |
+6 | fn net_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^
+
+warning: function `store_open` is never used
+ --> src/store.rs:4:4
+  |
+4 | fn store_open() {}
+  |    ^^^^^^^^^^
+
+warning: function `store_close` is never used
+ --> src/store.rs:5:4
+  |
+5 | fn store_close() {}
+  |    ^^^^^^^^^^^
+
+warning: function `store_retry` is never used
+ --> src/store.rs:6:4
+  |
+6 | fn store_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^^^
+
+warning: function `parse_open` is never used
+ --> src/parse.rs:4:4
+  |
+4 | fn parse_open() {}
+  |    ^^^^^^^^^^
+
+warning: function `parse_close` is never used
+ --> src/parse.rs:5:4
+  |
+5 | fn parse_close() {}
+  |    ^^^^^^^^^^^
+
+warning: function `parse_retry` is never used
+ --> src/parse.rs:6:4
+  |
+6 | fn parse_retry(count: u32) -> u32 {
+  |    ^^^^^^^^^^^
+
+warning: unneeded `return` statement
+  --> src/net.rs:10:5
+   |
+10 |     return count + 1;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_return
+   = note: `#[warn(clippy::needless_return)]` on by default
+help: remove `return`
+   |
+10 -     return count + 1;
+10 +     count + 1
+   |
+
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+  --> src/net.rs:13:19
+   |
+13 | pub fn net_run(v: &Vec<u32>) -> bool {
+   |                   ^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#ptr_arg
+   = note: `#[warn(clippy::ptr_arg)]` on by default
+help: change this to
+   |
+13 - pub fn net_run(v: &Vec<u32>) -> bool {
+13 + pub fn net_run(v: &[u32]) -> bool {
+   |
+
+warning: length comparison to zero
+  --> src/net.rs:15:8
+   |
+15 |     if v.len() == 0 { return false; }
+   |        ^^^^^^^^^^^^ help: using `is_empty` is clearer and more explicit: `v.is_empty()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+   = note: `#[warn(clippy::len_zero)]` on by default
+
+warning: unneeded `return` statement
+  --> src/store.rs:10:5
+   |
+10 |     return count + 1;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_return
+help: remove `return`
+   |
+10 -     return count + 1;
+10 +     count + 1
+   |
+
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+  --> src/store.rs:13:21
+   |
+13 | pub fn store_run(v: &Vec<u32>) -> bool {
+   |                     ^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#ptr_arg
+help: change this to
+   |
+13 - pub fn store_run(v: &Vec<u32>) -> bool {
+13 + pub fn store_run(v: &[u32]) -> bool {
+   |
+
+warning: length comparison to zero
+  --> src/store.rs:15:8
+   |
+15 |     if v.len() == 0 { return false; }
+   |        ^^^^^^^^^^^^ help: using `is_empty` is clearer and more explicit: `v.is_empty()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+
+warning: unneeded `return` statement
+  --> src/parse.rs:10:5
+   |
+10 |     return count + 1;
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#needless_return
+help: remove `return`
+   |
+10 -     return count + 1;
+10 +     count + 1
+   |
+
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+  --> src/parse.rs:13:21
+   |
+13 | pub fn parse_run(v: &Vec<u32>) -> bool {
+   |                     ^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#ptr_arg
+help: change this to
+   |
+13 - pub fn parse_run(v: &Vec<u32>) -> bool {
+13 + pub fn parse_run(v: &[u32]) -> bool {
+   |
+
+warning: length comparison to zero
+  --> src/parse.rs:15:8
+   |
+15 |     if v.len() == 0 { return false; }
+   |        ^^^^^^^^^^^^ help: using `is_empty` is clearer and more explicit: `v.is_empty()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#len_zero
+
+warning: `warnlib` (lib) generated 37 warnings (run `cargo clippy --fix --lib -p warnlib -- ` to apply 25 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s

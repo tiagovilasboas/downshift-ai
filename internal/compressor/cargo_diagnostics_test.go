@@ -30,12 +30,9 @@ const cargoErrFrame = "error[E0308]: mismatched types\n" +
 	"3 |     1.to_string()\n" +
 	"  |      ++++++++++++\n\n"
 
-// cargoErrTrimmed is what cargoErrFrame keeps: no source line, no underline.
-const cargoErrTrimmed = "error[E0308]: mismatched types\n" +
-	" --> src/lib.rs:3:5\n" +
-	"  expected `String` because of return type\n" +
-	"  expected `String`, found integer\n" +
-	"help: try using a conversion method\n"
+// cargoErrKept is what cargoErrFrame keeps: all of it but its closing blank
+// line, source lines and carets included.
+var cargoErrKept = strings.TrimSuffix(cargoErrFrame, "\n")
 
 func cargoWarn(name string, line int) string {
 	return fmt.Sprintf(cargoWarnFrame, name, line, line, name)
@@ -74,22 +71,28 @@ func TestCompressCargoBuildDiagnostics(t *testing.T) {
 				"  ... 3 more\n",
 		},
 		{
-			name: "two kinds stay apart in first-seen order",
+			name: "one kind with other names collapses and keeps each name",
 			in:   compiling + cargoWarn("a", 2) + cargoWarn("b", 5) + cargoWarn("a", 9) + finished,
 			exact: "cargo build: 0 errors, 3 warnings\n" +
-				"warning: unused variable: `a` (2x)\n  --> src/lib.rs:2:9\n  --> src/lib.rs:9:9\n" +
-				"src/lib.rs:5:9: warning: unused variable: `b`\n",
+				"warning: unused variable: `…` (3x)\n  --> src/lib.rs:2:9 `a`\n  --> src/lib.rs:5:9 `b`\n  --> src/lib.rs:9:9 `a`\n",
 		},
 		{
-			name:    "error frame keeps headline, location, labels and help, not the code",
+			name: "two kinds stay apart in first-seen order",
+			in:   compiling + cargoWarn("a", 2) + "warning: function `f` is never used\n --> src/lib.rs:4:4\n  |\n4 | fn f() {}\n  |    ^\n\n" + cargoWarn("a", 9) + finished,
+			exact: "cargo build: 0 errors, 3 warnings\n" +
+				"warning: unused variable: `a` (2x)\n  --> src/lib.rs:2:9\n  --> src/lib.rs:9:9\n" +
+				"src/lib.rs:4:4: warning: function `f` is never used\n",
+		},
+		{
+			name:    "error frame is kept as written",
 			in:      "  Downloaded serde v1.0.0\n  Downloaded rand v0.8.0\n" + compiling + compiling + cargoErrFrame + "error: could not compile `h2h` (lib) due to 1 previous error\n",
-			want:    []string{cargoErrTrimmed, "error: could not compile `h2h` (lib) due to 1 previous error\n", "cargo build: 1 error, 0 warnings\n"},
-			dropped: []string{"Compiling", "pub fn f()", "1.to_string()", "^", "++++"},
+			want:    []string{cargoErrKept, "error: could not compile `h2h` (lib) due to 1 previous error\n", "cargo build: 1 error, 0 warnings\n"},
+			dropped: []string{"Compiling", "Downloaded"},
 		},
 		{
 			name:    "error and warning mixed",
 			in:      compiling + cargoWarn("unused", 2) + cargoErrFrame + "error: aborting due to 1 previous error; 1 warning emitted\n",
-			want:    []string{cargoErrTrimmed, "src/lib.rs:2:9: warning: unused variable: `unused`\n", "cargo build: 1 error, 1 warning\n"},
+			want:    []string{cargoErrKept, "src/lib.rs:2:9: warning: unused variable: `unused`\n", "cargo build: 1 error, 1 warning\n"},
 			dropped: []string{"#[warn", "prefix it with an underscore"},
 		},
 		{

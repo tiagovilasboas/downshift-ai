@@ -32,14 +32,18 @@ var failedRunFormats = map[Format]failedRunFormat{
 	FormatPytest:     {name: "pytest", label: "pytest", text: colourFreeFailedText, compact: compactFailedPytest},
 	FormatNodeTest:   {name: "node_test", label: "node --test", text: colourFreeFailedText, compact: compactNodeTap},
 	FormatCargoTest:  {name: "cargo_test", label: "cargo test", text: plainFailedCargoText, compact: compactFailedCargo},
-	FormatMaven:      {name: "maven", label: "maven", text: plainFailedMavenText, compact: compactFailedMaven},
+	// cargo build and check share a format; clippy has its own.
+	FormatCargoBuild:  {name: "cargo_build", label: "cargo build", text: plainFailedCargoBuildText, compact: compactFailedCargoDiagnostics("cargo_build")},
+	FormatCargoClippy: {name: "cargo_clippy", label: "cargo clippy", text: plainFailedCargoBuildText, compact: compactFailedCargoDiagnostics("cargo_clippy")},
+	FormatMaven:       {name: "maven", label: "maven", text: plainFailedMavenText, compact: compactFailedMaven},
 	// make wraps another program's transcript; FormatGoTestRuns names it.
 	FormatGoTestRuns: {name: "make", label: "make", text: plainMakeFailedText, compact: compactMakeFailedRun},
 }
 
 // CompressFailed compacts the output of a command that exited non-zero, for
 // the formats that support it (go test, vitest, playwright, jest, pytest, cargo test and
-// Maven, which also cuts stack frames: maven_failed.go). It cuts only
+// Maven, which also cuts stack frames: maven_failed.go; cargo build, check and
+// clippy digest their warnings: cargo_build_failed.go). It cuts only
 // the lines of tests and packages that passed and keeps every other line byte
 // for byte, so each failure keeps its context. Output it cannot classify,
 // CRLF, a missing final newline, or output without a failure signal comes back

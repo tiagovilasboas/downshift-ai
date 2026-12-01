@@ -51,6 +51,37 @@ func TestRun_FailedCargoTestCompactsMergedStreams(t *testing.T) {
 	}
 }
 
+// A failed cargo build, check or clippy run writes everything on stderr and
+// exits 101. The wrapper compacts it, keeps every error frame with its source
+// lines and carets, and returns the exit code.
+func TestRun_FailedCargoBuildCompactsStderr(t *testing.T) {
+	raw := cargoCorpus(t, "cargo_build_failed_errors.txt")
+	for _, tc := range []struct {
+		argv   []string
+		format compressor.Format
+	}{
+		{[]string{"cargo", "build"}, compressor.FormatCargoBuild},
+		{[]string{"cargo", "check"}, compressor.FormatCargoBuild},
+		{[]string{"cargo", "clippy"}, compressor.FormatCargoClippy},
+	} {
+		t.Run(strings.Join(tc.argv, " "), func(t *testing.T) {
+			body := compressor.CompressFailed([]byte(raw), tc.format).Output
+			want := string(body) + Marker(len(raw), len(body))
+			fakeBin(t, "cargo", emit(raw, true)+"exit 101")
+			r, out, errOut := run(t, tc.argv, true)
+			if r.ExitCode != 101 || !r.Compacted || errOut != "" || out != want {
+				t.Fatalf("result=%+v stdout=%q stderr=%q", r, out, errOut)
+			}
+			for _, l := range []string{"error[E0425]: cannot find value `undefined_name` in this scope\n  --> src/main.rs:17:20\n   |\n17 |     println!(\"{}\", undefined_name);\n   |                    ^^^^^^^^^^^^^^ not found in this scope\n",
+				"error: could not compile `demo` (bin \"demo\") due to 3 previous errors; 6 warnings emitted\n"} {
+				if !strings.Contains(out, l) {
+					t.Errorf("lost error lines %q", l)
+				}
+			}
+		})
+	}
+}
+
 func TestRun_FailedCargoTestKillSwitchAndCompileErrorStayRaw(t *testing.T) {
 	raw := cargoCorpus(t, "cargo_failed_lib_only.txt")
 	fakeBin(t, "cargo", emit(raw, false)+"exit 101")
