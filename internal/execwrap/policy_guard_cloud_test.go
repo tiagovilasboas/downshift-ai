@@ -64,6 +64,16 @@ func TestPsqlStatementsWithSpaces(t *testing.T) {
 			t.Errorf("psql -c %q = %q, want none", stmt, got)
 		}
 	}
+	for _, stmt := range []string{`\copy t to 'x'`, `\o out.txt`, `\! rm -rf x`, `\i dump.sql`, `\lo_import x`, `\dt; \! ls`, `\d a b`} {
+		if got := FamilyOf([]string{"psql", "-c", stmt}); got != FamilyNone {
+			t.Errorf("psql -c %q = %q, want none", stmt, got)
+		}
+	}
+	for _, stmt := range []string{`\d`, `\dt`, `\d orders`, `\d+ public.orders`, `\di`, `\l`, `\dn+`} {
+		if got := FamilyOf([]string{"psql", "-c", stmt}); got != FamilyPsql {
+			t.Errorf("psql -c %q = %q, want psql", stmt, got)
+		}
+	}
 	for _, stmt := range []string{"select 1", "select * from users where id = 3", "show all", "explain select 1"} {
 		if got := FamilyOf([]string{"psql", "-d", "shop", "-c", stmt}); got != FamilyPsql {
 			t.Errorf("psql -c %q = %q, want psql", stmt, got)

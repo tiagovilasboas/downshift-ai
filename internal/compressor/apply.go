@@ -171,6 +171,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressECS(input)
 	case FormatPnpmList:
 		return compressPnpmList(input)
+	case FormatPsqlTable:
+		return compressPsqlTable(input)
 	case FormatUnifiedDiff:
 		return compressUnifiedDiff(input)
 	case FormatGtLog:
