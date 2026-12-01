@@ -776,6 +776,7 @@ written. The family name is the only command fact telemetry keeps.
 | `depcheck` | `depcheck`, `npx depcheck`; `--parsers`, `--detectors`, `--specials` and remote URLs refused (generic chain only) | compresses |
 | `madge` | `madge --circular <path>`, `npx madge ...`; `--image`, config options and remote URLs refused (generic chain only) | compresses |
 | `rspec` | `rspec`; `--init`, `-o`/`--out` refused (green run only; pending examples keep it raw) | compresses |
+| `rake-test` | `rake test` exactly (Minitest green run only; any failure, error, warning or extra line keeps it raw); every other rake task runs raw | compresses |
 | `rubocop` | `rubocop`; `-a`, `-A`, `-x`, `--auto-correct*`, `--autocorrect*`, `-o`/`--out`, `--auto-gen-config` and any `--format` other than `clang` refused | compresses |
 | `mise` | `mise` | passes through |
 | `asdf` | `asdf` | passes through |

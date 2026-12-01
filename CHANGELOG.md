@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`rake test` compacts.** A green Minitest run (the seed, the dots, the timing and the summary, including Rails' parallel banner and skips) folds to one `PASS minitest:` line with the run, assertion and skip counts. Any failure, error, warning or other line keeps it raw, and every other rake task is not wrapped. A 400-test green run goes from 562 bytes to 84.
 - **Healthy pods fold into one count line.** In `kubectl get pods` (with or without `-A`), when three or more pods are Running with every container ready, or Completed, and never restarted, they print as one line such as `9 pods Running and ready, no restarts: kube-system 8, local-path-storage 1`; every other pod keeps its row above it. On a fresh kind cluster (9 pods) the table goes from 1,100 bytes to 75 plus the retrieve marker, where it was 522.
 
 ### Fixed

@@ -21,6 +21,11 @@ func TestFamilyOf_WiredFamiliesAcceptAndRefuse(t *testing.T) {
 		{"rspec -o report.txt", FamilyNone},
 		{"rspec --out=report.txt", FamilyNone},
 
+		{"rake test", FamilyRakeTest},
+		{"rake", FamilyNone},
+		{"rake db:migrate", FamilyNone},
+		{"rake test TEST=test/foo_test.rb", FamilyNone},
+
 		{"rubocop", FamilyRubocop},
 		{"rubocop app/ --format clang", FamilyRubocop},
 		{"rubocop -a", FamilyNone},

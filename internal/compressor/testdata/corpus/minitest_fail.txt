@@ -1,0 +1,14 @@
+Run options: --seed 27182
+
+# Running:
+
+.........F..........
+
+Finished in 0.120934s, 165.3795 runs/s, 413.4486 assertions/s.
+
+  1) Failure:
+InvoiceTest#test_total_includes_tax [test/models/invoice_test.rb:14]:
+Expected: 110.0
+  Actual: 100.0
+
+20 runs, 50 assertions, 1 failures, 0 errors, 0 skips
