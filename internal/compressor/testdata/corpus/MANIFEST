@@ -507,6 +507,8 @@ clean     tsc         tsc_pass_build_mode.txt
 clean     tsc         tsc_pass_vite_app.txt
 clean     eslint      eslint_violations_react.txt
 clean     eslint      eslint_violations_warnings.txt
+clean     eslint      eslint_stylish_fixable.txt
+clean     eslint      eslint_stylish_warnings_fixable.txt
 # BN-7: failing runner fixtures and a second clean sample for single-sample families (all synthetic).
 preserve  nx            nx_failed_target.txt
 preserve  turbo         turbo_failed_task.txt
