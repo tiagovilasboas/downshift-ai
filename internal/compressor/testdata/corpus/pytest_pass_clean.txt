@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
 platform darwin -- Python 3.12.3, pytest-8.1.1, pluggy-1.4.0
-rootdir: /Users/tiago.boas/project
+rootdir: /Users/developer1/project
 collected 25 items
 
 tests/test_auth.py .....                                                 [ 20%]
