@@ -20,13 +20,15 @@ dotnet_build	1	468	360
 dotnet_test	1	333	111
 du_sizes	2	3265	1169
 ecs	1	277	85
-eslint	3	2091	1080
+eslint	5	19763	15205
 file_read	1	11594	2422
 flutter_test	5	6624	558
 generic	4	41608	34006
 gh_checks	1	515	127
+gh_issue_list	1	1369	1149
 gh_pr	2	1843	1774
-gh_run_list	1	378	230
+gh_pr_list	1	3118	2637
+gh_run_list	3	6489	4063
 gh_run_log	2	2451	655
 git_branch	2	887	789
 git_diff	3	810	807
@@ -79,6 +81,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	97	127002	51015
-@lossy	61	131514	61394
-@total	158	258516	112409
+@lossless	101	146387	65990
+@lossy	63	140399	68163
+@total	164	286786	134153

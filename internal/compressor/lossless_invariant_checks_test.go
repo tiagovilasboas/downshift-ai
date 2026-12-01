@@ -316,6 +316,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatWgetDownload:  wgetDownloadInvariant,
 	compressor.FormatLsRecursive:   lsRecursiveInvariant,
 	compressor.FormatDfUsage:       sameWordsInvariant,
+	compressor.FormatEslint:        eslintInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,
@@ -337,7 +338,6 @@ var invariantAllowlist = map[compressor.Format]string{
 	compressor.FormatGitStatus:      "clean tree: branch line is the only signal and is kept by the family's own tests",
 	compressor.FormatGhPr:           "field list, not a runner; no failure signal",
 	compressor.FormatGhChecks:       "check list; a failing check is a preserve fixture, not a clean one (TODO)",
-	compressor.FormatGhRunList:      "run list; a failing run is a preserve fixture, not a clean one (TODO)",
 	compressor.FormatLs:             "name listing; every name is the signal, compared by the listing tests (TODO)",
 	compressor.FormatFind:           "path tree; every path is the signal, compared by the listing tests (TODO)",
 	compressor.FormatArtisanMigrate: "migration summary; clean run has no failure lines",

@@ -1,0 +1,30 @@
+completed	success	Summarise binary curl and wget bodies in one line (#295)	CodeQL	main	push	46717413860	1m57s	2026-12-01T18:40:04Z
+completed	success	Summarise binary curl and wget bodies in one line (#295)	OpenSSF Scorecard	main	push	46717413851	52s	2026-12-01T18:40:04Z
+completed	success	Summarise binary curl and wget bodies in one line (#295)	ci	main	push	46717413819	3m4s	2026-12-01T18:40:04Z
+completed	success	Summarise binary curl and wget bodies in one line	CodeQL	feat/fetch-binary-body	pull_request	46715352109	1m47s	2026-12-01T18:29:32Z
+completed	success	Summarise binary curl and wget bodies in one line	ci	feat/fetch-binary-body	pull_request	46715351969	10m15s	2026-12-01T18:29:32Z
+completed	success	Compact wget downloads to a file (#294)	CodeQL	main	push	46713376046	2m14s	2026-12-01T18:19:28Z
+completed	success	Compact wget downloads to a file (#294)	ci	main	push	46713375953	2m0s	2026-12-01T18:19:28Z
+completed	success	Compact wget downloads to a file (#294)	OpenSSF Scorecard	main	push	46713375934	44s	2026-12-01T18:19:28Z
+completed	success	Compact wget downloads to a file	CodeQL	feat/wget-download	pull_request	46710363688	1m51s	2026-12-01T18:03:50Z
+completed	success	Compact wget downloads to a file	ci	feat/wget-download	pull_request	46710363641	15m16s	2026-12-01T18:03:50Z
+completed	cancelled	Compact wget downloads to a file	ci	feat/wget-download	pull_request	46709083361	7m4s	2026-12-01T17:57:08Z
+completed	success	Compact wget downloads to a file	CodeQL	feat/wget-download	pull_request	46709083277	1m41s	2026-12-01T17:57:08Z
+completed	success	Compact ls -R listings without losing names (#293)	ci	main	push	46708164397	2m10s	2026-12-01T17:52:17Z
+completed	success	Compact ls -R listings without losing names (#293)	CodeQL	main	push	46708164200	2m0s	2026-12-01T17:52:17Z
+completed	success	Compact ls -R listings without losing names (#293)	OpenSSF Scorecard	main	push	46708164198	47s	2026-12-01T17:52:17Z
+completed	success	Compact ls -R listings without losing names	ci	feat/ls-recursive	pull_request	46705869773	11m37s	2026-12-01T17:40:21Z
+completed	success	Compact ls -R listings without losing names	CodeQL	feat/ls-recursive	pull_request	46705869060	1m36s	2026-12-01T17:40:21Z
+completed	success	Print the shared directory of wc rows once (#292)	CodeQL	main	push	46702026557	2m4s	2026-12-01T17:20:40Z
+completed	success	Print the shared directory of wc rows once (#292)	ci	main	push	46702026550	3m2s	2026-12-01T17:20:40Z
+completed	success	Print the shared directory of wc rows once (#292)	OpenSSF Scorecard	main	push	46702026543	44s	2026-12-01T17:20:40Z
+completed	success	Print the shared directory of wc rows once	ci	feat/wc-dir-prefix	pull_request	46699871084	10m34s	2026-12-01T17:09:49Z
+completed	success	Print the shared directory of wc rows once	CodeQL	feat/wc-dir-prefix	pull_request	46699870981	2m9s	2026-12-01T17:09:49Z
+completed	success	Tighten psql expanded records and describe sections (#291)	ci	main	push	46698415478	2m36s	2026-12-01T17:02:27Z
+completed	success	Tighten psql expanded records and describe sections (#291)	CodeQL	main	push	46698415423	1m41s	2026-12-01T17:02:27Z
+completed	success	Tighten psql expanded records and describe sections (#291)	OpenSSF Scorecard	main	push	46698414937	46s	2026-12-01T17:02:27Z
+completed	success	Tighten psql expanded records and describe sections	CodeQL	feat/psql-tighter	pull_request	46696269945	1m24s	2026-12-01T16:51:40Z
+completed	success	Tighten psql expanded records and describe sections	ci	feat/psql-tighter	pull_request	46696269865	10m34s	2026-12-01T16:51:40Z
+completed	success	Route poetry, uv and pdm run to the Python tool families (#290)	ci	main	push	46695289259	3m2s	2026-12-01T16:46:43Z
+completed	success	Route poetry, uv and pdm run to the Python tool families (#290)	CodeQL	main	push	46695289196	1m48s	2026-12-01T16:46:43Z
+completed	success	Route poetry, uv and pdm run to the Python tool families (#290)	OpenSSF Scorecard	main	push	46695289164	54s	2026-12-01T16:46:43Z

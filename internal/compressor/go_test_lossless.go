@@ -21,7 +21,8 @@ const GoTestLosslessReason = "go_test_lossless_rewrite"
 // nothing the agent could want back: the wrapper prints it with no marker.
 func IsLosslessReason(reason string) bool {
 	return reason == GoTestLosslessReason || reason == PytestLosslessReason || reason == GitStatusShortReason ||
-		reason == WgetDownloadReason || reason == PsPaddingReason || reason == DfPaddingReason
+		reason == WgetDownloadReason || reason == PsPaddingReason || reason == DfPaddingReason ||
+		reason == EslintLosslessReason
 }
 
 // goLosslessMinGain is the least the rewrite must save: padding alone on a

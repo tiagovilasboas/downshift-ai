@@ -14,7 +14,8 @@ import "github.com/tiagovilasboas/downshift-ai/internal/compressor"
 // more than one distinct shape lists them all: gh-run covers both `gh run
 // list` (gh_run_list) and `gh run view --log` (gh_run_log); gh-pr covers both
 // `gh pr view` (gh_pr) and `gh pr checks` (gh_checks). The compressor detects
-// which shape an invocation produced and compacts that one.
+// which shape an invocation produced and compacts that one; `gh pr list` and
+// `gh issue list` are named by the command line (policy_gh_list.go).
 //
 // A family with no entry here is a pass-through: it runs and its output is
 // never compacted (the git families other than git-status, git-log, git-diff
@@ -65,8 +66,8 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyTurboRun:     {compressor.FormatTurbo},
 	FamilyNx:           {compressor.FormatNx},
 	FamilyGhRun:        {compressor.FormatGhRunList, compressor.FormatGhRunLog},
-	FamilyGhPr:         {compressor.FormatGhPr, compressor.FormatGhChecks},
-	FamilyGhIssue:      {compressor.FormatMarkdown},
+	FamilyGhPr:         {compressor.FormatGhPr, compressor.FormatGhChecks, compressor.FormatGhPrList},
+	FamilyGhIssue:      {compressor.FormatMarkdown, compressor.FormatGhIssueList},
 	FamilyGhRepo:       {compressor.FormatMarkdown},
 	// Test runners, analysers and read-only listings whose clean run has a
 	// fixed summary shape. A run that fails (non-zero exit) or prints any other
@@ -193,6 +194,9 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyPs:           compressor.FormatPsList,
 	FamilyDu:           compressor.FormatDuSizes,
 	FamilyDf:           compressor.FormatDfUsage,
+	// ESLint exits 1 when it reports an error; the format reads that run too
+	// (compressor.failureKept).
+	FamilyESLint: compressor.FormatEslint,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

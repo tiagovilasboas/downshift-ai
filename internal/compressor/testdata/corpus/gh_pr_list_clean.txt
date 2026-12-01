@@ -1,0 +1,30 @@
+295	Summarise binary curl and wget bodies in one line	feat/fetch-binary-body	MERGED	2026-12-01T18:29:26Z
+294	Compact wget downloads to a file	feat/wget-download	MERGED	2026-12-01T17:57:03Z
+293	Compact ls -R listings without losing names	feat/ls-recursive	MERGED	2026-12-01T17:40:17Z
+292	Print the shared directory of wc rows once	feat/wc-dir-prefix	MERGED	2026-12-01T17:09:44Z
+291	Tighten psql expanded records and describe sections	feat/psql-tighter	MERGED	2026-12-01T16:51:34Z
+290	Route poetry, uv and pdm run to the Python tool families	feat/python-runners	MERGED	2026-12-01T16:28:06Z
+289	Compact Maven reactor builds, mvnd and failed Maven runs	feat/maven-reactor-mvnd	MERGED	2026-12-01T16:20:39Z
+288	Compact psql aligned tables and allow describe commands	feat/psql-table	MERGED	2026-12-01T16:01:17Z
+287	Add a diff -ru row to the head-to-head bench	feat/bench-h2h-diff-row	MERGED	2026-12-01T15:41:20Z
+286	feat(compactor): compact pnpm list	feat/compact-pnpm-list	MERGED	2026-12-01T15:26:37Z
+285	feat(compactor): compact diff -u and diff -ru	feat/compact-diff	MERGED	2026-12-01T15:07:11Z
+284	feat(compactor): compact Graphite gt status, gt diff and gt log	feat/compact-gt	MERGED	2026-12-01T14:38:25Z
+283	feat(compactor): compact paratest and ecs check	feat/compact-paratest-ecs	MERGED	2026-12-01T14:03:58Z
+282	fix(bench): ignore run noise when counting kept failure lines	fix/bench-failure-line-noise	MERGED	2026-12-01T13:22:12Z
+281	feat(compactor): compact ng test and ng build	feat/compact-ng	MERGED	2026-12-01T12:57:53Z
+280	feat(compactor): compact rake test (Minitest)	feat/compact-rake-test	MERGED	2026-12-01T12:17:51Z
+279	feat(compactor): compact oc, bunx and bundle exec forms	feat/compact-oc-bunx-bundle	MERGED	2026-12-01T12:03:46Z
+278	fix(policy): let one profile name serve several harnesses	fix/policy-profiles-per-harness	MERGED	2026-12-01T11:49:32Z
+277	fix(opencode): accept the --harness flag in shell rewrites	fix/opencode-rewrap-harness-flag	MERGED	2026-12-01T11:43:37Z
+276	bench: measure headroom with its Kompress model loaded	bench/headroom-kompress	MERGED	2026-12-01T11:27:04Z
+275	feat(compressor): fold healthy kubectl pods into a count line	feat/kubectl-healthy-fold	MERGED	2026-12-01T11:15:59Z
+274	docs: release v0.28.0	docs/release-v0.28.0	MERGED	2026-12-01T07:08:37Z
+273	ci: bump all codeql-action steps to v4.39.5 together	ci/codeql-4.39.5	MERGED	2026-12-01T02:45:24Z
+272	bench: compare headroom and run every row with stand-ins	bench/headroom	MERGED	2026-12-01T02:30:22Z
+271	feat(execwrap): compact tree listings	feat/tree-listing	MERGED	2026-12-01T02:12:28Z
+270	feat(compressor): compact kubectl get pods -A	feat/kubectl-all-namespaces	MERGED	2026-12-01T02:00:35Z
+269	feat(compressor): group interleaved log lines by shape	feat/log-shapes	MERGED	2026-12-01T01:33:18Z
+268	feat(compressor): print a lone cargo warning in compiler form	feat/clippy-gap	MERGED	2026-12-01T01:16:26Z
+267	docs: release v0.27.0	docs/release-v0.27.0	MERGED	2026-12-01T00:44:04Z
+266	feat(execwrap): markerless short git status; short retrieve marker up to 16 KiB	feat/short-marker-16k	MERGED	2026-12-01T00:28:22Z
