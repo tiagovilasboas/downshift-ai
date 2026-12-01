@@ -154,6 +154,8 @@ var lossyFamilies = map[string]bool{
 	"pnpm_list": true,
 	// Padding stripped; the middle rows of a long psql table replaced by a count.
 	"psql_table": true,
+	// wget_download is not listed: only timestamps, rates and progress dots go,
+	// and wgetDownloadInvariant checks every other fact survives.
 	// Secrets replaced by [redacted]; nothing else cut.
 	"glab":        true,
 	ccrOnlyFamily: true,
@@ -279,7 +281,8 @@ func TestBenchReport(t *testing.T) {
 // conformance suite uses; every other fixture is detected from its text.
 func benchCompress(in []byte, f compressor.Format) compressor.Result {
 	switch f {
-	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList:
+	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList,
+		compressor.FormatWgetDownload:
 		return compressFor(in, f, 0)
 	}
 	return compressor.CompressExit(in, compressor.ModeSafe, 0)

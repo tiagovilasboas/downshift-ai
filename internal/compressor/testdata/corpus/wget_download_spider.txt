@@ -1,0 +1,8 @@
+Spider mode enabled. Check if remote file exists.
+--2026-12-01 12:48:40--  http://example.test/big.bin
+Resolving example.test (example.test)... 192.0.2.10
+Connecting to example.test (example.test)|192.0.2.10|:80... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 2097152 (2,0M) [application/octet-stream]
+Remote file exists.
+

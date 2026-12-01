@@ -82,8 +82,9 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
 | unified_diff | lossless | 2 | 951 | 949 | 0.2 | 237 | 237 | 903 | 5.0 |
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
+| wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 147 | 235508 | 103360 | 56.1 | 58877 | 25840 | 66301 | 71.8 |
+| TOTAL | - | 150 | 241592 | 104185 | 56.9 | 60398 | 26046 | 67057 | 72.2 |
 
 ## Lossless and lossy split
 
@@ -91,16 +92,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 90 | 117630 | 47524 | 59.6 |
+| lossless | 93 | 123714 | 48349 | 60.9 |
 | lossy | 57 | 117878 | 55836 | 52.6 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 147 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 150 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **71.8% fewer bytes** (and **56.1%** with CCR disabled).
-- Lossless families (90 fixtures) have **59.6% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **72.2% fewer bytes** (and **56.9%** with CCR disabled).
+- Lossless families (93 fixtures) have **60.9% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

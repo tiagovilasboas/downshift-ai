@@ -31,7 +31,7 @@ var expectedFormatLists = [][]Format{
 	{FormatDockerPs}, {FormatDockerImages}, {FormatKubectlPods}, {FormatGitStash},
 	{FormatGoTestRuns}, {FormatGitRemote}, {FormatFileRead}, {FormatGlab},
 	{FormatAgentDesktop}, {FormatHTTPFetch}, {FormatCTest}, {FormatGeneric},
-	{FormatGitBranch}, {FormatGitRemoteList},
+	{FormatGitBranch}, {FormatGitRemoteList}, {FormatWgetDownload},
 }
 
 // corpusInputs reads every fixture under testdata: inputs (.txt, .in) and
