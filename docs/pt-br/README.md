@@ -52,13 +52,13 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.26.0
+## Novo na v0.27.0
 
-- **Mais compactação (`#256`, `#257`, `#259`)**: `ls -l` vira `tamanho nome`, blocos de grep do mesmo arquivo são agrupados sem perda, `git show HEAD~N` e pipes de três estágios passam a ser reescritos, e o corte pós-execução escolhe o limite pelo tipo de saída (2 KiB para buscas, leituras git e listagens).
-- **Benchmark contra outras ferramentas (`#258`)**: `make bench-h2h` mede 18 comandos fixos; na rodada de 2026-11-30 o Downshift cortou 67,4% contra 54,4% do rtk, mantendo exit code e recuperação byte a byte.
-- **Estágio da recusa (`#255`)**: cada comando não reescrito registra em que etapa foi recusado, visível em `downshift discover`.
+- **Além do Go (`#262`, `#264`, `#265`)**: saídas de pytest, cargo, `node --test`, `make`, `wc` e `git --stat` passam a ser compactadas; as linhas de falha ficam palavra por palavra e todo original continua recuperável.
+- **Contra o rtk 1.1.0**: em 34 comandos offline o Downshift cortou 83,1% contra 50,2% do rtk e imprimiu a menor saída em 27 deles (o rtk em 1).
+- **Linhas sem perda, sem ponteiro (`#263`, `#266`)**: `go test` que passa, `git status` curto e pytest que passa imprimem uma linha curta; o marcador é `[downshift retrieve <id>]` até 16 KiB.
 
-[Notas da v0.26.0](../releases/v0.26.0.md)
+[Notas da v0.27.0](../releases/v0.27.0.md)
 
 ## Novo na v0.25.0
 
