@@ -96,7 +96,7 @@ func (w *htmlTextWriter) tag(name, attrs string, closing bool) {
 		if w.href != "" {
 			w.tag("a", "", true)
 		}
-		if href := htmlAttr(attrs, "href"); href != "" && !strings.HasPrefix(href, "#") && !strings.HasPrefix(strings.ToLower(href), "javascript:") {
+		if href := htmlAttr(attrs, "href"); htmlLinkTarget(href) {
 			w.href = href
 			w.raw("[")
 		}
@@ -166,4 +166,20 @@ func htmlText(s string) string {
 	}
 	w.line()
 	return strings.Join(w.lines, "\n") + "\n"
+}
+
+// htmlLinkTarget reports whether href is worth printing after a link's text:
+// not empty, not a fragment, and not a script or inline-data scheme (whose
+// value is code or a payload, not a place to go).
+func htmlLinkTarget(href string) bool {
+	if href == "" || strings.HasPrefix(href, "#") {
+		return false
+	}
+	lower := strings.ToLower(strings.TrimSpace(href))
+	for _, scheme := range []string{"javascript:", "vbscript:", "data:"} {
+		if strings.HasPrefix(lower, scheme) {
+			return false
+		}
+	}
+	return true
 }
