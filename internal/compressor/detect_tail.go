@@ -59,6 +59,12 @@ func detectFormatTail(input []byte) (Format, bool) {
 		return FormatGhRunLog, false
 	}
 
+	// Karma, before the log and search checks: its INFO timestamps read as
+	// repeated log lines and as path:line hits.
+	if isKarma(input) {
+		return FormatKarma, reKarmaFailure.Match(input)
+	}
+
 	// 11. Repetitive logs, only after test suites, git status and git log had their
 	// say: a failing test run or a git log with repeated lines must stay raw.
 	// Timestamps can look like search hits, so this precedes the search check.
@@ -77,6 +83,9 @@ func detectFormatTail(input []byte) (Format, bool) {
 	}
 	if isMinitest(input) {
 		return FormatMinitest, reMinitestFailure.Match(input)
+	}
+	if isNgBuild(input) {
+		return FormatNgBuild, reNgBuildDiagnostic.Match(input)
 	}
 
 	// 14. .NET test

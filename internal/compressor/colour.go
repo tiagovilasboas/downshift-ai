@@ -14,7 +14,8 @@ import "bytes"
 // the text is the input without it, so a coloured clean run compacts like a
 // plain one and its summary is plain text. Any other escape (cursor movement,
 // line erase, a hyperlink) means the bytes are a terminal rendering, not
-// text, and stay raw.
+// text, and stay raw; the one exception is Karma's progress rewrite
+// (renderKarmaProgress).
 //
 // Single-line output with no newline at all may be an interactive prompt or
 // cut-off fragment and stays raw. Multi-line output whose only missing newline
@@ -28,7 +29,11 @@ func screenText(input []byte) (text []byte, reason string) {
 	if bytes.IndexByte(input, 0x1b) != -1 {
 		plain, ok := stripColour(input)
 		if !ok {
-			return nil, "terminal_escape_preserved"
+			// Karma rewrites its progress line even without a terminal;
+			// renderKarmaProgress renders that one rewrite and nothing else.
+			if plain, ok = renderKarmaProgress(input); !ok {
+				return nil, "terminal_escape_preserved"
+			}
 		}
 		text = plain
 	}
