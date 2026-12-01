@@ -561,6 +561,7 @@ preserve  swift_test    swift_test_fail.txt
 clean     node_test     node_tap_pass_clean.txt
 preserve  node_test     node_tap_fail.txt
 clean     wc_counts     wc_counts_clean.txt
+clean     wc_counts     wc_counts_dir.txt
 preserve  wc_counts     wc_counts_error.txt
 clean     gt_log      gt_log_stack_clean.txt
 preserve  gt_log      gt_log_uninitialized.txt
