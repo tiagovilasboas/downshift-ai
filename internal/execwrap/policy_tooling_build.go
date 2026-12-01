@@ -95,8 +95,12 @@ func dotnetFamily(argv []string) Family {
 	return FamilyNone
 }
 
-// rubyTestFamily detects Ruby test runners that need compaction.
+// rubyTestFamily detects Ruby test runners that need compaction, bare or
+// through `bundle exec`, which runs the same tool with the project's gems.
 func rubyTestFamily(argv []string) Family {
+	if len(argv) >= 3 && argv[0] == "bundle" && argv[1] == "exec" {
+		argv = argv[2:]
+	}
 	if len(argv) == 0 {
 		return FamilyNone
 	}

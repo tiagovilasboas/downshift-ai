@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`oc`, `bunx` and `bundle exec` compact.** `oc get`, `oc describe`, `oc logs` and `oc top` (the OpenShift CLI prints kubectl's tables) use the kubectl families and keep their refusals (`-w`, `--follow`, any write verb). `bunx <tool>` runs the JS tools `pnpm exec` and `yarn` already cover, and `bundle exec rspec` and `bundle exec rubocop` the Ruby ones. These forms ran raw before; `oc get pods -A` on the 64-pod stand-in goes from 7,068 to 1,785 bytes.
 - **Healthy pods fold into one count line.** In `kubectl get pods` (with or without `-A`), when three or more pods are Running with every container ready, or Completed, and never restarted, they print as one line such as `9 pods Running and ready, no restarts: kube-system 8, local-path-storage 1`; every other pod keeps its row above it. On a fresh kind cluster (9 pods) the table goes from 1,100 bytes to 75 plus the retrieve marker, where it was 522.
 
 ### Fixed

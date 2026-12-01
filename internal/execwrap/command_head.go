@@ -20,7 +20,7 @@ const (
 var headVocabulary = map[string]string{
 	"python": "python", "python3": "python", "node": "node", "npm": "npm", "npx": "npx",
 	"pnpm": "pnpm", "yarn": "yarn", "bun": "bun", "deno": "deno", "curl": "curl",
-	"wget": "wget", "jq": "jq", "yq": "yq", "docker": "docker", "kubectl": "kubectl",
+	"wget": "wget", "jq": "jq", "yq": "yq", "docker": "docker", "kubectl": "kubectl", "oc": "oc",
 	"helm": "helm", "terraform": "terraform", "aws": "aws", "gcloud": "gcloud", "gh": "gh",
 	"sed": "sed", "awk": "awk", "cat": "cat", "echo": "echo", "printf": "printf",
 	"head": "head", "tail": "tail", "find": "find", "xargs": "xargs", "sort": "sort",

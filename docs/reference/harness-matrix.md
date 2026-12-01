@@ -602,12 +602,12 @@ written. The family name is the only command fact telemetry keeps.
 | `rector` | `rector` | passes through |
 | `sail-test` | `sail test` | passes through |
 | `sail-artisan` | `sail artisan <command>` | compresses |
-| `vitest` | `vitest`, `npx vitest`, `pnpm exec vitest`, `yarn vitest`; not `vitest watch`, `vitest dev`, `--watch` or `-w` | compresses |
-| `jest` | `jest`, `npx jest`, `pnpm exec jest`, `yarn jest`; not `--watch` or `--watchAll` | compresses |
+| `vitest` | `vitest`, `npx vitest`, `pnpm exec vitest`, `yarn vitest`, `bunx vitest`; not `vitest watch`, `vitest dev`, `--watch` or `-w` | compresses |
+| `jest` | `jest`, `npx jest`, `pnpm exec jest`, `yarn jest`, `bunx jest`; not `--watch` or `--watchAll` | compresses |
 | `node-test` | `node --test [PATH...]` with bare path operands only (`--eval`, `--require`, `--watch`, `--test-reporter` and every other flag refused); also the TAP report of `npm test` that runs it. Passing results, their YAML blocks and `# Subtest:` lines are cut; every `not ok` block and the summary are kept verbatim | compresses |
-| `playwright` | `playwright test`, `npx playwright test`, `pnpm exec playwright test`, `yarn playwright test` | compresses |
-| `cypress` | `cypress run`, `npx cypress run`, `pnpm exec cypress run`, `yarn cypress run` | compresses |
-| `tsc` | `tsc`, `npx tsc`, `pnpm exec tsc`, `yarn tsc`; not `--watch` or `-w` | compresses |
+| `playwright` | `playwright test`, `npx playwright test`, `pnpm exec playwright test`, `yarn playwright test`, `bunx playwright test` | compresses |
+| `cypress` | `cypress run`, `npx cypress run`, `pnpm exec cypress run`, `yarn cypress run`, `bunx cypress run` | compresses |
+| `tsc` | `tsc`, `npx tsc`, `pnpm exec tsc`, `yarn tsc`, `bunx tsc`; not `--watch` or `-w` | compresses |
 | `next-build` | `next build`, `npx next build`, `pnpm exec next build` | compresses |
 | `vite-build` | `vite build` | passes through |
 | `vite-preview` | `vite preview` (never wrapped: it serves until stopped) | passes through |
@@ -626,9 +626,9 @@ written. The family name is the only command fact telemetry keeps.
 | `biome` | `biome` | passes through |
 | `mysql-query` | `mysql -e <one read statement>`, with connection and output options only (no `INTO`, no `EXPLAIN ANALYZE`, no second statement) | passes through |
 | `redis-read` | `redis-cli <read-only command>` (and `valkey-cli`), never `--pipe` | passes through |
-| `kubectl-get` | `kubectl get`; `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only) | compresses |
-| `kubectl-describe` | `kubectl describe` | passes through |
-| `kubectl-logs` | `kubectl logs`; not `-f`/`--follow` | compresses |
+| `kubectl-get` | `kubectl get` (or `oc get`, OpenShift); `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only) | compresses |
+| `kubectl-describe` | `kubectl describe`, `oc describe` | passes through |
+| `kubectl-logs` | `kubectl logs`, `oc logs`; not `-f`/`--follow` | compresses |
 | `helm-list` | `helm list` | passes through |
 | `helm-status` | `helm status` | passes through |
 | `terraform-plan` | `terraform plan` | compresses |
@@ -775,8 +775,8 @@ written. The family name is the only command fact telemetry keeps.
 | `knip` | `knip`, `npx knip`; `--fix`, `--fix-type`, `--watch`, `--config` and remote URLs refused (generic chain only) | compresses |
 | `depcheck` | `depcheck`, `npx depcheck`; `--parsers`, `--detectors`, `--specials` and remote URLs refused (generic chain only) | compresses |
 | `madge` | `madge --circular <path>`, `npx madge ...`; `--image`, config options and remote URLs refused (generic chain only) | compresses |
-| `rspec` | `rspec`; `--init`, `-o`/`--out` refused (green run only; pending examples keep it raw) | compresses |
-| `rubocop` | `rubocop`; `-a`, `-A`, `-x`, `--auto-correct*`, `--autocorrect*`, `-o`/`--out`, `--auto-gen-config` and any `--format` other than `clang` refused | compresses |
+| `rspec` | `rspec`, `bundle exec rspec`; `--init`, `-o`/`--out` refused (green run only; pending examples keep it raw) | compresses |
+| `rubocop` | `rubocop`, `bundle exec rubocop`; `-a`, `-A`, `-x`, `--auto-correct*`, `--autocorrect*`, `-o`/`--out`, `--auto-gen-config` and any `--format` other than `clang` refused | compresses |
 | `mise` | `mise` | passes through |
 | `asdf` | `asdf` | passes through |
 | `direnv` | `direnv` | passes through |
@@ -784,7 +784,7 @@ written. The family name is the only command fact telemetry keeps.
 | `gcloud` | `gcloud` | passes through |
 | `journalctl` | `journalctl`; not `-f`/`--follow` | passes through |
 | `systemctl` | `systemctl` | passes through |
-| `kubectl-top` | `kubectl top` | passes through |
+| `kubectl-top` | `kubectl top`, `oc top` | passes through |
 | `xcodebuild` | `xcodebuild` with `build`, `test`, `build-for-testing`, `test-without-building`, `-list` or `-showBuildSettings`; `clean`, `archive`, `install`, `-exportArchive` and remote URLs refused | passes through |
 | `pod` | `pod install`, `update`, `outdated`, `list`, `spec lint`, `repo update`, `repo list`; `repo push`, `trunk` and other `spec` forms refused | passes through |
 | `expo` | `expo` or `npx expo` with `prebuild`, `export`, `doctor`, `install`, `config`, `diagnostics`; `start`, `upgrade`, `run:*`, `--watch` and remote URLs refused | passes through |
