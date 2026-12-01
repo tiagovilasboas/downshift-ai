@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`tree` compacts.** A plain `tree` (`-a`, `-d`, `-F`, `--dirsfirst`, `--gitignore`, `-L N`, `-I PAT`, `-P PAT`, one directory at most) is a read-only listing family. Each entry prints indented two spaces a level instead of the drawn prefix (`│   ` costs 6 bytes, `├── ` 10), a directory ends in `/`, and a run of more than 24 sibling files folds to the first 12 and a count unless a name holds a danger word. tree's own error notes keep the output whole. The `internal/` tree of this repository goes from 90,976 to 12,399 bytes, where rtk 1.1.0 prints 90,947.
+
 ### Changed
 
 - **`kubectl get pods -A` compacts.** The pods table with a leading `NAMESPACE` column (`-A`, `--all-namespaces`) was not recognised and stayed whole. It now prints like the single-namespace table (NAME, READY, STATUS, RESTARTS, tab-separated; AGE and the restart note dropped), with each run of one namespace under one `[namespace]` line: 64 pods go from 7,068 to 2,536 bytes, where rtk 1.1.0 prints 7,136.
