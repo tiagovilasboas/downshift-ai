@@ -6,6 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 module=$(awk '$1 == "module" { print $2; exit }' go.mod)
 pkgs="$module/internal/catalog
 $module/internal/core
+$module/internal/compressor
 $module/cmd/downshift"
 
 fail=0
@@ -21,14 +22,14 @@ check() { # name, expected package count, core expected (0/1), files...
 	fi
 }
 
-check core-file-changed 3 1 internal/core/classifier.go
-check core-test-changed 3 1 internal/core/semantic_adversarial_test.go
-check core-testdata-changed 3 1 internal/core/testdata/corpus/a.json
-check core-only-dependent 2 0 internal/catalog/catalog.go
-check core-prefix-lookalike 2 0 internal/corefoo/x.go
-check mixed 3 1 internal/catalog/catalog.go internal/core/route.go
+check core-file-changed 4 1 internal/core/classifier.go
+check core-test-changed 4 1 internal/core/semantic_adversarial_test.go
+check core-testdata-changed 4 1 internal/core/testdata/corpus/a.json
+check core-only-dependent 3 0 internal/catalog/catalog.go
+check core-prefix-lookalike 3 0 internal/corefoo/x.go
+check mixed 4 1 internal/catalog/catalog.go internal/core/route.go
 
-# Shards: each kept package in exactly one of core, cmd and rest.
+# Shards: each kept package in exactly one of core, cmd, compressor and rest.
 shard_of() { # shard, files...
 	local shard="$1"
 	shift
@@ -46,11 +47,12 @@ check_shard() { # name, shard, expected output, files...
 check_shard shard-core-kept core "$module/internal/core" internal/core/route.go
 check_shard shard-core-dropped core "" internal/catalog/catalog.go
 check_shard shard-cmd cmd "$module/cmd/downshift" internal/core/route.go
+check_shard shard-compressor compressor "$module/internal/compressor" internal/core/route.go
 check_shard shard-rest rest "$module/internal/catalog" internal/core/route.go
 
 for files in internal/core/route.go internal/catalog/catalog.go; do
 	all="$(printf '%s\n' "$pkgs" | CI_CHANGED_FILES="$files" bash scripts/ci-race-packages.sh | sort)"
-	union="$(for s in core cmd rest; do shard_of "$s" "$files"; done | sed '/^$/d' | sort)"
+	union="$(for s in core cmd compressor rest; do shard_of "$s" "$files"; done | sed '/^$/d' | sort)"
 	if [[ "$all" != "$union" ]]; then
 		echo "FAIL shard-union ($files): shards [$union] != all [$all]"
 		fail=1
