@@ -12,19 +12,22 @@
 #
 # RACE_SHARD splits the kept packages across the parallel `race` runners so
 # the slow ones do not run back to back: `core` is internal/core alone (~5 min),
-# `cmd` is cmd/downshift alone, `rest` is every other package. Unset prints all
-# of them. Every kept package lands in exactly one shard.
+# `cmd` is cmd/downshift alone, `compressor` is internal/compressor alone (its
+# corpus sweeps took 810-900 s under -race by 2026-12), `rest` is every other
+# package. Unset prints all of them. Every kept package lands in exactly one
+# shard.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 module=$(awk '$1 == "module" { print $2; exit }' go.mod)
 core="$module/internal/core"
 cmd="$module/cmd/downshift"
+compressor="$module/internal/compressor"
 shard="${RACE_SHARD:-}"
 case "$shard" in
-	"" | core | cmd | rest) ;;
+	"" | core | cmd | compressor | rest) ;;
 	*)
-		echo "RACE_SHARD must be core, cmd or rest, got: $shard" >&2
+		echo "RACE_SHARD must be core, cmd, compressor or rest, got: $shard" >&2
 		exit 2
 		;;
 esac
@@ -48,7 +51,8 @@ while IFS= read -r pkg; do
 	case "$shard" in
 		core) [[ "$pkg" == "$core" ]] || continue ;;
 		cmd) [[ "$pkg" == "$cmd" ]] || continue ;;
-		rest) [[ "$pkg" != "$core" && "$pkg" != "$cmd" ]] || continue ;;
+		compressor) [[ "$pkg" == "$compressor" ]] || continue ;;
+		rest) [[ "$pkg" != "$core" && "$pkg" != "$cmd" && "$pkg" != "$compressor" ]] || continue ;;
 	esac
 	echo "$pkg"
 done
