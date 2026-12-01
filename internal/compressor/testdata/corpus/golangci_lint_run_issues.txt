@@ -1,0 +1,128 @@
+app/main.go:12:8: Error return value of `s.Load` is not checked (errcheck)
+	s.Load()
+	      ^
+app/main.go:13:8: Error return value of `s.Save` is not checked (errcheck)
+	s.Save()
+	      ^
+app/main.go:18:11: Error return value of `os.Setenv` is not checked (errcheck)
+	os.Setenv("APP", "1")
+	         ^
+app/main.go:19:13: Error return value of `os.Unsetenv` is not checked (errcheck)
+	os.Unsetenv("APP")
+	           ^
+store/cache.go:26:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove("cache")
+	         ^
+store/cache.go:27:13: Error return value of `os.MkdirAll` is not checked (errcheck)
+	os.MkdirAll("cache", 0755)
+	           ^
+store/cache.go:31:14: Error return value of `c.store.Save` is not checked (errcheck)
+	c.store.Save()
+	            ^
+store/cache.go:32:14: Error return value of `c.store.Load` is not checked (errcheck)
+	c.store.Load()
+	            ^
+store/store.go:24:15: Error return value of `f.Close` is not checked (errcheck)
+	defer f.Close()
+	             ^
+store/store.go:40:14: Error return value of `fmt.Fprintf` is not checked (errcheck)
+		fmt.Fprintf(f, "%s=%s\n", k, v)
+		           ^
+store/store.go:42:9: Error return value of `f.Close` is not checked (errcheck)
+	f.Close()
+	       ^
+store/store.go:43:10: Error return value of `os.Chmod` is not checked (errcheck)
+	os.Chmod(s.path, 0600)
+	        ^
+store/store.go:63:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove(s.path + ".bak")
+	         ^
+store/store.go:64:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove(s.path + ".tmp")
+	         ^
+store/store.go:65:11: Error return value of `os.Setenv` is not checked (errcheck)
+	os.Setenv("STORE_DUMP", "1")
+	         ^
+app/main.go:17:17: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	fmt.Println(v, err == store.ErrMiss)
+	               ^
+store/cache.go:36:9: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	return a == b
+	       ^
+store/cache.go:28:9: G306: Expect WriteFile permissions to be 0600 or less (gosec)
+	err := os.WriteFile("cache/x", nil, 0644)
+	       ^
+store/cache.go:29:8: G306: Expect WriteFile permissions to be 0600 or less (gosec)
+	err = os.WriteFile("cache/y", nil, 0644)
+	      ^
+store/store.go:25:8: ineffectual assignment to err (ineffassign)
+	data, err := os.ReadFile(s.path)
+	      ^
+store/store.go:56:2: ineffectual assignment to x (ineffassign)
+	x := 1
+	^
+app/main.go:1:1: package-comments: should have a package comment (revive)
+package main
+^
+store/cache.go:1:1: package-comments: should have a package comment (revive)
+package store
+^
+store/cache.go:9:5: exported: exported var ErrMiss should have comment or be unexported (revive)
+var ErrMiss = errors.New("miss")
+    ^
+store/cache.go:11:6: exported: exported type Cache should have comment or be unexported (revive)
+type Cache struct {
+     ^
+store/cache.go:17:1: exported: exported method Cache.Get should have comment or be unexported (revive)
+func (c *Cache) Get(key string) (string, error) {
+^
+store/cache.go:25:1: exported: exported method Cache.Flush should have comment or be unexported (revive)
+func (c *Cache) Flush() {
+^
+store/store.go:9:6: exported: exported type Store should have comment or be unexported (revive)
+type Store struct {
+     ^
+store/store.go:15:1: exported: exported function New should have comment or be unexported (revive)
+func New(path string) *Store {
+^
+store/store.go:19:1: exported: exported method Store.Load should have comment or be unexported (revive)
+func (s *Store) Load() error {
+^
+store/store.go:37:1: exported: exported method Store.Save should have comment or be unexported (revive)
+func (s *Store) Save() error {
+^
+store/store.go:47:1: exported: exported method Store.Get should have comment or be unexported (revive)
+func (s *Store) Get(key string) string {
+^
+store/store.go:62:1: exported: exported method Store.Dump should have comment or be unexported (revive)
+func (s *Store) Dump() {
+^
+store/store.go:49:5: S1002: should omit comparison to bool constant, can be simplified to ok (staticcheck)
+	if ok == true {
+	   ^
+store/store.go:66:2: S1021: should merge variable declaration with assignment on next line (staticcheck)
+	var y int
+	^
+store/cache.go:12:2: field ttl is unused (unused)
+	ttl   time.Duration
+	^
+store/cache.go:14:2: field hits is unused (unused)
+	hits  int
+	^
+store/cache.go:35:6: func compare is unused (unused)
+func compare(a, b error) bool {
+     ^
+store/store.go:12:2: field debug is unused (unused)
+	debug bool
+	^
+store/store.go:55:6: func unusedHelper is unused (unused)
+func unusedHelper() int {
+     ^
+40 issues:
+* errcheck: 15
+* errorlint: 2
+* gosec: 2
+* ineffassign: 2
+* revive: 12
+* staticcheck: 2
+* unused: 5

@@ -338,7 +338,7 @@ are refused. A context row, a separator or a binary-file notice keeps the output
 raw.
 
 Sizes at HEAD (bytes, marker included): `ls -la internal` 2836 to 429,
-`find internal -name '*.go'` 31819 to 17440, `grep -rn func internal/compressor`
+`find internal -name '*.go'` 31819 to 17740, `grep -rn func internal/compressor`
 55145 to 39973. The lossy `ls` is the smallest; `find` and `grep` keep every fact.
 
 ## Markdown bodies
@@ -387,7 +387,7 @@ only the output of failed runs), `downshift compact` stores the raw output under
 and its marker names the id: `downshift retrieve <id>`. Runs of 8 or
 more same-shape lines then fold, because every cut line can be read back with
 `downshift retrieve <id> [--grep RE] [--head N] [--tail N] [--lines A:B]` or the
-MCP tool `retrieve`. On the bench corpus the total saving goes from 57.3% to 70.4%.
+MCP tool `retrieve`. On the bench corpus the total saving goes from 56.4% to 69.9%.
 Bytes later retrieved are subtracted from the savings figures, never below
 zero ([ccr.md](../guides/ccr.md)). The bench figures are with CCR off and on;
 on is the default. Limits, privacy and

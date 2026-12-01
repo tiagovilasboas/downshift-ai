@@ -1,0 +1,14 @@
+app/main.go:12:8: Error return value of `s.Load` is not checked (errcheck)
+	s.Load()
+	      ^
+app/main.go:13:8: Error return value of `s.Save` is not checked (errcheck)
+	s.Save()
+	      ^
+app/main.go:18:11: Error return value of `os.Setenv` is not checked (errcheck)
+	os.Setenv("APP", "1")
+	         ^
+app/main.go:19:13: Error return value of `os.Unsetenv` is not checked (errcheck)
+	os.Unsetenv("APP")
+	           ^
+4 issues:
+* errcheck: 4

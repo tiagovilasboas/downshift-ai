@@ -142,7 +142,7 @@ func benchCorpus(t *testing.T) []benchRow {
 // its summary). The raw output of a lossy family is recoverable only through CCR.
 var lossyFamilies = map[string]bool{
 	"bazel": true, "cargo_build": true, "dotnet_build": true,
-	"generic": true, "gh_run_log": true, "git_log": true, "golangci_lint": true,
+	"generic": true, "gh_run_log": true, "git_log": true,
 	"go_build": true, "gradle": true, "lockfile_diff": true, "markdown": true,
 	"maven": true, "mypy": true, "npm_audit": true, "progress": true, "ruff": true,
 	// Column tables cut to the columns an agent acts on; build steps folded;
