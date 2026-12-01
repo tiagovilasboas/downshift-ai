@@ -55,8 +55,9 @@ func (d *cargoDiagnostics) warningLines() []string {
 	var out []string
 	for _, w := range d.warnings {
 		if w.count == 1 && len(w.locs) == 1 {
-			// One warning at one place: headline and location on one line.
-			out = append(out, fmt.Sprintf("warning: %s --> %s", w.message, w.locs[0]))
+			// One warning at one place: one line in the compiler's own
+			// file:line:col: warning: form, which editors and agents jump to.
+			out = append(out, fmt.Sprintf("%s: warning: %s", w.locs[0], w.message))
 			continue
 		}
 		head := "warning: " + w.message

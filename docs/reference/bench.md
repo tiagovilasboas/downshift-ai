@@ -13,8 +13,8 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | artisan_routes | lossless | 1 | 910 | 160 | 82.4 | 227 | 40 | 137 | 84.9 |
 | az_pipelines | lossless | 1 | 850 | 622 | 26.8 | 212 | 155 | 599 | 29.5 |
 | bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 294 | 67.7 |
-| cargo_build | lossy | 1 | 440 | 286 | 35.0 | 110 | 71 | 263 | 40.2 |
-| cargo_clippy | lossless | 1 | 261 | 106 | 59.4 | 65 | 26 | 84 | 67.8 |
+| cargo_build | lossy | 1 | 440 | 283 | 35.7 | 110 | 70 | 260 | 40.9 |
+| cargo_clippy | lossless | 1 | 261 | 103 | 60.5 | 65 | 25 | 81 | 69.0 |
 | cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 189 | 94.8 |
 | cargo_tree | lossless | 2 | 393 | 225 | 42.7 | 98 | 56 | 181 | 53.9 |
 | composer | lossless | 1 | 405 | 104 | 74.3 | 101 | 26 | 82 | 79.8 |
@@ -75,7 +75,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | turbo | lossless | 1 | 494 | 110 | 77.7 | 123 | 27 | 88 | 82.2 |
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 131 | 204625 | 95425 | 53.4 | 51156 | 23856 | 58738 | 71.3 |
+| TOTAL | - | 131 | 204625 | 95419 | 53.4 | 51156 | 23854 | 58732 | 71.3 |
 
 ## Lossless and lossy split
 
@@ -83,8 +83,8 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 82 | 114138 | 45573 | 60.1 |
-| lossy | 49 | 90487 | 49852 | 44.9 |
+| lossless | 82 | 114138 | 45570 | 60.1 |
+| lossy | 49 | 90487 | 49849 | 44.9 |
 
 ## Relationship to live token savings
 

@@ -18,7 +18,7 @@ var reCargoPassNoise = regexp.MustCompile(`^$|^\s+Running |^failures:$|^    \S+$
 
 var reCargoRunStart = regexp.MustCompile(`^\s+(?:Running |Doc-tests )`)
 
-var reCargoCondensedWarning = regexp.MustCompile(`^warning: .*(?: \(\d+x\)| --> \S+)?$|^  --> |^  \.\.\. \d+ more$`)
+var reCargoCondensedWarning = regexp.MustCompile(`^warning: .*(?: \(\d+x\))?$|^\S+:\d+:\d+: warning: |^  --> |^  \.\.\. \d+ more$`)
 
 // assertCargoOnlyPassingCut checks the conformance rule: the output after the
 // summary line is a subsequence of the input, and every line that was cut is
@@ -84,7 +84,7 @@ func TestCompressFailedCargoMultiCrate(t *testing.T) {
 		}
 	}
 	assertContains(t, r.Output, []string{
-		"warning: unused variable: `rate` --> src/tax.rs:22:9",
+		"src/tax.rs:22:9: warning: unused variable: `rate`",
 		"thread 'refund_twice_is_conflict' panicked at tests/api.rs:204:5:",
 		"expected status 409, got 200",
 		"   2: api::refund_twice_is_conflict",

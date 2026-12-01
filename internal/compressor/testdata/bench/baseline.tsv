@@ -5,8 +5,8 @@ artisan_migrate	1	463	252
 artisan_routes	1	910	160
 az_pipelines	1	850	622
 bazel	2	911	340
-cargo_build	1	440	286
-cargo_clippy	1	261	106
+cargo_build	1	440	283
+cargo_clippy	1	261	103
 cargo_test	3	3660	284
 cargo_tree	2	393	225
 composer	1	405	104
@@ -66,6 +66,6 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 vitest	4	3624	967
-@lossless	82	114138	45573
-@lossy	49	90487	49852
-@total	131	204625	95425
+@lossless	82	114138	45570
+@lossy	49	90487	49849
+@total	131	204625	95419

@@ -90,9 +90,9 @@ Notes on the rows:
 | 23 | `pytest -v` | 4,185 | 177 (95.8%) | 221 (94.7%) | downshift |
 | 24 | `pytest` | 662 | 19 (97.1%) | 27 (95.9%) | downshift |
 | 25 | `pytest -q` | 99 | 19 (80.8%) | 27 (72.7%) | downshift |
-| 26 | `cargo build` | 555 | 88 (84.1%) | 301 (45.8%) | downshift |
+| 26 | `cargo build` | 555 | 85 (84.7%) | 301 (45.8%) | downshift |
 | 27 | `cargo test` | 1,970 | 352 (82.1%) | 383 (80.6%) | downshift |
-| 28 | `cargo clippy` | 568 | 88 (84.5%) | 87 (84.7%) | rtk |
+| 28 | `cargo clippy` | 568 | 85 (85.0%) | 87 (84.7%) | downshift |
 | 29 | `npm test` | 3,216 | 1,131 (64.8%) | 3,216 (not rewritten) | downshift |
 | 30 | `node --test` | 3,177 | 1,093 (65.6%) | 3,177 (not rewritten) | downshift |
 | 31 | `rg -n "def test_" .` | - | skipped | skipped | not on PATH: rg |
@@ -108,10 +108,10 @@ Notes on the rows:
 | Tool | Bytes | Tokens~ | Cut | Rewritten | Smallest alone | Exit code kept | Failure lines kept |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | raw | 57,336 | 14,334 | - | - | - | - | - |
-| downshift | 23,853 | 5,963 | 58.4% | 16/16 | 14/16 | 16/16 | 20/26 |
-| rtk | 44,086 | 11,021 | 23.1% | 14/16 | 1/16 | 16/16 | 12/26 |
+| downshift | 23,844 | 5,961 | 58.4% | 16/16 | 15/16 | 16/16 | 20/26 |
+| rtk | 44,086 | 11,021 | 23.1% | 14/16 | 0/16 | 16/16 | 12/26 |
 
-Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test, drops the cargo code frames, prints a plain passing pytest run as its closing line (`40 passed in 0.02s`, no pointer: only the session header goes) and drops the `+++---` bars of `--stat` blocks, which rtk does not cut. rtk still prints fewer bytes on `cargo clippy`, by one byte. Neither tool cuts a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts it). Recovery compares a separate raw run with the stored copy, so durations and thread ids are set aside; `cargo test` prints its parallel tests in another order on each run (`same lines, order varies`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc`, `--stat` and short-marker work, cut 3.5% here.
+Both tools keep the exit code on every row. Downshift keeps the failure lines word for word more often (20/26 against 12/26: rtk rewrites them as `[FAIL] name` plus the assertion). Downshift keeps only the innermost traceback frame of a failing pytest test, drops the cargo code frames, prints a plain passing pytest run as its closing line (`40 passed in 0.02s`, no pointer: only the session header goes) and drops the `+++---` bars of `--stat` blocks, which rtk does not cut. A lone cargo warning prints as one line in the compiler's `file:line:col: warning: message` form, so rtk no longer prints fewer bytes on any row. Neither tool cuts a 17 KB `cat` under the 16 KiB pre-run threshold (in Claude Code, Downshift's post-run hook cuts it). Recovery compares a separate raw run with the stored copy, so durations and thread ids are set aside; `cargo test` prints its parallel tests in another order on each run (`same lines, order varies`). The previous run, before the pytest, cargo, `node --test`, `make`, `wc`, `--stat` and short-marker work, cut 3.5% here.
 
 ## Why `make bench-proof` says 89.2% and bench.md says 80.9%
 
