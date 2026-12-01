@@ -150,6 +150,8 @@ var lossyFamilies = map[string]bool{
 	"tree_listing": true, "ng_build": true,
 	// A long response cut to its key headers and the ends of its body.
 	"http_fetch": true,
+	// Each dependency's own tree replaced by its child count.
+	"pnpm_list": true,
 	// Secrets replaced by [redacted]; nothing else cut.
 	"glab":        true,
 	ccrOnlyFamily: true,

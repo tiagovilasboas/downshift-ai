@@ -564,3 +564,5 @@ clean     git_status  gt_status_dirty.txt
 clean     unified_diff  unified_diff_file.txt
 clean     unified_diff  unified_diff_recursive.txt
 preserve  unified_diff  unified_diff_trouble.txt
+clean     pnpm_list     pnpm_list_depth1.txt
+preserve  pnpm_list     pnpm_list_broken.txt
