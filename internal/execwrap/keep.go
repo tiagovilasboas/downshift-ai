@@ -19,9 +19,11 @@ const markerPrefix = "[downshift compact: "
 const shortMarkerPrefix = "[downshift retrieve "
 
 // shortMarkerBelow is the raw size under which MarkerWithID prints the short
-// form: there the long marker costs more than the cut saves. Larger outputs
-// keep the counts and the session flag (the session charges the read-back).
-var shortMarkerBelow = 4096
+// form. It matches the 16 KiB pre-run threshold: under it the counts tell the
+// reader little that the summary does not, and the long marker costs about 60
+// bytes more. Larger outputs keep the counts and the session flag (the session
+// charges the read-back).
+var shortMarkerBelow = 16384
 
 // MarkerWithID is the marker of a compacted run whose raw output was kept: it
 // tells the reader which id to pass to `downshift retrieve`. A small output

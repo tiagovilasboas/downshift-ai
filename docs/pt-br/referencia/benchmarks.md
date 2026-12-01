@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (131 fixtures)** | **204.625 bytes**<br>*(~51.156 tokens)* | **95.542 bytes**<br>*(~23.885 tokens)* | **53.4%** | **58.993 bytes**<br>*(~14.748 tokens)* | **71.2%** |
+| **Total do Corpus (131 fixtures)** | **204.625 bytes**<br>*(~51.156 tokens)* | **95.542 bytes**<br>*(~23.885 tokens)* | **53.4%** | **58.993 bytes**<br>*(~14.748 tokens)* | **71.3%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -106,7 +106,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **turbo** | lossless | 1 | 494 | 110 | 77.7% | 123 | 27 | 124 | 74.9% |
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **131** | **204.625** | **95.542** | **53.4%** | **51.156** | **23.885** | **58.993** | **71.2%** |
+| **TOTAL** | — | **131** | **204.625** | **95.542** | **53.4%** | **51.156** | **23.885** | **58.993** | **71.3%** |
 
 ---
 
@@ -132,7 +132,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 O Downshift adota um compromisso de transparência científica em relação a métricas de economia:
 
 1. **Degrau A — Preço de Tabela Teórico:** Suposições matemáticas de quanto um modelo custaria. O Downshift não baseia seus produtos nisso.
-2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (53.3% e 71.2% de economia medidos byte a byte em 131 fixtures).
+2. **Degrau B — Bytes e Tokens Medidos no Corpus:** O benchmark formal desta página (53.3% e 71.3% de economia medidos byte a byte em 131 fixtures).
 3. **Degrau C — Telemetria Local Real:** O que o seu ambiente registrou em `events.jsonl` e `exec-events.jsonl` (consultável via `downshift stats`).
 4. **Degrau D — Experimento Controlado A/B com Grupo de Controle:** Medição de tarefas reais comparando execuções com e sem Downshift em condições idênticas.
 5. **Degrau E — Fatura e Custo por Tarefa Aceita:** A redução real observada na fatura do provedor de IA no final do mês.
