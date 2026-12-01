@@ -10,14 +10,16 @@ import (
 )
 
 // digestOnlyFormats are the families that have a stored digest but are not
-// compacted by compressor.CompressCommandOutput: a failed cargo build, check
+// compacted by compressor.CompressCommandOutput. A failed cargo build, check
 // or clippy run goes through the failure compressor, and its digest (which
 // needs an error frame, so a clean run has none) replaces that rewrite once
-// the raw output is stored.
+// the raw output is stored. A one-line commit log has no lossless rewrite, so
+// only the digest (with CCR on) shortens it.
 var digestOnlyFormats = map[Family]compressor.Format{
 	FamilyCargoBuild:  compressor.FormatCargoBuild,
 	FamilyCargoCheck:  compressor.FormatCargoBuild,
 	FamilyCargoClippy: compressor.FormatCargoClippy,
+	FamilyGitLog:      compressor.FormatGitLog,
 }
 
 // storedDigest swaps out, the lossless rewrite of a command format's run, for

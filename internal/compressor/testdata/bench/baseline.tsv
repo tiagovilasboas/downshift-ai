@@ -32,9 +32,9 @@ gh_pr	2	1843	1774
 gh_pr_list	1	3118	2637
 gh_run_list	3	6489	4063
 gh_run_log	2	2451	655
-git_branch	2	887	789
+git_branch	3	3097	2279
 git_diff	3	810	807
-git_log	5	2265	655
+git_log	6	10705	9095
 git_remote_list	2	488	349
 git_show	2	786	786
 git_stash	1	192	184
@@ -83,6 +83,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	109	163219	78636
-@lossy	68	204630	81608
-@total	177	367849	160244
+@lossless	110	165429	80126
+@lossy	69	213070	90048
+@total	179	378499	170174
