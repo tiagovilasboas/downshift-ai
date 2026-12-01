@@ -101,6 +101,7 @@ var (
 	reTscFound     = regexp.MustCompile(`Found (\d+) errors?`)
 	reRspecN       = regexp.MustCompile(`(\d+) examples?,`)
 	reMinitestN    = regexp.MustCompile(`(\d+) runs,`)
+	reKarmaN       = regexp.MustCompile(`Executed (\d+) of`)
 	reDotnetN      = regexp.MustCompile(`Passed:\s+(\d+)`)
 	reCTestPassed  = regexp.MustCompile(`100% tests passed, 0 tests? failed out of (\d+)`)
 	reSwiftXCAll   = regexp.MustCompile(`(?m)^Test Suite 'All tests' passed at .+\n\s*Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?0 failures?`)
@@ -299,6 +300,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatVitest:        runnerInvariant(maxOf(rePassedN)),
 	compressor.FormatRspec:         runnerInvariant(lastOf(reRspecN)),
 	compressor.FormatMinitest:      runnerInvariant(lastOf(reMinitestN)),
+	compressor.FormatKarma:         runnerInvariant(lastOf(reKarmaN)),
 	compressor.FormatAgentDesktop:  agentDesktopInvariant,
 	compressor.FormatDotnetTest:    runnerInvariant(lastOf(reDotnetN)),
 	compressor.FormatCTest:         runnerInvariant(lastOf(reCTestPassed)),

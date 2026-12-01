@@ -76,6 +76,11 @@ func frontendFamily(argv []string) Family {
 		return FamilyCypress
 	}
 
+	// Angular CLI
+	if family := ngFamily(argv); family != FamilyNone {
+		return family
+	}
+
 	// Next.js build
 	if (argv[0] == "next" && len(argv) >= 2 && argv[1] == "build") ||
 		(len(argv) >= 3 && argv[0] == "npx" && argv[1] == "next" && argv[2] == "build") {

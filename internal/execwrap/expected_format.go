@@ -39,11 +39,13 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyJest:       {compressor.FormatJest},
 	// A package script runs vitest or jest; the compressor tells them apart
 	// by their output (compressor.JSTestRunner on a failed run).
-	FamilyNpmTest:      {compressor.FormatVitest, compressor.FormatJest, compressor.FormatNodeTest},
-	FamilyPnpmTest:     {compressor.FormatVitest, compressor.FormatJest},
-	FamilyYarnTest:     {compressor.FormatVitest, compressor.FormatJest},
+	FamilyNpmTest:      {compressor.FormatVitest, compressor.FormatJest, compressor.FormatNodeTest, compressor.FormatKarma},
+	FamilyPnpmTest:     {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
+	FamilyYarnTest:     {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
 	FamilyCypress:      {compressor.FormatCypress},
 	FamilyNextBuild:    {compressor.FormatNextBuild},
+	FamilyNgTest:       {compressor.FormatKarma},
+	FamilyNgBuild:      {compressor.FormatNgBuild},
 	FamilyPHPUnit:      {compressor.FormatPHPUnit},
 	FamilyFlutterTest:  {compressor.FormatFlutterTest},
 	FamilyDartTest:     {compressor.FormatFlutterTest},

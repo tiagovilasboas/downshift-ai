@@ -8,7 +8,7 @@ package execwrap
 // git, a shell or any other family.
 var runnerTools = map[Family]bool{
 	FamilyVitest: true, FamilyJest: true, FamilyPlaywright: true, FamilyCypress: true,
-	FamilyTSC: true, FamilyNextBuild: true, FamilyESLint: true, FamilyPrettier: true, FamilyBiome: true,
+	FamilyTSC: true, FamilyNextBuild: true, FamilyNgTest: true, FamilyNgBuild: true, FamilyESLint: true, FamilyPrettier: true, FamilyBiome: true,
 }
 
 // runnerFamily detects `pnpm exec <tool> ...`, `yarn <tool> ...` and
