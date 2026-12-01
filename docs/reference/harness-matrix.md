@@ -676,10 +676,10 @@ written. The family name is the only command fact telemetry keeps.
 | `git-config-read` | `git config --get`, `--get-all`, `--get-regexp`, `--list` (read flags only) | passes through |
 | `git-ls-files` | `git ls-files` (plain path list form, indented directory tree; `-s`, `-u`, `-t`, `-v`, `-z`, `--format` stay `git-other`) | compresses |
 | `git-other` | any other `git <subcommand>` not listed above | passes through |
-| `gh-pr` | `gh pr view`, `gh pr checks` | compresses |
-| `gh-run` | `gh run list`, `gh run view --log` | compresses |
+| `gh-pr` | `gh pr view`, `gh pr checks`, `gh pr list` (one `#N state title (branch)` line per row; date dropped, titles over 80 characters cut unless they carry a danger word) | compresses |
+| `gh-run` | `gh run list` (runs of one title and branch under one group line, one `state workflow #id elapsed` line per run; event and timestamp dropped except on a failed run; titles over 60 characters cut unless a run failed or they carry a danger word), `gh run view --log` | compresses |
 | `gh-api` | `gh api` | passes through |
-| `gh-issue` | `gh issue` | compresses |
+| `gh-issue` | `gh issue view`, `gh issue list` (one `#N state title [labels]` line per row; date dropped, titles cut as for `gh pr list`) | compresses |
 | `gh-repo` | `gh repo`, `gh release view` | compresses |
 | `gh-auth` | `gh auth` | passes through |
 | `gh-search` | `gh search` | passes through |

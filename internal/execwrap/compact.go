@@ -77,6 +77,8 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 	case commandFormats[family] != "":
 		format, hint := commandPlan(family, argv)
 		r = compressor.CompressCommandOutputHint(data, format, exitCode, hint)
+	case ghListFormat(family, argv) != "":
+		r = compressor.CompressCommandOutput(data, ghListFormat(family, argv), exitCode)
 	case exitCode != 0:
 		r = compressor.CompressFailed(data, failedFormat(family, data))
 	case formatAccepted(family, compressor.FormatGoTestRuns):
