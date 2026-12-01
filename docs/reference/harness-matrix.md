@@ -572,7 +572,7 @@ written. The family name is the only command fact telemetry keeps.
 | family | command forms | behaviour |
 |---|---|---|
 | `go-test` | `go test` | compresses |
-| `pytest` | `pytest` | compresses |
+| `pytest` | `pytest`, and through `poetry run`, `uv run` or `pdm run` with no runner option (so do `ruff`, `mypy`, `black`, `pyright`, `pylint` and `bandit`, with their own refusals) | compresses |
 | `cargo-test` | `cargo test` | compresses |
 | `flutter-test` | `flutter test` | compresses |
 | `dart-test` | `dart test` | compresses |
