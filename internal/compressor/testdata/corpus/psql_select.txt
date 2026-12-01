@@ -1,0 +1,54 @@
+ id | customer_id |  status  | total  |       note        |         shipping_address         |        billing_address         |          created_at           |          updated_at           
+----+-------------+----------+--------+-------------------+----------------------------------+--------------------------------+-------------------------------+-------------------------------
+  1 |           2 | paid     |   3.17 | note for order 1  | 1 Long Street Name, Springfield  | 1 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  2 |           3 | shipped  |   6.34 | note for order 2  | 2 Long Street Name, Springfield  | 2 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  3 |           4 | refunded |   9.51 | note for order 3  | 3 Long Street Name, Springfield  | 3 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  4 |           5 | new      |  12.68 | note for order 4  | 4 Long Street Name, Springfield  | 4 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  5 |           6 | paid     |  15.85 | note for order 5  | 5 Long Street Name, Springfield  | 5 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  6 |           7 | shipped  |  19.02 | note for order 6  | 6 Long Street Name, Springfield  | 6 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  7 |           8 | refunded |  22.19 | note for order 7  | 7 Long Street Name, Springfield  | 7 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  8 |           9 | new      |  25.36 | note for order 8  | 8 Long Street Name, Springfield  | 8 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+  9 |          10 | paid     |  28.53 | note for order 9  | 9 Long Street Name, Springfield  | 9 Billing Avenue, Shelbyville  | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 10 |          11 | shipped  |  31.70 | note for order 10 | 10 Long Street Name, Springfield | 10 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 11 |          12 | refunded |  34.87 | note for order 11 | 11 Long Street Name, Springfield | 11 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 12 |          13 | new      |  38.04 | note for order 12 | 12 Long Street Name, Springfield | 12 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 13 |          14 | paid     |  41.21 | note for order 13 | 13 Long Street Name, Springfield | 13 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 14 |          15 | shipped  |  44.38 | note for order 14 | 14 Long Street Name, Springfield | 14 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 15 |          16 | refunded |  47.55 | note for order 15 | 15 Long Street Name, Springfield | 15 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 16 |          17 | new      |  50.72 | note for order 16 | 16 Long Street Name, Springfield | 16 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 17 |          18 | paid     |  53.89 | note for order 17 | 17 Long Street Name, Springfield | 17 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 18 |          19 | shipped  |  57.06 | note for order 18 | 18 Long Street Name, Springfield | 18 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 19 |          20 | refunded |  60.23 | note for order 19 | 19 Long Street Name, Springfield | 19 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 20 |          21 | new      |  63.40 | note for order 20 | 20 Long Street Name, Springfield | 20 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 21 |          22 | paid     |  66.57 | note for order 21 | 21 Long Street Name, Springfield | 21 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 22 |          23 | shipped  |  69.74 | note for order 22 | 22 Long Street Name, Springfield | 22 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 23 |          24 | refunded |  72.91 | note for order 23 | 23 Long Street Name, Springfield | 23 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 24 |          25 | new      |  76.08 | note for order 24 | 24 Long Street Name, Springfield | 24 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 25 |          26 | paid     |  79.25 | note for order 25 | 25 Long Street Name, Springfield | 25 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 26 |          27 | shipped  |  82.42 | note for order 26 | 26 Long Street Name, Springfield | 26 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 27 |          28 | refunded |  85.59 | note for order 27 | 27 Long Street Name, Springfield | 27 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 28 |          29 | new      |  88.76 | note for order 28 | 28 Long Street Name, Springfield | 28 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 29 |          30 | paid     |  91.93 | note for order 29 | 29 Long Street Name, Springfield | 29 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 30 |          31 | shipped  |  95.10 | note for order 30 | 30 Long Street Name, Springfield | 30 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 31 |          32 | refunded |  98.27 | note for order 31 | 31 Long Street Name, Springfield | 31 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 32 |          33 | new      | 101.44 | note for order 32 | 32 Long Street Name, Springfield | 32 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 33 |          34 | paid     | 104.61 | note for order 33 | 33 Long Street Name, Springfield | 33 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 34 |          35 | shipped  | 107.78 | note for order 34 | 34 Long Street Name, Springfield | 34 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 35 |          36 | refunded | 110.95 | note for order 35 | 35 Long Street Name, Springfield | 35 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 36 |          37 | new      | 114.12 | note for order 36 | 36 Long Street Name, Springfield | 36 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 37 |          38 | paid     | 117.29 | note for order 37 | 37 Long Street Name, Springfield | 37 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 38 |          39 | shipped  | 120.46 | note for order 38 | 38 Long Street Name, Springfield | 38 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 39 |          40 | refunded | 123.63 | note for order 39 | 39 Long Street Name, Springfield | 39 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 40 |          41 | new      | 126.80 | note for order 40 | 40 Long Street Name, Springfield | 40 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 41 |          42 | paid     | 129.97 | note for order 41 | 41 Long Street Name, Springfield | 41 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 42 |          43 | shipped  | 133.14 | note for order 42 | 42 Long Street Name, Springfield | 42 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 43 |          44 | refunded | 136.31 | note for order 43 | 43 Long Street Name, Springfield | 43 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 44 |          45 | new      | 139.48 | note for order 44 | 44 Long Street Name, Springfield | 44 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 45 |          46 | paid     | 142.65 | note for order 45 | 45 Long Street Name, Springfield | 45 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 46 |          47 | shipped  | 145.82 | note for order 46 | 46 Long Street Name, Springfield | 46 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 47 |          48 | refunded | 148.99 | note for order 47 | 47 Long Street Name, Springfield | 47 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 48 |          49 | new      | 152.16 | note for order 48 | 48 Long Street Name, Springfield | 48 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 49 |          50 | paid     | 155.33 | note for order 49 | 49 Long Street Name, Springfield | 49 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+ 50 |           1 | shipped  | 158.50 | note for order 50 | 50 Long Street Name, Springfield | 50 Billing Avenue, Shelbyville | 2026-12-01 12:47:57.725336-03 | 2026-12-01 12:47:57.725336-03
+(50 rows)
+

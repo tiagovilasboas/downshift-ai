@@ -35,6 +35,11 @@ func detectFormat(input []byte) (Format, bool) {
 	if isUnifiedDiff(input) {
 		return FormatUnifiedDiff, false
 	}
+	// A psql table is claimed before the search and runner heuristics: its rows
+	// may hold any text, and its header-and-rule pair is strict.
+	if isPsqlTable(input) {
+		return FormatPsqlTable, false
+	}
 	if isNodeTap(input) {
 		return FormatNodeTest, reNodeTapFailure.Match(input)
 	}

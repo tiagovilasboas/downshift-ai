@@ -83,6 +83,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyGtLog:         {compressor.FormatGtLog},
 	FamilyDiff:          {compressor.FormatUnifiedDiff},
 	FamilyPnpmList:      {compressor.FormatPnpmList},
+	FamilyPsql:          {compressor.FormatPsqlTable},
 	FamilyDockerBuild:   {compressor.FormatDockerBuild},
 	FamilyDockerPS:      {compressor.FormatDockerPs},
 	FamilyDockerImages:  {compressor.FormatDockerImages},

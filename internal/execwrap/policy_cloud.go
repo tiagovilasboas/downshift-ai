@@ -5,6 +5,8 @@ package execwrap
 
 import (
 	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -25,6 +27,11 @@ var (
 	psqlPlainFlags = map[string]bool{"X": true, "q": true, "A": true, "t": true, "x": true, "w": true, "l": true}
 	psqlLongPlain  = map[string]bool{"no-psqlrc": true, "quiet": true, "no-align": true, "tuples-only": true, "expanded": true, "no-password": true, "list": true}
 )
+
+// rePsqlDescribe is one psql describe meta-command (`\d`, `\dt`, `\d+ orders`,
+// `\l`) with at most one name pattern. They only print the catalog; every
+// other backslash command (`\copy`, `\o`, `\!`, `\i`) stays refused.
+var rePsqlDescribe = lazyre.New(`^\\(?:d[a-zA-Z]{0,3}|l)\+?(?: [A-Za-z0-9_.*"]+)?$`)
 
 // databaseFamily detects psql running one plain read statement (-c), or
 // listing databases (-l), or printing its version.
@@ -84,7 +91,7 @@ func databaseFamily(argv []string) Family {
 		return FamilyNone
 	}
 	switch {
-	case len(stmts) == 1 && mysqlPlainRead(stmts[0]):
+	case len(stmts) == 1 && (mysqlPlainRead(stmts[0]) || rePsqlDescribe.MatchString(stmts[0])):
 		return FamilyPsql
 	case len(stmts) == 0 && informational:
 		return FamilyPsql

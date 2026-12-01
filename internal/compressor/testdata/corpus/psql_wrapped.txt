@@ -1,0 +1,9 @@
+ id | status  |              note               
+----+---------+---------------------------------
+  1 | paid    | first line of the delivery note+
+    |         | second line of the delivery note
+  2 | shipped | left at the front desk
+  3 | new     | call before delivery, gate code+
+    |         | is on the order
+(3 rows)
+

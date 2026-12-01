@@ -787,7 +787,7 @@ written. The family name is the only command fact telemetry keeps.
 | `mise` | `mise` | passes through |
 | `asdf` | `asdf` | passes through |
 | `direnv` | `direnv` | passes through |
-| `psql` | `psql` | passes through |
+| `psql` | `psql -c` with one plain read statement or one describe meta-command (`\d`, `\dt`, `\d+ name`, `\l`), `-l`, `--version`; `-f`, `-o`, `-L`, `-v`, connection strings and other backslash commands refused. Aligned tables lose their padding, rule and `(N rows)` footer, a table over 21 rows keeps its first 15 and last 5 rows with a count, `-x` records print one line each; a wrapped cell or a row off its rule keeps it raw | compresses |
 | `gcloud` | `gcloud` | passes through |
 | `journalctl` | `journalctl`; not `-f`/`--follow` | passes through |
 | `systemctl` | `systemctl` | passes through |
