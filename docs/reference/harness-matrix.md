@@ -590,7 +590,7 @@ written. The family name is the only command fact telemetry keeps.
 | `dart-compile` | `dart compile` | passes through |
 | `dart-fix` | `dart fix` | passes through |
 | `gradle` | `gradle`, `gradlew`, `./gradlew` with the allowlisted tasks (build, check, test, assemble, lint, ...) | compresses |
-| `maven` | `mvn`, `mvnw`, `./mvnw` with test, verify, package, install or clean | compresses |
+| `maven` | `mvn`, `mvnw`, `./mvnw`, `mvnd` with compile, test-compile, test, verify, package, install or clean (flags `-B`, `-q`, `-o`, `-DskipTests`, `-DskipITs` in any position) | compresses |
 | `phpunit` | `phpunit`, `vendor/bin/phpunit`, `./vendor/bin/phpunit`, `php vendor/bin/phpunit`, `php ./vendor/bin/phpunit`, and the same forms of `paratest` (its green run folds to `ParaTest: PASS`) | compresses |
 | `composer` | `composer` | compresses |
 | `artisan` | `php artisan <command>` | compresses |

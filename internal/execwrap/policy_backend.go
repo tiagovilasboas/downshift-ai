@@ -188,7 +188,8 @@ func dartFamily(argv []string) Family {
 
 // mavenGoals are the lifecycle phases the maven family wraps.
 var mavenGoals = map[string]bool{
-	"test": true, "verify": true, "package": true, "install": true, "clean": true,
+	"compile": true, "test-compile": true, "test": true, "verify": true,
+	"package": true, "install": true, "clean": true,
 }
 
 // mavenFlags are the only options a wrapped Maven command may carry.
@@ -196,24 +197,28 @@ var mavenFlags = map[string]bool{
 	"-o": true, "-q": true, "-B": true, "-DskipTests": true, "-DskipITs": true,
 }
 
+// isMavenCommand accepts mvn, the wrapper and the mvnd daemon client with at
+// least one allowlisted goal and only allowlisted flags, in any order.
 func isMavenCommand(argv []string) bool {
 	switch argv[0] {
-	case "mvn", "mvnw", "./mvnw":
-		if len(argv) < 2 || !mavenGoals[argv[1]] {
-			return false
-		}
-		for _, a := range argv[2:] {
-			if strings.HasPrefix(a, "-") {
-				if !mavenFlags[a] {
-					return false
-				}
-			} else if !mavenGoals[a] {
+	case "mvn", "mvnw", "./mvnw", "mvnd":
+	default:
+		return false
+	}
+	goals := 0
+	for _, a := range argv[1:] {
+		switch {
+		case strings.HasPrefix(a, "-"):
+			if !mavenFlags[a] {
 				return false
 			}
+		case mavenGoals[a]:
+			goals++
+		default:
+			return false
 		}
-		return true
 	}
-	return false
+	return goals > 0
 }
 
 func isGradleProgram(p string) bool {

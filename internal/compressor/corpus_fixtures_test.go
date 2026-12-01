@@ -82,7 +82,7 @@ var rawFixtures = []string{
 	"maven_warning.txt",
 	"maven_downloads.txt",
 	"maven_skipped.txt",
-	"maven_multimodule.txt",
+	"maven_mvnd_test_fail.txt",
 	"gradle_fail.txt",
 	"gradle_kotlin_warning.txt",
 	"gradle_deprecation.txt",
@@ -133,6 +133,10 @@ var cleanFixtures = []cleanFixture{
 	{"dart_pass_expanded.txt", []string{"PASS", "3 passed", "1 skipped"}},
 	{"maven_pass_test.txt", []string{"inventory 1.4.0", "surefire:test", "Tests run: 13, Failures: 0, Errors: 0, Skipped: 0", "BUILD SUCCESS", "Total time:  2.915 s"}},
 	{"maven_pass_package.txt", []string{"jar:jar", "Tests run: 13, Failures: 0, Errors: 0, Skipped: 0", "BUILD SUCCESS", "Total time:  4.302 s"}},
+	{"maven_multimodule.txt", []string{"shop-core SUCCESS", "BUILD SUCCESS", "Total time:  3.401 s"}},
+	{"maven_reactor_test.txt", []string{"core SUCCESS", "app SUCCESS", "Tests run: 10, Failures: 0, Errors: 0, Skipped: 0", "BUILD SUCCESS"}},
+	{"maven_mvnd_test.txt", []string{"core SUCCESS", "Tests run: 10, Failures: 0, Errors: 0, Skipped: 0", "Total time:  0.454 s (Wall Clock)"}},
+	{"maven_reactor_compile.txt", []string{"app SUCCESS", "BUILD SUCCESS", "Total time:  0.229 s"}},
 	{"swift_test_pass_clean.txt", []string{"PASS", "9 passed"}},
 	// Colour codes are not content: a coloured clean run compacts like a plain
 	// one, and its summary is plain text (colour.go).

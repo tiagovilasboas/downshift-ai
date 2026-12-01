@@ -1,0 +1,12 @@
+[ERROR] COMPILATION ERROR : 
+[ERROR] /work/proj/core/src/main/java/demo/Calc.java:[1,73] ';' expected
+[INFO] 1 error
+Maven reactor: 3 modules
+  parent SUCCESS [0.000 s]
+  core FAILURE [0.008 s]
+  app SKIPPED
+[INFO] BUILD FAILURE
+[INFO] Total time:  0.011 s (Wall Clock)
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.15.0:compile (default-compile) on project core: Compilation failure
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -r
