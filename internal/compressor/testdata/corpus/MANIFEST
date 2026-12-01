@@ -561,3 +561,6 @@ preserve  wc_counts     wc_counts_error.txt
 clean     gt_log      gt_log_stack_clean.txt
 preserve  gt_log      gt_log_uninitialized.txt
 clean     git_status  gt_status_dirty.txt
+clean     unified_diff  unified_diff_file.txt
+clean     unified_diff  unified_diff_recursive.txt
+preserve  unified_diff  unified_diff_trouble.txt

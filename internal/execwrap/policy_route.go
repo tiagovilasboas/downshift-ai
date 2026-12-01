@@ -14,6 +14,9 @@ func routeFamily(argv []string) Family {
 	if argv[0] == "gt" {
 		return gtFamily(argv)
 	}
+	if argv[0] == "diff" {
+		return diffFamily(argv)
+	}
 	if family := frontendFamily(argv); family != FamilyNone {
 		return family
 	}

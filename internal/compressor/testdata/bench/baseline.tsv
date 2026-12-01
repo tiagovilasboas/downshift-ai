@@ -70,7 +70,8 @@ swift_test	1	2254	95
 terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
+unified_diff	2	951	949
 vitest	4	3624	967
-@lossless	88	116679	46575
+@lossless	90	117630	47524
 @lossy	50	92123	50551
-@total	138	208802	97126
+@total	140	209753	98075

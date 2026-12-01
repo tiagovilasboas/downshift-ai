@@ -330,6 +330,7 @@ var invariantAllowlist = map[compressor.Format]string{
 	compressor.FormatPHPStan:        "clean run replaced by its verdict; no failure lines or totals to compare",
 	compressor.FormatECS:            "clean run replaced by its verdict; a run with findings stays raw",
 	compressor.FormatGtLog:          "graph rails and age lines folded; every branch and commit line kept as printed",
+	compressor.FormatUnifiedDiff:    "every change line kept (changeLinesPreserved guards it); context trimmed as git diff does",
 	compressor.FormatGitStatus:      "clean tree: branch line is the only signal and is kept by the family's own tests",
 	compressor.FormatGhPr:           "field list, not a runner; no failure signal",
 	compressor.FormatGhChecks:       "check list; a failing check is a preserve fixture, not a clean one (TODO)",

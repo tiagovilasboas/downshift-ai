@@ -1,0 +1,23 @@
+Only in new/pkg: README.md
+diff -ru old/pkg/ledger.go new/pkg/ledger.go
+--- old/pkg/ledger.go	2026-11-30 10:00:00
++++ new/pkg/ledger.go	2026-11-30 10:00:00
+@@ -3,13 +3,13 @@
+ // Invoice is one billing document.
+ type Invoice struct {
+ 	ID     string
+-	Amount int
++	Amount int64
+ 	Paid   bool
+ }
+ 
+ // Total sums the unpaid amounts.
+-func Total(items []Invoice) int {
+-	sum := 0
++func Total(items []Invoice) int64 {
++	var sum int64
+ 	for _, it := range items {
+ 		if !it.Paid {
+ 			sum += it.Amount
+Only in old/pkg: notes.txt
+diff: new/pkg/missing.go: No such file or directory
