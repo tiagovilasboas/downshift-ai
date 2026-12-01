@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A lone cargo warning is one compiler-style line.** `cargo build`, `check` and `clippy` print a single warning at a single place as `src/lib.rs:2:9: warning: unused variable: ...`, the form editors and agents jump to. In the head-to-head suite Downshift now prints the smallest output on 28 of 34 rows and rtk on none (`cargo clippy`: 85 bytes against 87).
+
 ## [0.27.0] - 2026-11-30
 
 ### Added
