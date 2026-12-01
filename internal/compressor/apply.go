@@ -105,6 +105,10 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressLs(input)
 	case FormatLsRecursive:
 		return compressLsRecursive(input)
+	case FormatGhPrList:
+		return compressGhPrList(input)
+	case FormatGhIssueList:
+		return compressGhIssueList(input)
 	case FormatTree:
 		return compressTree(input)
 	case FormatFind:

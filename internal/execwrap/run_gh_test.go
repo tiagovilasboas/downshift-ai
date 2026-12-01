@@ -32,9 +32,13 @@ var (
 	}()
 
 	// gh run list: one tab-separated run row per workflow run.
-	ghRunListClean = "completed\tsuccess\tci: shard\tCI\tmain\tpush\t18234567890\t4m12s\t5m\n" +
-		"completed\tsuccess\tfix: gate\tCI\tmain\tpush\t18234567810\t3m58s\t22m\n" +
-		"completed\tsuccess\tdocs: matrix\tCI\tmain\tpush\t18234567700\t4m02s\t1h\n"
+	ghRunListClean = strings.Repeat("completed\tsuccess\tci: shard go test\tCI\tmain\tpush\t18234567890\t4m12s\t2026-12-01T18:19:28Z\n", 3) +
+		strings.Repeat("completed\tsuccess\tfix: gate passthrough\tCI\tmain\tpush\t18234567810\t3m58s\t2026-12-01T17:19:28Z\n", 3) +
+		strings.Repeat("completed\tsuccess\tdocs: harness matrix\tCI\tmain\tpush\t18234567700\t4m02s\t2026-12-01T16:19:28Z\n", 3)
+
+	// gh pr list and gh issue list: number-first tab-separated rows.
+	ghPrListClean = strings.Repeat("295\tSummarise binary curl and wget bodies in one line\tfeat/fetch-binary-body\tMERGED\t2026-12-01T18:29:26Z\n", 6)
+	ghIssueList   = strings.Repeat("166\tCLOSED\tfix(compressor): glab output grows after compaction\tbug, good first issue\t2026-11-19T14:20:13Z\n", 6)
 
 	// gh pr view: a header block of key:\tvalue lines, a -- separator, a body.
 	ghPrViewClean = "title:\tfeat: wire gh compaction\nstate:\tOPEN\nauthor:\ttiagovilasboas\n" +
@@ -121,6 +125,32 @@ func TestRun_GhCompactionAndFailOpen(t *testing.T) {
 			bin:  "gh", body: ghRunListClean, code: 1,
 			argv: []string{"gh", "run", "list"}, compact: true,
 			wantCode: 1, wantClass: ExitClassNonZero, compacted: false, wantFamily: FamilyGhRun,
+		},
+
+		// --- gh pr list and gh issue list: named by the command line ---
+		{
+			name: "gh pr list compacts on success",
+			bin:  "gh", body: ghPrListClean, code: 0,
+			argv: []string{"gh", "pr", "list"}, compact: true,
+			wantCode: 0, wantClass: ExitClassZero, compacted: true, wantFamily: FamilyGhPr,
+		},
+		{
+			name: "gh pr list rows under gh pr view are not compacted",
+			bin:  "gh", body: ghPrListClean, code: 0,
+			argv: []string{"gh", "pr", "view", "1"}, compact: true,
+			wantCode: 0, wantClass: ExitClassZero, compacted: false, wantFamily: FamilyGhPr,
+		},
+		{
+			name: "gh issue list compacts on success",
+			bin:  "gh", body: ghIssueList, code: 0,
+			argv: []string{"gh", "issue", "list"}, compact: true,
+			wantCode: 0, wantClass: ExitClassZero, compacted: true, wantFamily: FamilyGhIssue,
+		},
+		{
+			name: "unexpected shape under gh issue list is not compacted",
+			bin:  "gh", body: unrecognised, code: 0,
+			argv: []string{"gh", "issue", "list"}, compact: true,
+			wantCode: 0, wantClass: ExitClassZero, compacted: false, wantFamily: FamilyGhIssue,
 		},
 
 		// --- gh pr view ---

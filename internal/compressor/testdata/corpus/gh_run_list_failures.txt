@@ -1,0 +1,12 @@
+completed	failure	feat(compactor): compact rake test (Minitest)	ci	feat/compact-rake-test	pull_request	46644733251	2m42s	2026-12-01T12:25:39Z
+completed	failure	fix(opencode): accept the --harness flag in shell rewrites (#277)	ci	main	push	46639687660	2m52s	2026-12-01T11:46:35Z
+completed	failure	ci(deps): bump anchore/sbom-action from 0.24.3 to 0.24.4 (#250)	ci	main	push	46632595591	2m20s	2026-12-01T11:02:44Z
+completed	failure	ci(deps): bump github/codeql-action/analyze from 4.39.3 to 4.39.5	CodeQL	dependabot/github_actions/github/codeql-action/analyze-4.39.5	pull_request	46563294133	1m19s	2026-12-01T02:44:04Z
+completed	failure	ci(deps): bump github/codeql-action/autobuild from 4.39.3 to 4.39.5	ci	dependabot/github_actions/github/codeql-action/autobuild-4.39.5	pull_request	46563286816	12m55s	2026-12-01T02:44:00Z
+completed	failure	ci(deps): bump github/codeql-action/autobuild from 4.39.3 to 4.39.5	CodeQL	dependabot/github_actions/github/codeql-action/autobuild-4.39.5	pull_request	46563287215	1m15s	2026-12-01T02:44:00Z
+completed	failure	feat(compressor): print a lone cargo warning in compiler form (#268)	ci	main	push	46553387070	2m48s	2026-12-01T01:26:49Z
+completed	failure	feat(execwrap): accept git revision suffixes and a third pipe stage	ci	feat/compound-rewrite-coverage	pull_request	46430892488	8m41s	2026-11-30T13:41:09Z
+completed	failure	ci(deps): bump github/codeql-action/analyze from 4.39.3 to 4.39.5	CodeQL	dependabot/github_actions/github/codeql-action/analyze-4.39.5	pull_request	46394441741	1m14s	2026-11-30T09:51:09Z
+completed	failure	ci(deps): bump github/codeql-action/autobuild from 4.39.3 to 4.39.5	CodeQL	dependabot/github_actions/github/codeql-action/autobuild-4.39.5	pull_request	46394398386	58s	2026-11-30T09:50:53Z
+completed	failure	feat(panel): trigger throttled detached refresh for latest release cache	ci	feat/panel-detached-latest-refresh	pull_request	45777740399	2m30s	2026-11-26T07:45:49Z
+completed	failure	feat(execwrap): allow tight pipes after stderr redirect, safe devnull chain segments, and || :	ci	feat/execwrap-safe-redirects-and-or-noop	pull_request	45777392449	8m21s	2026-11-26T07:43:02Z
