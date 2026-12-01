@@ -64,54 +64,50 @@ func compressLs(input []byte) ([]byte, bool, string) {
 }
 
 func compressLongLs(input []byte, lines []string) ([]byte, bool, string) {
+	rows, ok := condenseLongRows(lines)
+	if !ok {
+		return input, false, "ls_unrecognized_structure_preserved"
+	}
+	if len(rows) == 0 {
+		return input, false, "ls_empty_listing_preserved"
+	}
+	out := []byte(strings.Join(rows, "\n") + "\n")
+	if len(out) >= len(input) {
+		return input, false, "no_compression_gain"
+	}
+	return out, true, "ls long form compacted"
+}
+
+// condenseLongRows reads the rows of one `ls -l` listing (an optional total
+// line first) and returns them as right-aligned size, date and name, with the
+// . and .. entries dropped and a slash on directories. ok is false when a line
+// is not an `ls -l` row.
+func condenseLongRows(lines []string) (rows []string, ok bool) {
 	start := 0
-	if reLsTotal.MatchString(lines[0]) {
+	if len(lines) > 0 && reLsTotal.MatchString(lines[0]) {
 		start = 1
 	}
 	var entries []lsLongEntry
 	maxSizeLen := 0
-	for i := start; i < len(lines); i++ {
-		line := lines[i]
-		if line == "" {
-			return input, false, "ls_unrecognized_structure_preserved"
-		}
+	for _, line := range lines[start:] {
 		m := reLsRow.FindStringSubmatch(line)
 		if m == nil {
-			return input, false, "ls_unrecognized_structure_preserved"
+			return nil, false
 		}
-		fileType := m[1]
-		size := m[2]
-		date := m[3]
-		name := m[4]
-
+		fileType, size, date, name := m[1], m[2], m[3], m[4]
 		if name == "." || name == ".." {
 			continue
 		}
 		if fileType == "d" && !strings.HasSuffix(name, "/") {
 			name += "/"
 		}
-		if len(size) > maxSizeLen {
-			maxSizeLen = len(size)
-		}
-		entries = append(entries, lsLongEntry{
-			fileType: fileType,
-			size:     size,
-			date:     date,
-			name:     name,
-		})
+		maxSizeLen = max(maxSizeLen, len(size))
+		entries = append(entries, lsLongEntry{fileType: fileType, size: size, date: date, name: name})
 	}
-	if len(entries) == 0 {
-		return input, false, "ls_empty_listing_preserved"
-	}
-	var b strings.Builder
 	for _, e := range entries {
-		fmt.Fprintf(&b, "%*s %s %s\n", maxSizeLen, e.size, e.date, e.name)
+		rows = append(rows, fmt.Sprintf("%*s %s %s", maxSizeLen, e.size, e.date, e.name))
 	}
-	out := []byte(b.String())
-	if len(out) >= len(input) {
-		return input, false, "no_compression_gain"
-	}
-	return out, true, "ls long form compacted"
+	return rows, true
 }
 
 func compressPlainLs(input []byte, lines []string) ([]byte, bool, string) {

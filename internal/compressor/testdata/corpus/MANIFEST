@@ -448,6 +448,12 @@ clean     ls_listing  ls_listing_long_clean.txt
 clean     ls_listing  ls_listing_plain_clean.txt
 preserve  ls_listing  ls_listing_danger.txt
 preserve  ls_listing  ls_listing_headers.txt
+# ls -R (owner request 2026-12-01): blank lines dropped, headers kept, each
+# block's names on one line with shared prefixes in brace form; -lR keeps the
+# ls -l rows. A name with a single quote cannot be quoted, so the listing stays whole.
+clean     ls_recursive  ls_recursive_clean.txt
+clean     ls_recursive  ls_recursive_long_clean.txt
+preserve  ls_recursive  ls_recursive_quote_preserve.txt
 clean     find_tree   find_tree_clean.txt
 preserve  find_tree   find_tree_duplicate.txt
 clean     tree_listing  tree_listing_clean.txt

@@ -1,0 +1,18 @@
+web:
+total 11
+drwxr-xr-x 1 dev dev  4096 Mar  4 09:12 assets
+-rw-r--r-- 1 dev dev   812 Mar  4 09:12 index.html
+-rw-r--r-- 1 dev dev  1440 Mar  4 09:12 index_test.js
+drwxr-xr-x 1 dev dev  4096 Mar  4 09:12 pages
+
+web/assets:
+total 99
+-rw-r--r-- 1 dev dev 20110 Mar  4 09:12 app.css
+-rw-r--r-- 1 dev dev  5321 Mar  4 09:12 app_dark.css
+-rw-r--r-- 1 dev dev 74210 Mar  4 09:12 logo.svg
+
+web/pages:
+total 9
+-rw-r--r-- 1 dev dev  2210 Mar  4 09:12 cart.html
+-rw-r--r-- 1 dev dev  1980 Mar  4 09:12 checkout.html
+-rw-r--r-- 1 dev dev  3102 Mar  4 09:12 product.html

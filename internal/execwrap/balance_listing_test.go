@@ -133,3 +133,41 @@ func TestArgvLineLimit(t *testing.T) {
 		}
 	}
 }
+
+// recursiveListing is ls -R output of dirs directories with names files each,
+// whose names share prefixes the lossless view groups.
+func recursiveListing(dirs, names int) []byte {
+	var b strings.Builder
+	for d := 0; d < dirs; d++ {
+		if d > 0 {
+			fmt.Fprintf(&b, "\n./module_%02d:\n", d)
+		}
+		for n := 0; n < names; n++ {
+			fmt.Fprintf(&b, "service_handler_%03d_%s.go\n", n/2, []string{"impl", "impl_test"}[n%2])
+		}
+	}
+	return []byte(b.String())
+}
+
+// An ls -R run whose raw output passed the threshold is cut even when its
+// lossless view fell under it; under the threshold the view stays whole.
+func TestBalancedRecursiveLsSizedByRawOutput(t *testing.T) {
+	argv := []string{"ls", "-R"}
+	big := recursiveListing(24, 30)
+	if len(big) <= BalanceThreshold {
+		t.Fatalf("fixture too small: %d bytes", len(big))
+	}
+	view, reason, _ := compactOutputFor(argv, 0, big, FamilyLs, false)
+	if reason != "" || len(view) > BalanceThreshold {
+		t.Fatalf("lossless view not under the threshold: %d bytes (%s)", len(view), reason)
+	}
+	res, stored := cutListing(argv, FamilyLs, big, 0)
+	if !res.Compacted || stored != string(big) || !strings.Contains(string(res.Output), "downshift retrieve") || len(res.Output) >= len(view) {
+		t.Fatalf("raw over threshold not cut: compacted=%v kept=%v %d bytes (view %d)", res.Compacted, stored == string(big), len(res.Output), len(view))
+	}
+	small := recursiveListing(4, 30)
+	res, _ = cutListing(argv, FamilyLs, small, 0)
+	if !res.Compacted || strings.Contains(string(res.Output), "bytes cut") || !strings.Contains(string(res.Output), "service_handler_{000_impl.go,") {
+		t.Fatalf("small listing not kept lossless:\n%s", res.Output)
+	}
+}

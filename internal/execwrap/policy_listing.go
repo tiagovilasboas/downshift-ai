@@ -22,10 +22,11 @@ const (
 
 // lsFlags are the ls options that keep the output a list of names: the long
 // form (l), one name per line (1), type indicator (F), a slash on directories
-// (p), and which entries appear and in what order (a, A, r, t, S). Human
-// sizes (h) are accepted only alongside -l. Recursion (R), blocks (s),
-// columns (C, x), colour and every long option are refused.
-const lsFlags = "aAl1prtSFh"
+// (p), which entries appear and in what order (a, A, r, t, S), and recursion
+// (R), whose "dir:" blocks have their own form (compressor.FormatLsRecursive).
+// Human sizes (h) are accepted only alongside -l. Blocks (s), columns (C, x),
+// colour and every long option are refused.
+const lsFlags = "aAl1prtSFhR"
 
 // findRefused are the find primaries that write a file or run a program: the
 // owner's list. -ls, -printf, -print0 and -X change the output from a list of
@@ -63,7 +64,8 @@ func listingFamily(argv []string) Family {
 }
 
 // lsPlainForm accepts the flags in lsFlags and at most one operand. Two or more
-// operands print a "name:" header before each directory, which is not a list.
+// operands print a "name:" header before each directory, which is not a list,
+// unless -R is set: its form reads those headers.
 func lsPlainForm(args []string) bool {
 	operands := 0
 	hasLong, hasHuman := false, false
@@ -82,7 +84,17 @@ func lsPlainForm(args []string) bool {
 			operands++
 		}
 	}
-	return operands <= 1 && (!hasHuman || hasLong)
+	return (operands <= 1 || lsRecursive(args)) && (!hasHuman || hasLong)
+}
+
+// lsRecursive reports whether an ls argv carries -R in a short-flag cluster.
+func lsRecursive(args []string) bool {
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.ContainsRune(a, 'R') {
+			return true
+		}
+	}
+	return false
 }
 
 // findPlainForm accepts any find expression that carries none of the refused

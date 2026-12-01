@@ -109,7 +109,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyGitPush:   {compressor.FormatGitRemote},
 	FamilyGitPull:   {compressor.FormatGitRemote},
 	FamilyGitFetch:  {compressor.FormatGitRemote},
-	FamilyLs:        {compressor.FormatLs},
+	FamilyLs:        {compressor.FormatLs, compressor.FormatLsRecursive},
 	FamilyFind:      {compressor.FormatFind},
 	FamilyTree:      {compressor.FormatTree},
 	// grep and rg: numbered rows, path:text rows, path:count rows or, with -l,

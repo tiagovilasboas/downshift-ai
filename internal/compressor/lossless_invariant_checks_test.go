@@ -313,6 +313,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatGitRemoteList: gitRemoteListInvariant,
 	compressor.FormatNodeTest:      runnerInvariant(lastOf(reNodeTapPass)),
 	compressor.FormatWcCounts:      wcCountsInvariant,
+	compressor.FormatLsRecursive:   lsRecursiveInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,
