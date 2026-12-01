@@ -94,3 +94,41 @@ func TestLogShape(t *testing.T) {
 		t.Error("lines that differ in words share a shape")
 	}
 }
+
+// Levels and workers that alternate leave runs too short to collapse; the
+// lines still fold by shape across the read. Danger lines and rare shapes
+// print whole with their line numbers.
+func TestLogShapesFoldInterleavedLevels(t *testing.T) {
+	var b strings.Builder
+	levels := []string{"INFO", "INFO", "DEBUG", "WARN"}
+	for i := 0; i < 120; i++ {
+		fmt.Fprintf(&b, "2026-01-01T00:%02d:%02dZ %s worker-%d handled request %05d in %dms\n", i/60, i%60, levels[i%4], i%3+1, i, i%90)
+		switch i {
+		case 50:
+			b.WriteString("2026-01-01T00:00:50Z ERROR worker-2 upstream refused connection to db-primary:5432\n")
+		case 80:
+			b.WriteString("2026-01-01T00:01:20Z INFO config reloaded\n")
+		}
+	}
+	in := b.String()
+	out, ok, reason := compressFileRead([]byte(in), CommandHint{Name: "logs/app.log", First: 1})
+	if !ok || reason != "log lines grouped by shape" {
+		t.Fatalf("not grouped: ok=%v reason=%q\n%s", ok, reason, out)
+	}
+	text := string(out)
+	for _, want := range []string{
+		"60x 2026-01-01T00:00:00Z INFO worker-1 handled request 00000 in 0ms (lines 1-120)\n",
+		"30x 2026-01-01T00:00:02Z DEBUG worker-3 handled request 00002 in 2ms (lines 3-121)\n",
+		"30x 2026-01-01T00:00:03Z WARN worker-1 handled request 00003 in 3ms (lines 4-122)\n",
+		"52: 2026-01-01T00:00:50Z ERROR worker-2 upstream refused connection to db-primary:5432\n",
+		"83: 2026-01-01T00:01:20Z INFO config reloaded\n",
+		"[downshift read: 120 of 122 lines folded; full text: sed -n '1,122p' logs/app.log]\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("view lacks %q:\n%s", want, text)
+		}
+	}
+	if len(out)*5 > len(in) {
+		t.Errorf("view %d bytes is not under a fifth of %d", len(out), len(in))
+	}
+}
