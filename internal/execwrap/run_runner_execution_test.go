@@ -38,7 +38,7 @@ func TestRun_PytestVitestExecution(t *testing.T) {
 			name: "passing pytest compacts", bin: "pytest",
 			script: "printf '" + strings.ReplaceAll(pytestClean, "\n", "\\n") + "'",
 			argv:   []string{"pytest"}, compact: true,
-			wantCode: 0, wantClass: ExitClassZero, wantOut: compactedWant(pytestClean), compacted: true, wantFamily: Family("pytest"),
+			wantCode: 0, wantClass: ExitClassZero, wantOut: "25 passed in 0.42s\n", compacted: true, wantFamily: Family("pytest"),
 		},
 		{
 			name: "pytest kill switch keeps raw", bin: "pytest",
@@ -57,7 +57,7 @@ func TestRun_PytestVitestExecution(t *testing.T) {
 			name: "clean pytest with stderr compacts stdout and keeps stderr whole", bin: "pytest",
 			script: "printf '" + strings.ReplaceAll(pytestClean, "\n", "\\n") + "'; echo 'pytest warning' >&2",
 			argv:   []string{"pytest"}, compact: true,
-			wantCode: 0, wantClass: ExitClassZero, wantOut: compactedWant(pytestClean), compacted: true, wantErr: "pytest warning\n", wantFamily: Family("pytest"),
+			wantCode: 0, wantClass: ExitClassZero, wantOut: "25 passed in 0.42s\n", compacted: true, wantErr: "pytest warning\n", wantFamily: Family("pytest"),
 		},
 		{
 			name: "passing vitest compacts", bin: "vitest",

@@ -59,7 +59,7 @@ var (
 	rePytestCapturedHeader = lazyre.New(`^--+\s+Captured\s+(?:stdout|stderr|log)\s+.*?--+$`)
 	// rePytestVerbosePad is the padding and percentage that close a -v line.
 	rePytestVerbosePad = lazyre.New(` +\[ *\d+%\]$`)
-	// rePytestStopping is the "-x" notice, kept without its "!" rule.
+	// rePytestStopping is the "-x" notice, cut: the lead line holds the counts.
 	rePytestStopping = lazyre.New(`^!+ (stopping after \d+ failures?) !+$`)
 	// rePytestFrameSeparator divides the frames of a traceback: "_ _ _ _ _ _".
 	rePytestFrameSeparator = lazyre.New(`^_(?: _)+$`)
@@ -83,6 +83,7 @@ func compactFailedPytest(text string) (string, string) {
 		return "", reason
 	}
 	tailKept, _ := compactPytestTail(tail)
+	kept = dropShownFailedLines(kept, pytestFailedNames(tail))
 	lead := "Pytest: "
 	if n := len(tailKept); n > 0 {
 		if m := rePytestClosing.FindStringSubmatch(tailKept[n-1]); m != nil {
@@ -159,19 +160,7 @@ func cutPassingPytest(lines []string) (kept []string, reason string) {
 // compactPytestTail processes the tail of a pytest failed run. It strips non-error
 // body lines from failure blocks and drops duplicate FAILED lines in short test summary info.
 func compactPytestTail(tail []string) (kept []string, passed int) {
-	failedTests := map[string]bool{}
-	for _, l := range tail {
-		if m := rePytestTestHeader.FindStringSubmatch(l); m != nil {
-			name := strings.TrimSpace(m[1])
-			failedTests[name] = true
-			if idx := strings.Index(name, "["); idx != -1 {
-				failedTests[name[:idx]] = true
-			}
-			if parts := strings.Split(name, "."); len(parts) > 1 {
-				failedTests[parts[len(parts)-1]] = true
-			}
-		}
-	}
+	failedTests := pytestFailedNames(tail)
 
 	inSection := ""
 	inFailBlock := false
@@ -190,8 +179,9 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	}
 
 	for _, l := range tail {
-		if m := rePytestStopping.FindStringSubmatch(l); m != nil {
-			l = m[1]
+		if rePytestStopping.MatchString(l) {
+			// The -x notice only repeats the counts of the lead line.
+			continue
 		}
 		if rePytestFinalLine.MatchString(l) {
 			flushSummary()

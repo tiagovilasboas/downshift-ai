@@ -108,8 +108,8 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 		// are always redacted and the output never pays marker overhead.
 		return r.Output, "", ""
 	}
-	if r.Reason == compressor.GoTestLosslessReason {
-		// Lossless rewrite (module prefix and padding dropped): no marker, no
+	if compressor.IsLosslessReason(r.Reason) {
+		// Lossless rewrite (module prefix, padding or session header dropped): no marker, no
 		// stored original, nothing the agent could want back.
 		if len(r.Output) >= len(data) {
 			return nil, PassthroughSmallOutput, ""

@@ -29,7 +29,7 @@ func detectFormat(input []byte) (Format, bool) {
 	if isGitShow(input) {
 		return FormatGitShow, false
 	}
-	if isGitDiff(input) {
+	if isGitDiff(input) || isGitStatOnly(input) {
 		return FormatGitDiff, false
 	}
 	if isNodeTap(input) {

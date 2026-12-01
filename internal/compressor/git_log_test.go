@@ -61,8 +61,8 @@ func TestGitLogCompaction(t *testing.T) {
 			reason: "git_log_unrecognized_structure_preserved",
 		},
 		{
-			name:   "stat block preserved",
-			in:     logBlock("", "", "    s\n\n") + " a.go | 2 +-\n 1 file changed, 1 insertion(+)\n\n",
+			name:   "stat block without summary preserved",
+			in:     logBlock("", "", "    s\n\n") + " a.go | 2 +-\n\n",
 			reason: "git_log_unrecognized_structure_preserved",
 		},
 		{
