@@ -315,6 +315,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatWcCounts:      wcCountsInvariant,
 	compressor.FormatWgetDownload:  wgetDownloadInvariant,
 	compressor.FormatLsRecursive:   lsRecursiveInvariant,
+	compressor.FormatDfUsage:       sameWordsInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,

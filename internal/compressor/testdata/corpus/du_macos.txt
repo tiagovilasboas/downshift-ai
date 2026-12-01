@@ -1,0 +1,114 @@
+ 16K	./cmd/dsmon-hook
+ 64K	./cmd/devcheck
+ 52K	./cmd/dsmon
+2.4M	./cmd/downshift
+2.6M	./cmd
+8.0K	./tests/ds04_observer_contract
+8.0K	./tests
+140K	./internal/benchmark
+176K	./internal/accounting
+ 76K	./internal/playbook
+736K	./internal/core
+288K	./internal/classify
+ 32K	./internal/hookutil
+ 60K	./internal/docscheck
+ 40K	./internal/selfupdate
+ 44K	./internal/plan
+ 72K	./internal/contextopt
+ 56K	./internal/missedsavings
+4.7M	./internal/compressor
+ 12K	./internal/policyfile
+180K	./internal/catalog
+ 24K	./internal/clispec
+ 12K	./internal/quotamodel
+8.0K	./internal/fuse
+ 92K	./internal/childend
+200K	./internal/discovery
+556K	./internal/setup
+ 12K	./internal/testrace
+ 52K	./internal/paths
+1.5M	./internal/execwrap
+ 36K	./internal/limits
+280K	./internal/mcp
+ 76K	./internal/models
+ 16K	./internal/lazyre
+ 60K	./internal/outcome
+860K	./internal/adapters
+ 16K	./internal/testenv
+ 20K	./internal/cascade
+ 48K	./internal/sensor
+ 96K	./internal/semantic
+252K	./internal/postrun
+404K	./internal/workers
+ 48K	./internal/quota
+ 28K	./internal/mainwork
+1.0M	./internal/telemetry
+4.0K	./internal/hookctx
+ 24K	./internal/desktopview
+316K	./internal/routing
+ 20K	./internal/hookport
+ 32K	./internal/installer
+ 36K	./internal/loop
+ 88K	./internal/shellwrap
+ 92K	./internal/ccr
+ 24K	./internal/gateway
+ 36K	./internal/operatorexport
+424K	./internal/console
+ 52K	./internal/session
+ 84K	./internal/archtest
+ 13M	./internal
+4.0K	./.claude/skills
+4.0K	./.claude
+ 72K	./agents
+ 16K	./docs/benchmark
+4.0K	./docs/advanced
+528K	./docs/design
+192K	./docs/releases
+ 32K	./docs/roadmaps
+ 40K	./docs/domains
+488K	./docs/evidence
+ 80K	./docs/archive
+ 16M	./docs/brand
+ 72K	./docs/features
+400K	./docs/internal
+ 28K	./docs/agents
+ 84K	./docs/product
+ 68K	./docs/contrib
+ 64K	./docs/spikes
+2.5M	./docs/img
+380K	./docs/guides
+4.0K	./docs/examples
+132K	./docs/pt-br
+ 16K	./docs/evaluation
+420K	./docs/reference
+ 21M	./docs
+4.0K	./.devcontainer
+ 28K	./extensions/cursor-quota-bridge
+ 28K	./extensions
+ 40K	./hooks/opencode
+ 76K	./hooks
+ 36K	./examples
+ 32K	./scripts/mcp-eval
+ 96K	./scripts/bench-proof
+ 16K	./scripts/e2e
+ 36K	./scripts/bench-ab
+272K	./scripts
+8.0K	./.claude-plugin
+ 48K	./.github/workflows
+ 24K	./.github/ISSUE_TEMPLATE
+108K	./.github
+472K	./mods/downshift-agents
+476K	./mods
+4.0K	./commands
+8.0K	./skills/downshift-squad
+8.0K	./skills/downshift-audit
+4.0K	./skills/harness-engineer
+ 12K	./skills/web-motion
+4.0K	./skills/ponytail
+ 16K	./skills/downshift-orchestrator
+8.0K	./skills/downshift-setup
+ 20K	./skills/downshift-tune
+4.0K	./skills/downshift-effort
+4.0K	./skills/architecture-coverage
+116K	./skills
+ 39M	.

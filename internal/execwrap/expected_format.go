@@ -129,6 +129,10 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyWget:         {compressor.FormatHTTPFetch},
 	// wget to a file: its stderr log, one line per transfer, nothing lost.
 	FamilyWgetDownload: {compressor.FormatWgetDownload},
+	// ps, du and df tables (policy_system.go).
+	FamilyPs: {compressor.FormatPsList},
+	FamilyDu: {compressor.FormatDuSizes},
+	FamilyDf: {compressor.FormatDfUsage},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
 	FamilyDenoCheck: {compressor.FormatGeneric},
@@ -186,6 +190,9 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyAgentDesktop: compressor.FormatAgentDesktop,
 	FamilyDockerLogs:   compressor.FormatDockerLogs,
 	FamilyKubectlLogs:  compressor.FormatKubectlLogs,
+	FamilyPs:           compressor.FormatPsList,
+	FamilyDu:           compressor.FormatDuSizes,
+	FamilyDf:           compressor.FormatDfUsage,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

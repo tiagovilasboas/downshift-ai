@@ -154,6 +154,9 @@ var lossyFamilies = map[string]bool{
 	"pnpm_list": true,
 	// Padding stripped; the middle rows of a long psql table replaced by a count.
 	"psql_table": true,
+	// A long ps table cut to its heaviest rows (never stored); a long du
+	// listing cut to its largest rows. df_usage is not listed: padding only.
+	"ps_list": true, "du_sizes": true,
 	// wget_download is not listed: only timestamps, rates and progress dots go,
 	// and wgetDownloadInvariant checks every other fact survives.
 	// Secrets replaced by [redacted]; nothing else cut.
@@ -282,7 +285,7 @@ func TestBenchReport(t *testing.T) {
 func benchCompress(in []byte, f compressor.Format) compressor.Result {
 	switch f {
 	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList,
-		compressor.FormatWgetDownload, compressor.FormatLsRecursive:
+		compressor.FormatWgetDownload, compressor.FormatLsRecursive, compressor.FormatPsList, compressor.FormatDuSizes, compressor.FormatDfUsage:
 		return compressFor(in, f, 0)
 	}
 	return compressor.CompressExit(in, compressor.ModeSafe, 0)
