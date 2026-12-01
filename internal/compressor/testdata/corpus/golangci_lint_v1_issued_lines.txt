@@ -1,0 +1,22 @@
+internal/store/db.go:25:8: ineffectual assignment to err (ineffassign)
+	data, err := os.ReadFile(path)
+	      ^
+internal/store/db.go:25:8: SA4006: this value of `err` is never used (staticcheck)
+	data, err := os.ReadFile(path)
+	      ^
+internal/store/db.go:41: File is not `gofmt`-ed with `-s` (gofmt)
+internal/store/db.go:52:13: Error return value of `rows.Close` is not checked (errcheck)
+		defer rows.Close()
+		          ^
+internal/api/handler.go:88:1: cyclomatic complexity 24 of func `route` is high (> 15) (gocyclo)
+func route(w http.ResponseWriter, r *http.Request) {
+^
+internal/api/handler.go:130:6: func `unusedHelper` is unused (unused)
+func unusedHelper() int {
+     ^
+internal/api/handler.go:142:6: S1002: should omit comparison to bool constant, can be simplified to `ok` (gosimple)
+		if ok == true {
+		   ^
+cmd/server/main.go:19:23: Error return value of `srv.ListenAndServe` is not checked (errcheck)
+	go srv.ListenAndServe()
+	                     ^

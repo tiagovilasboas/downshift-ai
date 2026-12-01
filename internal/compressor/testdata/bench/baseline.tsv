@@ -42,7 +42,7 @@ git_status	8	1945	832
 glab	2	1673	1574
 go_build	2	632	515
 go_test	13	13425	6079
-golangci_lint	2	569	415
+golangci_lint	5	6758	6157
 gradle	4	1875	840
 grep_counts	1	226	123
 grep_rows	1	1920	1307
@@ -83,6 +83,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	104	156461	72479
-@lossy	70	205199	82023
-@total	174	361660	154502
+@lossless	109	163219	78636
+@lossy	68	204630	81608
+@total	177	367849	160244

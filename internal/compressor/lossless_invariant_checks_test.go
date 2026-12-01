@@ -319,6 +319,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatBrewOutdated:  brewOutdatedInvariant,
 	compressor.FormatBunPmLs:       bunPmLsInvariant,
 	compressor.FormatEslint:        eslintInvariant,
+	compressor.FormatGolangciLint:  golangciLintInvariant,
 }
 
 // invariantAllowlist names the lossless families that have no invariant yet,
