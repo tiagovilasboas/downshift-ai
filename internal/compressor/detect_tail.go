@@ -75,6 +75,9 @@ func detectFormatTail(input []byte) (Format, bool) {
 	if isRspec(input) {
 		return FormatRspec, reRspecFailure.Match(input)
 	}
+	if isMinitest(input) {
+		return FormatMinitest, reMinitestFailure.Match(input)
+	}
 
 	// 14. .NET test
 	if isDotnetTest(input) {

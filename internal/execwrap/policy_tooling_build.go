@@ -109,6 +109,12 @@ func rubyTestFamily(argv []string) Family {
 		return FamilyRspec
 	case "rubocop":
 		return FamilyRubocop
+	case "rake":
+		// rake test (Minitest) only; any other task, and a task with
+		// options of its own, runs raw.
+		if len(argv) == 2 && argv[1] == "test" {
+			return FamilyRakeTest
+		}
 	}
 	return FamilyNone
 }
