@@ -125,6 +125,12 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressGrepRows(text, h)
 	case FormatGrepCounts:
 		return compressGrepCounts(text)
+	case FormatPsList:
+		return compressPsList(text)
+	case FormatDuSizes:
+		return compressDuSizes(text)
+	case FormatDfUsage:
+		return compressDfUsage(text)
 	}
 	return applyFormatCompression(text, f)
 }
