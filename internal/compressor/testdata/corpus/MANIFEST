@@ -570,3 +570,6 @@ clean     unified_diff  unified_diff_recursive.txt
 preserve  unified_diff  unified_diff_trouble.txt
 clean     pnpm_list     pnpm_list_depth1.txt
 preserve  pnpm_list     pnpm_list_broken.txt
+clean     psql_table  psql_select.txt
+clean     psql_table  psql_describe.txt
+preserve  psql_table  psql_wrapped.txt

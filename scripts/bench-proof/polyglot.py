@@ -16,7 +16,7 @@ import os
 import random
 import subprocess
 
-PYFAIL, PYPASS, CRATE, NODEPKG, CORPUS, MAKEDIR = "pyfail", "pypass", "crate", "nodepkg", "corpus", "makedir"
+PYFAIL, PYPASS, CRATE, NODEPKG, CORPUS, MAKEDIR, DIFFDIR = "pyfail", "pypass", "crate", "nodepkg", "corpus", "makedir", "diffdir"
 FIXTURES = "fixtures"
 PY_FAIL = r"^FAILED |^E\s+assert|test_\w+\.py:\d+"
 RS_FAIL = r"FAILED|panicked at|left:|right:"
@@ -88,6 +88,21 @@ def makefile(root: str) -> None:
     write(os.path.join(root, "Makefile"), body)
 
 
+def diff_trees(root: str) -> None:
+    """Two versions of a small source tree: edits in most files, one file removed, one added."""
+    rng = random.Random(20261201)
+    for i in range(12):
+        lines = [f"def handler_{i:02d}_{n:03d}(request):\n    return render(request, 'page_{n:03d}.html')\n" for n in range(40)]
+        write(os.path.join(root, "old", "app", f"views_{i:02d}.py"), "\n".join(lines))
+        if i == 11:
+            continue
+        new = list(lines)
+        for n in rng.sample(range(40), 3 if i % 3 else 0):
+            new[n] = new[n].replace("render(", "render_cached(")
+        write(os.path.join(root, "new", "app", f"views_{i:02d}.py"), "\n".join(new))
+    write(os.path.join(root, "new", "app", "urls.py"), "urlpatterns = []\n")
+
+
 def generate(base: str) -> None:
     """Write every fixture under base/fixtures."""
     root = os.path.join(base, FIXTURES)
@@ -97,6 +112,7 @@ def generate(base: str) -> None:
     node_package(os.path.join(root, NODEPKG))
     corpus(os.path.join(root, CORPUS))
     makefile(os.path.join(root, MAKEDIR))
+    diff_trees(os.path.join(root, DIFFDIR))
 
 
 def _answers(argv: list[str]) -> bool:
@@ -143,4 +159,5 @@ def rows() -> list[dict]:
         row("make", f"{FIXTURES}/{MAKEDIR}", ("make",)),
         row("docker ps -a", FIXTURES, ("docker",), probe="docker"),
         row("kubectl get pods -A", FIXTURES, ("kubectl",), probe="kubectl"),
+        row("diff -ru old new", f"{FIXTURES}/{DIFFDIR}", ("diff",)),
     ]
