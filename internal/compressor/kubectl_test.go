@@ -66,3 +66,25 @@ func TestCompressKubectlLogsNoDuplicates(t *testing.T) {
 		t.Errorf("mutated unique logs:\n%s", string(out))
 	}
 }
+
+// With -A the NAMESPACE column comes first: each run of one namespace prints
+// under one "[namespace]" line, and a restart note keeps only its count.
+func TestCompressKubectlGetPodsAllNamespaces(t *testing.T) {
+	in := "NAMESPACE     NAME                       READY   STATUS             RESTARTS       AGE\n" +
+		"checkout      api-6f7c9d8b5-x2k9p        1/1     Running            0              3d\n" +
+		"checkout      worker-5d8f6c7b9-q8w4z     0/1     CrashLoopBackOff   14 (2m ago)    3d\n" +
+		"kube-system   coredns-5d78c9869d-abcde   1/1     Running            2              9d\n"
+	if f, fail := detectFormat([]byte(in)); f != FormatKubectlPods || fail {
+		t.Fatalf("format=%q fail=%v", f, fail)
+	}
+	out, applied, reason := compressKubectlGetPods([]byte(in))
+	if !applied || reason != "kubectl_pods_compacted" {
+		t.Fatalf("applied=%v reason=%q", applied, reason)
+	}
+	want := "NAME\tREADY\tSTATUS\tRESTARTS\n" +
+		"[checkout]\napi-6f7c9d8b5-x2k9p\t1/1\tRunning\t0\nworker-5d8f6c7b9-q8w4z\t0/1\tCrashLoopBackOff\t14\n" +
+		"[kube-system]\ncoredns-5d78c9869d-abcde\t1/1\tRunning\t2\n"
+	if string(out) != want {
+		t.Errorf("got\n%s\nwant\n%s", out, want)
+	}
+}

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`kubectl get pods -A` compacts.** The pods table with a leading `NAMESPACE` column (`-A`, `--all-namespaces`) was not recognised and stayed whole. It now prints like the single-namespace table (NAME, READY, STATUS, RESTARTS, tab-separated; AGE and the restart note dropped), with each run of one namespace under one `[namespace]` line: 64 pods go from 7,068 to 2,536 bytes, where rtk 1.1.0 prints 7,136.
 - **A log read groups interleaved lines by shape.** When a `.log` read (`cat`, `tail -n`, `sed -n`) has no run long enough to collapse because levels or workers alternate, each shape seen 3 times or more prints once as `Nx <first line> (lines A-B)`, and every line with a danger word or of a rarer shape prints whole with its line number. The polyglot head-to-head `cat logs/app.log` goes from 17,034 to 609 bytes (rtk: unchanged); the polyglot suite now cuts 87.1% against 23.1%, and all suites 86.9% against 50.2%, smallest alone on 29 of 34 rows.
 - **A lone cargo warning is one compiler-style line.** `cargo build`, `check` and `clippy` print a single warning at a single place as `src/lib.rs:2:9: warning: unused variable: ...`, the form editors and agents jump to. In the head-to-head suite Downshift now prints the smallest output on 28 of 34 rows and rtk on none (`cargo clippy`: 85 bytes against 87).
 
