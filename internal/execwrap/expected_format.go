@@ -202,6 +202,8 @@ var commandFormats = map[Family]compressor.Format{
 	// ESLint exits 1 when it reports an error; the format reads that run too
 	// (compressor.failureKept).
 	FamilyESLint: compressor.FormatEslint,
+	// golangci-lint exits 1 when it reports an issue; same rule.
+	FamilyGolangciLint: compressor.FormatGolangciLint,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

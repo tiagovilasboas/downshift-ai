@@ -22,7 +22,8 @@ const GoTestLosslessReason = "go_test_lossless_rewrite"
 func IsLosslessReason(reason string) bool {
 	return reason == GoTestLosslessReason || reason == PytestLosslessReason || reason == GitStatusShortReason ||
 		reason == WgetDownloadReason || reason == PsPaddingReason || reason == DfPaddingReason ||
-		reason == EslintLosslessReason || reason == BrewOutdatedReason || reason == BunPmLsReason
+		reason == EslintLosslessReason || reason == BrewOutdatedReason || reason == BunPmLsReason ||
+		reason == GolangciLintLosslessReason
 }
 
 // goLosslessMinGain is the least the rewrite must save: padding alone on a

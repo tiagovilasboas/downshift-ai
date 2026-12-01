@@ -25,26 +25,40 @@ const StoredDigestBudget = 2 << 10
 // the full rewrite already fits StoredDigestBudget. A path under cwd loses
 // that prefix as StripNoise would drop it ("" strips nothing).
 func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
-	if f != FormatEslint {
-		return nil, false
+	switch f {
+	case FormatEslint:
+		return eslintStoredDigest(input, cwd)
+	case FormatGolangciLint:
+		return golangciStoredDigest(input, cwd)
 	}
+	return nil, false
+}
+
+func eslintStoredDigest(input []byte, cwd string) ([]byte, bool) {
 	rep, reason := parseEslint(input)
 	if reason != "" {
 		return nil, false
 	}
 	prefixes := cwdPrefixes(cwd)
 	for _, file := range rep.files {
-		if keepLineRaw(file.path) {
-			continue
-		}
-		for _, p := range prefixes {
-			file.path = trimPrefixAtBoundaries(file.path, p)
-		}
+		file.path = digestPath(file.path, prefixes)
 	}
 	if len(rep.lossless()) <= StoredDigestBudget {
 		return nil, false
 	}
 	return []byte(rep.digest(StoredDigestBudget)), true
+}
+
+// digestPath drops a cwd prefix from a report's file path, as StripNoise
+// would; a path with a danger word stays as printed.
+func digestPath(path string, prefixes []string) string {
+	if keepLineRaw(path) {
+		return path
+	}
+	for _, p := range prefixes {
+		path = trimPrefixAtBoundaries(path, p)
+	}
+	return path
 }
 
 // eslintTopN is how many rules and files the digest ranks.

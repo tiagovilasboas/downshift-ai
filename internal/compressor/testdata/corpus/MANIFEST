@@ -520,6 +520,9 @@ clean     eslint      eslint_violations_react.txt
 clean     eslint      eslint_violations_warnings.txt
 clean     eslint      eslint_stylish_fixable.txt
 clean     eslint      eslint_stylish_warnings_fixable.txt
+clean     golangci_lint golangci_lint_run_issues.txt
+clean     golangci_lint golangci_lint_run_one_pkg.txt
+clean     golangci_lint golangci_lint_v1_issued_lines.txt
 # BN-7: failing runner fixtures and a second clean sample for single-sample families (all synthetic).
 preserve  nx            nx_failed_target.txt
 preserve  turbo         turbo_failed_task.txt

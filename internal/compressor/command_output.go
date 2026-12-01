@@ -47,9 +47,10 @@ type CommandHint struct {
 // rewrite keeps every line it does not know as printed, so a failure line
 // (wget's ERROR 404, a refused connection) survives. wget exits non-zero on
 // any failed transfer, and its log is still the same shape. ESLint exits 1
-// when it reports an error: its rewrite keeps every problem and leaves the
-// report raw on any line it does not know.
-var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true}
+// when it reports an error, golangci-lint when it reports an issue: each
+// rewrite keeps every problem and leaves the report raw on any line it does
+// not know.
+var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, FormatGolangciLint: true}
 
 // CompressCommandOutputHint is CompressCommandOutput for the formats that
 // need a CommandHint (file_read, grep_rows); the others ignore it.
