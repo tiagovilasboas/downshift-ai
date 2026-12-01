@@ -11,7 +11,10 @@ import (
 )
 
 var (
-	rePHPUnitBanner   = lazyre.New(`^PHPUnit\s+\d+(?:\.\d+){1,2}\s+by\s+.+$`)
+	// ParaTest runs PHPUnit in parallel and prefixes the banner with its own
+	// version: "ParaTest v7.20.0 upon PHPUnit 12.5.45 by ...".
+	rePHPUnitBanner   = lazyre.New(`^(ParaTest v\d+(?:\.\d+){1,2} upon )?PHPUnit\s+\d+(?:\.\d+){1,2}\s+by\s+.+$`)
+	rePHPUnitProcs    = lazyre.New(`^Processes:\s+\d+$`)
 	rePHPUnitRuntime  = lazyre.New(`^Runtime:\s+.+$`)
 	rePHPUnitConfig   = lazyre.New(`^Configuration:\s+.+$`)
 	rePHPUnitProgress = lazyre.New(`^(\.+)\s+(\d+)\s*/\s*(\d+)\s+\(100%\)$`)
@@ -35,6 +38,7 @@ func compressPHPUnit(input []byte) ([]byte, bool, string) {
 	lines := strings.Split(string(input), "\n")
 	var (
 		seenBanner, seenRuntime, seenConfig, seenProgress, seenTime, seenSummary bool
+		paratest, seenProcs                                                      bool
 		passed, total, testCount, assertionCount                                 int
 		duration                                                                 string
 	)
@@ -49,6 +53,12 @@ func compressPHPUnit(input []byte) ([]byte, bool, string) {
 				return input, false, "phpunit_ambiguous_banner_preserved"
 			}
 			seenBanner = true
+			paratest = rePHPUnitBanner.FindStringSubmatch(line)[1] != ""
+		case rePHPUnitProcs.MatchString(line):
+			if !paratest || seenProcs || seenRuntime || seenProgress {
+				return input, false, "phpunit_unexpected_processes_line_preserved"
+			}
+			seenProcs = true
 		case rePHPUnitRuntime.MatchString(line):
 			if !seenBanner || seenRuntime || seenProgress || seenSummary {
 				return input, false, "phpunit_unexpected_runtime_line_preserved"
@@ -110,7 +120,11 @@ func compressPHPUnit(input []byte) ([]byte, bool, string) {
 	}
 
 	var out strings.Builder
-	fmt.Fprintf(&out, "PHPUnit: PASS (%d tests, %d assertions", testCount, assertionCount)
+	runner := "PHPUnit"
+	if paratest {
+		runner = "ParaTest"
+	}
+	fmt.Fprintf(&out, "%s: PASS (%d tests, %d assertions", runner, testCount, assertionCount)
 	if duration != "" {
 		fmt.Fprintf(&out, " in %s", duration)
 	}
@@ -118,7 +132,7 @@ func compressPHPUnit(input []byte) ([]byte, bool, string) {
 	if out.Len() >= len(input) {
 		return input, false, "no_compression_gain"
 	}
-	return []byte(out.String()), true, fmt.Sprintf("compressed PHPUnit passing summary (%d tests)", testCount)
+	return []byte(out.String()), true, fmt.Sprintf("compressed %s passing summary (%d tests)", runner, testCount)
 }
 
 func parsePHPUnitCount(value string) (int, error) {

@@ -159,6 +159,10 @@ func detectFormatTail(input []byte) (Format, bool) {
 	if isComposer(input) {
 		return FormatComposer, false
 	}
+	// ECS prints the same Symfony "[OK] No errors" verdict as PHPStan.
+	if isECS(input) {
+		return FormatECS, false
+	}
 	if isPHPStan(input) {
 		return FormatPHPStan, false
 	}

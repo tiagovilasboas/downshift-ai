@@ -1,0 +1,26 @@
+ 0/2 [░░░░░░░░░░░░░░░░░░░░░░░░░░░░]   0%
+ 2/2 [▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓] 100%
+
+
+1) tests/CalcTest.php
+
+    ---------- begin diff ----------
+@@ -208,6 +208,4 @@
+     {
+         self::assertSame(40, (new Calc())->add(39, 1));
+     }
+-
+-
+ }
+    ----------- end diff -----------
+
+
+Applied checkers:
+
+ * PhpCsFixer\Fixer\Whitespace\NoExtraBlankLinesFixer
+
+
+
+ [WARNING] 1 error is fixable! Just add "--fix" to console command and rerun to 
+           apply.                                                               
+

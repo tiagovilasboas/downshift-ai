@@ -1,0 +1,19 @@
+ParaTest v7.20.0 upon PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Processes:     11
+Runtime:       PHP 8.3.37
+Configuration: /work/app/phpunit.xml
+
+F........................................                         41 / 41 (100%)
+
+Time: 00:00.179, Memory: 10.00 MB
+
+There was 1 failure:
+
+1) Lab\Tests\BrokenTest::testScaleBreaks
+Failed asserting that 42 is identical to 43.
+
+/work/app/tests/BrokenTest.php:14
+
+FAILURES!
+Tests: 41, Assertions: 41, Failures: 1.

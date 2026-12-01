@@ -328,6 +328,7 @@ var invariantAllowlist = map[compressor.Format]string{
 	compressor.FormatGitShow:        "output keeps commit and hunks verbatim; line-set compare (TODO)",
 	compressor.FormatGitRemote:      "clean hook and push transcripts; summary by design drops progress, no failure lines (TODO)",
 	compressor.FormatPHPStan:        "clean run replaced by its verdict; no failure lines or totals to compare",
+	compressor.FormatECS:            "clean run replaced by its verdict; a run with findings stays raw",
 	compressor.FormatGitStatus:      "clean tree: branch line is the only signal and is kept by the family's own tests",
 	compressor.FormatGhPr:           "field list, not a runner; no failure signal",
 	compressor.FormatGhChecks:       "check list; a failing check is a preserve fixture, not a clean one (TODO)",

@@ -65,7 +65,7 @@ func TestDecideShapes(t *testing.T) {
 		{"pnpm exec nested pnpm", "pnpm exec pnpm test", false, "", "", ReasonNotAllowlisted},
 		{"yarn bare", "yarn", false, "", "", ReasonNotAllowlisted},
 		{"yarn git push", "yarn git push", false, "", "", ReasonNotAllowlisted},
-		{"php paratest", "php vendor/bin/paratest", false, "", "", ReasonNotAllowlisted},
+		{"php paratest", "php vendor/bin/paratest", true, FamilyPHPUnit, "'/opt/ds/downshift' compact -- php vendor/bin/paratest", ReasonAllowlisted},
 		{"php other script", "php vendor/bin/other", false, "", "", ReasonNotAllowlisted},
 		{"composer test", "composer test", false, "", "", ReasonNotAllowlisted},
 	}

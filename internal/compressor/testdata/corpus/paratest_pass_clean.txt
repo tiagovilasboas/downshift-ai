@@ -1,0 +1,11 @@
+ParaTest v7.20.0 upon PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Processes:     11
+Runtime:       PHP 8.3.37
+Configuration: /work/app/phpunit.xml
+
+........................................                          40 / 40 (100%)
+
+Time: 00:00.230, Memory: 10.00 MB
+
+OK (40 tests, 40 assertions)

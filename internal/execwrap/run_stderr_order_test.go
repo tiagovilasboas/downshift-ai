@@ -73,3 +73,19 @@ func TestRun_CompactedHeldStderrFollowsStdout(t *testing.T) {
 		t.Fatalf("merged = %q", got)
 	}
 }
+
+// ecs check prints its progress bars on stderr and the verdict on stdout. It
+// is a stderrIsReport family, so the clean run folds both into one line and
+// nothing is left on the stderr stream.
+func TestRun_ECSProgressOnStderrFolds(t *testing.T) {
+	fakeBin(t, "ecs", "printf ' 0/2 [░░░░]   0%%\\n 2/2 [▓▓▓▓] 100%%\\n' >&2; printf '\\n\\n [OK] No errors found. Great job - your code is shiny in style!   \\n\\n'")
+
+	var out, errb bytes.Buffer
+	r := Run([]string{"ecs", "check"}, Options{Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errb, Compact: true})
+	if r.ExitCode != 0 || !r.Compacted {
+		t.Fatalf("result %+v stdout=%q stderr=%q", r, out.String(), errb.String())
+	}
+	if errb.Len() != 0 || !strings.HasPrefix(out.String(), "✓ ecs: no errors in 2 files\n") {
+		t.Fatalf("stdout=%q stderr=%q", out.String(), errb.String())
+	}
+}

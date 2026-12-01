@@ -591,11 +591,12 @@ written. The family name is the only command fact telemetry keeps.
 | `dart-fix` | `dart fix` | passes through |
 | `gradle` | `gradle`, `gradlew`, `./gradlew` with the allowlisted tasks (build, check, test, assemble, lint, ...) | compresses |
 | `maven` | `mvn`, `mvnw`, `./mvnw` with test, verify, package, install or clean | compresses |
-| `phpunit` | `phpunit`, `vendor/bin/phpunit`, `./vendor/bin/phpunit`, `php vendor/bin/phpunit`, `php ./vendor/bin/phpunit` | compresses |
+| `phpunit` | `phpunit`, `vendor/bin/phpunit`, `./vendor/bin/phpunit`, `php vendor/bin/phpunit`, `php ./vendor/bin/phpunit`, and the same forms of `paratest` (its green run folds to `ParaTest: PASS`) | compresses |
 | `composer` | `composer` | compresses |
 | `artisan` | `php artisan <command>` | compresses |
 | `phpstan` | `phpstan`, `phpstan analyse`; `--generate-baseline`, `--watch`, `--fix`, `--pro` and other subcommands refused (clean run only) | compresses |
 | `psalm` | `psalm` | passes through |
+| `ecs` | `ecs check`, `vendor/bin/ecs check`, `php vendor/bin/ecs check` (clean run only; any finding keeps the diff raw); `--fix` refused | compresses |
 | `php-cs-fixer` | `php-cs-fixer` | passes through |
 | `pint` | `pint` | passes through |
 | `pest` | `pest` | passes through |
