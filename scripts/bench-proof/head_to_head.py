@@ -208,10 +208,12 @@ def run_all(bin_path: str, dump: str = "", suite: str = "all") -> dict:
         raise FileNotFoundError(f"downshift binary not found at {bin_path} (run `make build` first)")
     tools = detect_tools(bin_path)
     base = tempfile.mkdtemp(prefix="ds-h2h-")
+    server = None
     try:
         clone, env = prepare(base)
         if suite != "go":
             polyglot.generate(base)
+            server = polyglot.serve(base)
         rows = []
         for idx, spec in suite_rows(suite):
             cmd, cwd = spec["cmd"], os.path.join(base, spec["cwd"])
@@ -241,6 +243,10 @@ def run_all(bin_path: str, dump: str = "", suite: str = "all") -> dict:
                 row["tools"][tool["name"]] = m
             rows.append(row)
     finally:
+        if server:
+            server.kill()
+            server.wait()
+        polyglot.SERVER_UP = False
         shutil.rmtree(base, ignore_errors=True)
     return {"commit": PINNED_COMMIT, "date": datetime.date.today().isoformat(),
             "tools": [{"name": t["name"], "version": t["version_text"]} for t in tools], "rows": rows}
