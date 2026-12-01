@@ -324,19 +324,21 @@ jobs:
   # takes ~5 minutes, is kept only when a file under internal/core/ changed
   # (scripts/ci-race-packages.sh). Tags run every package except internal/core
   # (the nightly ci-full covers it). Not on push to main, and not the required
-  # `test` check. Three parallel runners (RACE_SHARD): internal/core alone,
-  # cmd/downshift alone, and the rest, so the slow packages do not add up.
+  # `test` check. Four parallel runners (RACE_SHARD): internal/core alone,
+  # cmd/downshift alone, internal/compressor alone (810-900 s under -race by
+  # 2026-12, which hit the 15m package timeout), and the rest, so the slow
+  # packages do not add up.
   race:
     needs: changes
     if: >-
       needs.changes.outputs.go == '1'
       && (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [core, cmd, rest]
+        shard: [core, cmd, compressor, rest]
     env:
       DOWNSHIFT_TEST_TIMING: "1" # enforce wall-clock test budgets (internal/testenv/timing.go)
       RACE_SHARD: ${{ matrix.shard }}
@@ -372,7 +374,7 @@ jobs:
           echo "Race-testing $(echo "$pkgs" | wc -l | tr -d ' ') package(s) in shard $RACE_SHARD"
           # $pkgs is a newline list of packages; split it on purpose.
           # shellcheck disable=SC2086
-          go test -race -timeout 15m $pkgs
+          go test -race -timeout 25m $pkgs
 
       - name: Test with the race detector (all but internal/core)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -385,7 +387,7 @@ jobs:
           fi
           # $pkgs is a newline list of packages; split it on purpose.
           # shellcheck disable=SC2086
-          go test -race -timeout 15m $pkgs
+          go test -race -timeout 25m $pkgs
 
   # End-to-end battery (`make e2e`: builds ./downshift, then runs
   # scripts/e2e/battery.py against a temp state dir). `test` needs it, so a red
