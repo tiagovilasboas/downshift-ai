@@ -16,6 +16,9 @@ func TestCompressWcCounts(t *testing.T) {
 		{"name with spaces kept", "   5 my file.txt\n", "5 my file.txt\n"},
 		{"unrecognized line keeps raw", "      22 a.txt\nwc: x.txt: No such file or directory\n", ""},
 		{"no padding no gain", "1 a\n", ""},
+		{"shared directory once", "  22 src/app/a.go\n  16 src/app/b.go\n   9 src/app/c.go\n  47 total\n", "src/app/\n22 a.go\n16 b.go\n9 c.go\n47 total\n"},
+		{"mixed directories keep paths", "  22 src/a.go\n  16 lib/b.go\n   9 src/c.go\n  47 total\n", "22 src/a.go\n16 lib/b.go\n9 src/c.go\n47 total\n"},
+		{"two files keep paths", "  22 src/a.go\n  16 src/b.go\n  38 total\n", "22 src/a.go\n16 src/b.go\n38 total\n"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
