@@ -14,9 +14,9 @@ import (
 // "=== warnings summary ===" or "=== short test summary info ===".
 // A run with none of them (--tb=no without -r, for instance) is split at its
 // final summary line. In failure blocks, non-error body lines are stripped while
-// preserving the test header, error lines, and file:line locations. Duplicate
-// FAILED lines in short test summary info are stripped when already shown in
-// FAILURES. Before the split, passing dots (including on mixed progress lines)
+// preserving the test header, error lines, and file:line locations. The
+// FAILED lines of the short test summary stay: they carry the node id to rerun.
+// Before the split, passing dots (including on mixed progress lines)
 // and -v PASSED lines are counted and cut.
 //
 // The session header (banner, platform, rootdir, cachedir, plugins, configfile,
@@ -84,7 +84,9 @@ func compactFailedPytest(text string) (string, string) {
 		return "", reason
 	}
 	tailKept, _ := compactPytestTail(tail)
-	kept = dropShownFailedLines(kept, pytestFailedNames(tail))
+	if pytestHasFailedSummary(tail) {
+		kept = dropShownFailedLines(kept, pytestFailedNames(tail))
+	}
 	lead := "Pytest: "
 	if n := len(tailKept); n > 0 {
 		if m := rePytestClosing.FindStringSubmatch(tailKept[n-1]); m != nil {
@@ -159,7 +161,7 @@ func cutPassingPytest(lines []string) (kept []string, reason string) {
 }
 
 // compactPytestTail processes the tail of a pytest failed run. It strips non-error
-// body lines from failure blocks and drops duplicate FAILED lines in short test summary info.
+// body lines from failure blocks and keeps the short test summary with its FAILED node ids.
 func compactPytestTail(tail []string) (kept []string, passed int) {
 	failedTests := pytestFailedNames(tail)
 
@@ -263,12 +265,6 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 			if rePytestSummaryPassed.MatchString(l) {
 				passed++
 				continue
-			}
-			if m := rePytestSummaryFailed.FindStringSubmatch(l); m != nil {
-				nodeid := m[1]
-				if isPytestDuplicateFailure(nodeid, failedTests) {
-					continue
-				}
 			}
 			summaryLines = append(summaryLines, l)
 			continue

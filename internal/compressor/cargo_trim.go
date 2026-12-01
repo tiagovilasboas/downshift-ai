@@ -17,9 +17,8 @@ var (
 	// link and the "#[warn(...)] on by default" / "-D x implied by -D warnings"
 	// origin of a lint.
 	reCargoBoilerplate = lazyre.New("^\\s*= (?:help: for further information visit \\S+|note: `#\\[(?:warn|deny)\\([^`]*\\)\\]`.* on by default|note: `-D [^`]+` implied by `-D warnings`|help: to override `-D warnings` add `#\\[allow\\([^`]+\\)\\]`)$")
-	// The "test X ... FAILED" line, the "---- X stdout ----" section header
+	// The "---- X stdout ----" section header
 	// and the panic line that names the thread.
-	reCargoFailedTest    = lazyre.New(`^test (\S.*) \.\.\. FAILED$`)
 	reCargoStdoutHeader  = lazyre.New(`^---- (\S.*) stdout ----$`)
 	reCargoPanicThread   = lazyre.New(`^thread '(.*)'(?: \(\d+\))? panicked at `)
 	reCargoFailureName   = lazyre.New(`^    (\S.*)$`)
@@ -47,10 +46,10 @@ func trimCargoErrorFrame(frame []string, seen map[string]bool) []string {
 
 // trimCargoFailedBody drops the decoration of a failing crate's block once the
 // failing test's name is printed elsewhere in what stays: blank lines, the
-// "failures:" captions, "test X ... FAILED" and "---- X stdout ----" when a
-// section or panic line names X, the failure list when every name is in a
-// section, and the RUST_BACKTRACE hint. Panic lines, assertion values, ignored
-// tests and the "test result:" line stay as written.
+// "failures:" captions, "---- X stdout ----" when a panic line names X, the
+// failure list when every name is in a section, and the RUST_BACKTRACE hint.
+// The "test X ... FAILED" lines, panic lines, assertion values, ignored tests
+// and the "test result:" line stay as written.
 func trimCargoFailedBody(body []string) []string {
 	sections, threads := map[string]bool{}, map[string]bool{}
 	for _, l := range body {
@@ -65,9 +64,6 @@ func trimCargoFailedBody(body []string) []string {
 	for i := 0; i < len(body); i++ {
 		l := body[i]
 		if l == "" || cargoBacktraceNoteRe.MatchString(l) {
-			continue
-		}
-		if m := reCargoFailedTest.FindStringSubmatch(l); m != nil && sections[m[1]] {
 			continue
 		}
 		if m := reCargoStdoutHeader.FindStringSubmatch(l); m != nil && threads[m[1]] {

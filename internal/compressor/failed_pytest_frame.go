@@ -27,8 +27,6 @@ type pytestFrame struct {
 	// errType is the exception type the frame's first E line names.
 	errType string
 	sawErr  bool
-	// errIndent is the spaces after the E of the frame's first E line.
-	errIndent int
 }
 
 // errorLine returns the E line to keep, and false when it carries nothing:
@@ -39,16 +37,11 @@ func (f *pytestFrame) errorLine(l, next string) (string, bool) {
 	if text == "" || pytestDiffHints[text] || isPytestTautology(l, next) {
 		return "", false
 	}
-	indent := len(l) - 1 - len(strings.TrimLeft(l[1:], " "))
 	if !f.sawErr {
-		f.sawErr, f.errIndent = true, indent
+		f.sawErr = true
 		if m := rePytestErrType.FindStringSubmatch(text); m != nil {
 			f.errType = m[1]
 		}
-	}
-	if f.errIndent > 1 && indent >= f.errIndent {
-		// The frame's E lines move left together; a diff keeps its shape.
-		l = "E " + l[1+f.errIndent:]
 	}
 	return strings.TrimSuffix(l, ", use -vv to show"), true
 }

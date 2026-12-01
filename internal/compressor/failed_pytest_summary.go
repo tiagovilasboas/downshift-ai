@@ -69,3 +69,14 @@ func isPytestDuplicateFailure(nodeid string, failedTests map[string]bool) bool {
 	}
 	return false
 }
+
+// pytestHasFailedSummary reports whether the short test summary lists a FAILED
+// node id; only then a -v "nodeid FAILED" line is a repeat.
+func pytestHasFailedSummary(tail []string) bool {
+	for _, l := range tail {
+		if rePytestSummaryFailed.MatchString(l) {
+			return true
+		}
+	}
+	return false
+}
