@@ -12,8 +12,10 @@ import (
 // CompressCommandOutput compacts the output of a command whose family the caller
 // knows (ls, find, grep). The command names the format, not the text: a plain
 // list of names has no shape that tells ls from find. The guards match
-// CompressExit: a non-zero exit (outside failureKept), empty, oversized, binary or non-UTF-8 input
-// stays raw, and the text goes through the same colour and newline screen.
+// CompressExit: a non-zero exit (outside failureKept), empty, oversized, binary
+// or non-UTF-8 input stays raw, but for the binary body of an HTTP fetch, which
+// becomes one summary line (http_fetch_binary.go). The text goes through the
+// same colour and newline screen.
 // Output the family's compressor does not recognise, or where nothing is gained,
 // comes back unchanged with Applied false (fail open).
 func CompressCommandOutput(input []byte, f Format, exitCode int) Result {
@@ -61,7 +63,13 @@ func CompressCommandOutputHint(input []byte, f Format, exitCode int, h CommandHi
 	case len(input) > MaxProcessableBytes:
 		res.Reason = "input_exceeds_memory_bound"
 		return res
-	case bytes.IndexByte(input, 0) != -1 || !utf8.Valid(input):
+	case f == FormatHTTPFetch:
+		if out, ok := compressFetchBinary(input, h); ok && len(out) < len(input) {
+			res.Output, res.Applied, res.ReducedBytes, res.Reason = out, true, len(out), FetchBinaryReason
+			return res
+		}
+	}
+	if bytes.IndexByte(input, 0) != -1 || !utf8.Valid(input) {
 		res.Reason = "binary_or_invalid_utf8"
 		return res
 	}

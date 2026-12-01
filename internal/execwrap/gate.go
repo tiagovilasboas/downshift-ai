@@ -24,7 +24,8 @@ var HoldBound time.Duration
 // writers so their relative order is preserved. Both streams are held, in
 // write order, while compaction is still possible (gate_order.go). Over
 // compressor.MaxProcessableBytes, stdout is spooled to disk when the raw
-// output can be kept for retrieve (gate_spool.go); otherwise the held bytes
+// output can be kept for retrieve (gate_spool.go), a binary fetch body is
+// digested to one summary line (gate_digest.go); otherwise the held bytes
 // are released in write order and from then on both streams pass straight
 // through. HoldBound (when positive) and, with a terminal on stdin, the first
 // stderr byte of a family outside stderrIsReport release the same way. Each
@@ -38,10 +39,11 @@ type gate struct {
 	merge           bool         // stderr is part of the held report (stderrIsReport)
 	stderrReleases  bool         // a stderr byte releases (interactive stdin)
 	streaming       bool
-	reason          string // why the gate released: a Passthrough* reason
-	noteBytes       int    // tail notes a compacted output gets (run_tail.go)
-	spool           *spool // stdout past the hold limit, nil unless spooling
-	passed          int64  // stderr bytes passed through while spooling
+	reason          string                  // why the gate released: a Passthrough* reason
+	noteBytes       int                     // tail notes a compacted output gets (run_tail.go)
+	spool           *spool                  // stdout past the hold limit, nil unless spooling
+	digest          *compressor.FetchDigest // binary fetch body past the hold limit (gate_digest.go)
+	passed          int64                   // stderr bytes passed through while spooling or digesting
 	timer           *time.Timer
 	nOut            int64
 	nErr            int64
@@ -63,7 +65,7 @@ func newGate(out, err io.Writer, hold bool, argv []string, family Family) *gate 
 // release flushes the held bytes in write order, or the spooled stdout, and
 // switches to streaming. The first reason given is kept. Callers hold g.mu.
 func (g *gate) release(reason string) {
-	if g.streaming {
+	if g.streaming || g.digest != nil {
 		return
 	}
 	g.streaming = true
@@ -83,10 +85,10 @@ func (g *gate) release(reason string) {
 }
 
 // overLimit handles held output that would pass the hold limit: stdout goes
-// to a spool when its raw output can be kept, else everything is released.
-// Callers hold g.mu.
+// to a spool when its raw output can be kept, a binary fetch body to a digest,
+// else everything is released. Callers hold g.mu.
 func (g *gate) overLimit() {
-	if !g.startSpool() {
+	if !g.startSpool() && !g.startDigest() {
 		g.release(PassthroughTooLarge)
 	}
 }
@@ -98,12 +100,14 @@ func (w stdoutWriter) Write(p []byte) (int, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.nOut += int64(len(p))
-	if !g.streaming && g.spool == nil && g.heldLen()+len(p) > compressor.MaxProcessableBytes {
+	if !g.streaming && g.spool == nil && g.digest == nil && g.heldLen()+len(p) > compressor.MaxProcessableBytes {
 		g.overLimit()
 	}
 	switch {
 	case g.streaming:
 		_, _ = g.out.Write(p) // a closed reader must not kill the program
+	case g.digest != nil:
+		g.digest.Write(p)
 	case g.spool != nil:
 		if err := g.spool.write(p); err != nil || g.spool.n > SpoolLimit {
 			g.release(PassthroughTooLarge)
@@ -123,13 +127,13 @@ func (w stderrWriter) Write(p []byte) (int, error) {
 	g.nErr += int64(len(p))
 	switch {
 	case g.streaming:
-	case g.spool != nil:
+	case g.spool != nil, g.digest != nil:
 		g.passed += int64(len(p))
 	case g.stderrReleases:
 		g.release(PassthroughStderr)
 	case g.heldLen()+len(p) > compressor.MaxProcessableBytes:
 		g.overLimit()
-		if g.spool != nil {
+		if g.spool != nil || g.digest != nil {
 			g.passed += int64(len(p))
 		}
 	default:
@@ -167,6 +171,9 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 	g.streaming = true // a timer that fires after finish finds nothing to flush
 	if g.spool != nil {
 		return g.finishSpool(exitCode, family)
+	}
+	if g.digest != nil {
+		return g.finishDigest()
 	}
 	defer g.dropHeld()
 	data, errHeld := g.buf.Bytes(), g.errBuf.Bytes()
