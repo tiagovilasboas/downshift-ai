@@ -7,81 +7,17 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
-// ESLint "stylish" formatter output (default):
-//
-//	/abs/path/to/file.ts
-//	  12:5   error    Unexpected console statement  no-console
-//	  18:1   warning  Missing return type            @typescript-eslint/explicit-...
-//
-//	✖ 3 problems (2 errors, 1 warning)
-var (
-	// A bare file path header line (no leading spaces, not a violation or summary).
-	reEslintFile = lazyre.New(`^(?:[./~]|[A-Za-z]:\\)\S*$`)
-	// "  12:5  error  message  rule-name"
-	reEslintViolation = lazyre.New(`^\s+(\d+):(\d+)\s+(error|warning)\s+.+?\s+([@A-Za-z0-9/_-]+)\s*$`)
-	// "✖ 3 problems (2 errors, 1 warning)"
-	reEslintSummary = lazyre.New(`(?m)^[✖✗x]?\s*(\d+)\s+problems?\s+\((\d+)\s+errors?,\s*(\d+)\s+warnings?\)`)
-)
+// reEslintSummary matches ESLint's stylish summary line,
+// "✖ 3 problems (2 errors, 1 warning)"; it names the format (detect.go).
+// The stylish rewrite lives in eslint_stylish.go.
+var reEslintSummary = lazyre.New(`(?m)^[✖✗x]?\s*(\d+)\s+problems?\s+\((\d+)\s+errors?,\s*(\d+)\s+warnings?\)`)
 
 func isEslint(input []byte) bool {
 	return reEslintSummary.Match(input)
-}
-
-// compressEslint groups ESLint stylish violations by file. It preserves the
-// non-zero signal by reporting error/warning counts per file and the rules
-// involved. Unrecognized transcripts are returned byte-for-byte.
-func compressEslint(input []byte) ([]byte, bool, string) {
-	if len(input) == 0 || len(input) > MaxProcessableBytes || input[len(input)-1] != '\n' || !utf8.Valid(input) || strings.ContainsAny(string(input), "\r\x00\x1b") {
-		return input, false, "eslint_invalid_or_incomplete_input"
-	}
-	if !reEslintSummary.Match(input) {
-		return input, false, "eslint_no_summary"
-	}
-
-	lines := strings.Split(strings.TrimSuffix(string(input), "\n"), "\n")
-	groups := newViolationGroups()
-	currentFile := ""
-	for _, line := range lines {
-		trimmed := strings.TrimRight(line, " ")
-		if trimmed == "" {
-			currentFile = ""
-			continue
-		}
-		if m := reEslintViolation.FindStringSubmatch(line); m != nil {
-			if currentFile == "" {
-				return input, false, "eslint_violation_without_file"
-			}
-			groups.add(currentFile, m[3] == "error", m[4])
-			continue
-		}
-		if reEslintFile.MatchString(trimmed) {
-			currentFile = trimmed
-			groups.ensure(currentFile)
-			continue
-		}
-		if reEslintSummary.MatchString(line) {
-			currentFile = ""
-			continue
-		}
-		// Any other line (stack trace, config error) means this is not a
-		// clean stylish transcript; preserve everything.
-		return input, false, "eslint_unrecognized_line"
-	}
-
-	if groups.fileCount() == 0 {
-		return input, false, "eslint_no_violations_grouped"
-	}
-
-	out := groups.render("eslint")
-	if len(out) >= len(input) {
-		return input, false, "no_compression_gain"
-	}
-	return out, true, fmt.Sprintf("compressed eslint (%d files)", groups.fileCount())
 }
 
 // violationGroups accumulates linter violations grouped by file in a stable,

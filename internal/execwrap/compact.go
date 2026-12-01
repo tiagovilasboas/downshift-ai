@@ -49,6 +49,12 @@ func compactOutputFor(argv []string, exitCode int, data []byte, family Family, w
 	return out, "", ""
 }
 
+// failedRunStripsCwd lists the formats whose failed run still loses the cwd
+// prefix of its paths (compressor.StripNoise): ESLint exits 1 on any error and
+// prints every file as an absolute path, which the agent resolves the same
+// way relative to the directory it runs in.
+var failedRunStripsCwd = map[compressor.Format]bool{compressor.FormatEslint: true}
+
 // noGainReason is the compressor's Result.Reason when it recognised a shape
 // but the summary would not be shorter. The compressor exports no constant
 // for it; the table test in passthrough_test.go pins this value.
@@ -91,7 +97,7 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 	if !formatAccepted(family, r.Format) {
 		return nil, PassthroughUnrecognized, detailFromReason(r.Reason)
 	}
-	if wd, err := os.Getwd(); exitCode == 0 && err == nil {
+	if wd, err := os.Getwd(); (exitCode == 0 || failedRunStripsCwd[r.Format]) && err == nil {
 		r = compressor.StripNoise(r, wd)
 	}
 	if !r.Applied {

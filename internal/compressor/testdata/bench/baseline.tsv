@@ -18,7 +18,7 @@ docker_ps	1	475	237
 dotnet_build	1	468	360
 dotnet_test	1	333	111
 ecs	1	277	85
-eslint	3	2091	1080
+eslint	5	19763	15205
 file_read	1	11594	2422
 flutter_test	5	6624	558
 generic	4	41608	34006
@@ -76,6 +76,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	95	125729	49953
-@lossy	57	117878	55836
-@total	152	243607	105789
+@lossless	100	145492	65158
+@lossy	54	115787	54756
+@total	154	261279	119914
