@@ -26,7 +26,7 @@ const (
 // raw-output store (Options.Keep): a response can carry Set-Cookie and other
 // credential headers, and glab output may carry a token in a URL or a header;
 // the compacted view redacts both.
-var rawStoreRefused = map[Family]bool{FamilyCurl: true, FamilyWget: true, FamilyGlab: true}
+var rawStoreRefused = map[Family]bool{FamilyCurl: true, FamilyWget: true, FamilyWgetDownload: true, FamilyGlab: true}
 
 // RawStoreRefused reports whether f's raw output must never be stored.
 func RawStoreRefused(f Family) bool { return rawStoreRefused[f] }
@@ -48,6 +48,7 @@ var curlNumberFlags = map[string]bool{"-m": true, "--max-time": true, "--connect
 //
 //	curl [-sSiIfL cluster] [--silent ...] [-m N] [-X GET|HEAD] URL
 //	wget [-q] (-O - | -O- | -qO- | --output-document=-) URL
+//	wget [download options] URL...  (FamilyWgetDownload, policy_wget_download.go)
 func fetchFamily(argv []string) Family {
 	switch argv[0] {
 	case "curl":
@@ -57,6 +58,9 @@ func fetchFamily(argv []string) Family {
 	case "wget":
 		if wgetToStdout(argv[1:]) {
 			return FamilyWget
+		}
+		if wgetDownload(argv[1:]) {
+			return FamilyWgetDownload
 		}
 	}
 	return FamilyNone

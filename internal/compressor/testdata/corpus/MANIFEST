@@ -580,3 +580,10 @@ preserve  pnpm_list     pnpm_list_broken.txt
 clean     psql_table  psql_select.txt
 clean     psql_table  psql_describe.txt
 preserve  psql_table  psql_wrapped.txt
+# wget to a file (stderr log). Captured from wget 1.25 against a local server,
+# host and address replaced by example.test and 192.0.2.10. Bar progress (\r)
+# stays raw.
+clean     wget_download wget_download_file.txt
+clean     wget_download wget_download_recursive.txt
+clean     wget_download wget_download_spider.txt
+preserve  wget_download wget_download_bar.txt

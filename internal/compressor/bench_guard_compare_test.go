@@ -60,7 +60,7 @@ var intendedCR = map[string]bool{
 	"flutter_pass_compact.txt": true, "flutter_print_output.txt": true,
 	"git_push_progress_preserve.txt": true, "gitstatus_clean_crlf.txt": true,
 	"gotest_crlf.txt": true, "progress_clean.txt": true, "progress_danger.txt": true,
-	"progress_shrinking.txt": true,
+	"progress_shrinking.txt": true, "wget_download_bar.txt": true,
 }
 
 func TestCorpusNoUnintendedCR(t *testing.T) {
