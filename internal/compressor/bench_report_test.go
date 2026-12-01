@@ -100,6 +100,12 @@ func benchCorpus(t *testing.T) []benchRow {
 		row.reduced += withMarker
 		folded := foldedLen(res.Output)
 		withID := folded + len(execwrap.MarkerWithID(len(in), folded, benchID))
+		if d, ok := compressor.StoredDigest(in, res.Format, ""); ok {
+			// With CCR on, the wrapper prints the format's stored digest instead.
+			if dl := len(d) + len(execwrap.MarkerWithID(len(in), len(d), benchID)); dl < withID {
+				withID = dl
+			}
+		}
 		if withID < len(in) {
 			row.ccr += withID
 		} else {

@@ -40,7 +40,13 @@ var (
 // position at which the file reported that same row.
 type eslintProblem struct {
 	key       string // severity, rule and message as printed after the positions
+	rule      string // "" for a problem with no rule (a parsing error)
 	positions []string
+}
+
+// row is the problem as the rewrite prints it.
+func (p *eslintProblem) row() string {
+	return strings.Join(p.positions, ",") + " " + p.key + "\n"
 }
 
 type eslintFile struct {
@@ -49,14 +55,77 @@ type eslintFile struct {
 	byKey    map[string]*eslintProblem
 }
 
-func (f *eslintFile) add(pos, key string) {
+func (f *eslintFile) add(pos, key, rule string) {
 	if p, ok := f.byKey[key]; ok {
 		p.positions = append(p.positions, pos)
 		return
 	}
-	p := &eslintProblem{key: key, positions: []string{pos}}
+	p := &eslintProblem{key: key, rule: rule, positions: []string{pos}}
 	f.byKey[key] = p
 	f.problems = append(f.problems, p)
+}
+
+// eslintReport is a parsed stylish report: its files in order and its
+// summary and fixable lines as printed.
+type eslintReport struct {
+	files []*eslintFile
+	tail  []string
+}
+
+// parseEslint reads a stylish report. A non-empty reason means the input is
+// not one (a stack trace, a config error, the --max-warnings notice).
+func parseEslint(input []byte) (eslintReport, string) {
+	var rep eslintReport
+	if len(input) == 0 || len(input) > MaxProcessableBytes || input[len(input)-1] != '\n' || !utf8.Valid(input) || strings.ContainsAny(string(input), "\r\x00\x1b") {
+		return rep, "eslint_invalid_or_incomplete_input"
+	}
+	if !reEslintSummary.Match(input) {
+		return rep, "eslint_no_summary"
+	}
+	var cur *eslintFile
+	for _, line := range strings.Split(strings.TrimSuffix(string(input), "\n"), "\n") {
+		switch {
+		case strings.TrimSpace(line) == "":
+			cur = nil
+		case len(rep.tail) > 0 || reEslintSummary.MatchString(line):
+			if len(rep.tail) > 0 && !reEslintFixable.MatchString(line) {
+				return rep, "eslint_unrecognized_line"
+			}
+			rep.tail = append(rep.tail, strings.TrimRight(line, " "))
+		case reEslintProblem.MatchString(line):
+			if cur == nil {
+				return rep, "eslint_violation_without_file"
+			}
+			m := reEslintProblem.FindStringSubmatch(line)
+			key, rule := m[2]+" "+m[3], ""
+			if r := reEslintRule.FindStringSubmatch(m[3]); r != nil {
+				key, rule = m[2]+" "+r[2]+" "+r[1], r[2]
+			}
+			cur.add(m[1], key, rule)
+		case reEslintFile.MatchString(line):
+			cur = &eslintFile{path: strings.TrimRight(line, " "), byKey: map[string]*eslintProblem{}}
+			rep.files = append(rep.files, cur)
+		default:
+			return rep, "eslint_unrecognized_line"
+		}
+	}
+	if len(rep.files) == 0 || len(rep.tail) == 0 {
+		return rep, "eslint_no_violations_grouped"
+	}
+	return rep, ""
+}
+
+// lossless is the full rewrite: every file and every problem row.
+func (rep eslintReport) lossless() string {
+	var b strings.Builder
+	for _, f := range rep.files {
+		b.WriteString(f.path + "\n")
+		for _, p := range f.problems {
+			b.WriteString(p.row())
+		}
+	}
+	b.WriteString("\n" + strings.Join(rep.tail, "\n") + "\n")
+	return b.String()
 }
 
 // compressEslint rewrites an ESLint stylish report: the path once per file,
@@ -65,56 +134,16 @@ func (f *eslintFile) add(pos, key string) {
 // share a line that lists every position (`1:9,4:12 error semi Missing
 // semicolon`), so nothing is lost. The summary and fixable lines stay as
 // printed. Any line outside that grammar (a stack trace, a config error, the
-// --max-warnings notice) keeps the whole report raw.
+// --max-warnings notice) keeps the whole report raw. A long report has a
+// shorter form once CCR stores the original (EslintDigest).
 func compressEslint(input []byte) ([]byte, bool, string) {
-	if len(input) == 0 || len(input) > MaxProcessableBytes || input[len(input)-1] != '\n' || !utf8.Valid(input) || strings.ContainsAny(string(input), "\r\x00\x1b") {
-		return input, false, "eslint_invalid_or_incomplete_input"
+	rep, reason := parseEslint(input)
+	if reason != "" {
+		return input, false, reason
 	}
-	if !reEslintSummary.Match(input) {
-		return input, false, "eslint_no_summary"
-	}
-	var files []*eslintFile
-	var cur *eslintFile
-	var tail []string
-	for _, line := range strings.Split(strings.TrimSuffix(string(input), "\n"), "\n") {
-		switch {
-		case strings.TrimSpace(line) == "":
-			cur = nil
-		case len(tail) > 0 || reEslintSummary.MatchString(line):
-			if len(tail) > 0 && !reEslintFixable.MatchString(line) {
-				return input, false, "eslint_unrecognized_line"
-			}
-			tail = append(tail, strings.TrimRight(line, " "))
-		case reEslintProblem.MatchString(line):
-			if cur == nil {
-				return input, false, "eslint_violation_without_file"
-			}
-			m := reEslintProblem.FindStringSubmatch(line)
-			key := m[2] + " " + m[3]
-			if r := reEslintRule.FindStringSubmatch(m[3]); r != nil {
-				key = m[2] + " " + r[2] + " " + r[1]
-			}
-			cur.add(m[1], key)
-		case reEslintFile.MatchString(line):
-			cur = &eslintFile{path: strings.TrimRight(line, " "), byKey: map[string]*eslintProblem{}}
-			files = append(files, cur)
-		default:
-			return input, false, "eslint_unrecognized_line"
-		}
-	}
-	if len(files) == 0 || len(tail) == 0 {
-		return input, false, "eslint_no_violations_grouped"
-	}
-	var b strings.Builder
-	for _, f := range files {
-		b.WriteString(f.path + "\n")
-		for _, p := range f.problems {
-			b.WriteString(strings.Join(p.positions, ",") + " " + p.key + "\n")
-		}
-	}
-	b.WriteString("\n" + strings.Join(tail, "\n") + "\n")
-	if b.Len() >= len(input) {
+	out := rep.lossless()
+	if len(out) >= len(input) {
 		return input, false, "no_compression_gain"
 	}
-	return []byte(b.String()), true, EslintLosslessReason
+	return []byte(out), true, EslintLosslessReason
 }
