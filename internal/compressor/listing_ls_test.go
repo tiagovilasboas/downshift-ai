@@ -9,13 +9,13 @@ import (
 )
 
 const lsLongListing = `total 24
-drwxr-xr-x  12 tiago.boas  staff   384 Nov  4 10:00 .
-drwxr-xr-x   5 tiago.boas  staff   160 Nov  4 09:12 ..
--rw-r--r--@  1 tiago.boas  staff  1518 Nov  4 10:00 AGENTS.md
-drwxr-xr-x   9 tiago.boas  staff   288 Nov  4 10:00 cmd
-lrwxr-xr-x   1 tiago.boas  staff     7 Nov  4 10:00 current -> cmd/app
--rw-r--r--   1 tiago.boas  staff  2290 Mar  2  2025 go.sum
--rw-r--r--   1 tiago.boas  staff  4102 2026-11-04 10:00 notes.md
+drwxr-xr-x  12 developer1  staff   384 Nov  4 10:00 .
+drwxr-xr-x   5 developer1  staff   160 Nov  4 09:12 ..
+-rw-r--r--@  1 developer1  staff  1518 Nov  4 10:00 AGENTS.md
+drwxr-xr-x   9 developer1  staff   288 Nov  4 10:00 cmd
+lrwxr-xr-x   1 developer1  staff     7 Nov  4 10:00 current -> cmd/app
+-rw-r--r--   1 developer1  staff  2290 Mar  2  2025 go.sum
+-rw-r--r--   1 developer1  staff  4102 2026-11-04 10:00 notes.md
 `
 
 func TestCompressLsTable(t *testing.T) {
@@ -35,7 +35,7 @@ func TestCompressLsTable(t *testing.T) {
 		},
 		{
 			name:        "long row without a total line compacts",
-			input:       "-rw-r--r--  1 tiago.boas  staff  1518 Nov  4 10:00 AGENTS.md\n",
+			input:       "-rw-r--r--  1 developer1  staff  1518 Nov  4 10:00 AGENTS.md\n",
 			wantApplied: true,
 			wantOut:     "1518 Nov  4 10:00 AGENTS.md\n",
 			wantReason:  "ls long form compacted",

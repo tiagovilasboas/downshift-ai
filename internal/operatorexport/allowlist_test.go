@@ -41,7 +41,7 @@ func TestCheckRejectsLeakyFields(t *testing.T) {
 		},
 		{
 			name: "username under a new field",
-			json: `{"schema":1,"user":"tiago.boas"}`,
+			json: `{"schema":1,"user":"developer1"}`,
 			want: "user",
 		},
 		{

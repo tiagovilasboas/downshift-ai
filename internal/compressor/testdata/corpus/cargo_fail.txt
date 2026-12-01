@@ -1,4 +1,4 @@
-   Compiling downshift-core v0.1.0 (/Users/tiago.boas/rust/downshift)
+   Compiling downshift-core v0.1.0 (/Users/developer1/rust/downshift)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
      Running unittests src/lib.rs (target/debug/deps/downshift_core-a1b2c3d4)
 

@@ -138,9 +138,9 @@ func TestCompressFailedGoTestBenchmarkMultiPackagePanic(t *testing.T) {
 		"runtime.goPanicIndex(0x7, 0x3)\n" +
 		"\t/opt/homebrew/Cellar/go/1.22.4/libexec/src/runtime/panic.go:114 +0x5c\n" +
 		"fixfail/panicpkg.Idx(...)\n" +
-		"\t/Users/tiago.boas/project/gofail/panicpkg/p.go:3\n" +
+		"\t/Users/developer1/project/gofail/panicpkg/p.go:3\n" +
 		"fixfail/panicpkg.TestIdxOutOfRange(0x140000880e0)\n" +
-		"\t/Users/tiago.boas/project/gofail/panicpkg/p_test.go:6 +0x40\n" +
+		"\t/Users/developer1/project/gofail/panicpkg/p_test.go:6 +0x40\n" +
 		"testing.tRunner(0x140000880e0, 0x100d33e00)\n" +
 		"\t/opt/homebrew/Cellar/go/1.22.4/libexec/src/testing/testing.go:1689 +0xf4\n" +
 		"created by testing.(*T).Run in goroutine 1\n" +

@@ -19,12 +19,12 @@ import (
 func lsLongRaw() string {
 	var b strings.Builder
 	b.WriteString("total 96\n")
-	b.WriteString("drwxr-xr-x  12 tiago.boas  staff  384 Nov  4 10:00 .\n")
-	b.WriteString("drwxr-xr-x   5 tiago.boas  staff  160 Nov  4 09:12 ..\n")
+	b.WriteString("drwxr-xr-x  12 developer1  staff  384 Nov  4 10:00 .\n")
+	b.WriteString("drwxr-xr-x   5 developer1  staff  160 Nov  4 09:12 ..\n")
 	for i := 0; i < 40; i++ {
-		b.WriteString(fmt.Sprintf("-rw-r--r--   1 tiago.boas  staff  %4d Nov  4 10:00 module_%02d.go\n", 1000+i, i))
+		b.WriteString(fmt.Sprintf("-rw-r--r--   1 developer1  staff  %4d Nov  4 10:00 module_%02d.go\n", 1000+i, i))
 	}
-	b.WriteString("drwxr-xr-x   9 tiago.boas  staff  288 Nov  4 10:00 compressor\n")
+	b.WriteString("drwxr-xr-x   9 developer1  staff  288 Nov  4 10:00 compressor\n")
 	return b.String()
 }
 
@@ -58,10 +58,10 @@ func TestRun_LsLongFormCompacts(t *testing.T) {
 
 func TestRun_LsHumanSizesCompacts(t *testing.T) {
 	raw := "total 48K\n" +
-		"drwxr-xr-x  12 tiago.boas  staff  384B Nov  4 10:00 .\n" +
-		"drwxr-xr-x   5 tiago.boas  staff  160B Nov  4 09:12 ..\n" +
-		"-rw-r--r--   1 tiago.boas  staff  1.5K Nov  4 10:00 alpha.go\n" +
-		"-rw-r--r--   1 tiago.boas  staff  2.0K Nov  4 10:00 beta.go\n"
+		"drwxr-xr-x  12 developer1  staff  384B Nov  4 10:00 .\n" +
+		"drwxr-xr-x   5 developer1  staff  160B Nov  4 09:12 ..\n" +
+		"-rw-r--r--   1 developer1  staff  1.5K Nov  4 10:00 alpha.go\n" +
+		"-rw-r--r--   1 developer1  staff  2.0K Nov  4 10:00 beta.go\n"
 	fakeBin(t, "ls", "cat <<'EOF'\n"+raw+"EOF")
 	r, out, _ := run(t, []string{"ls", "-lah", "internal"}, true)
 	if r.ExitCode != 0 || !r.Compacted || !strings.Contains(out, "1.5K Nov  4 10:00 alpha.go") {

@@ -108,7 +108,7 @@ func TestCompress_Pytest_UnrecognisedLinePreservesRaw(t *testing.T) {
 	clean := []string{
 		"============================= test session starts ==============================",
 		"platform darwin -- Python 3.12.3, pytest-8.1.1, pluggy-1.4.0",
-		"rootdir: /Users/tiago.boas/project",
+		"rootdir: /Users/developer1/project",
 		"collected 10 items",
 		"",
 		"tests/test_a.py ..........                                             [100%]",
