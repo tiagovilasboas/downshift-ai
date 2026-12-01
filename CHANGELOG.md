@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A project policy from `policy init` routes again when it covers several harnesses.** `policy init` writes an `explore` profile for each harness it has a model list for, and the policy check refused a profile name used twice, so the whole file was invalid and every spawn in the project kept its model. A profile name is now unique per harness: the project replaces the user's profile of the same name for the same harness only, and routing reads the profile of the spawn's own harness.
 - **OpenCode compacts shell commands again.** The bridge plugin checks that a rewrite is exactly the wrapper Downshift emits, and its pattern did not allow the `--harness=` flag the shell policy adds to every rewrite, so the plugin refused them all and every command ran raw. The pattern now allows it, and the plugin test feeds it the rewrite in the form the policy sends. Verified live on OpenCode 2.4.3: `go test` and `git status` compact and log as `opencode`.
 
 ## [0.28.0] - 2026-12-01
