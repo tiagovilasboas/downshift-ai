@@ -119,7 +119,10 @@ func TestBuildRoutingRowsStayPerHarness(t *testing.T) {
 		}
 	}
 	events := append(spawn("claude-code", "a"), spawn("cursor", "b")...)
-	e := Build(events, nil, 30, buildNow)
+	// No day window: the windowing reads the wall clock, and the events are
+	// dated from the fixed buildNow, so a 30-day window empties once the
+	// real date passes buildNow plus 30 days.
+	e := Build(events, nil, 0, buildNow)
 	if err := Check(e); err != nil {
 		t.Fatal(err)
 	}

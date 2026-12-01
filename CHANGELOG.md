@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Healthy pods fold into one count line.** In `kubectl get pods` (with or without `-A`), when three or more pods are Running with every container ready, or Completed, and never restarted, they print as one line such as `9 pods Running and ready, no restarts: kube-system 8, local-path-storage 1`; every other pod keeps its row above it. On a fresh kind cluster (9 pods) the table goes from 1,100 bytes to 75 plus the retrieve marker, where it was 522.
+
 ## [0.28.0] - 2026-12-01
 
 ### Added
