@@ -87,6 +87,9 @@ var readOnlyFamilies = map[Family]func(argv []string) bool{
 	FamilyFileRead:     func(argv []string) bool { return readFamily(argv) == FamilyFileRead },
 	FamilyWc:           func(argv []string) bool { return wcListArgs(argv[1:]) },
 	FamilyAgentDesktop: func([]string) bool { return true },
+	FamilyPs:           func([]string) bool { return true },
+	FamilyDu:           func([]string) bool { return true },
+	FamilyDf:           func([]string) bool { return true },
 }
 
 var (

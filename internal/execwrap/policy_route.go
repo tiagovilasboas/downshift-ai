@@ -41,6 +41,9 @@ func routeFamily(argv []string) Family {
 	if family := toolingFamily(argv); family != FamilyNone {
 		return family
 	}
+	if family := inspectFamily(argv); family != FamilyNone {
+		return family
+	}
 	if family := fetchFamily(argv); family != FamilyNone {
 		return family
 	}

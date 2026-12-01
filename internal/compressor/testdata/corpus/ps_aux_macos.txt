@@ -1,0 +1,49 @@
+USER               PID  %CPU %MEM      VSZ    RSS   TT  STAT STARTED      TIME COMMAND
+dev               12367  71.8  2.4  555667304 881970   ??  S    Mon10AM 276:27.97 /Applications/Browser.app/Contents/MacOS/Browser --profile-directory=Default
+root              28700  71.8  0.1 1468197637  63018   ??  U    8:12AM  294:07.63 /usr/libexec/securityd_service
+_nsurlsessiond    41861  38.0  0.9 1717562235 595051   ??  S+   Mon10AM 128:40.74 /bin/zsh -il
+root              83519  38.0  4.4 1487533637 346878   ??  Ss   8:12AM  228:36.18 /usr/sbin/syslogd
+root              95306  38.0  0.1  453949017  16134   ??  U    4:01AM  105:31.07 /usr/libexec/trustd
+_nsurlsessiond    97083  38.0  1.6  689478589  65063   ??  S+   8:12AM  362:52.96 /usr/sbin/cfprefsd daemon
+_spotlight        68717  38.0  0.1 1550085419 160411   ??  Ss   Mon10AM 522:01.10 /opt/app/bin/worker --queue default
+dev                7547  38.0  2.4  635868236 588713   ??  S    Mon10AM 254:11.29 /bin/zsh -il
+_windowserver     54709  38.0  0.2 1369059550 144995   ??  S    Mon10AM 124:23.15 /usr/sbin/distnoted agent
+dev               14891  38.0  0.4 1508074874  68613   ??  S    8:12AM  234:57.33 /usr/sbin/syslogd
+dev               91905  38.0  4.4 1633343270 519838   ??  Ss   8:12AM  334:05.28 /sbin/launchd
+_windowserver     10273  12.5  1.6  492196939 701875   ??  S+   8:12AM  321:20.07 /usr/local/bin/node /opt/app/node_modules/.bin/vite --host 127.0.0.1
+_spotlight        52744  12.5  0.1  765268877 472207   ??  S+   8:12AM  284:52.12 /usr/sbin/cfprefsd daemon
+_windowserver     40975  12.5  2.4 1439640628 508537   ??  R    8:12AM   87:08.50 /Applications/Editor.app/Contents/Frameworks/Editor Helper (Renderer).app/Contents/MacOS/Editor Helper (Renderer) --type=renderer --lang=en-US --num-raster-threads=4 --enable-zero-copy --renderer-client-id=12 --launch-time-ticks=812345678 --seatbelt-client=71
+_nsurlsessiond     8405  12.5  4.4  467841249 798110   ??  S+   Mon10AM 453:19.21 /usr/libexec/runningboardd
+_spotlight        29360   4.5  0.0 1622302567 131015   ??  S    4:01AM   63:34.05 /System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds_stores
+root              30345   4.5  0.9 1874136594 400121   ??  Ss   Mon10AM 154:04.90 /opt/app/bin/worker --queue default
+_windowserver     27463   4.5  0.0  817330878  71819   ??  S+   4:01AM  451:09.58 /usr/libexec/sandboxd
+dev                6428   1.2  0.1 1255876999 683754   ??  R    Mon10AM  74:48.46 /Applications/Editor.app/Contents/Frameworks/Editor Helper (Renderer).app/Contents/MacOS/Editor Helper (Renderer) --type=renderer --lang=en-US --num-raster-threads=4 --enable-zero-copy --renderer-client-id=12 --launch-time-ticks=812345678 --seatbelt-client=71
+_windowserver     23662   1.2  0.4  941492027 834167   ??  S+   8:12AM  249:04.83 /usr/libexec/UserEventAgent (System)
+root               9694   1.2  2.4 1026341636 639739   ??  R    4:01AM  120:30.20 /opt/app/bin/api-server --port 8080 --db-password=hunter2-not-real --workers 4
+root              51026   1.2  0.1 1826596892 126928   ??  U    Mon10AM 204:28.20 /opt/app/bin/api-server --port 8080 --db-password=hunter2-not-real --workers 4
+root              52710   1.2  0.1 1258056703 486859   ??  Ss   4:01AM   86:42.76 /usr/local/bin/node /opt/app/node_modules/.bin/vite --host 127.0.0.1
+_spotlight        50666   0.3  2.4 1019164247 752638   ??  R    4:01AM  355:01.33 /usr/libexec/trustd
+root              34324   0.3  0.1 1903071203 887716   ??  R    4:01AM  530:21.64 /System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds_stores
+_spotlight        97969   0.3  0.1 1412455055 231454   ??  Ss   Mon10AM  96:23.50 /Applications/Editor.app/Contents/Frameworks/Editor Helper (Renderer).app/Contents/MacOS/Editor Helper (Renderer) --type=renderer --lang=en-US --num-raster-threads=4 --enable-zero-copy --renderer-client-id=12 --launch-time-ticks=812345678 --seatbelt-client=71
+_windowserver     99161   0.3  0.0  797878644 284783   ??  U    4:01AM  132:48.37 /usr/libexec/logd
+dev               77317   0.1  0.0 1449449535 872664   ??  Ss   8:12AM  186:15.50 -zsh
+_spotlight        33163   0.1  1.6  727009742 666426   ??  S    4:01AM  355:35.53 /usr/libexec/opendirectoryd
+_windowserver     46704   0.1  0.2 1519620700 517919   ??  U    8:12AM   29:58.39 /usr/libexec/logd
+_windowserver     94881   0.1  0.9 1368414116 849042   ??  S    4:01AM  357:56.35 /sbin/launchd
+_nsurlsessiond    38499   0.1  0.0  948811141 224315   ??  R    8:12AM  513:14.19 /usr/libexec/securityd_service
+root              69998   0.1  0.4 1379405185 534040   ??  S+   8:12AM  489:29.96 /usr/libexec/sandboxd
+root              87849   0.1  1.6  565025654 224221   ??  R    4:01AM  310:46.25 /usr/libexec/opendirectoryd
+root              67681   0.1  0.1 1924818272 453683   ??  R    8:12AM  413:20.01 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon
+root              11365   0.0  4.4  869060838  40517   ??  S    Mon10AM 444:24.67 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon
+_nsurlsessiond    55037   0.0  4.4  693990742 304877   ??  R    Mon10AM 147:31.90 /usr/sbin/syslogd
+_nsurlsessiond    83843   0.0  0.1 1656976840 600151   ??  S    Mon10AM 192:21.97 /usr/libexec/logd
+_spotlight        69793   0.0  0.2 1474042002 714651   ??  S+   8:12AM  437:45.86 /sbin/launchd
+_spotlight        73404   0.0  2.4 1869523903 837830   ??  S    8:12AM  401:23.49 /usr/libexec/runningboardd
+_nsurlsessiond    70435   0.0  0.0 1625158539 159812   ??  S    4:01AM  103:55.99 /usr/sbin/distnoted agent
+_nsurlsessiond    69339   0.0  4.4  457597689 216383   ??  S    Mon10AM 370:08.65 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon
+_nsurlsessiond    44367   0.0  0.2 1417489083 207461   ??  S    8:12AM  209:28.48 /usr/libexec/UserEventAgent (System)
+_windowserver     80260   0.0  2.4 1816444749 154474   ??  Ss   Mon10AM 485:38.78 /Applications/Browser.app/Contents/MacOS/Browser --profile-directory=Default
+_windowserver     62161   0.0  0.1  778111759 149635   ??  S+   Mon10AM 123:32.83 -zsh
+dev               72720   0.0  0.9  449839274 355597   ??  U    8:12AM  469:25.99 /System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Support/mds_stores
+root              11708   0.0  0.4  444145850 666458   ??  S    8:12AM  266:04.94 /usr/libexec/UserEventAgent (System)
+_windowserver     72591   0.0  2.4  432795553 356826   ??  S+   4:01AM  427:54.67 /opt/app/bin/api-server --port 8080 --db-password=hunter2-not-real --workers 4

@@ -26,7 +26,8 @@ const (
 // raw-output store (Options.Keep): a response can carry Set-Cookie and other
 // credential headers, and glab output may carry a token in a URL or a header;
 // the compacted view redacts both.
-var rawStoreRefused = map[Family]bool{FamilyCurl: true, FamilyWget: true, FamilyWgetDownload: true, FamilyGlab: true}
+// ps is listed too: a process's arguments may carry a password or a token.
+var rawStoreRefused = map[Family]bool{FamilyCurl: true, FamilyWget: true, FamilyWgetDownload: true, FamilyGlab: true, FamilyPs: true}
 
 // RawStoreRefused reports whether f's raw output must never be stored.
 func RawStoreRefused(f Family) bool { return rawStoreRefused[f] }

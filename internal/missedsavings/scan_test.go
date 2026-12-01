@@ -169,7 +169,7 @@ func TestParseSince(t *testing.T) {
 func TestMetacharSkipsSplitByKind(t *testing.T) {
 	home := t.TempDir()
 	writeLines(t, filepath.Join(home, ".claude", "projects", "p", "s.jsonl"),
-		claudeUse(time.Hour, "a", "ps aux | grep FAIL"),
+		claudeUse(time.Hour, "a", "lsof -i | grep FAIL"),
 		claudeUse(time.Hour, "b", "go test ./... > out.txt"),
 	)
 	r := scan(t, home, HarnessAll, 7*24*time.Hour)
@@ -181,7 +181,7 @@ func TestMetacharSkipsSplitByKind(t *testing.T) {
 func TestSkipsSplitByRefusalStage(t *testing.T) {
 	home := t.TempDir()
 	writeLines(t, filepath.Join(home, ".claude", "projects", "p", "s.jsonl"),
-		claudeUse(time.Hour, "a", "ps aux | grep FAIL"),
+		claudeUse(time.Hour, "a", "lsof -i | grep FAIL"),
 		claudeUse(time.Hour, "b", "go test ./... > out.txt"),
 		claudeUse(time.Hour, "c", `cd "/p q" && go test ./...`),
 		claudeUse(time.Hour, "d", "go test ./... | grep a | sort | head | wc -l"),

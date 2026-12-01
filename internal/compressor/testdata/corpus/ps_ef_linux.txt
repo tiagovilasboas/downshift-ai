@@ -1,0 +1,45 @@
+UID          PID    PPID  C STIME TTY          TIME CMD
+root           1     539 12 Nov30 ?        01:16:03 /sbin/init splash
+root          38     206  0 10:02 pts/0    01:18:28 [kthreadd]
+www-data      75     688  0 09:14 pts/0    00:16:02 [rcu_gp]
+root         112      18 12 10:02 ?        03:15:59 [kworker/0:1-events]
+postgres     149     108 12 10:02 pts/0    03:34:53 /lib/systemd/systemd-journald
+postgres     186     518  0 10:02 ?        01:21:12 /lib/systemd/systemd-udevd
+root         223     414  0 Nov30 ?        00:04:40 /usr/sbin/cron -f
+dev          260     441  0 Nov30 ?        03:55:32 /usr/sbin/sshd -D
+dev          297     613  0 10:02 pts/0    00:29:11 sshd: dev [priv]
+root         334     275  1 Nov30 pts/0    02:21:35 -bash
+dev          371     250  0 09:14 ?        02:11:00 /usr/bin/python3 /opt/app/manage.py runserver 0.0.0.0:8000
+dev          408     390  0 09:14 pts/0    01:15:32 postgres: 14/main: checkpointer
+root         445      93  0 Nov30 ?        03:37:02 /usr/lib/postgresql/14/bin/postgres -D /var/lib/postgresql/14/main -c config_file=/etc/postgresql/14/main/postgresql.conf
+postgres     482      23  0 09:14 ?        00:37:33 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root         519     673 12 10:02 pts/0    02:46:31 /usr/bin/containerd
+root         556     290 12 10:02 ?        00:52:53 /sbin/init splash
+www-data     593     642  1 10:02 ?        00:52:43 [kthreadd]
+www-data     630     817 12 10:02 ?        00:01:02 [rcu_gp]
+root         667     652  0 Nov30 pts/0    03:35:03 [kworker/0:1-events]
+root         704     641  3 10:02 ?        03:16:00 /lib/systemd/systemd-journald
+postgres     741     816  0 10:02 ?        00:47:47 /lib/systemd/systemd-udevd
+postgres     778     258  0 09:14 ?        01:14:47 /usr/sbin/cron -f
+postgres     815     505  1 Nov30 pts/0    02:49:02 /usr/sbin/sshd -D
+www-data     852     647 12 Nov30 ?        01:21:16 sshd: dev [priv]
+dev          889     636  3 Nov30 ?        03:03:31 -bash
+dev          926     688  0 10:02 ?        03:18:45 /usr/bin/python3 /opt/app/manage.py runserver 0.0.0.0:8000
+www-data     963     292  1 09:14 pts/0    00:57:35 postgres: 14/main: checkpointer
+root        1000     319  0 09:14 ?        02:29:04 /usr/lib/postgresql/14/bin/postgres -D /var/lib/postgresql/14/main -c config_file=/etc/postgresql/14/main/postgresql.conf
+www-data    1037     460  0 09:14 ?        01:04:37 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root        1074     145 12 10:02 pts/0    02:08:38 /usr/bin/containerd
+www-data    1111     286  0 10:02 pts/0    01:31:57 /sbin/init splash
+postgres    1148     403  0 Nov30 ?        03:43:28 [kthreadd]
+postgres    1185     309 12 Nov30 pts/0    02:24:20 [rcu_gp]
+root        1222     860  0 Nov30 pts/0    02:53:25 [kworker/0:1-events]
+root        1259     200 12 Nov30 pts/0    02:23:04 /lib/systemd/systemd-journald
+postgres    1296     399  3 Nov30 pts/0    03:48:17 /lib/systemd/systemd-udevd
+root        1333     287  0 Nov30 pts/0    01:15:17 /usr/sbin/cron -f
+postgres    1370     523  0 Nov30 pts/0    03:56:01 /usr/sbin/sshd -D
+postgres    1407     896  3 10:02 ?        00:03:59 sshd: dev [priv]
+postgres    1444     461  3 Nov30 pts/0    03:03:58 -bash
+www-data    1481     130  0 09:14 pts/0    02:18:19 /usr/bin/python3 /opt/app/manage.py runserver 0.0.0.0:8000
+dev         1518     756 12 10:02 pts/0    03:41:15 postgres: 14/main: checkpointer
+dev         1555     494  3 10:02 pts/0    00:10:41 /usr/lib/postgresql/14/bin/postgres -D /var/lib/postgresql/14/main -c config_file=/etc/postgresql/14/main/postgresql.conf
+root        1592      76  0 10:02 pts/0    01:28:58 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
