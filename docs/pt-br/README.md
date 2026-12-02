@@ -55,7 +55,7 @@ downshift update
 ## Novo na v0.28.0
 
 - **Mais compactação (`#268`-`#271`)**: `tree` imprime nomes indentados e dobra listas longas de arquivos, `kubectl get pods -A` agrupa pods por namespace, a leitura de log com níveis alternados agrupa linhas por formato e um warning solitário do cargo vira uma linha `arquivo:linha:coluna: warning:`.
-- **Benchmark com três ferramentas (`#272`)**: em 37 comandos offline o Downshift cortou 86,1% dos bytes, o rtk 1.1.0 49,3% e o headroom 0.40.0 11,9%; o Downshift imprimiu sozinho a menor saída em 32 deles, os outros dois em nenhum.
+- **Benchmark com três ferramentas** ([bench-proof](../../scripts/bench-proof/README.md#results-three-tools), 02/12/2026): em 52 comandos offline o Downshift cortou 85,1% dos bytes, o rtk 1.1.0 47,6% e o headroom 0.40.0 12,4%. O Downshift imprimiu sozinho a menor saída em 44 deles; os outros oito são empates, e nenhuma das outras duas ferramentas é a menor sozinha em nenhum.
 
 [Notas da v0.28.0](../releases/v0.28.0.md)
 

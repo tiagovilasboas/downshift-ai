@@ -120,16 +120,26 @@ Both tools keep the exit code on every row. Downshift keeps the failure lines wo
 
 ## Results, three tools
 
-Run of 2026-12-01: `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook: each raw output goes through `headroom.compress` as one tool message, which is what its `headroom_compress` MCP tool does, with its telemetry off. Its models were cached and loaded first in the same process: the embedding model `bge-small-en-v1.5` and the Kompress model `chopratejas/kompress-v2-base` (int8 ONNX, about 261 MB), which is what cuts plain text. Without Kompress loaded, headroom logs "Kompress model not ready" and cut 11.9%. Rows with empty output (`go vet`) are left out. Bytes include each tool's markers.
+Run of 2026-12-02 at main `05e1e1cc`: `--suite all` with `standins/` and `rg` on `PATH`, then `headroom_compare.py` over the dump. Downshift and rtk are measured through their rewrite hooks, as above. headroom 0.40.0 has no command hook, so each raw output goes through `headroom.compress` as one tool message, with telemetry off. 56 rows: three skipped (`python3 -m pytest`, `golangci-lint`, `pnpm` not available), and the empty `go vet ./internal/compressor` row left out. That leaves 52. Bytes include each tool's markers.
 
 | Tool | Bytes | Cut | Smallest alone |
 |---|--:|--:|--:|
-| raw | 447,263 | - | - |
-| downshift | 61,371 | 86.3% | 32/37 |
-| rtk 1.1.0 | 226,698 | 49.3% | 0/37 |
-| headroom 0.40.0 | 379,765 | 15.1% | 1/37 |
+| raw | 494,047 | - | - |
+| downshift | 73,749 | 85.1% | 44/52 |
+| rtk 1.1.0 | 258,975 | 47.6% | 0/52 |
+| headroom 0.40.0 | 432,729 | 12.4% | 0/52 |
 
-headroom is smallest on `cat go.mod` (3,079 to 2,683 bytes), an explicit file read that Downshift and rtk leave whole by design. Four rows are ties: `git status` (Downshift and rtk at 61 bytes), and three outputs no tool cut (`grep -n` of one file, `sed -n 1,200p`, and a 193-byte failing `go test` that rtk grows). headroom cut most on the search and log rows: `grep -rn` to 61,477 bytes (Downshift 15,388), `rg -n` to 1,021 (773), `cat logs/app.log` to 1,049 (609) and `kubectl get pods -A` to 3,464 (1,760).
+The other eight rows are ties. In five, no tool cuts anything: `grep -n` of one file, `cat go.mod`, `sed -n 1,200p`, `du -h -d1` (19 bytes) and a `go vet` with three findings. Two more are ties that rtk does not join: Downshift and headroom leave a 193-byte failing `go test` whole, which rtk grows to 202. Downshift and rtk share `git status` (61 bytes) and `bun pm ls` (169).
+
+headroom cuts most on the search and log rows, and Downshift is smaller on each:
+- `grep -rn`: headroom 61,477 bytes, Downshift 15,388;
+- `rg -n`: 1,021 against 773;
+- `cat logs/app.log`: 1,049 against 609;
+- `kubectl get pods -A`: 3,464 against 1,760.
+
+The previous run (2026-12-01, 37 rows) left headroom smallest on `cat go.mod`; this time it left the file whole.
+
+The failure lines Downshift keeps (37/45, against rtk 29/45) count a line as kept only when it is still printed word for word. Downshift reprints a failing pytest test in a shorter form: the exception type after `file:line:` and the ` - message` of a `FAILED` line go, because an `E` line already says them. Those count as lost (8 lines), even though no fact is gone and the raw output is recoverable through `downshift retrieve`.
 
 ## Real daemon and cluster
 
