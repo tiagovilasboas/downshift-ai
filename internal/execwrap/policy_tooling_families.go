@@ -53,6 +53,7 @@ const (
 
 	// Python tooling — high usage
 	FamilyPipList   Family = "pip-list"
+	FamilyPreCommit Family = "pre-commit"
 	FamilyPipShow   Family = "pip-show"
 	FamilyPipFreeze Family = "pip-freeze"
 	FamilyPipCheck  Family = "pip-check"

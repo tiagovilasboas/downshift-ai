@@ -71,6 +71,7 @@ pip_install	1	250	86
 pip_list	1	825	431
 playwright	2	906	185
 pnpm_list	1	1148	339
+pre_commit	1	960	88
 prettier_check	1	326	282
 progress	1	2181	128
 ps_list	2	10371	4389
@@ -87,6 +88,6 @@ unified_diff	2	951	949
 vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	122	204841	95294
+@lossless	123	205801	95382
 @lossy	70	215230	90629
-@total	192	420071	185923
+@total	193	421031	186011
