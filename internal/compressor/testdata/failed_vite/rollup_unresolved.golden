@@ -1,0 +1,7 @@
+vite v6.4.3 building for production...
+✓ 18 modules transformed.
+✗ Build failed in 35ms
+error during build:
+Could not resolve "./missing.js" from "src/main.js"
+file: /home/dev/shop-web/src/main.js
+    … 4 node_modules stack frames dropped

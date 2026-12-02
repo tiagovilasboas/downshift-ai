@@ -617,7 +617,7 @@ written. The family name is the only command fact telemetry keeps.
 | `next-build` | `next build`, `npx next build`, `pnpm exec next build` | compresses |
 | `ng-build` | `ng build` (or `ng b`), bare, through `npx`, `pnpm exec`, `yarn` or `bunx`; `--watch` refused (spinner lines dropped; three or more lazy chunk rows fold into one count line with summed sizes; any warning, error or budget message keeps it raw) | compresses |
 | `ng-test` | `ng test` (or `ng t`) with `--watch=false` or `--no-watch` only, through the same runners (Karma green run folds to its final progress line; a failed spec, WARN, ERROR or console LOG keeps it raw) | compresses |
-| `vite-build` | `vite build`, `npx vite build`; a successful build folds the asset table (code bundles named, other files counted); a failed build stays raw | compresses |
+| `vite-build` | `vite build`, `npx vite build`; a successful build folds the asset table (code bundles named, other files counted); a failed build keeps its diagnostic and drops the bundler's own stack frames (those in `node_modules`) | compresses |
 | `vite-preview` | `vite preview` (never wrapped: it serves until stopped) | passes through |
 | `turbo-run` | `turbo run` | compresses |
 | `npm-install` | `npm install` | compresses |
