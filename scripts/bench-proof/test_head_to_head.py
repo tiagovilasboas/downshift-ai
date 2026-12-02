@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import families
 import head_to_head
 import polyglot
 
@@ -151,6 +152,46 @@ class FixtureTest(unittest.TestCase):
         }
         for pattern, lines in samples.items():
             found = head_to_head.failure_lines("\n".join(lines + ["ok 2 - fine"]).encode(),
+                                               head_to_head.re.compile(pattern, head_to_head.re.M))
+            self.assertEqual(len(found), len(lines), pattern)
+
+
+class FamiliesTest(unittest.TestCase):
+    def test_family_rows_follow_the_polyglot_rows(self):
+        cmds = [r["cmd"] for _, r in head_to_head.suite_rows("polyglot")]
+        self.assertEqual(cmds[-len(families.rows()):], [r["cmd"] for r in families.rows()])
+        self.assertEqual(cmds[:len(polyglot.rows())], [r["cmd"] for r in polyglot.rows()])
+
+    def test_generation_is_deterministic(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            families.generate(a)
+            families.generate(b)
+            self.assertEqual(tree_of(a), tree_of(b))
+
+    def test_rows_use_known_probes_and_failing_rows_carry_patterns(self):
+        rows = {r["cmd"]: r for r in families.rows()}
+        for r in rows.values():
+            self.assertIn(r["probe"], ("", *families.PROBES))
+        for cmd in ("prettier --check .", "go build ./...", "go vet ./...", "go test -v ./..."):
+            self.assertTrue(rows[cmd]["fail"], cmd)
+
+    def test_fixture_sizes(self):
+        with tempfile.TemporaryDirectory() as base:
+            families.generate(base)
+            fx = os.path.join(base, polyglot.FIXTURES)
+            with open(os.path.join(fx, families.GOTEST, "calc_test.go"), encoding="utf-8") as fh:
+                self.assertEqual(fh.read().count("func Test"), 31)
+            self.assertEqual(len(os.listdir(os.path.join(fx, families.UVDIR, "wheels"))), families.WHEELS)
+            self.assertEqual(len(os.listdir(os.path.join(fx, families.NPMDIR, "vendor"))), families.DEPS)
+
+    def test_failure_patterns_match_go_and_prettier_lines(self):
+        samples = {
+            families.PRETTIER_FAIL: ["[warn] src/part0.js", "[warn] Code style issues found in 8 files."],
+            families.GO_ERR_FAIL: ["alpha/alpha.go:4:9: undefined: undefinedName", "report.go:9:2: unreachable code"],
+            families.GO_TEST_FAIL: ["--- FAIL: TestAddWrongly (0.00s)", "    calc_test.go:187: Add(2, 2) = 4, want 5"],
+        }
+        for pattern, lines in samples.items():
+            found = head_to_head.failure_lines("\n".join(lines + ["# h2hbuild/alpha", "ok  h2htest"]).encode(),
                                                head_to_head.re.compile(pattern, head_to_head.re.M))
             self.assertEqual(len(found), len(lines), pattern)
 
