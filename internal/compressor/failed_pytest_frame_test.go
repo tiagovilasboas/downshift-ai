@@ -45,7 +45,7 @@ func TestCompressFailedPytestManyFailures(t *testing.T) {
 		"tests/test_users.py:28", "shop/users.py:16: in load_user", "shop/users.py:8", "tests/test_users.py:38",
 		"tests/test_users.py:43: AssertionError",
 		"-- Captured stdout call --", "loading fixtures for user 7",
-		"=========================== short test summary info ============================",
+		"== short test summary info ==",
 		"FAILED tests/test_cart.py::test_total_with_tax - AssertionError: assert Decim...",
 		"FAILED tests/test_users.py::test_names_list - AssertionError: assert ['a', 'b...",
 		"FAILED tests/test_users.py::test_printing_debug - assert 2 == 3",

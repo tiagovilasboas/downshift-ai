@@ -26,6 +26,10 @@ import (
 // before the first kept section (a collection error, INTERNALERROR, a plugin
 // banner) keeps the whole run raw.
 
+// pytestSummaryBanner heads the kept short test summary. pytest pads it to
+// the terminal width with "="; the short form still names the section.
+const pytestSummaryBanner = "== short test summary info =="
+
 var (
 	// rePytestSplitHeading opens the first section kept.
 	rePytestSplitHeading = lazyre.New(`^=+ (?:FAILURES|ERRORS|warnings summary|short test summary info) =+$`)
@@ -175,7 +179,7 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	flushSummary := func() {
 		if len(summaryLines) > 0 {
 			if hasPytestSummaryEntry(summaryLines) {
-				kept = append(kept, "=========================== short test summary info ============================")
+				kept = append(kept, pytestSummaryBanner)
 			}
 			kept = append(kept, summaryLines...)
 			summaryLines = nil
