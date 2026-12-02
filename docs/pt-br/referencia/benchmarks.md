@@ -23,7 +23,7 @@ Este documento apresenta a análise técnica detalhada e os resultados oficiais 
 
 | Métrica Avaliada | Tamanho Bruto (Raw) | Downshift (sem CCR) | Economia sem CCR | Downshift (com CCR) | Economia com CCR |
 |---|--:|--:|--:|--:|--:|
-| **Total do Corpus (182 fixtures)** | **383.181 bytes**<br>*(~95.795 tokens)* | **172.350 bytes**<br>*(~43.087 tokens)* | **55.0%** | **107.366 bytes**<br>*(~26.842 tokens)* | **72.0%** |
+| **Total do Corpus (182 fixtures)** | **383.181 bytes**<br>*(~95.795 tokens)* | **172.350 bytes**<br>*(~43.087 tokens)* | **55.0%** | **106.786 bytes**<br>*(~26.697 tokens)* | **72.1%** |
 
 ### Divisão entre Famílias Sem Perda (*Lossless*) e Com Sumarização (*Lossy*)
 
@@ -60,7 +60,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **dotnet_build** | lossy | 1 | 468 | 360 | 23.1% | 117 | 90 | 374 | 20.1% |
 | **dotnet_test** | lossless | 1 | 333 | 111 | 66.7% | 83 | 27 | 120 | 64.0% |
 | **du_sizes** | lossy | 3 | 5.425 | 1.750 | 67.7% | 1.356 | 437 | 1.331 | 75.5% |
-| **eslint** | lossless | 5 | 19.763 | 15.205 | 23.1% | 4.940 | 3.801 | 3.453 | 82.5% |
+| **eslint** | lossless | 5 | 19.763 | 15.205 | 23.1% | 4.940 | 3.801 | 3.236 | 83.6% |
 | **file_read** | lossy | 1 | 11.594 | 2.422 | 79.1% | 2.898 | 605 | 2.436 | 79.0% |
 | **flutter_test** | lossless | 5 | 6.624 | 558 | **91.6%** | 1.656 | 139 | 583 | 91.2% |
 | **generic** | lossy | 4 | 41.608 | 34.006 | 18.3% | 10.402 | 8.501 | 2.773 | 93.3% |
@@ -68,7 +68,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **gh_pr** | lossless | 2 | 1.843 | 1.774 | 3.7% | 460 | 443 | 1.802 | 2.2% |
 | **gh_run_list** | lossless | 1 | 378 | 230 | 39.2% | 94 | 57 | 244 | 35.4% |
 | **gh_run_log** | lossy | 2 | 2.451 | 655 | 73.3% | 612 | 163 | 683 | 72.1% |
-| **git_branch** | lossless | 4 | 5.452 | 3.712 | 31.9% | 1.363 | 928 | 1.893 | 65.3% |
+| **git_branch** | lossless | 4 | 5.452 | 3.712 | 31.9% | 1.363 | 928 | 1.749 | 67.9% |
 | **git_diff** | lossless | 3 | 810 | 807 | 0.4% | 202 | 201 | 807 | 0.4% |
 | **git_log** | lossy | 6 | 10.705 | 9.095 | 15.0% | 2.676 | 2.273 | 3.206 | 70.1% |
 | **git_remote_list** | lossless | 2 | 488 | 349 | 28.5% | 122 | 87 | 363 | 25.6% |
@@ -78,7 +78,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **glab** | lossy | 2 | 1.673 | 1.574 | 5.9% | 418 | 393 | 1.574 | 5.9% |
 | **go_build** | lossy | 2 | 632 | 515 | 18.5% | 158 | 128 | 529 | 16.3% |
 | **go_test** | lossless | 13 | 13.425 | 6.079 | 54.7% | 3.356 | 1.519 | 4.504 | 66.5% |
-| **golangci_lint** | lossless | 5 | 6.758 | 6.157 | 8.9% | 1.689 | 1.539 | 2.670 | 60.5% |
+| **golangci_lint** | lossless | 5 | 6.758 | 6.157 | 8.9% | 1.689 | 1.539 | 2.451 | 63.7% |
 | **gradle** | lossy | 4 | 1.875 | 840 | 55.2% | 468 | 210 | 882 | 53.0% |
 | **grep_counts** | lossy | 1 | 226 | 123 | 45.6% | 56 | 30 | 137 | 39.4% |
 | **grep_rows** | lossless | 1 | 1.920 | 1.307 | 31.9% | 480 | 326 | 975 | 49.2% |
@@ -111,7 +111,7 @@ A tabela a seguir reflete a execução oficial do benchmark:
 | **vitest** | lossless | 4 | 3.624 | 967 | 73.3% | 906 | 241 | 989 | 72.7% |
 | **wget_download** | lossless | 3 | 6.084 | 825 | **86.4%** | 1.521 | 206 | 756 | **87.6%** |
 | **uncompacted** | lossy | 3 | 6.150 | 6.150 | 0.0% | 1.537 | 1.537 | 1.152 | 81.3% |
-| **TOTAL** | — | **182** | **383.181** | **172.350** | **55.0%** | **95.795** | **43.087** | **107.366** | **72.0%** |
+| **TOTAL** | — | **182** | **383.181** | **172.350** | **55.0%** | **95.795** | **43.087** | **106.786** | **72.1%** |
 
 ---
 

@@ -161,7 +161,7 @@ func TestCompressCargoBuildPreserved(t *testing.T) {
 	}
 }
 
-func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
+func TestCompressFailedCargoDropsBuildWarnings(t *testing.T) {
 	var passing strings.Builder
 	for i := 0; i < 3; i++ {
 		fmt.Fprintf(&passing, "test tests::adds_%02d ... ok\n", i)
@@ -177,7 +177,6 @@ func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
 		"error: test failed, to rerun pass `--lib`\n"
 	got := string(CompressFailed([]byte(in), FormatCargoTest).Output)
 	for _, w := range []string{
-		"src/lib.rs:2:9: warning: unused variable: `unused`\n",
 		"tests::adds_wrongly ... FAILED\n", "thread 'tests::adds_wrongly' panicked at src/lib.rs:157:9:\n", "assertion `left == right` failed\n  left: 4\n right: 5\n",
 		"test result: FAILED. 3 passed; 1 failed;", "error: test failed, to rerun pass `--lib`\n",
 	} {
@@ -185,7 +184,7 @@ func TestCompressFailedCargoCondensesBuildWarnings(t *testing.T) {
 			t.Errorf("missing %q in\n%s", w, got)
 		}
 	}
-	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "generated 1 warning", "running 4 tests", "failures:", "---- "} {
+	for _, d := range []string{"Compiling", "Finished", "Running", "adds_00", "#[warn", "warning: unused variable", "generated 1 warning", "running 4 tests", "failures:", "---- "} {
 		if strings.Contains(got, d) {
 			t.Errorf("should not contain %q in\n%s", d, got)
 		}

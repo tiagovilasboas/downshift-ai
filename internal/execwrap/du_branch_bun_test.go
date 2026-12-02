@@ -37,7 +37,7 @@ func TestCompactHeld_DuManySiblings(t *testing.T) {
 }
 
 // git branch -a with a few locals and many remote-only branches: with CCR on
-// the digest keeps every local and ten remote names; with no store the
+// the digest keeps every local and six remote names; with no store the
 // lossless rewrite keeps every branch.
 func TestCompactHeld_BranchAllRemoteOnly(t *testing.T) {
 	var b strings.Builder
@@ -55,7 +55,7 @@ func TestCompactHeld_BranchAllRemoteOnly(t *testing.T) {
 	h := compactHeld(argv, raw, FamilyGitBranch, 0, false, keep, nil, false, balanceConfig{})
 	out := string(h.out)
 	if !h.compacted || string(stored) != string(raw) || !strings.Contains(out, "remote-only (60):") ||
-		!strings.Contains(out, "  ... +50 more\n") || !strings.Contains(out, "downshift retrieve abc123]") || len(out) > len(raw)/4 {
+		!strings.Contains(out, "  ... +54 more\n") || !strings.Contains(out, "downshift retrieve abc123]") || len(out) > len(raw)/4 {
 		t.Fatalf("compacted=%v stored=%d:\n%s", h.compacted, len(stored), out)
 	}
 	for _, local := range []string{"  chore/deps\n", "  feat/login-flow\n", "  fix/cache-expiry\n", "* main\n"} {
@@ -91,7 +91,7 @@ func TestCompactHeld_BunPmLsHeaderCwd(t *testing.T) {
 	for name, k := range map[string]func([]byte) (string, bool){"ccr on": keep, "ccr off": nil} {
 		h := compactHeld(argv, raw, FamilyBunPmLs, 0, false, k, nil, false, balanceConfig{})
 		out := string(h.out)
-		want := "node_modules (6)\n@sc/{one@1.0.0,two@3.0.0}\nalpha@1.0.0\nbeta@2.1.0\ngamma@0.4.2\ndelta@5.0.1\n"
+		want := "6 deps\n@sc/{one@1.0.0,two@3.0.0}\nalpha@1.0.0\nbeta@2.1.0\ngamma@0.4.2\ndelta@5.0.1\n"
 		if !h.compacted || out != want {
 			t.Errorf("%s: compacted=%v:\n%s", name, h.compacted, out)
 		}

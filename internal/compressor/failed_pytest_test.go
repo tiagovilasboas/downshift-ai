@@ -86,28 +86,28 @@ func TestCompressFailedPytestForms(t *testing.T) {
 	}{
 		{"default", pySession + "tests/test_a.py ....................                                      [ 48%]\ntests/test_zz_broken.py F                                                [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "========================= 1 failed, 40 passed in 0.03s =========================\n",
-			"Pytest: 1 failed, 40 passed\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 40 passed\n" + pyKeptHeader + pyKeptBody + pyFailedSum},
 		{"quiet", "....................                                                     [ 97%]\nF                                                                        [100%]\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "1 failed, 40 passed in 0.03s\n",
-			"Pytest: 1 failed, 40 passed\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 40 passed\n" + pyKeptHeader + pyKeptBody + pyFailedSum},
 		{"verbose", pyBanner + "collecting ... collected 41 items\n\n" +
 			"tests/test_a.py::test_add_00 PASSED                                      [  2%]\ntests/test_a.py::test_add_01 SKIPPED (no db)                             [  4%]\ntests/test_a.py::test_add_02 XFAIL (known)                               [  7%]\n" +
 			"tests/test_zz_broken.py::test_scale_breaks FAILED                        [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "=== 1 failed, 38 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
-			"Pytest: 1 failed, 38 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 38 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody + pyFailedSum},
 		{"stop at first failure", pySession + "tests/test_a.py ....F                                                   [ 12%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + pyStopping + "========================= 1 failed, 4 passed in 0.03s =========================\n",
-			"Pytest: 1 failed, 4 passed\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 4 passed\n" + pyKeptHeader + pyKeptBody + pyFailedSum},
 		{"verbose keeps a FAILED line with no FAILURES header", pyBanner + "collecting ... collected 3 items\n\n" +
 			"tests/test_a.py::test_one PASSED                                         [ 33%]\ntests/test_a.py::test_odd FAILED                                         [ 66%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + pyFailedSum + "=== 1 failed, 1 passed in 0.03s ===\n",
-			"Pytest: 1 failed, 1 passed\ntests/test_a.py::test_odd FAILED\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 1 passed\ntests/test_a.py::test_odd FAILED\n" + pyKeptHeader + pyKeptBody + pyFailedSum},
 		{"skip and xfail summary", pySession + "tests/test_a.py ..sx.F                                                   [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pySummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n" + pyFailedSum + "=== 1 failed, 3 passed, 1 skipped, 1 xfailed in 0.03s ===\n",
-			"Pytest: 1 failed, 3 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody + pyKeptSummaryLn + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n" + pyFailedSum},
+			"Pytest: 1 failed, 3 passed, 1 skipped, 1 xfailed\n" + pyKeptHeader + pyKeptBody + "SKIPPED [1] tests/test_a.py:3: needs db\nXFAIL tests/test_a.py::test_known - known bug\n" + pyFailedSum},
 		{"warnings summary", pySession + "tests/test_a.py ..F                                                   [100%]\n\n" +
 			pyRule + pyHeader + pyBody + pyWarnings + pySummaryLn + pyFailedSum + "=== 1 failed, 2 passed, 1 warning in 0.03s ===\n",
-			"Pytest: 1 failed, 2 passed, 1 warning\n" + pyKeptHeader + pyKeptBody + pyWarnings + pyKeptSummaryLn + pyFailedSum},
+			"Pytest: 1 failed, 2 passed, 1 warning\n" + pyKeptHeader + pyKeptBody + pyWarnings + pyFailedSum},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -263,7 +263,7 @@ func TestCompressFailedPytestFrames(t *testing.T) {
 		"    def charge(n):\n>       return check(n)\n\nsrc/pay.py:4: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _\n\n" +
 		"    def check(n):\n>       raise ValueError(\"bad\")\nE       ValueError: bad\n\nsrc/pay.py:8: ValueError\n" +
 		pySummaryLn + "FAILED tests/test_a.py::test_charge - ValueError: bad\n=== 1 failed in 0.01s ===\n"
-	wantMulti := "Pytest: 1 failed\n_ test_charge _\ntests/test_a.py:9\nsrc/pay.py:4\n> raise ValueError(\"bad\")\nE       ValueError: bad\nsrc/pay.py:8\n" + pyKeptSummaryLn + "FAILED tests/test_a.py::test_charge - ValueError: bad\n"
+	wantMulti := "Pytest: 1 failed\n_ test_charge _\ntests/test_a.py:9\nsrc/pay.py:4\n> raise ValueError(\"bad\")\nE       ValueError: bad\nsrc/pay.py:8\n" + "FAILED tests/test_a.py::test_charge - ValueError: bad\n"
 	captured := pySession + "tests/test_a.py F\n\n" + pyRule + pyHeader + pyBody +
 		"------------------------------ Captured stdout call ------------------------------\nhello\nworld\n" +
 		pySummaryLn + pyFailedSum + "=== 1 failed in 0.01s ===\n"
@@ -276,7 +276,7 @@ func TestCompressFailedPytestFrames(t *testing.T) {
 	wantErrors := "Pytest: 1 error\n=================================== ERRORS ====================================\n" +
 		"_____________________ ERROR collecting tests/test_a.py _____________________\n" +
 		"tests/test_a.py:1: in <module>\n    import nope\nE   ModuleNotFoundError: No module named 'nope'\n" +
-		pyKeptSummaryLn + "ERROR tests/test_a.py\n!!!!!!!! Interrupted: 1 error during collection !!!!!!!!\n"
+		"ERROR tests/test_a.py\n!!!!!!!! Interrupted: 1 error during collection !!!!!!!!\n"
 	for _, c := range []struct{ name, in, want string }{
 		{"multi frame", multi, wantMulti},
 		{"captured stdout", captured, wantCaptured},

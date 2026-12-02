@@ -26,8 +26,9 @@ import (
 // before the first kept section (a collection error, INTERNALERROR, a plugin
 // banner) keeps the whole run raw.
 
-// pytestSummaryBanner heads the kept short test summary. pytest pads it to
-// the terminal width with "="; the short form still names the section.
+// pytestSummaryBanner heads the kept short test summary only when captured
+// output comes right before it, where a FAILED line could read as printed
+// output. Elsewhere the summary's outcome lines name themselves.
 const pytestSummaryBanner = "== short test summary info =="
 
 var (
@@ -175,10 +176,11 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 	frameStart := 0
 	var frame pytestFrame
 	var summaryLines []string
+	summaryAfterCaptured := false
 
 	flushSummary := func() {
 		if len(summaryLines) > 0 {
-			if hasPytestSummaryEntry(summaryLines) {
+			if summaryAfterCaptured && hasPytestSummaryEntry(summaryLines) {
 				kept = append(kept, pytestSummaryBanner)
 			}
 			kept = append(kept, summaryLines...)
@@ -201,6 +203,7 @@ func compactPytestTail(tail []string) (kept []string, passed int) {
 		if m := rePytestSectionHeading.FindStringSubmatch(l); m != nil {
 			flushSummary()
 			inSection = m[1]
+			summaryAfterCaptured = inSection == "short test summary info" && inCaptured
 			inFailBlock = false
 			inCaptured = false
 			// The FAILURES rule is decoration once a "___ test ___" header

@@ -27,7 +27,7 @@ const (
 	// one prints whole through the lossless rewrite.
 	gitBranchDigestMin    = 20
 	gitBranchDigestLocal  = 50
-	gitBranchDigestRemote = 10
+	gitBranchDigestRemote = 6
 )
 
 // reGitLogOneline matches a `--oneline` line, with the `--graph` rail in front.

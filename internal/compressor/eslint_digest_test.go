@@ -60,7 +60,7 @@ func TestEslintStoredDigest(t *testing.T) {
 	if m == nil {
 		t.Fatalf("last line %q is not the count of the rest", lines[len(lines)-1])
 	}
-	if left, _ := strconv.Atoi(m[1]); shown+left != 228 || shown < 6 {
+	if left, _ := strconv.Atoi(m[1]); shown+left != 228 || shown < 4 {
 		t.Errorf("shown %d + left %d != 228 (or too few shown)", shown, left)
 	}
 }
