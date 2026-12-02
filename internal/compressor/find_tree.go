@@ -36,6 +36,7 @@ func compressFindTree(input []byte) ([]byte, bool, string) {
 	root := &findNode{}
 	seen := map[string]bool{}
 	for _, p := range commandLines(input) {
+		p = findDirPath(p)
 		if seen[p] || !findPathOK(p) {
 			return input, false, "find_unrecognized_structure_preserved"
 		}
@@ -111,4 +112,15 @@ func (n *findNode) label() string {
 		return n.name
 	}
 	return n.name + "/"
+}
+
+// findDirPath drops the "/" that ends a directory path: find prints its
+// starting point as given ("find src/" prints "src/" first), and tar lists
+// every directory that way. The tree and the groups show a directory by its
+// children, so the mark carries nothing; a bare "/" is kept.
+func findDirPath(p string) string {
+	if len(p) > 1 && strings.HasSuffix(p, "/") && !strings.HasSuffix(p, "//") {
+		return p[:len(p)-1]
+	}
+	return p
 }

@@ -29,6 +29,7 @@ func compressFindGrouped(input []byte) ([]byte, bool) {
 			errs = append(errs, p)
 			continue
 		}
+		p = findDirPath(p)
 		if seen[p] || !findPlainPath(p) {
 			return nil, false
 		}
