@@ -1,0 +1,29 @@
+SHELL=/bin/bash
+COLORTERM=truecolor
+HISTCONTROL=ignoreboth
+EDITOR=vim
+PWD=/home/dev/project
+LOGNAME=dev
+XDG_SESSION_TYPE=tty
+HOME=/home/dev
+LANG=en_US.UTF-8
+LS_COLORS=di=03;32:ln=04;30:so=01;31:pi=03;30:ex=02;30:bd=01;36:cd=04;31:su=02;31:sg=04;30:tw=01;33:ow=01;36:*.tar=01;33:*.tgz=01;32:*.zip=03;36:*.gz=02;31:*.bz2=03;32:*.xz=01;33:*.zst=03;31:*.jpg=01;30:*.png=02;37:*.gif=04;35:*.mp4=04;37:*.mkv=03;34:*.mp3=02;32:*.flac=02;31:*.ogg=03;37:*.wav=03;37:*.pdf=03;31:*.doc=01;36
+GITHUB_TOKEN=ghp_EXAMPLEexampleEXAMPLEexample000000
+AWS_ACCESS_KEY_ID=AKIAEXAMPLEEXAMPLE00
+AWS_SECRET_ACCESS_KEY=example/EXAMPLE/secret/key/not/real/000000
+AWS_REGION=us-east-1
+DATABASE_URL=postgres://app:example-password@db.internal:5432/app
+NPM_TOKEN=npm_EXAMPLEexampleEXAMPLEexample0000
+SSH_AUTH_SOCK=/tmp/ssh-XXXXexample/agent.1234
+LESSCLOSE=/usr/bin/lesspipe %s %s
+TERM=xterm-256color
+USER=dev
+SHLVL=1
+GOPATH=/home/dev/go
+XDG_DATA_DIRS=/usr/local/share:/usr/share:/var/lib/snapd/desktop
+PATH=/home/dev/.local/bin:/home/dev/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/dev/.local/bin:/home/dev/.cargo/bin:/usr/local/bin:/home/dev/go/bin:/snap/bin
+MAIL=/var/mail/dev
+OLDPWD=/home/dev
+BASH_FUNC_greet%%=() {  echo hello
+}
+_=/usr/bin/env

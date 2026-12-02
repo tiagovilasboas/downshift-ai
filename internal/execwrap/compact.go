@@ -111,7 +111,7 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 		// unknown line): the family's compressor did not summarise it.
 		return nil, PassthroughUnrecognized, detailFromReason(r.Reason)
 	}
-	if r.Format == compressor.FormatGlab {
+	if r.Format == compressor.FormatGlab || compressor.IsRedactionReason(r.Reason) {
 		// glab is redaction-only (nothing is cut, raw is never stored): emit
 		// the redacted bytes directly without a compaction marker so secrets
 		// are always redacted and the output never pays marker overhead.

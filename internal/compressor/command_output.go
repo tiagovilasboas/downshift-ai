@@ -144,6 +144,8 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressPreCommit(text)
 	case FormatShellcheck:
 		return compressShellcheck(text)
+	case FormatEnvList:
+		return compressEnvList(text)
 	}
 	return applyFormatCompression(text, f)
 }

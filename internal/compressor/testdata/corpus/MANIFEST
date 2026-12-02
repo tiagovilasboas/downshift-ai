@@ -656,3 +656,8 @@ clean     pre_commit  pre_commit_all_passed.txt
 preserve  pre_commit  pre_commit_config_unstaged.txt
 clean     shellcheck  shellcheck_findings.txt
 preserve  shellcheck  shellcheck_gcc_format.txt
+# A bare env listing (invented values): every credential value redacted, PATH
+# loses its repeated entries, a long value (LS_COLORS) is cut. A listing with
+# nothing to redact or cut stays raw.
+clean     env_list    env_listing_linux.txt
+preserve  env_list    env_plain_preserve.txt
