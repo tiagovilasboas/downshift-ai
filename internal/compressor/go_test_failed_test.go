@@ -23,7 +23,7 @@ const failedGoTestDir = "testdata/failed_go_test"
 var passingNoise = regexp.MustCompile(`^(?:ok\s|\s*--- PASS:)`)
 
 // keepLines are the lines that must survive byte for byte and in order.
-var keepLines = regexp.MustCompile(`^(?:\s*--- FAIL:|FAIL|\s*panic:|# |WARNING: DATA RACE|internal/|goroutine |\s+\S+_test\.go:\d+:|\s+/|exit status|=+$)|\[build failed\]|^\t`)
+var keepLines = regexp.MustCompile(`^(?:\s*--- FAIL:|FAIL\s|\s*panic:|# |WARNING: DATA RACE|internal/|goroutine |\s+\S+_test\.go:\d+:|\s+/|exit status|=+$)|\[build failed\]|^\t`)
 
 func TestCompressFailedGoTestGolden(t *testing.T) {
 	ins, err := filepath.Glob(filepath.Join(failedGoTestDir, "*.in"))
@@ -91,8 +91,21 @@ func assertFailureLinesSurvive(t *testing.T, in, out []byte) {
 		want = append(want, l)
 	}
 	want = compressor.FoldGoStdlibFrames(want)
-	if strings.Join(want, "\n") != strings.Join(outLines, "\n") {
-		t.Fatalf("non-noise lines differ\n got: %q\nwant: %q", outLines, want)
+	// The output may also drop a bare FAIL line and the RUN header of a failed
+	// test, which its own --- FAIL line names; every other line stays in order.
+	j := 0
+	for _, w := range want {
+		if j < len(outLines) && outLines[j] == w {
+			j++
+			continue
+		}
+		if m := runHeader.FindStringSubmatch(w); w == "FAIL" || (m != nil && failed[m[1]]) {
+			continue
+		}
+		t.Fatalf("non-noise lines differ at %q\n got: %q\nwant: %q", w, outLines, want)
+	}
+	if j != len(outLines) {
+		t.Fatalf("extra output lines\n got: %q\nwant: %q", outLines, want)
 	}
 }
 

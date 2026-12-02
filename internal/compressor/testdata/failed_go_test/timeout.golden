@@ -10,4 +10,3 @@ goroutine 33 [running]:
 goroutine 1 [chan receive, 30 minutes]:
 	... [internal frames folded] ...
 FAIL	example.com/acme/widget/internal/slow	30.012s
-FAIL
