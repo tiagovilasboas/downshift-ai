@@ -14,7 +14,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | az_pipelines | lossless | 1 | 850 | 622 | 26.8 | 212 | 155 | 599 | 29.5 |
 | bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 294 | 67.7 |
 | brew_outdated | lossless | 1 | 1002 | 912 | 9.0 | 250 | 228 | 888 | 11.4 |
-| bun_pm_ls | lossless | 2 | 9072 | 5577 | 38.5 | 2268 | 1394 | 5527 | 39.1 |
+| bun_pm_ls | lossless | 3 | 9239 | 5739 | 37.9 | 2309 | 1434 | 5666 | 38.7 |
 | cargo_build | lossy | 6 | 26289 | 12467 | 52.6 | 6572 | 3116 | 7467 | 71.6 |
 | cargo_clippy | lossless | 1 | 261 | 103 | 60.5 | 65 | 25 | 81 | 69.0 |
 | cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 189 | 94.8 |
@@ -28,7 +28,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | docker_ps | lossy | 1 | 475 | 237 | 50.1 | 118 | 59 | 214 | 54.9 |
 | dotnet_build | lossy | 1 | 468 | 360 | 23.1 | 117 | 90 | 337 | 28.0 |
 | dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 84 | 74.8 |
-| du_sizes | lossy | 2 | 3265 | 1169 | 64.2 | 816 | 292 | 1122 | 65.6 |
+| du_sizes | lossy | 3 | 5425 | 1750 | 67.7 | 1356 | 437 | 1331 | 75.5 |
 | ecs | lossless | 1 | 277 | 85 | 69.3 | 69 | 21 | 63 | 77.3 |
 | eslint | lossless | 5 | 19763 | 15205 | 23.1 | 4940 | 3801 | 3453 | 82.5 |
 | file_read | lossy | 1 | 11594 | 2422 | 79.1 | 2898 | 605 | 2396 | 79.3 |
@@ -40,7 +40,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | gh_pr_list | lossy | 1 | 3118 | 2637 | 15.4 | 779 | 659 | 2612 | 16.2 |
 | gh_run_list | lossy | 3 | 6489 | 4063 | 37.4 | 1622 | 1015 | 3990 | 38.5 |
 | gh_run_log | lossy | 2 | 2451 | 655 | 73.3 | 612 | 163 | 607 | 75.2 |
-| git_branch | lossless | 3 | 3097 | 2279 | 26.4 | 774 | 569 | 1541 | 50.2 |
+| git_branch | lossless | 4 | 5452 | 3712 | 31.9 | 1363 | 928 | 1893 | 65.3 |
 | git_diff | lossless | 3 | 810 | 807 | 0.4 | 202 | 201 | 784 | 3.2 |
 | git_log | lossy | 6 | 10705 | 9095 | 15.0 | 2676 | 2273 | 3206 | 70.1 |
 | git_remote_list | lossless | 2 | 488 | 349 | 28.5 | 122 | 87 | 326 | 33.2 |
@@ -92,7 +92,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 179 | 378499 | 170174 | 55.0 | 94624 | 42543 | 106666 | 71.8 |
+| TOTAL | - | 182 | 383181 | 172350 | 55.0 | 95795 | 43087 | 107366 | 72.0 |
 
 ## Lossless and lossy split
 
@@ -100,16 +100,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 110 | 165429 | 80126 | 51.6 |
-| lossy | 69 | 213070 | 90048 | 57.7 |
+| lossless | 112 | 167951 | 81721 | 51.3 |
+| lossy | 70 | 215230 | 90629 | 57.9 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 179 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 182 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **71.8% fewer bytes** (and **55.0%** with CCR disabled).
-- Lossless families (110 fixtures) have **51.6% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **72.0% fewer bytes** (and **55.0%** with CCR disabled).
+- Lossless families (112 fixtures) have **51.3% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

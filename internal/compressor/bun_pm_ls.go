@@ -22,12 +22,38 @@ const FormatBunPmLs Format = "bun_pm_ls"
 const BunPmLsReason = "bun pm ls tree indented"
 
 var (
-	reBunHeader = lazyre.New(`^\S.* node_modules(?: \(\d+\))?$`)
+	reBunHeader = lazyre.New(`^(?:\S.* )?node_modules(?: \(\d+\))?$`)
 	reBunRow    = lazyre.New(`^((?:│   |    )*)(?:├── |└── )(\S+)$`)
 	reBunMember = lazyre.New(`^  (\S+)$`)
 	reBunSpec   = lazyre.New(`^(@[^/\s{},@]+/)?([^@\s{},/][^@\s{},]*@[^\s{},]+)$`)
 	reBunScope  = lazyre.New(`^@[^/\s{},@]+/$`)
 )
+
+// stripBunPmLsCwd drops the project directory from the header when it is the
+// cwd ("/work/app node_modules (6)" becomes "node_modules (6)"): the agent runs
+// there, so the directory names nothing new. Any other directory, and a header
+// with a danger word in it, keep their bytes. Packages are never touched.
+func stripBunPmLsCwd(text, cwd string) string {
+	prefixes := cwdPrefixes(cwd)
+	if len(prefixes) == 0 {
+		return text
+	}
+	head, rest, _ := strings.Cut(text, "\n")
+	if keepLineRaw(head) {
+		return text
+	}
+	for _, p := range prefixes {
+		dir := strings.TrimRight(p, `/\`)
+		if after, ok := strings.CutPrefix(head, dir+" node_modules"); ok && reBunHeader.MatchString("node_modules"+after) {
+			head = "node_modules" + after
+			break
+		}
+	}
+	if rest == "" && !strings.HasSuffix(text, "\n") {
+		return head
+	}
+	return head + "\n" + rest
+}
 
 // BunEntry is one package of a bun tree: its depth (0 for a top row) and its
 // full name@version.

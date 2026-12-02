@@ -25,7 +25,7 @@ const (
 	gitLogDigestWidth = 80
 	// gitBranchDigestMin is the smallest listing that gets a digest; a short
 	// one prints whole through the lossless rewrite.
-	gitBranchDigestMin    = 40
+	gitBranchDigestMin    = 20
 	gitBranchDigestLocal  = 50
 	gitBranchDigestRemote = 10
 )
@@ -99,8 +99,12 @@ func gitBranchListDigest(input []byte) ([]byte, bool) {
 		body := l[2:]
 		rest, isRemote := strings.CutPrefix(body, "remotes/")
 		if !isRemote {
+			if l[0] == '*' && strings.HasPrefix(body, "(") && strings.HasSuffix(body, ")") {
+				locals = append(locals, l) // a detached HEAD: kept, names no branch
+				continue
+			}
 			if strings.HasPrefix(body, "(") || strings.ContainsRune(body, ' ') {
-				return nil, false // detached HEAD or -v: not a plain name list
+				return nil, false // -v: not a plain name list
 			}
 			locals = append(locals, l)
 			localSet[body] = true

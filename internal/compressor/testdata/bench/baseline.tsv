@@ -6,7 +6,7 @@ artisan_routes	1	910	160
 az_pipelines	1	850	622
 bazel	2	911	340
 brew_outdated	1	1002	912
-bun_pm_ls	2	9072	5577
+bun_pm_ls	3	9239	5739
 cargo_build	6	26289	12467
 cargo_clippy	1	261	103
 cargo_test	3	3660	284
@@ -20,7 +20,7 @@ docker_images	1	248	133
 docker_ps	1	475	237
 dotnet_build	1	468	360
 dotnet_test	1	333	111
-du_sizes	2	3265	1169
+du_sizes	3	5425	1750
 ecs	1	277	85
 eslint	5	19763	15205
 file_read	1	11594	2422
@@ -32,7 +32,7 @@ gh_pr	2	1843	1774
 gh_pr_list	1	3118	2637
 gh_run_list	3	6489	4063
 gh_run_log	2	2451	655
-git_branch	3	3097	2279
+git_branch	4	5452	3712
 git_diff	3	810	807
 git_log	6	10705	9095
 git_remote_list	2	488	349
@@ -83,6 +83,6 @@ turbo	1	494	110
 unified_diff	2	951	949
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	110	165429	80126
-@lossy	69	213070	90048
-@total	179	378499	170174
+@lossless	112	167951	81721
+@lossy	70	215230	90629
+@total	182	383181	172350
