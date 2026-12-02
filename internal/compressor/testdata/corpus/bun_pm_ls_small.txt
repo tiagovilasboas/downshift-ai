@@ -1,0 +1,7 @@
+/home/user/app node_modules (6)
+├── @sc/one@1.0.0
+├── @sc/two@3.0.0
+├── alpha@1.0.0
+├── beta@2.1.0
+├── gamma@0.4.2
+└── delta@5.0.1

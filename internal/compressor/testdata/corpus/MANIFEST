@@ -638,3 +638,9 @@ clean     bun_pm_ls   bun_pm_ls_all.txt
 preserve  bun_pm_ls   bun_pm_ls_nested_group_preserve.txt
 preserve  git_log          gitlog_oneline_long.txt
 clean     git_branch       gitbranch_all_long.txt
+# du -sh * over many sibling files of one size (the glob now wraps, policy_wc_glob.go),
+# git branch -a with few locals and every other branch remote-only, and a small bun pm ls
+# tree whose header names the project directory (dropped when it is the cwd).
+clean     du_sizes         du_many_small.txt
+clean     git_branch       gitbranch_all_remote_only.txt
+clean     bun_pm_ls        bun_pm_ls_small.txt

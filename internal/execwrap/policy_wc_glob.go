@@ -16,11 +16,22 @@ import "strings"
 // cannot be read as an option) and none can reach /dev, /proc or /sys through
 // a wildcard in a directory name. Brackets, braces, tilde and every other
 // metacharacter keep the command refused.
+//
+// `du -sh *` is the second command: the sizes of a directory's entries are a
+// common ask, and a bare `*` is its operand. du alone accepts that bare word
+// (no literal first byte): a name the shell expands from it that starts with
+// "-" meets the same re-check as any du argv at run time (duForm), and an
+// option du does not allow keeps the command out of the allowlist, so it runs
+// as typed.
 func decideWcGlob(trimmed, exe string) Decision {
 	// Split on the space byte only: strings.Fields would also split on a
 	// newline or tab, and the word check below must see those bytes.
 	words := strings.Split(trimmed, " ")
-	if len(words) < 3 || words[0] != "wc" || len(trimmed) > maxCommandBytes {
+	tool, need := words[0], 3
+	if tool == "du" {
+		need = 2
+	}
+	if len(words) < need || (tool != "wc" && tool != "du") || len(trimmed) > maxCommandBytes {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	for _, w := range words {
@@ -30,7 +41,7 @@ func decideWcGlob(trimmed, exe string) Decision {
 	}
 	globs := 0
 	for _, w := range words[1:] {
-		if isWcGlobWord(w) {
+		if isWcGlobWord(w) || (tool == "du" && w == "*") {
 			globs++
 			continue
 		}
@@ -44,23 +55,24 @@ func decideWcGlob(trimmed, exe string) Decision {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	// The same argv with each pattern read as a plain name must be a wc call.
-	probe := append([]string{"wc"}, words[1:]...)
+	probe := append([]string{tool}, words[1:]...)
 	for i, w := range probe {
 		probe[i] = strings.NewReplacer("*", "x", "?", "x").Replace(w)
 	}
-	if FamilyOf(probe) != FamilyWc {
+	family := FamilyOf(probe)
+	if family != FamilyWc && family != FamilyDu {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	quoted, ok := QuoteExecutable(exe)
 	if !ok {
-		return Decision{Family: FamilyWc, Reason: ReasonBadExecutable}
+		return Decision{Family: family, Reason: ReasonBadExecutable}
 	}
 	argv := strings.Join(words, " ")
 	return Decision{
 		Rewrite: true,
 		Command: quoted + execTail + argv,
 		Argv:    argv,
-		Family:  FamilyWc,
+		Family:  family,
 		Reason:  ReasonAllowlisted,
 	}
 }
