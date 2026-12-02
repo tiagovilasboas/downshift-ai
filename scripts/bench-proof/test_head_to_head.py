@@ -129,12 +129,25 @@ class FixtureTest(unittest.TestCase):
             self.assertGreater(len(log), 15_000)
             self.assertEqual(log.count("ERROR"), 1)
             self.assertEqual(read(polyglot.MAKEDIR, "Makefile").count("echo "), 60)
+            self.assertEqual(len(os.listdir(os.path.join(fx, polyglot.LINTMOD))), 9)
+            self.assertEqual(read(polyglot.WEB, "index.html").count("<tr>"), 60)
+            self.assertEqual(read(polyglot.BUNDIR, "package.json").count("file:./vendor/"), 6)
+
+    def test_new_rows_use_probes_that_exist_and_carry_fail_patterns(self):
+        rows = {r["cmd"]: r for r in polyglot.rows()}
+        for r in rows.values():
+            self.assertIn(r["probe"], ("", *polyglot.PROBES))
+        self.assertTrue(rows["golangci-lint run"]["fail"])
+        self.assertTrue(rows["eslint ."]["fail"])
+        self.assertEqual(rows["git branch -a"]["cwd"], "repo")
 
     def test_failure_patterns_match_each_ecosystems_failure_lines(self):
         samples = {
             polyglot.PY_FAIL: ["FAILED tests/test_zz_broken.py::test_scale_breaks - assert 42 == 43", "E       assert 42 == 43"],
             polyglot.RS_FAIL: ["test tests::adds_wrongly ... FAILED", "thread 'x' panicked at src/lib.rs:41:9:"],
             polyglot.JS_FAIL: ["    not ok 1 - sums wrongly", "      expected: 5"],
+            polyglot.GOLINT_FAIL: ["3 issues:"],
+            polyglot.ESLINT_FAIL: ["\u2716 12 problems (12 errors, 0 warnings)"],
         }
         for pattern, lines in samples.items():
             found = head_to_head.failure_lines("\n".join(lines + ["ok 2 - fine"]).encode(),
