@@ -322,6 +322,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatPipList:       pipListInvariant,
 	compressor.FormatViteBuild:     viteBuildInvariant,
 	compressor.FormatJSONPrune:     jsonPruneInvariant,
+	compressor.FormatPreCommit:     preCommitInvariant,
 	compressor.FormatEslint:        eslintInvariant,
 	compressor.FormatGolangciLint:  golangciLintInvariant,
 }

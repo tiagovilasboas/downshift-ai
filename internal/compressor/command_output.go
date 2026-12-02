@@ -50,7 +50,7 @@ type CommandHint struct {
 // when it reports an error, golangci-lint when it reports an issue: each
 // rewrite keeps every problem and leaves the report raw on any line it does
 // not know.
-var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, FormatGolangciLint: true, FormatPrettierCheck: true}
+var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, FormatGolangciLint: true, FormatPrettierCheck: true, FormatPreCommit: true}
 
 // CompressCommandOutputHint is CompressCommandOutput for the formats that
 // need a CommandHint (file_read, grep_rows); the others ignore it.
@@ -140,6 +140,8 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressPrettierCheck(text)
 	case FormatPipList:
 		return compressPipList(text)
+	case FormatPreCommit:
+		return compressPreCommit(text)
 	}
 	return applyFormatCompression(text, f)
 }
