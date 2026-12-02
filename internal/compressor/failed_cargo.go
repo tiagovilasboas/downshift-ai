@@ -28,8 +28,9 @@ import (
 // (trimCargoFailedBody); the panic output and the summary counts stay. A block is cut only when it fits this grammar
 // and its counts agree with its own "test result:" line (ok lines equal
 // "passed", FAILED lines equal "failed"); any other block is kept byte for
-// byte, and a run without "test result: FAILED." stays raw. Everything outside
-// the blocks (Compiling, warnings, "error: test failed") is kept as written.
+// byte, and a run without "test result: FAILED." stays raw. Ahead of the first
+// block, progress lines and compiler warnings go and error frames stay; the
+// rest outside the blocks ("error: test failed") is kept as written.
 
 var (
 	reCargoFailedSignal = lazyre.New(`(?m)^test result: FAILED\. `)
@@ -69,8 +70,10 @@ func compactFailedCargo(text string) (string, string) {
 	for first < len(lines) && !reCargoBlockStart.MatchString(lines[first]) {
 		first++
 	}
+	// The run reached its tests (plainFailedCargoText needs "test result:
+	// FAILED."), so the compiler warnings are not the failure and go; the
+	// CCR store keeps them. Error frames and unknown lines stay.
 	diag := condenseCargoDiagnostics(lines[:first], true)
-	kept = append(kept, diag.warningLines()...)
 	kept = append(kept, diag.rest...)
 	for i := first; i < len(lines); {
 		if !reCargoBlockStart.MatchString(lines[i]) {
