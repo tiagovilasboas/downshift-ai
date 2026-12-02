@@ -71,9 +71,18 @@ func dockerPsDigest(input []byte) ([]byte, bool) {
 	return []byte(b.String()), true
 }
 
+// podRestartsShown is the restart count from which a settled pod is still
+// kept whole: it is flapping, and its name is worth a look.
+const podRestartsShown = 5
+
 // settled is a pod that needs no look: Running with every container ready, or
-// Completed. Its restarts do not matter here; the digest counts them.
+// Completed, and restarted fewer than podRestartsShown times (the digest
+// counts the restarts of the folded ones).
 func (p kubectlPod) settled() bool {
+	n := 0
+	if _, err := fmt.Sscanf(p.restarts, "%d", &n); err == nil && n >= podRestartsShown {
+		return false
+	}
 	if p.status == "Completed" {
 		return true
 	}

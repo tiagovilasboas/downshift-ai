@@ -97,6 +97,7 @@ func TestKubectlPodsDigest(t *testing.T) {
 		{"shop", "api-1", "1/1", "Running", "0"},
 		{"shop", "api-2", "1/1", "Running", "3"},
 		{"shop", "api-3", "0/1", "CrashLoopBackOff", "14 (2m ago)"},
+		{"shop", "api-4", "1/1", "Running", "9 (1h ago)"},
 		{"shop", "job-1", "0/1", "Completed", "0"},
 		{"ops", "web-1", "1/1", "Running", "1"},
 		{"ops", "web-2", "2/2", "Running", "0"},
@@ -108,7 +109,7 @@ func TestKubectlPodsDigest(t *testing.T) {
 		t.Fatal("no digest")
 	}
 	const want = "NAME\tREADY\tSTATUS\tRESTARTS\n" +
-		"[shop]\napi-3\t0/1\tCrashLoopBackOff\t14\n" +
+		"[shop]\napi-3\t0/1\tCrashLoopBackOff\t14\napi-4\t1/1\tRunning\t9\n" +
 		"[ops]\nweb-3\t0/1\tPending\t0\nweb-4\t1/2\tRunning\t0\n" +
 		"... 5 pods Running/Ready or Completed folded: shop 3 (1 restarted, max 3), ops 2 (1 restarted, max 1)\n"
 	if string(got) != want {
