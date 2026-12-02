@@ -1,0 +1,19 @@
+vite v8.3.1 building client environment for production...
+✓ 4 modules transformed.
+✗ Build failed in 18ms
+error during build:
+Build failed with 1 error:
+
+[UNRESOLVED_IMPORT] Could not resolve './missing.js' in src/main.js
+   ╭─[ src/main.js:8:8 ]
+   │
+ 8 │ import './missing.js';
+   │        ───────┬──────  
+   │               ╰──────── Module not found.
+   │ 
+   │ Help: 'src/main.js' is imported by the following path:
+   │         - src/main.js
+   │         - index.html
+───╯
+
+    … 7 node_modules stack frames dropped

@@ -40,6 +40,12 @@ var failedStderrIsReport = map[Family]bool{
 	FamilyGoBuild: true,
 	// prettier --check lists each unformatted path on stderr and exits 1.
 	FamilyPrettier: true,
+	// vite prints a failed build's error and stack on stderr; the failure
+	// compressor drops only the bundler's own frames (vite_build_failed.go).
+	FamilyViteBuild: true,
+	FamilyNpmBuild:  true,
+	FamilyPnpmBuild: true,
+	FamilyYarnBuild: true,
 }
 
 // failedFormat is the format passed to compressor.CompressFailed for a
