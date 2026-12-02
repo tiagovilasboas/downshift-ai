@@ -31,13 +31,13 @@ func TestStoredDigestOnelineLog(t *testing.T) {
 		ok    bool
 		wants []string
 	}{
-		{"short log prints whole", oneline(40, false), false, nil},
+		{"short log prints whole", oneline(10, false), false, nil},
 		{"long log keeps the recent window", oneline(100, false), true,
-			[]string{"abc000 subject number 0 of the history\n", "abc027 subject number 39", "... +60 more commits\n"}},
-		{"graph log", oneline(100, true), true, []string{"* 0abc000 subject number 0", "... +60 more commits\n"}},
-		{"graph rail lines do not count", oneline(40, true) + "|\\\n|/\n", false, nil},
-		{"default format is not one line", "commit " + strings.Repeat("a", 40) + "\nAuthor: x\n", false, nil},
-		{"long subject is cut", long + oneline(60, false), true, []string{"0000001 " + strings.Repeat("w", 69) + "...\n"}},
+			[]string{"abc000 subject number 0 of the history\n", "abc009 subject number 9", "... +90 more commits\n"}},
+		{"graph log", oneline(100, true), true, []string{"* 0abc000 subject number 0", "... +90 more commits\n"}},
+		{"graph rail lines do not count", oneline(10, true) + "|\\\n|/\n", false, nil},
+		{"a malformed log is not one line", "commit " + strings.Repeat("a", 40) + "\nbogus\n", false, nil},
+		{"long subject is cut", long + oneline(60, false), true, []string{"0000001 " + strings.Repeat("w", 61) + "...\n"}},
 	}
 	for _, tc := range cases {
 		d, ok := compressor.StoredDigest([]byte(tc.in), compressor.FormatGitLog, "")
@@ -54,7 +54,7 @@ func TestStoredDigestOnelineLog(t *testing.T) {
 }
 
 // The digest is a prefix of the log: every kept line is the raw line (cut only
-// past 80 runes), in order, and the omitted count adds up.
+// past 72 runes), in order, and the omitted count adds up.
 func TestStoredDigestOnelineLogInvariant(t *testing.T) {
 	in := oneline(100, false)
 	d, ok := compressor.StoredDigest([]byte(in), compressor.FormatGitLog, "")

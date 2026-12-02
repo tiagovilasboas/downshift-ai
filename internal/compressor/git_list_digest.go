@@ -19,10 +19,10 @@ import (
 const (
 	// gitLogDigestCommits is how many recent commits the log digest prints:
 	// the window an agent reads a log for. Older ones are counted.
-	gitLogDigestCommits = 40
+	gitLogDigestCommits = 10
 	// gitLogDigestWidth cuts a long line: the hash and the start of the
 	// subject identify a commit.
-	gitLogDigestWidth = 80
+	gitLogDigestWidth = 72
 	// gitBranchDigestMin is the smallest listing that gets a digest; a short
 	// one prints whole through the lossless rewrite.
 	gitBranchDigestMin    = 20
@@ -48,7 +48,7 @@ func gitLogOnelineDigest(input []byte) ([]byte, bool) {
 			commits++
 		case reGitGraphRail.MatchString(l):
 		default:
-			return nil, false
+			return gitLogFullDigest(input)
 		}
 	}
 	if commits <= gitLogDigestCommits {

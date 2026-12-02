@@ -32,22 +32,22 @@ func isDockerImages(input []byte) bool {
 	return reDockerImagesHeader.Match(input)
 }
 
-// compressDockerPs compacts docker ps to essential columns: NAME, IMAGE, STATUS, PORTS
-func compressDockerPs(input []byte) ([]byte, bool, string) {
+// dockerPsRow is one container of a docker ps table.
+type dockerPsRow struct{ name, image, status, ports string }
+
+// parseDockerPs reads the rows of a docker ps table by the header's column
+// offsets. A reason other than "" says why the table is not read.
+func parseDockerPs(input []byte) ([]dockerPsRow, string) {
 	lines := bytes.Split(input, []byte("\n"))
-	if len(lines) < 1 {
-		return input, false, "docker_ps_no_content"
-	}
 
 	// Parse header to find column positions
 	header := string(lines[0])
 	if !reDockerPsHeader.MatchString(header) {
-		return input, false, "docker_ps_header_not_found"
+		return nil, "docker_ps_header_not_found"
 	}
 
-	// Find column positions
 	if !tableRowsRecognised(lines, isDockerPsRow) {
-		return input, false, "docker_ps_unrecognised_row_preserved"
+		return nil, "docker_ps_unrecognised_row_preserved"
 	}
 
 	colImage := strings.Index(header, "IMAGE")
@@ -56,11 +56,10 @@ func compressDockerPs(input []byte) ([]byte, bool, string) {
 	colNames := strings.Index(header, "NAMES")
 
 	if colImage < 0 || colStatus < 0 || colNames < 0 {
-		return input, false, "docker_ps_columns_not_found"
+		return nil, "docker_ps_columns_not_found"
 	}
 
-	var out bytes.Buffer
-	out.WriteString("NAME\tIMAGE\tSTATUS\tPORTS\n")
+	var rows []dockerPsRow
 
 	for _, line := range lines[1:] {
 		if len(line) == 0 {
@@ -108,17 +107,24 @@ func compressDockerPs(input []byte) ([]byte, bool, string) {
 
 		// Only include if we got a name
 		if name != "" {
-			out.WriteString(name)
-			out.WriteString("\t")
-			out.WriteString(image)
-			out.WriteString("\t")
-			out.WriteString(status)
-			out.WriteString("\t")
-			out.WriteString(ports)
-			out.WriteString("\n")
+			rows = append(rows, dockerPsRow{name, image, status, ports})
 		}
 	}
 
+	return rows, ""
+}
+
+// compressDockerPs compacts docker ps to essential columns: NAME, IMAGE, STATUS, PORTS
+func compressDockerPs(input []byte) ([]byte, bool, string) {
+	rows, reason := parseDockerPs(input)
+	if reason != "" {
+		return input, false, reason
+	}
+	var out bytes.Buffer
+	out.WriteString("NAME\tIMAGE\tSTATUS\tPORTS\n")
+	for _, r := range rows {
+		out.WriteString(r.name + "\t" + r.image + "\t" + r.status + "\t" + r.ports + "\n")
+	}
 	return out.Bytes(), true, "docker_ps_compacted"
 }
 
