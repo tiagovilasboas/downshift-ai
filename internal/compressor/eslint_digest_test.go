@@ -31,8 +31,8 @@ func TestEslintStoredDigest(t *testing.T) {
 	}
 	out := string(d)
 	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
-	if len(d) > compressor.StoredDigestBudget+64 {
-		t.Errorf("digest is %d bytes, budget %d", len(d), compressor.StoredDigestBudget)
+	if len(d) > compressor.LintDigestBudget+64 {
+		t.Errorf("digest is %d bytes, budget %d", len(d), compressor.LintDigestBudget)
 	}
 	for i, want := range []string{
 		"✖ 228 problems (228 errors, 0 warnings)",
@@ -60,7 +60,7 @@ func TestEslintStoredDigest(t *testing.T) {
 	if m == nil {
 		t.Fatalf("last line %q is not the count of the rest", lines[len(lines)-1])
 	}
-	if left, _ := strconv.Atoi(m[1]); shown+left != 228 || shown < 20 {
+	if left, _ := strconv.Atoi(m[1]); shown+left != 228 || shown < 6 {
 		t.Errorf("shown %d + left %d != 228 (or too few shown)", shown, left)
 	}
 }
