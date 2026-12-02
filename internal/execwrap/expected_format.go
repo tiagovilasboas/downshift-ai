@@ -136,6 +136,8 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyDf: {compressor.FormatDfUsage},
 	// brew outdated rows and the bun package tree (policy_pkglist.go).
 	FamilyBrewOutdated: {compressor.FormatBrewOutdated},
+	FamilyPrettier:     {compressor.FormatPrettierCheck},
+	FamilyPipList:      {compressor.FormatPipList},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
@@ -204,6 +206,9 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyESLint: compressor.FormatEslint,
 	// golangci-lint exits 1 when it reports an issue; same rule.
 	FamilyGolangciLint: compressor.FormatGolangciLint,
+	// prettier --check exits 1 when it lists a file; same rule.
+	FamilyPrettier: compressor.FormatPrettierCheck,
+	FamilyPipList:  compressor.FormatPipList,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the
@@ -246,8 +251,10 @@ var stderrIsReport = map[Family]bool{
 	FamilyCargoCheck:  true,
 	FamilyCargoClippy: true,
 	// go build prints its compiler errors and module downloads on stderr.
-	FamilyGoBuild:  true,
-	FamilyBazel:    true,
+	FamilyGoBuild: true,
+	FamilyBazel:   true,
+	// prettier --check prints its progress on stdout and each path on stderr.
+	FamilyPrettier: true,
 	FamilyTurboRun: true,
 	// wget writes its whole log to stderr; a download prints nothing on stdout.
 	FamilyWgetDownload: true,

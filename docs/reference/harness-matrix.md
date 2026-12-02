@@ -630,7 +630,7 @@ written. The family name is the only command fact telemetry keeps.
 | `bun-test` | `bun test` | passes through |
 | `bun-build` | `bun build` | passes through |
 | `eslint` | `eslint`, `pnpm exec eslint`, `yarn eslint` | compresses |
-| `prettier` | `prettier` | passes through |
+| `prettier` | `prettier --check` or `-c`; `-l`/`--list-different` (bare paths, kept raw) | compresses |
 | `biome` | `biome` | passes through |
 | `mysql-query` | `mysql -e <one read statement>`, with connection and output options only (no `INTO`, no `EXPLAIN ANALYZE`, no second statement) | passes through |
 | `redis-read` | `redis-cli <read-only command>` (and `valkey-cli`), never `--pipe` | passes through |
@@ -712,7 +712,7 @@ written. The family name is the only command fact telemetry keeps.
 | `cargo-tree` | `cargo tree` | compresses |
 | `cargo-audit` | `cargo audit` | passes through |
 | `cargo-outdated` | `cargo outdated` | passes through |
-| `pip-list` | `pip list` | passes through |
+| `pip-list` | `pip list`, `uv pip list` | compresses |
 | `pip-show` | `pip show` | passes through |
 | `pip-freeze` | `pip freeze` | passes through |
 | `pip-check` | `pip check` | passes through |

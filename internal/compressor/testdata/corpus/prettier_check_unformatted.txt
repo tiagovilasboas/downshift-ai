@@ -1,0 +1,9 @@
+Checking formatting...
+[warn] src/app/routes/checkout.tsx
+[warn] src/app/routes/orders.tsx
+[warn] src/components/Button.tsx
+[warn] src/components/Modal.tsx
+[warn] src/lib/format-currency.ts
+[warn] src/styles/global.css
+[warn] tests/checkout.spec.ts
+[warn] Code style issues found in 7 files. Run Prettier with --write to fix.

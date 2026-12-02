@@ -38,6 +38,8 @@ var failedStderrIsReport = map[Family]bool{
 	// go build prints its compiler errors on stderr; the failure compressor
 	// keeps each one and any line it does not know (go_build_failed.go).
 	FamilyGoBuild: true,
+	// prettier --check lists each unformatted path on stderr and exits 1.
+	FamilyPrettier: true,
 }
 
 // failedFormat is the format passed to compressor.CompressFailed for a
