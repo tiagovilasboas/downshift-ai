@@ -14,10 +14,21 @@ from __future__ import annotations
 
 import os
 import random
+import socket
 import subprocess
+import tempfile
+import time
 
 PYFAIL, PYPASS, CRATE, NODEPKG, CORPUS, MAKEDIR, DIFFDIR = "pyfail", "pypass", "crate", "nodepkg", "corpus", "makedir", "diffdir"
+LINTMOD, ESLINTDIR, BUNDIR, WEB = "lintmod", "eslintdir", "bundir", "web"
 FIXTURES = "fixtures"
+PORT = 18765  # local static server for the curl and wget rows; loopback only, no internet
+SERVER_UP = False
+# Lint rows: both tools rewrite each issue row (moved columns, grouped by file),
+# so a literal issue line never survives either one and would only count as
+# lost. The failure line both must keep is the run's issue count.
+GOLINT_FAIL = r"^\d+ issues?[.:]"
+ESLINT_FAIL = r"^\s*\u2716 \d+ problems?"
 PY_FAIL = r"^FAILED |^E\s+assert|test_\w+\.py:\d+"
 RS_FAIL = r"FAILED|panicked at|left:|right:"
 JS_FAIL = r"^\s*not ok|AssertionError|expected:|actual:"
@@ -103,6 +114,68 @@ def diff_trees(root: str) -> None:
     write(os.path.join(root, "new", "app", "urls.py"), "urlpatterns = []\n")
 
 
+def lint_module(root: str) -> None:
+    """A Go module with deliberate lint findings (unchecked errors, unused code) for golangci-lint."""
+    write(os.path.join(root, "go.mod"), "module h2hlint\n\ngo 1.21\n")
+    for i in range(8):
+        body = 'package h2hlint\n\nimport "os"\n\n'
+        for n in range(4):
+            body += (f"func open{i:02d}x{n}(p string) {{\n\tf, _ := os.Open(p)\n\tos.Remove(p)\n\t_ = f\n}}\n\n"
+                     f"func Keep{i:02d}x{n}() int {{\n\treturn {i * 4 + n}\n}}\n\n")
+        write(os.path.join(root, f"unit_{i:02d}.go"), body)
+
+
+def eslint_project(root: str) -> None:
+    """JavaScript files that break three core rules, with a config that imports nothing."""
+    write(os.path.join(root, "eslint.config.js"),
+          'module.exports = [{\n  files: ["**/*.js"],\n  languageOptions: {sourceType: "commonjs", globals: {require: "readonly", module: "writable"}},\n'
+          '  rules: {"no-unused-vars": "error", "no-undef": "error", "eqeqeq": "error"},\n}];\n')
+    for i in range(6):
+        body = ""
+        for n in range(5):
+            body += f"const unused{n} = {i + n};\nfunction check{n}(a) {{\n  return a == {n} || missing{n}(a);\n}}\n\n"
+        write(os.path.join(root, "src", f"mod{i}.js"), body + "module.exports = {};\n")
+
+
+def bun_package(root: str) -> None:
+    """A package whose dependencies are local file: packages, so bun installs without a registry."""
+    deps = {}
+    for i in range(6):
+        name = f"h2h-dep-{i}"
+        write(os.path.join(root, "vendor", name, "package.json"), f'{{"name": "{name}", "version": "1.{i}.0"}}\n')
+        write(os.path.join(root, "vendor", name, "index.js"), "module.exports = {};\n")
+        deps[name] = f"file:./vendor/{name}"
+    items = ",\n    ".join(f'"{k}": "{v}"' for k, v in deps.items())
+    write(os.path.join(root, "package.json"),
+          f'{{\n  "name": "h2h-bun",\n  "version": "1.0.0",\n  "dependencies": {{\n    {items}\n  }}\n}}\n')
+
+
+def web_page(root: str) -> None:
+    rows = "".join(f"    <tr><td>item-{i:03d}</td><td>{i * 7 % 101}</td></tr>\n" for i in range(60))
+    write(os.path.join(root, "index.html"),
+          "<!doctype html>\n<html>\n<head><title>h2h fixture</title></head>\n<body>\n  <h1>Fixture page</h1>\n"
+          f"  <table>\n{rows}  </table>\n</body>\n</html>\n")
+
+
+def serve(base: str):
+    """Start a local-only static server on PORT over fixtures/web; None when it cannot bind."""
+    global SERVER_UP
+    proc = subprocess.Popen(["python3", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory",
+                             os.path.join(base, FIXTURES, WEB)], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(20):
+        if proc.poll() is not None:
+            break
+        try:
+            socket.create_connection(("127.0.0.1", PORT), timeout=0.2).close()
+            SERVER_UP = True
+            return proc
+        except OSError:
+            time.sleep(0.1)
+    proc.kill()
+    return None
+
+
 def generate(base: str) -> None:
     """Write every fixture under base/fixtures."""
     root = os.path.join(base, FIXTURES)
@@ -113,6 +186,10 @@ def generate(base: str) -> None:
     corpus(os.path.join(root, CORPUS))
     makefile(os.path.join(root, MAKEDIR))
     diff_trees(os.path.join(root, DIFFDIR))
+    lint_module(os.path.join(root, LINTMOD))
+    eslint_project(os.path.join(root, ESLINTDIR))
+    bun_package(os.path.join(root, BUNDIR))
+    web_page(os.path.join(root, WEB))
 
 
 def _answers(argv: list[str]) -> bool:
@@ -122,10 +199,28 @@ def _answers(argv: list[str]) -> bool:
         return False
 
 
+def _golangci_lint_runs() -> bool:
+    """golangci-lint can be on PATH yet built with an older Go than the toolchain, and then it only reports a
+    "Running error". Lint a one-file module and require a normal run (exit 0 or 1)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        write(os.path.join(tmp, "go.mod"), "module probe\n\ngo 1.21\n")
+        write(os.path.join(tmp, "p.go"), 'package probe\n\nimport "os"\n\nvar _ = os.Args\n')
+        try:
+            p = subprocess.run(["golangci-lint", "run"], cwd=tmp, capture_output=True, text=True,
+                               stdin=subprocess.DEVNULL, timeout=60)
+        except (subprocess.TimeoutExpired, OSError):
+            return False
+        return p.returncode in (0, 1) and "Running error" not in p.stdout + p.stderr
+
+
 PROBES = {
     "pytest-module": lambda: _answers(["python3", "-c", "import pytest"]),
     "docker": lambda: _answers(["docker", "info", "--format", "{{.ServerVersion}}"]),
     "kubectl": lambda: _answers(["kubectl", "get", "namespaces", "--request-timeout=2s"]),
+    "golangci-lint": _golangci_lint_runs,
+    "eslint": lambda: _answers(["eslint", "--version"]),
+    "bun": lambda: _answers(["bun", "--version"]),
+    "local-http": lambda: SERVER_UP,
 }
 
 
@@ -160,4 +255,13 @@ def rows() -> list[dict]:
         row("docker ps -a", FIXTURES, ("docker",), probe="docker"),
         row("kubectl get pods -A", FIXTURES, ("kubectl",), probe="kubectl"),
         row("diff -ru old new", f"{FIXTURES}/{DIFFDIR}", ("diff",)),
+        row("du -sh *", f"{FIXTURES}/{CORPUS}", ("du",)),
+        row("du -h -d1", f"{FIXTURES}/{CORPUS}", ("du",)),
+        row("git branch -a", "repo", ("git",)),
+        row("git log --oneline -n 200", "repo", ("git",)),
+        row("golangci-lint run", f"{FIXTURES}/{LINTMOD}", ("golangci-lint",), probe="golangci-lint", fail=GOLINT_FAIL),
+        row("eslint .", f"{FIXTURES}/{ESLINTDIR}", ("eslint",), probe="eslint", fail=ESLINT_FAIL),
+        row("bun pm ls", f"{FIXTURES}/{BUNDIR}", ("bun",), probe="bun", prep="bun install --no-progress"),
+        row(f"curl -s http://127.0.0.1:{PORT}/index.html", FIXTURES, ("curl",), probe="local-http"),
+        row(f"wget -qO- http://127.0.0.1:{PORT}/index.html", FIXTURES, ("wget",), probe="local-http"),
     ]

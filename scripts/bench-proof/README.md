@@ -17,7 +17,7 @@ PATH="$PWD/scripts/bench-proof/standins:$PATH" python3 -I scripts/bench-proof/he
 
 `standins/` holds a `tree`, a `docker` and a `kubectl` that print fixed, realistic output (36 containers, 64 pods sorted by namespace; `docker ps --format` answers the template rtk asks for). Both tools run the same stand-in, so their rows compare the filters, not a live daemon or cluster.
 
-It needs `git`, `go` and Python 3; no network. The polyglot suite also uses whatever of `pytest`, `cargo`, `npm`/`node`, `make`, `rg`, `tree`, `docker` and `kubectl` is on `PATH`. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
+It needs `git`, `go` and Python 3; no network. The polyglot suite also uses whatever of `pytest`, `cargo`, `npm`/`node`, `make`, `rg`, `tree`, `docker`, `kubectl`, `eslint`, `bun`, `golangci-lint` (probed: it must lint a one-file module), `curl` and `wget` is on `PATH`. Rows 41-49 add `du`, `git branch -a`, `git log --oneline -n 200`, `golangci-lint run`, `eslint .`, `bun pm ls` (local `file:` deps) and `curl`/`wget` against a loopback `python3 -m http.server` on port 18765. A competitor is measured only when its binary is on `PATH` (today: `rtk`). With none installed, only the Downshift column prints.
 
 ## What it measures
 
