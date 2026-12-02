@@ -19,6 +19,12 @@ import (
 // problems and 2 KiB 2,118 for 32, so savings win (CCR keeps the original).
 const StoredDigestBudget = 2 << 10
 
+// LintDigestBudget is the most an eslint or golangci-lint stored digest
+// prints: the counts and about ten rows. CCR keeps the full report and the
+// marker retrieves it, so the owner's rule favours savings: on a 40-issue
+// golangci-lint run 2 KiB printed 2,079 bytes, this prints about a third.
+const LintDigestBudget = 768
+
 // StoredDigest is the shorter form of a format's output that may be printed
 // only once CCR stored the raw output: the caller appends the retrieve marker.
 // It reports false when the format has none, the input is not that format, or
@@ -52,7 +58,7 @@ func eslintStoredDigest(input []byte, cwd string) ([]byte, bool) {
 	if len(rep.lossless()) <= StoredDigestBudget {
 		return nil, false
 	}
-	return []byte(rep.digest(StoredDigestBudget)), true
+	return []byte(rep.digest(LintDigestBudget)), true
 }
 
 // digestPath drops a cwd prefix from a report's file path, as StripNoise

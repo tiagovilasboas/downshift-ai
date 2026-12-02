@@ -32,8 +32,8 @@ func TestGolangciLintStoredDigest(t *testing.T) {
 	if !ok {
 		t.Fatal("no digest for a 40-issue report")
 	}
-	if len(d) > compressor.StoredDigestBudget+64 {
-		t.Errorf("digest is %d bytes, budget %d", len(d), compressor.StoredDigestBudget)
+	if len(d) > compressor.LintDigestBudget+64 {
+		t.Errorf("digest is %d bytes, budget %d", len(d), compressor.LintDigestBudget)
 	}
 	lines := strings.Split(strings.TrimSuffix(string(d), "\n"), "\n")
 	for i, want := range []string{
@@ -67,7 +67,7 @@ func TestGolangciLintStoredDigest(t *testing.T) {
 	if m == nil {
 		t.Fatalf("last line %q is not the count of the rest", lines[len(lines)-1])
 	}
-	if left, _ := strconv.Atoi(m[1]); shown+left != 40 || shown < 15 {
+	if left, _ := strconv.Atoi(m[1]); shown+left != 40 || shown < 6 {
 		t.Errorf("shown %d + left %d != 40 (or too few shown)", shown, left)
 	}
 }
