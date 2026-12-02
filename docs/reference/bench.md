@@ -42,7 +42,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | gh_run_log | lossy | 2 | 2451 | 655 | 73.3 | 612 | 163 | 607 | 75.2 |
 | git_branch | lossless | 4 | 5452 | 3712 | 31.9 | 1363 | 928 | 1749 | 67.9 |
 | git_diff | lossless | 3 | 810 | 807 | 0.4 | 202 | 201 | 784 | 3.2 |
-| git_log | lossy | 6 | 10705 | 9095 | 15.0 | 2676 | 2273 | 3206 | 70.1 |
+| git_log | lossy | 6 | 10705 | 9095 | 15.0 | 2676 | 2273 | 1220 | 88.6 |
 | git_remote_list | lossless | 2 | 488 | 349 | 28.5 | 122 | 87 | 326 | 33.2 |
 | git_show | lossless | 2 | 786 | 786 | 0.0 | 196 | 196 | 786 | 0.0 |
 | git_stash | lossy | 1 | 192 | 184 | 4.2 | 48 | 46 | 161 | 16.1 |
@@ -98,7 +98,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 194 | 423697 | 187279 | 55.8 | 105924 | 46819 | 120086 | 71.7 |
+| TOTAL | - | 194 | 423697 | 187279 | 55.8 | 105924 | 46819 | 118100 | 72.1 |
 
 ## Lossless and lossy split
 
@@ -114,7 +114,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 The figures above measure raw byte reduction across a synthetic corpus of 194 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **71.7% fewer bytes** (and **55.8%** with CCR disabled).
+- With CCR enabled, overall corpus reduction is **72.1% fewer bytes** (and **55.8%** with CCR disabled).
 - Lossless families (124 fixtures) have **53.6% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
