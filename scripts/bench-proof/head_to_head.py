@@ -133,7 +133,15 @@ def sh(cmd: str, env: dict, cwd: str) -> tuple[int, bytes]:
 
 
 def failure_lines(raw: bytes, pattern=FAILURE_LINE) -> list[str]:
-    return [ln.strip() for ln in raw.decode("utf-8", "replace").splitlines() if pattern.search(ln)]
+    """The failure lines of raw. A pattern with a group names the part of the line
+    that identifies the failure (prettier's path after its "[warn] " prefix), so
+    only that part must survive; otherwise the whole stripped line must."""
+    out = []
+    for ln in raw.decode("utf-8", "replace").splitlines():
+        m = pattern.search(ln)
+        if m:
+            out.append((m.group(1) if pattern.groups else ln).strip())
+    return out
 
 
 def suite_rows(suite: str) -> list[tuple[int, dict]]:

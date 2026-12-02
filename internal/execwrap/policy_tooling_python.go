@@ -32,7 +32,10 @@ func pythonToolingFamily(argv []string) Family {
 		case "pip":
 			if len(argv) >= 3 {
 				switch argv[2] {
-				case "list", "show", "freeze", "check", "compile", "sync":
+				case "list":
+					// Same table as pip list (FormatPipList).
+					return FamilyPipList
+				case "show", "freeze", "check", "compile", "sync":
 					return FamilyUvPip
 				}
 			}

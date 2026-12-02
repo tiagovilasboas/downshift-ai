@@ -21,7 +21,8 @@ from polyglot import FIXTURES, row, write
 
 PRETTIERDIR, NPMDIR, PNPMDIR, GOBUILD, GOVET, GOTEST, UVDIR = (
     "prettierdir", "npmdir", "pnpmdir", "gobuild", "govet", "gotest", "uvdir")
-PRETTIER_FAIL = r"^\[warn\] "
+# The path is the failure; the "[warn] " prefix and the closing advice are not.
+PRETTIER_FAIL = r"^\[warn\] (\S+\.\w+)$"
 GO_ERR_FAIL = r"^\S+\.go:\d+:\d+: "
 GO_TEST_FAIL = r"--- FAIL|_test\.go:\d+:"
 DEPS = 10
