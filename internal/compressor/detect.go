@@ -55,6 +55,9 @@ func detectFormat(input []byte) (Format, bool) {
 	if isNextBuild(input) {
 		return FormatNextBuild, reNextBuildError.Match(input)
 	}
+	if isViteBuild(input) {
+		return FormatViteBuild, reViteFailure.Match(input)
+	}
 	// Docker and kubectl table outputs have unambiguous headers, so they can be
 	// identified early. They carry no pass/fail semantics, so isError is false.
 	if isDockerPs(input) {

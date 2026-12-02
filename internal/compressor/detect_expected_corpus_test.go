@@ -23,7 +23,7 @@ var expectedFormatLists = [][]Format{
 	{FormatGrep, FormatGrepRows, FormatGrepCounts, FormatFind},
 	{FormatGoTest}, {FormatGitStatus}, {FormatGitLog}, {FormatGitShow},
 	{FormatPytest}, {FormatVitest}, {FormatPlaywright}, {FormatCargoTest},
-	{FormatTSC}, {FormatJest}, {FormatCypress}, {FormatNextBuild},
+	{FormatTSC}, {FormatJest}, {FormatCypress}, {FormatNextBuild}, {FormatViteBuild},
 	{FormatPHPUnit}, {FormatFlutterTest}, {FormatGradle}, {FormatMaven},
 	{FormatEslint}, {FormatRuff}, {FormatMypy}, {FormatGolangciLint},
 	{FormatGoBuild}, {FormatCargoBuild}, {FormatDotnetBuild}, {FormatPipInstall},

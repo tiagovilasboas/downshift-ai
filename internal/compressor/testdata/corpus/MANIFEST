@@ -101,6 +101,8 @@ clean     next_build  next_build_pass.txt
 preserve  next_build  next_build_truncated.txt
 preserve  next_build  next_build_unknown_output.txt
 preserve  next_build  next_build_warning.txt
+clean     vite_build  vite_build_npm_script.txt
+preserve  vite_build  vite_build_small_table.txt
 preserve  unknown     non_utf8.bin
 preserve  phpunit     phpunit_fail_actionable.txt
 clean     phpunit     phpunit_pass_default.txt
