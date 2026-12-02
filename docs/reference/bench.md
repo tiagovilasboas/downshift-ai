@@ -30,6 +30,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 84 | 74.8 |
 | du_sizes | lossy | 3 | 5425 | 1750 | 67.7 | 1356 | 437 | 1331 | 75.5 |
 | ecs | lossless | 1 | 277 | 85 | 69.3 | 69 | 21 | 63 | 77.3 |
+| env_list | lossy | 1 | 1249 | 954 | 23.6 | 312 | 238 | 930 | 25.5 |
 | eslint | lossless | 5 | 19763 | 15205 | 23.1 | 4940 | 3801 | 3236 | 83.6 |
 | file_read | lossy | 1 | 11594 | 2422 | 79.1 | 2898 | 605 | 2396 | 79.3 |
 | flutter_test | lossless | 5 | 6624 | 558 | 91.6 | 1656 | 139 | 400 | 94.0 |
@@ -98,7 +99,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 194 | 423697 | 187279 | 55.8 | 105924 | 46819 | 118100 | 72.1 |
+| TOTAL | - | 195 | 424946 | 188233 | 55.7 | 106236 | 47058 | 119030 | 72.0 |
 
 ## Lossless and lossy split
 
@@ -107,14 +108,14 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
 | lossless | 124 | 208467 | 96650 | 53.6 |
-| lossy | 70 | 215230 | 90629 | 57.9 |
+| lossy | 71 | 216479 | 91583 | 57.7 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 194 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 195 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **72.1% fewer bytes** (and **55.8%** with CCR disabled).
+- With CCR enabled, overall corpus reduction is **72.0% fewer bytes** (and **55.7%** with CCR disabled).
 - Lossless families (124 fixtures) have **53.6% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).

@@ -68,9 +68,8 @@ func TestHTTPFetchStaysRaw(t *testing.T) {
 		hint     CommandHint
 		cause    string
 	}{
-		{"short", fetchResponse("200", "ok\n"), CommandHint{HTTPHeaders: true}, "no_compression_gain"},
-		{"client error", fetchResponse("404 Not Found", long), CommandHint{HTTPHeaders: true}, "http_status_preserved"},
-		{"server error", fetchResponse("503", long), CommandHint{HTTPHeaders: true}, "http_status_preserved"},
+		{"short", "HTTP/2 200\r\ncontent-type: text/plain\r\n\r\nok\n", CommandHint{HTTPHeaders: true}, "no_compression_gain"},
+		{"client error", "HTTP/2 404 Not Found\r\nvary: accept\r\n\r\n" + long, CommandHint{HTTPHeaders: true}, "http_status_preserved"},
 		{"no status line", long, CommandHint{HTTPHeaders: true}, "http_status_preserved"},
 		{"unreadable status", "HTTP/2 abc\r\n\r\n" + long, CommandHint{HTTPHeaders: true}, "http_status_preserved"},
 	} {
@@ -85,5 +84,37 @@ func TestHTTPFetchStaysRaw(t *testing.T) {
 	}
 	if res = CompressCommandOutputHint([]byte(fetchResponse("200", long)), FormatHTTPFetch, 22, CommandHint{HTTPHeaders: true}); res.Applied {
 		t.Error("a failed transfer was compacted")
+	}
+}
+
+// TestHTTPFetchRawRedacted: a response kept whole (short, an error status)
+// still loses every credential value, and nothing else.
+func TestHTTPFetchRawRedacted(t *testing.T) {
+	long := strings.Repeat("a line of the body\n", 300)
+	for _, tc := range []struct{ name, in string }{
+		{"short", fetchResponse("200", "ok\n")},
+		{"client error", fetchResponse("404 Not Found", long)},
+		{"server error", fetchResponse("503", long)},
+		{"redirect hop", "HTTP/1.1 302 Found\nset-cookie: s=" + fetchSecretValue + "\n\n" + fetchResponse("500", "boom\n")},
+	} {
+		out, ok, reason := compressHTTPFetch([]byte(tc.in), CommandHint{HTTPHeaders: true})
+		text := string(out)
+		if !ok || reason != HTTPSecretsReason || strings.Contains(text, fetchSecretValue) {
+			t.Fatalf("%s: ok=%v reason=%q\n%s", tc.name, ok, reason, text)
+		}
+		want := strings.NewReplacer(
+			"session="+fetchSecretValue+"; HttpOnly", "[redacted]",
+			"s="+fetchSecretValue, "[redacted]",
+			"Bearer "+fetchSecretValue, "[redacted]",
+			"x-api-key: "+fetchSecretValue, "x-api-key: [redacted]",
+		).Replace(tc.in)
+		if text != want {
+			t.Errorf("%s: more than the secrets changed:\n%q\nwant\n%q", tc.name, text, want)
+		}
+	}
+	body := "token ghp_" + strings.Repeat("A", 36) + " in the body\n"
+	out, ok, _ := compressHTTPFetch([]byte(body), CommandHint{})
+	if !ok || string(out) != "token [redacted] in the body\n" {
+		t.Errorf("body token: ok=%v %q", ok, out)
 	}
 }
