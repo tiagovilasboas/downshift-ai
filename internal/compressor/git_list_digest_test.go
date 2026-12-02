@@ -106,7 +106,7 @@ func TestStoredDigestBranchList(t *testing.T) {
 		}
 		prev = i
 	}
-	for _, want := range []string{"remote-only (25):\n  ci/remote-00\n", "  ci/remote-09\n", "  ... +15 more\n"} {
+	for _, want := range []string{"remote-only (25):\n  ci/remote-00\n", "  ci/remote-05\n", "  ... +19 more\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("digest lacks %q:\n%s", want, out)
 		}

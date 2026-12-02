@@ -20,10 +20,10 @@ import (
 const StoredDigestBudget = 2 << 10
 
 // LintDigestBudget is the most an eslint or golangci-lint stored digest
-// prints: the counts and about ten rows. CCR keeps the full report and the
-// marker retrieves it, so the owner's rule favours savings: on a 40-issue
-// golangci-lint run 2 KiB printed 2,079 bytes, this prints about a third.
-const LintDigestBudget = 768
+// prints: the counts and about five rows. CCR keeps the full report and the
+// marker retrieves it, so savings win: on a 40-issue
+// golangci-lint run 2 KiB printed 2,079 bytes, this prints about a quarter.
+const LintDigestBudget = 576
 
 // StoredDigest is the shorter form of a format's output that may be printed
 // only once CCR stored the raw output: the caller appends the retrieve marker.
