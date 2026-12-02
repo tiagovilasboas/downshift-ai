@@ -634,7 +634,7 @@ written. The family name is the only command fact telemetry keeps.
 | `biome` | `biome` | passes through |
 | `mysql-query` | `mysql -e <one read statement>`, with connection and output options only (no `INTO`, no `EXPLAIN ANALYZE`, no second statement) | passes through |
 | `redis-read` | `redis-cli <read-only command>` (and `valkey-cli`), never `--pipe` | passes through |
-| `kubectl-get` | `kubectl get` (or `oc get`, OpenShift); `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only) | compresses |
+| `kubectl-get` | `kubectl get` (or `oc get`, OpenShift); `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only). Once CCR stores the table, a pod table of 6 or more rows folds every Running pod with all containers ready, and every Completed pod, into one count per namespace (with how many restarted and the highest count). A pod that is not ready, in any other status, or restarted 5 or more times stays whole | compresses |
 | `kubectl-describe` | `kubectl describe`, `oc describe` | passes through |
 | `kubectl-logs` | `kubectl logs`, `oc logs`; not `-f`/`--follow` | compresses |
 | `helm-list` | `helm list` | passes through |
@@ -649,7 +649,7 @@ written. The family name is the only command fact telemetry keeps.
 | `aws-s3-ls` | `aws s3 ls` | passes through |
 | `aws-s3-cp` | `aws s3 cp` (read-only forms only) | passes through |
 | `aws-logs` | `aws logs`; not `tail --follow` | passes through |
-| `docker-ps` | `docker ps` (the default table only; a row that is not a container row keeps the output raw) | compresses |
+| `docker-ps` | `docker ps` (the default table only; a row that is not a container row keeps the output raw). Once CCR stores the table, a table of 6 or more rows folds `Up` (healthy included) and `Exited (0)` containers into counts; a non-zero exit, unhealthy, starting, restarting, paused, created or dead container stays whole | compresses |
 | `docker-logs` | `docker logs`; not `-f`/`--follow` | compresses |
 | `docker-images` | `docker images` (the default table only) | compresses |
 | `docker-build` | `docker build`; `--push`, `-o`/`--output`, `--secret`, `--ssh`, `--cache-to` and a URL context refused (classic builder transcript; any error, failure or warning line keeps it raw) | compresses |
@@ -663,8 +663,8 @@ written. The family name is the only command fact telemetry keeps.
 | `grafana-cli` | `grafana-cli` | passes through |
 | `datadog-ci` | `datadog-ci` | passes through |
 | `git-status` | `git status`, `gt status` (Graphite pass-through) | compresses |
-| `git-log` | `git log` | compresses |
-| `git-diff` | `git diff`, `gt diff` (Graphite pass-through) | compresses |
+| `git-log` | `git log`. Once CCR stores the log, a default-format (or `--stat`) log and a one-line log keep their first 10 commits as `hash [refs] subject` (72 characters; a `--stat` block as `[N files +A -D]`) and count the rest | compresses |
+| `git-diff` | `git diff`, `gt diff` (Graphite pass-through). Once CCR stores it, a `git diff --stat` folds a directory of 3 or more files into `dir/ (N files, ~M changes)`; a root file, a rename and a path with a danger word keep their own row, and the summary line stays | compresses |
 | `git-show` | `git show` | compresses |
 | `git-branch` | `git branch` (padding, remote prefix headers; lossless) | compresses |
 | `git-fetch` | `git fetch` (progress and hook noise cut; refs and errors kept) | compresses |

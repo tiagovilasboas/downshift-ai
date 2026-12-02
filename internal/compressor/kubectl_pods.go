@@ -39,13 +39,15 @@ func field(row string, start, end int) string {
 	return strings.TrimSpace(row[start:end])
 }
 
-func compressKubectlGetPods(input []byte) ([]byte, bool, string) {
+// parseKubectlPods reads the rows of a kubectl get pods table. A reason other
+// than "" says why the table is not read.
+func parseKubectlPods(input []byte) (pods []kubectlPod, withNS bool, reason string) {
 	lines := strings.Split(string(input), "\n")
 	header := lines[0]
 	if !reKubectlPodsHeader.MatchString(header) {
-		return input, false, "kubectl_pods_header_not_found"
+		return nil, false, "kubectl_pods_header_not_found"
 	}
-	withNS := strings.HasPrefix(header, "NAMESPACE")
+	withNS = strings.HasPrefix(header, "NAMESPACE")
 	c := kubectlPodCols{
 		name:     strings.Index(header, "NAME "),
 		ready:    strings.Index(header, "READY"),
@@ -61,9 +63,8 @@ func compressKubectlGetPods(input []byte) ([]byte, bool, string) {
 		rowOK = func(f []string) bool { return len(f) >= 6 && isKubectlPodRow(f[1:]) }
 	}
 	if !tableRowsRecognised(bytes.Split(input, []byte("\n")), rowOK) {
-		return input, false, "kubectl_pods_unrecognised_row_preserved"
+		return nil, withNS, "kubectl_pods_unrecognised_row_preserved"
 	}
-	var pods []kubectlPod
 	for _, row := range lines[1:] {
 		if row == "" {
 			continue
@@ -81,6 +82,14 @@ func compressKubectlGetPods(input []byte) ([]byte, bool, string) {
 			p.restarts = p.restarts[:i]
 		}
 		pods = append(pods, p)
+	}
+	return pods, withNS, ""
+}
+
+func compressKubectlGetPods(input []byte) ([]byte, bool, string) {
+	pods, withNS, reason := parseKubectlPods(input)
+	if reason != "" {
+		return input, false, reason
 	}
 	healthy := 0
 	for _, p := range pods {
