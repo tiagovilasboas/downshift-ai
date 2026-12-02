@@ -41,6 +41,9 @@ func storedDigest(family Family, exitCode int, keep func([]byte) (string, bool),
 			res, ok = out, false
 		}
 	}()
+	if family == FamilyMake && exitCode == 0 && keep != nil {
+		return makeStoredDigest(keep, raw, out)
+	}
 	f := commandFormats[family]
 	if f == "" {
 		f = digestOnlyFormats[family]
@@ -59,6 +62,21 @@ func storedDigest(family Family, exitCode int, keep func([]byte) (string, bool),
 		return out, false
 	}
 	if len(d)+len(MarkerWithID(len(raw), len(d), longestHintID)) >= len(out) {
+		return out, false
+	}
+	id, stored := keep(append([]byte(nil), raw...))
+	if !stored {
+		return out, false
+	}
+	return append(append([]byte{}, d...), MarkerWithID(len(raw), len(d), id)...), true
+}
+
+// makeStoredDigest is the stored digest of a successful make run: the problem
+// lines and the last line (compressor.MakeSuccessDigest), once keep stored the
+// raw output. out stays when the digest is not shorter or nothing was stored.
+func makeStoredDigest(keep func([]byte) (string, bool), raw, out []byte) ([]byte, bool) {
+	d, ok := compressor.MakeSuccessDigest(raw)
+	if !ok || len(d)+len(MarkerWithID(len(raw), len(d), longestHintID)) >= len(out) {
 		return out, false
 	}
 	id, stored := keep(append([]byte(nil), raw...))
