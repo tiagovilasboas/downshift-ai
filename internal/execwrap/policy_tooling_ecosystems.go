@@ -75,6 +75,8 @@ func otherLanguagesFamily(argv []string) Family {
 	prog := argv[0]
 
 	switch prog {
+	case "shellcheck":
+		return FamilyShellcheck
 	case "mix":
 		if len(argv) >= 2 {
 			switch argv[1] {

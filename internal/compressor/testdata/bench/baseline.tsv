@@ -80,6 +80,7 @@ pytest	8	16011	6174
 rspec	1	443	100
 rubocop	2	685	510
 ruff	2	492	357
+shellcheck	1	2666	1268
 swift_test	1	2254	95
 terraform_plan	1	317	82
 tsc	3	946	231
@@ -88,6 +89,6 @@ unified_diff	2	951	949
 vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	123	205801	95382
+@lossless	124	208467	96650
 @lossy	70	215230	90629
-@total	193	421031	186011
+@total	194	423697	187279
