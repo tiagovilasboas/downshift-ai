@@ -3,6 +3,8 @@
 
 package execwrap
 
+import "strings"
+
 // buildSystemFamily detects build systems: make, cmake, ninja, bazel, just, task, nx, lerna.
 func buildSystemFamily(argv []string) Family {
 	if len(argv) == 0 {
@@ -109,12 +111,29 @@ func rubyTestFamily(argv []string) Family {
 		return FamilyRspec
 	case "rubocop":
 		return FamilyRubocop
-	case "rake":
+	case "rake", "bin/rake":
 		// rake test (Minitest) only; any other task, and a task with
 		// options of its own, runs raw.
 		if len(argv) == 2 && argv[1] == "test" {
 			return FamilyRakeTest
 		}
+	case "rails", "bin/rails":
+		// rails test prints the same Minitest report; test file or
+		// file:line arguments are allowed, an option is not.
+		if len(argv) >= 2 && argv[1] == "test" && railsTestPaths(argv[2:]) {
+			return FamilyRakeTest
+		}
 	}
 	return FamilyNone
+}
+
+// railsTestPaths reports whether every argument is a plain path (test/ dir,
+// a _test.rb file, or one with a :line suffix), never an option.
+func railsTestPaths(args []string) bool {
+	for _, a := range args {
+		if a == "" || strings.HasPrefix(a, "-") || !plainWord(a) {
+			return false
+		}
+	}
+	return true
 }
