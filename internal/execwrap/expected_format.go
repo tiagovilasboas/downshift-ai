@@ -263,6 +263,11 @@ var stderrIsReport = map[Family]bool{
 	FamilyTurboRun: true,
 	// wget writes its whole log to stderr; a download prints nothing on stdout.
 	FamilyWgetDownload: true,
+	// vite prints its warnings and a failed build's error on stderr.
+	FamilyViteBuild: true,
+	FamilyNpmBuild:  true,
+	FamilyPnpmBuild: true,
+	FamilyYarnBuild: true,
 }
 
 // compactibleFamily reports whether a family may be compacted at all. A

@@ -42,7 +42,9 @@ var failedRunFormats = map[Format]failedRunFormat{
 	// make wraps another program's transcript; FormatGoTestRuns names it.
 	FormatGoTestRuns: {name: "make", label: "make", text: plainMakeFailedText, compact: compactMakeFailedRun},
 	// go build only loses its "# package" markers: go_build_failed.go.
-	FormatGoBuild: {name: "go_build", label: "go build", text: plainFailedGoBuildText, compact: compactFailedGoBuild, lossless: GoBuildLosslessReason},
+	// vite build drops the bundler's own stack frames: vite_build_failed.go.
+	FormatViteBuild: {name: "vite_build", label: "vite build", text: colourFreeFailedText, compact: compactFailedViteBuild},
+	FormatGoBuild:   {name: "go_build", label: "go build", text: plainFailedGoBuildText, compact: compactFailedGoBuild, lossless: GoBuildLosslessReason},
 }
 
 // CompressFailed compacts the output of a command that exited non-zero, for
