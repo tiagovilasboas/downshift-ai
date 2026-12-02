@@ -1,0 +1,9 @@
+SHELL=/bin/zsh
+TERM=xterm-256color
+USER=dev
+HOME=/Users/dev
+PWD=/Users/dev/project
+LANG=en_US.UTF-8
+PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+SHLVL=1
+_=/usr/bin/printenv

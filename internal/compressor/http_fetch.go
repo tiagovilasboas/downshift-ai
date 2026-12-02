@@ -37,7 +37,7 @@ var fetchSecretWords = []string{"cookie", "auth", "token", "secret", "session", 
 // value of a header whose name looks like a credential (Set-Cookie,
 // Authorization, ...) is replaced by [redacted]. A response that is short, a
 // status of 400 or more, or a view that is not shorter stays raw.
-func compressHTTPFetch(input []byte, h CommandHint) ([]byte, bool, string) {
+func compressHTTPFetchView(input []byte, h CommandHint) ([]byte, bool, string) {
 	if !h.HTTPHeaders && len(input) >= JSONPruneMinBytes {
 		if out, ok, reason := compressJSONPrune(input); ok {
 			return out, true, reason

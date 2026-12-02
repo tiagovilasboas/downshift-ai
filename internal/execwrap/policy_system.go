@@ -20,6 +20,9 @@ const (
 	FamilyPs Family = "ps"
 	FamilyDu Family = "du"
 	FamilyDf Family = "df"
+	// FamilyEnv is a bare `env` or `printenv`: the variable listing, its
+	// secrets redacted (FormatEnvList).
+	FamilyEnv Family = "env"
 )
 
 var (
@@ -36,16 +39,21 @@ var (
 // | grep node`, `du -h | sort -h`, `| head`, `| wc -l`) would read a different
 // table than the user asked for, so decideCompound refuses any pipe after
 // them. df keeps every row, and only a filter stage (cut -c) is refused.
-var rowCutFamilies = map[Family]bool{FamilyPs: true, FamilyDu: true}
+// env is listed too: a filter after it would read redacted, shortened values.
+var rowCutFamilies = map[Family]bool{FamilyPs: true, FamilyDu: true, FamilyEnv: true}
 
 // psValueFlags take one value word, checked by their pattern.
 var psValueFlags = map[string]*lazyre.Regexp{
 	"-o": rePsFields, "-eo": rePsFields, "-p": rePsPids, "-u": rePsUsers,
 }
 
-// inspectFamily names the ps, du or df family of argv, or FamilyNone.
+// inspectFamily names the ps, du, df or env family of argv, or FamilyNone.
 func inspectFamily(argv []string) Family {
 	switch argv[0] {
+	case "env", "printenv":
+		if len(argv) == 1 {
+			return FamilyEnv
+		}
 	case "ps":
 		if psForm(argv[1:]) {
 			return FamilyPs

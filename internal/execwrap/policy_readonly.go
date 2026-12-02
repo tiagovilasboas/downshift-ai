@@ -90,6 +90,7 @@ var readOnlyFamilies = map[Family]func(argv []string) bool{
 	FamilyPs:           func([]string) bool { return true },
 	FamilyDu:           func([]string) bool { return true },
 	FamilyDf:           func([]string) bool { return true },
+	FamilyEnv:          func([]string) bool { return true },
 }
 
 var (
