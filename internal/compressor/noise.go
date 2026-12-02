@@ -25,6 +25,12 @@ func StripNoise(r Result, cwd string) Result {
 	}
 	prefixes := cwdPrefixes(cwd)
 	text := string(r.Output)
+	if r.Format == FormatBunPmLs {
+		if out := stripBunPmLsCwd(text, cwd); len(out) < len(text) {
+			r.Output, r.ReducedBytes = []byte(out), len(out)
+		}
+		return r
+	}
 	if !containsAny(text, prefixes) {
 		return r
 	}

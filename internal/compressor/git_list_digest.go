@@ -25,7 +25,7 @@ const (
 	gitLogDigestWidth = 80
 	// gitBranchDigestMin is the smallest listing that gets a digest; a short
 	// one prints whole through the lossless rewrite.
-	gitBranchDigestMin    = 40
+	gitBranchDigestMin    = 20
 	gitBranchDigestLocal  = 50
 	gitBranchDigestRemote = 10
 )
