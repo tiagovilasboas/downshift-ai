@@ -1,0 +1,61 @@
+
+In scripts/shell-aliases.sh line 16:
+  return 0 2>/dev/null || exit 0
+                          ^----^ SC2317 (info): Command appears to be unreachable. Check usage (or ignore if invoked indirectly).
+
+
+In scripts/shell-aliases.sh line 21:
+  return 0 2>/dev/null || exit 0
+                          ^----^ SC2317 (info): Command appears to be unreachable. Check usage (or ignore if invoked indirectly).
+
+
+In scripts/test-ci-test-packages.sh line 16:
+		printf 'FAIL: %s\n  want: %s\n  got:  %s\n' "$1" "$(echo $3)" "$(echo $got)" >&2
+                                                                  ^--------^ SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.
+                                                                         ^-- SC2086 (info): Double quote to prevent globbing and word splitting.
+                                                                               ^----------^ SC2116 (style): Useless echo? Instead of 'cmd $(echo foo)', just use 'cmd foo'.
+                                                                                      ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+		printf 'FAIL: %s\n  want: %s\n  got:  %s\n' "$1" "$(echo "$3")" "$(echo "$got")" >&2
+
+
+In scripts/kirocrew-pre-tool-use.sh line 8:
+router_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+                    ^-- SC1007 (warning): Remove space after = if trying to assign a value (for empty string, use var='' ... ).
+
+
+In cmd/downshift/shell_init.sh line 1:
+# Downshift shell aliases — transparent compaction for agent environments
+^-- SC2148 (error): Tips depend on target shell and yours is unknown. Add a shebang or a 'shell' directive.
+
+
+In bad.sh line 2:
+for f in $(ls *.txt); do echo $f; done
+         ^---------^ SC2045 (error): Iterating over ls output is fragile. Use globs.
+              ^-- SC2035 (info): Use ./*glob* or -- *glob* so names with dashes won't become options.
+                              ^-- SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+for f in $(ls *.txt); do echo "$f"; done
+
+
+In bad.sh line 3:
+cd /tmp
+^-----^ SC2164 (warning): Use 'cd ... || exit' or 'cd ... || return' in case cd fails.
+
+Did you mean:
+cd /tmp || exit
+
+
+In bad.sh line 4:
+rm $1
+   ^-- SC2086 (info): Double quote to prevent globbing and word splitting.
+
+Did you mean:
+rm "$1"
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2045 -- Iterating over ls output is fragi...
+  https://www.shellcheck.net/wiki/SC2148 -- Tips depend on target shell and y...
+  https://www.shellcheck.net/wiki/SC1007 -- Remove space after = if trying to...

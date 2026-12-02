@@ -88,3 +88,57 @@ func preCommitInvariant(in, out []byte) []string {
 	}
 	return nil
 }
+
+// shellcheckInvariant: every finding's file, line, code and caret column, the
+// text of every fix line, and each distinct message with its count come back
+// (shellcheck).
+func shellcheckInvariant(in, out []byte) []string {
+	got := string(out)
+	var miss []string
+	counts := map[string]int{}
+	var order []string
+	lines := strings.Split(strings.TrimSuffix(string(in), "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if strings.HasPrefix(l, "In ") && strings.HasSuffix(l, ":") && strings.Contains(l, " line ") {
+			head := strings.TrimSuffix(strings.TrimPrefix(l, "In "), ":")
+			cut := strings.LastIndex(head, " line ")
+			row := head[:cut] + ":" + head[cut+len(" line "):] + ":"
+			i++
+			for i+1 < len(lines) && strings.Contains(lines[i+1], "^") && strings.Contains(lines[i+1], " SC") {
+				i++
+				c := lines[i]
+				col := strings.Index(c, "^") + 1
+				rest := c[strings.Index(c, " SC")+1:]
+				code := rest[:strings.Index(rest, " ")]
+				row += fmt.Sprintf(" %s@%d", code, col)
+				if counts[rest] == 0 {
+					order = append(order, rest)
+				}
+				counts[rest]++
+			}
+			if !strings.Contains(got, row+"\n") {
+				miss = append(miss, "finding row "+row)
+			}
+			continue
+		}
+		switch {
+		case l == "Did you mean:":
+			for i+1 < len(lines) && lines[i+1] != "" {
+				i++
+				if !strings.Contains(got, "  fix: "+strings.TrimLeft(lines[i], " \t")+"\n") {
+					miss = append(miss, "fix "+lines[i])
+				}
+			}
+		case l == "", l == "For more information:", strings.HasPrefix(l, "  https://www.shellcheck.net/wiki/"):
+		case !strings.Contains(got, l+"\n"):
+			miss = append(miss, "line "+l)
+		}
+	}
+	for _, m := range order {
+		if !strings.Contains(got, fmt.Sprintf("%s ×%d\n", m, counts[m])) {
+			miss = append(miss, "message "+m)
+		}
+	}
+	return miss
+}
