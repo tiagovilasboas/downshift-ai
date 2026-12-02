@@ -316,7 +316,7 @@ func benchCompress(in []byte, f compressor.Format) compressor.Result {
 	switch f {
 	case compressor.FormatFileRead, compressor.FormatGrepRows, compressor.FormatGrepCounts, compressor.FormatHTTPFetch, compressor.FormatGlab, compressor.FormatAgentDesktop, compressor.FormatGitBranch, compressor.FormatGitRemoteList,
 		compressor.FormatWgetDownload, compressor.FormatLsRecursive, compressor.FormatPsList, compressor.FormatDuSizes, compressor.FormatDfUsage,
-		compressor.FormatBrewOutdated, compressor.FormatBunPmLs, compressor.FormatPrettierCheck, compressor.FormatPipList, compressor.FormatJSONPrune, compressor.FormatPreCommit,
+		compressor.FormatBrewOutdated, compressor.FormatBunPmLs, compressor.FormatPrettierCheck, compressor.FormatPipList, compressor.FormatJSONPrune, compressor.FormatPreCommit, compressor.FormatShellcheck,
 		compressor.FormatGhPrList, compressor.FormatGhIssueList:
 		return compressFor(in, f, 0)
 	}

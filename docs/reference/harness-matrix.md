@@ -713,6 +713,7 @@ written. The family name is the only command fact telemetry keeps.
 | `cargo-audit` | `cargo audit` | passes through |
 | `cargo-outdated` | `cargo outdated` | passes through |
 | `pip-list` | `pip list`, `uv pip list` | compresses |
+| `shellcheck` | `shellcheck` (any args), default tty report: one `FILE:N: SCcode@col` row per flagged line, each fix as `fix:`, each distinct message once with its count; `-f gcc/json/diff` output stays raw | compresses |
 | `pre-commit` | `pre-commit run` (any args): passed and skipped hook rows become one count line; a failed hook keeps its row and whole report | compresses |
 | `pip-show` | `pip show` | passes through |
 | `pip-freeze` | `pip freeze` | passes through |
