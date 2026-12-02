@@ -4,26 +4,32 @@
 package compressor
 
 import (
-	"bytes"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
-// Composer (PHP) install/update output compressor.
-// Strips verbose download progress, keeps only the summary.
-// Summary shape: "✓ composer: installed 45 packages in 12.3s"
+// Composer (PHP) install/update output compressor. It drops the per-package
+// lock, download and extract rows, the progress bars and the fixed progress
+// lines, and keeps every other line as printed.
 
 var (
-	// Composer summary patterns
+	// Detection: the lines only an install or update transcript prints.
 	reComposerPackageOps = lazyre.New(`Package operations: (\d+) installs?, (\d+) updates?, (\d+) removals?`)
 	reComposerNothingTo  = lazyre.New(`(?m)^Nothing to install,? (?:update|modify)`)
 	reComposerLockFresh  = lazyre.New(`(?m)^Installing dependencies from lock file`)
 	reComposerGenerating = lazyre.New(`(?m)^Generating (?:optimized )?autoload files`)
-	reComposerRunScript  = lazyre.New(`(?m)^> [\w@:/-]+`)
-	reComposerWarning    = lazyre.New(`(?i)warning|deprecated`)
-	reComposerError      = lazyre.New(`(?i)^  \[[\w\\]+Exception\]|fatal error|composer install failed`)
+
+	// reComposerPackageRow is one package's lock, download or extract row.
+	// An upgrade, a downgrade, a removal or an install from source stays.
+	reComposerPackageRow = lazyre.New(`^  - (Locking|Downloading|Installing) [\w.-]+/[\w.-]+ \([^)]+\)(: Extracting archive)?$`)
+	// reComposerProgress is a download or install progress bar.
+	reComposerProgress = lazyre.New(`^ *\d+/\d+ \[[=>-]+\] +\d+%$`)
+	// reComposerNoise is the fixed progress and funding advice.
+	reComposerNoise = lazyre.New("^(?:Loading composer repositories with package information|Updating dependencies|Writing lock file|" +
+		"Verifying lock file contents can be installed on current platform\\.|Generating (?:optimized )?autoload files|" +
+		"\\d+ packages? you are using (?:is|are) looking for funding\\.|Use the `composer fund` command to find out more!)$")
 )
 
 // isComposer detects composer install/update output.
@@ -31,125 +37,46 @@ func isComposer(input []byte) bool {
 	if len(input) > MaxProcessableBytes || !utf8.Valid(input) {
 		return false
 	}
-	// Look for characteristic composer patterns
 	return reComposerPackageOps.Match(input) ||
 		reComposerLockFresh.Match(input) ||
 		reComposerNothingTo.Match(input) ||
 		reComposerGenerating.Match(input)
 }
 
-// compressComposer compacts composer output to a summary line.
+// compressComposer drops each package's Locking, Downloading and Installing
+// row, the progress bars and the fixed progress lines. The operation summaries
+// ("Lock file operations", "Package operations", "Nothing to install"), every
+// warning, script line, upgrade, removal and any line it does not know stay as
+// printed. When package rows were dropped, one count line closes the output.
 func compressComposer(input []byte) ([]byte, bool, string) {
 	if len(input) > MaxProcessableBytes || !utf8.Valid(input) {
 		return input, false, "composer_too_large_or_invalid"
 	}
-
-	// Fail open on errors or danger words
-	if reComposerError.Match(input) || linesHaveDangerWord(input, nil) {
-		return input, false, "composer_has_error"
-	}
-
-	lines := strings.Split(string(input), "\n")
-
-	var installs, updates, removals int
-	var warnings []string
-	var scripts []string
-	var hasAutoload bool
-	var nothingToDo bool
-
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-
-		// Count operations from summary line
-		if m := reComposerPackageOps.FindStringSubmatch(line); m != nil {
-			installs = atoi(m[1])
-			updates = atoi(m[2])
-			removals = atoi(m[3])
+	var out strings.Builder
+	counts := map[string]int{}
+	for _, line := range commandLines(input) {
+		if reComposerProgress.MatchString(line) || reComposerNoise.MatchString(line) {
 			continue
 		}
-
-		// Nothing to do
-		if reComposerNothingTo.MatchString(line) {
-			nothingToDo = true
+		if m := reComposerPackageRow.FindStringSubmatch(line); m != nil {
+			counts[m[1]]++
 			continue
 		}
-
-		// Autoload generated
-		if reComposerGenerating.MatchString(line) {
-			hasAutoload = true
-			continue
-		}
-
-		// Scripts run
-		if reComposerRunScript.MatchString(line) {
-			scripts = append(scripts, line)
-			continue
-		}
-
-		// Warnings (keep but summarize)
-		if reComposerWarning.MatchString(line) && len(line) > 5 {
-			warnings = append(warnings, line)
+		out.WriteString(line + "\n")
+	}
+	var parts []string
+	for _, k := range []struct{ row, verb string }{{"Locking", "locked"}, {"Downloading", "downloaded"}, {"Installing", "installed"}} {
+		if n := counts[k.row]; n > 0 {
+			parts = append(parts, itoa(n)+" "+k.verb)
 		}
 	}
-
-	var out bytes.Buffer
-
-	// Build summary
-	if nothingToDo {
-		out.WriteString("✓ composer: nothing to install/update")
-	} else {
-		total := installs + updates + removals
-		if total == 0 && !hasAutoload {
-			return input, false, "composer_no_ops_detected"
-		}
-
-		out.WriteString("✓ composer: ")
-		var parts []string
-		if installs > 0 {
-			parts = append(parts, pluralCount(installs, "install", "installs"))
-		}
-		if updates > 0 {
-			parts = append(parts, pluralCount(updates, "update", "updates"))
-		}
-		if removals > 0 {
-			parts = append(parts, pluralCount(removals, "removal", "removals"))
-		}
-		if len(parts) > 0 {
-			out.WriteString(strings.Join(parts, ", "))
-		} else {
-			out.WriteString("autoload regenerated")
-		}
+	if len(parts) > 0 {
+		out.WriteString("composer: " + strings.Join(parts, ", ") + "\n")
 	}
-
-	// Add autoload note if present
-	if hasAutoload && !nothingToDo {
-		out.WriteString(" + autoload")
+	if out.Len() >= len(input) {
+		return input, false, "no_compression_gain"
 	}
-	out.WriteString("\n")
-
-	// Show warnings summary
-	if len(warnings) > 0 {
-		if len(warnings) <= 3 {
-			for _, w := range warnings {
-				out.WriteString("⚠ ")
-				out.WriteString(truncateLine(w, 100))
-				out.WriteString("\n")
-			}
-		} else {
-			out.WriteString("⚠ ")
-			out.WriteString(itoa(len(warnings)))
-			out.WriteString(" warnings (use -v for details)\n")
-		}
-	}
-
-	// Show scripts run
-	if len(scripts) > 0 {
-		out.WriteString("scripts: ")
-		out.WriteString(itoa(len(scripts)))
-		out.WriteString(" executed\n")
-	}
-
-	return out.Bytes(), true, "composer_compacted"
+	return []byte(out.String()), true, "composer_package_rows_counted"
 }
 
 // truncateLine truncates a line to maxLen, adding "..." if truncated

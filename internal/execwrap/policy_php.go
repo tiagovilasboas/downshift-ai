@@ -80,10 +80,11 @@ func phpEcosystemFamily(argv []string) Family {
 		return FamilyNone
 	}
 
-	// Composer: only read-only and validation commands
+	// Composer: read-only and validation commands, and install (from the
+	// lock file, like npm ci). update and require change the lock: not wrapped.
 	if prog == "composer" && len(argv) >= 2 {
 		switch argv[1] {
-		case "validate", "check-platform-reqs", "show", "outdated", "licenses", "why", "why-not", "diagnose", "audit":
+		case "install", "validate", "check-platform-reqs", "show", "outdated", "licenses", "why", "why-not", "diagnose", "audit":
 			return FamilyComposer
 		}
 	}

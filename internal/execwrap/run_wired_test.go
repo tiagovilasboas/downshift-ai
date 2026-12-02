@@ -39,7 +39,8 @@ func TestRun_WiredFamiliesCompactCleanAndKeepFailures(t *testing.T) {
 		{"terraform", []string{"terraform", "plan"}, "terraform_plan_clean.txt", "terraform_plan_output.txt", "", false},
 		{"cargo", []string{"cargo", "clippy"}, "cargo_clippy_clean.txt", "cargo_clippy_output.txt", "", true},
 		{"cargo", []string{"cargo", "tree"}, "cargo_tree_clean.txt", "cargo_tree_error.txt", "", false},
-		{"composer", []string{"composer", "show"}, "composer_clean.txt", "composer_output.txt", "", false},
+		// composer keeps every line it does not know, so the problem row stays.
+		{"composer", []string{"composer", "show"}, "composer_clean.txt", "composer_output.txt", "", true},
 		{"php", []string{"php", "artisan", "route:list"}, "artisan_routes_clean.txt", "artisan_output.txt", "", false},
 		{"sail", []string{"sail", "artisan", "route:list"}, "artisan_routes_clean.txt", "artisan_output.txt", "", false},
 		{"az", []string{"az", "pipelines", "run", "list"}, "az_pipelines_clean.txt", "az_pipelines_output.txt", "", false},

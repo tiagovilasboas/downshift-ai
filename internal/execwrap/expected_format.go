@@ -148,6 +148,10 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyShellcheck:   {compressor.FormatShellcheck},
 	FamilyGhApi:        {compressor.FormatJSONPrune},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
+	// pnpm outdated and audit tables, bundle install rows (policy_pkglist.go).
+	FamilyPnpmOutdated:  {compressor.FormatPnpmOutdated},
+	FamilyPnpmAudit:     {compressor.FormatPnpmAudit},
+	FamilyBundleInstall: {compressor.FormatBundleInstall},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
 	FamilyDenoCheck: {compressor.FormatGeneric},
@@ -228,6 +232,8 @@ var stderrIsReport = map[Family]bool{
 	FamilyTurboRun: true,
 	// wget writes its whole log to stderr; a download prints nothing on stdout.
 	FamilyWgetDownload: true,
+	// composer writes its whole install transcript to stderr.
+	FamilyComposer: true,
 	// vite prints its warnings and a failed build's error on stderr.
 	FamilyViteBuild: true,
 	FamilyNpmBuild:  true,

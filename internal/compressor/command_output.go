@@ -50,7 +50,9 @@ type CommandHint struct {
 // when it reports an error, golangci-lint when it reports an issue: each
 // rewrite keeps every problem and leaves the report raw on any line it does
 // not know.
-var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, FormatGolangciLint: true, FormatPrettierCheck: true, FormatPreCommit: true, FormatShellcheck: true}
+var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, FormatGolangciLint: true, FormatPrettierCheck: true, FormatPreCommit: true, FormatShellcheck: true,
+	// pnpm outdated and pnpm audit exit 1 when they list a package or an advisory.
+	FormatPnpmOutdated: true, FormatPnpmAudit: true}
 
 // CompressCommandOutputHint is CompressCommandOutput for the formats that
 // need a CommandHint (file_read, grep_rows); the others ignore it.
@@ -144,6 +146,12 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressPreCommit(text)
 	case FormatShellcheck:
 		return compressShellcheck(text)
+	case FormatPnpmOutdated:
+		return compressPnpmOutdated(text)
+	case FormatPnpmAudit:
+		return compressPnpmAudit(text)
+	case FormatBundleInstall:
+		return compressBundleInstall(text)
 	}
 	return applyFormatCompression(text, f)
 }
