@@ -12,8 +12,8 @@ func TestStripNoiseBunPmLsHeader(t *testing.T) {
 	cases := []struct {
 		name, cwd, in, want string
 	}{
-		{"cwd header", "/work/app", "/work/app node_modules (6)\n" + rows, "node_modules (6)\n" + rows},
-		{"cwd with slash", "/work/app/", "/work/app node_modules (6)\n" + rows, "node_modules (6)\n" + rows},
+		{"cwd header", "/work/app", "/work/app node_modules (6)\n" + rows, "6 deps\n" + rows},
+		{"cwd with slash", "/work/app/", "/work/app node_modules (6)\n" + rows, "6 deps\n" + rows},
 		{"no count", "/work/app", "/work/app node_modules\n" + rows, "node_modules\n" + rows},
 		{"other directory", "/work/app", "/work/other node_modules (6)\n" + rows, "/work/other node_modules (6)\n" + rows},
 		{"sibling prefix", "/work/app", "/work/app2 node_modules (6)\n" + rows, "/work/app2 node_modules (6)\n" + rows},
@@ -21,8 +21,8 @@ func TestStripNoiseBunPmLsHeader(t *testing.T) {
 		{"empty cwd", "", "/work/app node_modules (6)\n" + rows, "/work/app node_modules (6)\n" + rows},
 		{"root cwd", "/", "/ node_modules (6)\n" + rows, "/ node_modules (6)\n" + rows},
 		{"danger path", "/work/error", "/work/error node_modules (6)\n" + rows, "/work/error node_modules (6)\n" + rows},
-		{"header only", "/work/app", "/work/app node_modules (0)", "node_modules (0)"},
-		{"windows", `C:\work\app`, `C:\work\app node_modules (6)` + "\n" + rows, "node_modules (6)\n" + rows},
+		{"header only", "/work/app", "/work/app node_modules (0)", "0 deps"},
+		{"windows", `C:\work\app`, `C:\work\app node_modules (6)` + "\n" + rows, "6 deps\n" + rows},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
