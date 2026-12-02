@@ -100,12 +100,14 @@ func TestCompressWgetDownload(t *testing.T) {
 	}
 }
 
-// A failed run of any other command format still stays raw. wget and
-// prettier --check, pre-commit run and shellcheck keep every unknown line; ESLint and golangci-lint keep the
-// whole report raw on one.
+// A failed run of any other command format still stays raw. wget,
+// prettier --check, pre-commit run, shellcheck, pnpm outdated and pnpm audit
+// keep every unknown line; ESLint and golangci-lint keep the whole report raw
+// on one.
 func TestCommandOutputFailureKeptIsWgetEslintAndGolangciOnly(t *testing.T) {
 	for f := range failureKept {
-		if f != FormatWgetDownload && f != FormatEslint && f != FormatGolangciLint && f != FormatPrettierCheck && f != FormatPreCommit && f != FormatShellcheck {
+		if f != FormatWgetDownload && f != FormatEslint && f != FormatGolangciLint && f != FormatPrettierCheck && f != FormatPreCommit && f != FormatShellcheck &&
+			f != FormatPnpmOutdated && f != FormatPnpmAudit {
 			t.Errorf("%s reads failed runs; only formats that keep every unknown line may", f)
 		}
 	}

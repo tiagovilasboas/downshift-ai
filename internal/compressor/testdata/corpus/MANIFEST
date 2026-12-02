@@ -180,6 +180,8 @@ preserve  bun-build      bun_build_output.txt
 # PHP ecosystem
 clean     composer         composer_clean.txt
 preserve  composer         composer_output.txt
+clean     composer         composer_install_download.txt
+clean     composer         composer_install_nothing.txt
 clean     artisan_migrate  artisan_migrate_clean.txt
 preserve  artisan_migrate  sail_artisan_output.txt
 clean     artisan_routes   artisan_routes_clean.txt
@@ -656,6 +658,16 @@ clean     pre_commit  pre_commit_all_passed.txt
 preserve  pre_commit  pre_commit_config_unstaged.txt
 clean     shellcheck  shellcheck_findings.txt
 preserve  shellcheck  shellcheck_gcc_format.txt
+# Package manager reports captured from real runs (composer 2.11, bundler 1.17,
+# pnpm 9.15). pnpm outdated and audit exit 1 on a finding; the format reads it.
+clean     bundle_install   bundle_install_fetch.txt
+clean     bundle_install   bundle_install_using.txt
+preserve  bundle_install   bundle_install_ruby_too_old.txt
+clean     pnpm_outdated    pnpm_outdated_table.txt
+clean     pnpm_outdated    pnpm_outdated_long.txt
+preserve  pnpm_outdated    pnpm_outdated_no_manifest.txt
+clean     pnpm_audit       pnpm_audit_advisories.txt
+preserve  pnpm_audit       pnpm_audit_none.txt
 # A bare env listing (invented values): every credential value redacted, PATH
 # loses its repeated entries, a long value (LS_COLORS) is cut. A listing with
 # nothing to redact or cut stays raw.

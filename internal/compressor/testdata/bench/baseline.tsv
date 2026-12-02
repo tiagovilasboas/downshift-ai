@@ -7,11 +7,12 @@ az_pipelines	1	850	622
 bazel	2	911	340
 brew_outdated	1	1002	912
 bun_pm_ls	3	9239	5739
+bundle_install	2	3175	425
 cargo_build	6	26289	12467
 cargo_clippy	1	261	103
 cargo_test	3	3660	284
 cargo_tree	2	393	225
-composer	1	405	104
+composer	3	6017	1171
 ctest	1	1359	90
 cypress	1	910	162
 df_usage	2	1273	1062
@@ -71,7 +72,9 @@ phpunit	2	567	240
 pip_install	1	250	86
 pip_list	1	825	431
 playwright	2	906	185
+pnpm_audit	1	13677	1359
 pnpm_list	1	1148	339
+pnpm_outdated	2	4919	788
 pre_commit	1	960	88
 prettier_check	1	326	282
 progress	1	2181	128
@@ -90,6 +93,6 @@ unified_diff	2	951	949
 vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	124	208467	96650
+@lossless	131	235850	100289
 @lossy	71	216479	91583
-@total	195	424946	188233
+@total	202	452329	191872
