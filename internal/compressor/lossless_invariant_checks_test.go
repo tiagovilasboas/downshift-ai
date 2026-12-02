@@ -324,6 +324,10 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatJSONPrune:     jsonPruneInvariant,
 	compressor.FormatPreCommit:     preCommitInvariant,
 	compressor.FormatShellcheck:    shellcheckInvariant,
+	compressor.FormatComposer:      composerInvariant,
+	compressor.FormatBundleInstall: bundleInstallInvariant,
+	compressor.FormatPnpmOutdated:  pnpmOutdatedInvariant,
+	compressor.FormatPnpmAudit:     pnpmAuditInvariant,
 	compressor.FormatEslint:        eslintInvariant,
 	compressor.FormatGolangciLint:  golangciLintInvariant,
 }
@@ -354,7 +358,6 @@ var invariantAllowlist = map[compressor.Format]string{
 	compressor.FormatAzPipelines:    "pipeline run summary; clean run has no failure lines",
 	compressor.FormatCargoClippy:    "linter violations grouped by file and count; clean fixture has no unrecognized lines",
 	compressor.FormatCargoTree:      "dependency count summary; clean tree has no failure lines",
-	compressor.FormatComposer:       "install/update count summary; clean run has no failure lines",
 	compressor.FormatDockerLogs:     "consecutive duplicate lines collapsed with (×N); every unique line survives",
 	compressor.FormatKubectlLogs:    "consecutive duplicate lines collapsed with (×N); every unique line survives",
 	compressor.FormatTerraformPlan:  "resource action summary; clean plan has no failure lines",

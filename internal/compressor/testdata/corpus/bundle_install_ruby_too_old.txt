@@ -1,0 +1,6 @@
+Fetching gem metadata from https://rubygems.org/...
+
+
+Resolving dependencies.................
+i18n-1.15.2 requires ruby version >= 3.1, which is incompatible with the current
+version, ruby 2.6.10p210

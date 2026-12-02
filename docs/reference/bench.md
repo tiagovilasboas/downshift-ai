@@ -15,11 +15,12 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | bazel | lossy | 2 | 911 | 340 | 62.7 | 227 | 85 | 294 | 67.7 |
 | brew_outdated | lossless | 1 | 1002 | 912 | 9.0 | 250 | 228 | 888 | 11.4 |
 | bun_pm_ls | lossless | 3 | 9239 | 5739 | 37.9 | 2309 | 1434 | 5666 | 38.7 |
+| bundle_install | lossless | 2 | 3175 | 425 | 86.6 | 793 | 106 | 378 | 88.1 |
 | cargo_build | lossy | 6 | 26289 | 12467 | 52.6 | 6572 | 3116 | 7467 | 71.6 |
 | cargo_clippy | lossless | 1 | 261 | 103 | 60.5 | 65 | 25 | 81 | 69.0 |
 | cargo_test | lossless | 3 | 3660 | 284 | 92.2 | 915 | 71 | 189 | 94.8 |
 | cargo_tree | lossless | 2 | 393 | 225 | 42.7 | 98 | 56 | 181 | 53.9 |
-| composer | lossless | 1 | 405 | 104 | 74.3 | 101 | 26 | 82 | 79.8 |
+| composer | lossless | 3 | 6017 | 1171 | 80.5 | 1504 | 292 | 1101 | 81.7 |
 | ctest | lossless | 1 | 1359 | 90 | 93.4 | 339 | 22 | 58 | 95.7 |
 | cypress | lossless | 1 | 910 | 162 | 82.2 | 227 | 40 | 128 | 85.9 |
 | df_usage | lossless | 2 | 1273 | 1062 | 16.6 | 318 | 265 | 1016 | 20.2 |
@@ -79,7 +80,9 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | pip_install | lossless | 1 | 250 | 86 | 65.6 | 62 | 21 | 64 | 74.4 |
 | pip_list | lossless | 1 | 825 | 431 | 47.8 | 206 | 107 | 408 | 50.5 |
 | playwright | lossless | 2 | 906 | 185 | 79.6 | 226 | 46 | 125 | 86.2 |
+| pnpm_audit | lossless | 1 | 13677 | 1359 | 90.1 | 3419 | 339 | 1333 | 90.3 |
 | pnpm_list | lossy | 1 | 1148 | 339 | 70.5 | 287 | 84 | 315 | 72.6 |
+| pnpm_outdated | lossless | 2 | 4919 | 788 | 84.0 | 1229 | 197 | 740 | 85.0 |
 | pre_commit | lossless | 1 | 960 | 88 | 90.8 | 240 | 22 | 66 | 93.1 |
 | prettier_check | lossless | 1 | 326 | 282 | 13.5 | 81 | 70 | 259 | 20.6 |
 | progress | lossy | 1 | 2181 | 128 | 94.1 | 545 | 32 | 105 | 95.2 |
@@ -99,7 +102,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 195 | 424946 | 188233 | 55.7 | 106236 | 47058 | 119030 | 72.0 |
+| TOTAL | - | 202 | 452329 | 191872 | 57.6 | 113082 | 47968 | 122500 | 72.9 |
 
 ## Lossless and lossy split
 
@@ -107,16 +110,16 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
-| lossless | 124 | 208467 | 96650 | 53.6 |
+| lossless | 131 | 235850 | 100289 | 57.5 |
 | lossy | 71 | 216479 | 91583 | 57.7 |
 
 ## Relationship to live token savings
 
-The figures above measure raw byte reduction across a synthetic corpus of 195 compacted fixtures: command output and agent-desktop reads.
+The figures above measure raw byte reduction across a synthetic corpus of 202 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **72.0% fewer bytes** (and **55.7%** with CCR disabled).
-- Lossless families (124 fixtures) have **53.6% fewer bytes** while keeping every failure line, exit code and stack trace.
+- With CCR enabled, overall corpus reduction is **72.9% fewer bytes** (and **57.6%** with CCR disabled).
+- Lossless families (131 fixtures) have **57.5% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
 

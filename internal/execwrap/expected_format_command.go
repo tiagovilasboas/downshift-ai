@@ -35,6 +35,10 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyDf:           compressor.FormatDfUsage,
 	FamilyBrewOutdated: compressor.FormatBrewOutdated,
 	FamilyBunPmLs:      compressor.FormatBunPmLs,
+	// pnpm outdated and pnpm audit exit 1 on a finding; it is kept.
+	FamilyPnpmOutdated:  compressor.FormatPnpmOutdated,
+	FamilyPnpmAudit:     compressor.FormatPnpmAudit,
+	FamilyBundleInstall: compressor.FormatBundleInstall,
 	// ESLint exits 1 when it reports an error; the format reads that run too
 	// (compressor.failureKept).
 	FamilyESLint: compressor.FormatEslint,

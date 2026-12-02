@@ -1,0 +1,37 @@
+Using rake 13.4.2
+Using concurrent-ruby 1.3.8
+Using i18n 1.14.8
+Using minitest 5.25.4
+Using tzinfo 2.0.6
+Using zeitwerk 2.6.18
+Using activesupport 6.1.7.10
+Using public_suffix 5.1.1
+Using addressable 2.10.0
+Using bundler 1.17.2
+Using diff-lcs 1.6.2
+Using faraday-em_http 1.0.0
+Using faraday-em_synchrony 1.0.1
+Using faraday-excon 1.1.0
+Using faraday-httpclient 1.0.1
+Using multipart-post 2.4.1
+Using faraday-multipart 1.2.0
+Using faraday-net_http 1.0.2
+Using faraday-net_http_persistent 1.2.0
+Using faraday-patron 1.0.0
+Using faraday-rack 1.0.0
+Using faraday-retry 1.0.4
+Using ruby2_keywords 0.0.5
+Using faraday 1.10.6
+Using mustermann 2.0.2
+Using rack 2.2.26
+Using rack-protection 2.2.4
+Using rspec-support 3.13.8
+Using rspec-core 3.13.7
+Using rspec-expectations 3.13.6
+Using rspec-mocks 3.13.9
+Using rspec 3.13.2
+Using tilt 2.10.0
+Using sinatra 2.2.4
+Using thor 1.5.0
+Bundle complete! 11 Gemfile dependencies, 35 gems now installed.
+Bundled gems are installed into `./vendor/bundle`

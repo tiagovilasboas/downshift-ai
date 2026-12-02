@@ -40,7 +40,7 @@ A line longer than 300 bytes is cut; a line the log cut keeps for a failure word
 its first 300 and its last 200 bytes, since an assertion often ends the line. File
 reads and agent-desktop reads are never cut this way. The cut is made only when it saves at least a quarter of the text, and
 never without stored raw output: with CCR off, this log, diff and search cut does not run.
-Family summaries (`git log`, `docker ps`, `kubectl get pods`, a green `make`, lint and build reports, a long file read) still cut with CCR
+Family summaries (`git log`, `docker ps`, lint and build reports, a long file read) still cut with CCR
 off; their marker then ends `original not kept`.
 ### Output no family recognises
 
@@ -212,8 +212,8 @@ paths or text the command echoed.
 
 ## Measured effect
 
-`make bench` ([bench.md](../reference/bench.md)): total saving is 55.7% with CCR off and
-72.0% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
+`make bench` ([bench.md](../reference/bench.md)): total saving is 57.6% with CCR off and
+72.9% with CCR on, which is now the default; the generic family goes from 18.3% to 93.3%.
 
 The exec log records raw and emitted bytes after the fold, so savings include CCR.
 
