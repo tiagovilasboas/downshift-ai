@@ -88,17 +88,14 @@ func compressHTTPFetchView(input []byte, h CommandHint) ([]byte, bool, string) {
 // was shaped and how many bytes of the shaped text were cut. Nothing is kept
 // elsewhere, so the only way to the whole body is to fetch it again.
 func writeFetchMarker(b *strings.Builder, kind string, n int, how string, cut int) {
-	fmt.Fprintf(b, "[downshift fetch: %s body, %d bytes", kind, n)
+	fmt.Fprintf(b, "[downshift fetch: %s, %d bytes", kind, n)
 	if how != "" {
 		b.WriteString("; " + how)
 	}
-	switch {
-	case cut > 0 && how != "":
-		fmt.Fprintf(b, "; %d bytes of that text cut", cut)
-	case cut > 0:
+	if cut > 0 {
 		fmt.Fprintf(b, "; %d bytes cut", cut)
 	}
-	b.WriteString("; not stored, run the command again for the whole response]\n")
+	b.WriteString("; not kept, rerun for all]\n")
 }
 
 // writeFetchHeaders writes the header blocks at the start of text and returns
