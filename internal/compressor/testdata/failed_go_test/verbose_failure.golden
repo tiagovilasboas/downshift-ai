@@ -7,5 +7,4 @@ Go test: ok: 1 pkg, 5 passing tests cut
     table_test.go:9: b: got 1, want 2
 --- FAIL: TestTable (0.00s)
     --- FAIL: TestTable/b (0.00s)
-FAIL
 FAIL	example.com/acme/widget/internal/billing	0.092s

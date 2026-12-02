@@ -72,7 +72,8 @@ func TestBigOutput_GoVerboseMultiPackage(t *testing.T) {
 func TestBigOutput_GoVerboseFailureKeepsEveryFailLine(t *testing.T) {
 	in := readBig(t, "go_v_multi_fail.in")
 	signal := func(l string) bool {
-		return strings.Contains(l, "FAIL") || strings.Contains(l, "got 3, want 4")
+		// A bare FAIL line repeats what the --- FAIL and FAIL<tab>pkg lines say.
+		return (strings.Contains(l, "FAIL") && l != "FAIL") || strings.Contains(l, "got 3, want 4")
 	}
 	// A non-zero exit goes through the failure compressor.
 	res := compressor.CompressFailed(in, compressor.FormatGoTest)
@@ -200,7 +201,7 @@ func TestBigOutput_MakeFailure(t *testing.T) {
 		t.Fatalf("failed make with a go test failure must compact: %q", res.Reason)
 	}
 	assertKeepsLines(t, in, res.Output, func(l string) bool {
-		return strings.Contains(l, "FAIL") || strings.HasPrefix(l, "make:") || strings.Contains(l, "got 3, want 4") ||
+		return (strings.Contains(l, "FAIL") && l != "FAIL") || strings.HasPrefix(l, "make:") || strings.Contains(l, "got 3, want 4") ||
 			strings.HasPrefix(l, "go ")
 	})
 	if len(res.Output) >= len(in) {

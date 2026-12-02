@@ -21,6 +21,9 @@ type failedRunFormat struct {
 	// compact returns the compacted text, or a non-empty reason when the run
 	// must stay raw because a line is not one the format's grammar knows.
 	compact func(text string) (out, reason string)
+	// lossless, when set, is the Reason of a compacted run that dropped no
+	// fact: the wrapper prints it with no marker (IsLosslessReason).
+	lossless string
 }
 
 // failedRunFormats lists the formats CompressFailed supports.
@@ -38,6 +41,8 @@ var failedRunFormats = map[Format]failedRunFormat{
 	FormatMaven:       {name: "maven", label: "maven", text: plainFailedMavenText, compact: compactFailedMaven},
 	// make wraps another program's transcript; FormatGoTestRuns names it.
 	FormatGoTestRuns: {name: "make", label: "make", text: plainMakeFailedText, compact: compactMakeFailedRun},
+	// go build only loses its "# package" markers: go_build_failed.go.
+	FormatGoBuild: {name: "go_build", label: "go build", text: plainFailedGoBuildText, compact: compactFailedGoBuild, lossless: GoBuildLosslessReason},
 }
 
 // CompressFailed compacts the output of a command that exited non-zero, for
@@ -79,6 +84,9 @@ func CompressFailed(input []byte, want Format) Result {
 	res.ReducedBytes = len(out)
 	res.Applied = true
 	res.Reason = "compressed failed " + f.label + " run (failures kept verbatim)"
+	if f.lossless != "" {
+		res.Reason = f.lossless
+	}
 	return res
 }
 

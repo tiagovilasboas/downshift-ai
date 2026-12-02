@@ -245,8 +245,10 @@ var stderrIsReport = map[Family]bool{
 	FamilyCargoBuild:  true,
 	FamilyCargoCheck:  true,
 	FamilyCargoClippy: true,
-	FamilyBazel:       true,
-	FamilyTurboRun:    true,
+	// go build prints its compiler errors and module downloads on stderr.
+	FamilyGoBuild:  true,
+	FamilyBazel:    true,
+	FamilyTurboRun: true,
 	// wget writes its whole log to stderr; a download prints nothing on stdout.
 	FamilyWgetDownload: true,
 }
