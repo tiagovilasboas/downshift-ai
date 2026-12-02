@@ -32,3 +32,25 @@ func TestStoredDigestBranchListMinimum(t *testing.T) {
 		}
 	}
 }
+
+// A detached HEAD prints as "* (HEAD detached at <sha>)": the digest keeps that
+// line as the current one and still lists every local branch. A "(...)" line
+// that is not current keeps the listing out of the digest.
+func TestStoredDigestBranchListDetachedHead(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("* (HEAD detached at 3357e60c)\n  feat/topic\n  remotes/origin/HEAD -> origin/main\n")
+	for i := 0; i < 40; i++ {
+		fmt.Fprintf(&b, "  remotes/origin/feat/topic-%02d\n", i)
+	}
+	d, ok := compressor.StoredDigest([]byte(b.String()), compressor.FormatGitBranch, "")
+	if !ok {
+		t.Fatal("detached HEAD listing: no digest")
+	}
+	if !strings.HasPrefix(string(d), "* (HEAD detached at 3357e60c)\n  feat/topic\n") || !strings.Contains(string(d), "remote-only (40):") {
+		t.Errorf("detached HEAD digest:\n%s", d)
+	}
+	notCurrent := strings.Replace(b.String(), "* (HEAD", "  (HEAD", 1)
+	if _, ok := compressor.StoredDigest([]byte(notCurrent), compressor.FormatGitBranch, ""); ok {
+		t.Error("a (...) line that is not current must keep the raw listing")
+	}
+}
