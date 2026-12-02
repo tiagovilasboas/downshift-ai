@@ -55,7 +55,7 @@ downshift update
 ## New in v0.28.0
 
 - **More compaction (`#268`-`#271`)**: `tree` prints indented names and folds long file runs, `kubectl get pods -A` groups pods by namespace, a log read with alternating levels groups lines by shape, and a lone cargo warning is one `file:line:col: warning:` line.
-- **Three-way benchmark (`#272`)**: on 37 offline commands Downshift cut 86.1% of the bytes, rtk 1.1.0 49.3% and headroom 0.40.0 11.9%; Downshift printed the smallest output alone on 32 of them, the other two on none.
+- **Three-way benchmark** ([bench-proof](scripts/bench-proof/README.md#results-three-tools), 2026-12-02): on 52 offline commands Downshift cut 85.1% of the bytes, rtk 1.1.0 47.6% and headroom 0.40.0 12.4%. Downshift printed the smallest output alone on 44 of them; the other eight are ties, and neither other tool is smallest alone on any.
 
 [v0.28.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.28.0.md)
 
