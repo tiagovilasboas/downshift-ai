@@ -9,9 +9,6 @@ Previous read at 0x00c0000b4010 by goroutine 7:
   example.com/acme/widget/internal/cache.(*LRU).Get()
       /src/widget/internal/cache/lru.go:33 +0x5c
 ==================
-=== RUN   TestLRUConcurrent
     testing.go:1398: race detected during execution of test
 --- FAIL: TestLRUConcurrent (0.00s)
-FAIL
 FAIL	example.com/acme/widget/internal/cache	0.044s
-FAIL

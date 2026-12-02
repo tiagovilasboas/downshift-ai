@@ -58,10 +58,12 @@ func compactFailedGoTest(input string) (string, bool) {
 		}
 	}
 	cuttable := func(name string) bool { return passed[name] && !failed[name] && !logged[name] }
+	redundantRun := redundantFailedRunHeaders(lines, failed)
+	failKept, trimmed := false, 0
 
 	var kept []string
 	okPkgs, passedTests := 0, 0
-	for _, l := range lines {
+	for i, l := range lines {
 		if reGoFailedOK.MatchString(l) {
 			okPkgs++
 			continue
@@ -73,14 +75,21 @@ func compactFailedGoTest(input string) (string, bool) {
 		if m := reGoFailedRunMarker.FindStringSubmatch(l); m != nil && cuttable(m[1]) {
 			continue
 		}
+		if redundantRun[i] {
+			trimmed++
+			continue
+		}
+		failKept = failKept || reGoFailedFail.MatchString(l) || strings.HasPrefix(l, "FAIL\t")
 		kept = append(kept, l)
 	}
-
 	kept = FoldGoStdlibFrames(kept)
 
-	if okPkgs == 0 && passedTests == 0 && len(kept) == len(lines) {
+	// Only the redundant headers and bare FAIL lines would go: not worth a
+	// rewrite, so the run stays raw.
+	if okPkgs == 0 && passedTests == 0 && len(kept)+trimmed == len(lines) {
 		return "", false
 	}
+	kept = dropBareFail(kept, failKept)
 
 	var parts []string
 	if okPkgs > 0 {
@@ -112,6 +121,52 @@ func compactFailedGoTest(input string) (string, bool) {
 		return body, true
 	}
 	return "", false
+}
+
+// redundantFailedRunHeaders marks the "=== RUN" line of a failed test whose
+// next marker is its own "--- FAIL" line: the FAIL line names the test and the
+// log between them can belong to no other test. A run with parallel tests
+// (PAUSE, CONT or NAME markers) interleaves output, so it keeps every header.
+func redundantFailedRunHeaders(lines []string, failed map[string]bool) map[int]bool {
+	marks := map[int]bool{}
+	for _, l := range lines {
+		if m := reGoFailedRunMarker.FindStringSubmatch(l); m != nil && !strings.HasPrefix(l, "=== RUN") {
+			return marks
+		}
+	}
+	for i, l := range lines {
+		m := reGoFailedRunMarker.FindStringSubmatch(l)
+		if m == nil || !failed[m[1]] {
+			continue
+		}
+		for _, next := range lines[i+1:] {
+			t := strings.TrimLeft(next, " \t")
+			if !strings.HasPrefix(t, "=== ") && !strings.HasPrefix(t, "--- ") {
+				continue
+			}
+			if f := reGoFailedFail.FindStringSubmatch(next); f != nil && f[1] == m[1] && next == t {
+				marks[i] = true
+			}
+			break
+		}
+	}
+	return marks
+}
+
+// dropBareFail removes the bare "FAIL" lines the test binary and the go
+// command print after a failure once a "--- FAIL" or "FAIL<tab>pkg" line
+// already says the run failed.
+func dropBareFail(kept []string, failKept bool) []string {
+	if !failKept {
+		return kept
+	}
+	out := kept[:0]
+	for _, l := range kept {
+		if l != "FAIL" {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // isGoStdlibFrame reports whether the two-line stack frame belongs to Go internal testing or runtime packages.

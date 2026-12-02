@@ -35,6 +35,9 @@ var failedStderrIsReport = map[Family]bool{
 	FamilyCargoBuild:  true,
 	FamilyCargoCheck:  true,
 	FamilyCargoClippy: true,
+	// go build prints its compiler errors on stderr; the failure compressor
+	// keeps each one and any line it does not know (go_build_failed.go).
+	FamilyGoBuild: true,
 }
 
 // failedFormat is the format passed to compressor.CompressFailed for a
