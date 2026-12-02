@@ -25,6 +25,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # `python3 -I` leaves the script dir off sys.path
+import families  # noqa: E402
 import polyglot  # noqa: E402
 
 REPO =os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -139,7 +140,7 @@ def suite_rows(suite: str) -> list[tuple[int, dict]]:
     """(number, row) pairs. The Go rows are 1-18 and polyglot rows start at 19, whichever suite runs."""
     go = [(i, polyglot.row(c, "repo", fail=FAILURE_LINE.pattern if c == FAILING else ""))
           for i, c in enumerate(COMMANDS, 1)]
-    poly = list(enumerate(polyglot.rows(), len(COMMANDS) + 1))
+    poly = list(enumerate(polyglot.rows() + families.rows(), len(COMMANDS) + 1))
     return {"go": go, "polyglot": poly, "all": go + poly}[suite]
 
 
@@ -148,7 +149,7 @@ def skip_reason(spec: dict, env: dict) -> str:
     missing = [n for n in spec["needs"] if not shutil.which(n, path=env.get("PATH"))]
     if missing:
         return "not on PATH: " + ", ".join(missing)
-    if spec["probe"] and not polyglot.PROBES[spec["probe"]]():
+    if spec["probe"] and not {**polyglot.PROBES, **families.PROBES}[spec["probe"]]():
         return f"{spec['probe']} unavailable (probe failed or took over {polyglot.PROBE_TIMEOUT} s)"
     return ""
 
@@ -213,6 +214,7 @@ def run_all(bin_path: str, dump: str = "", suite: str = "all") -> dict:
         clone, env = prepare(base)
         if suite != "go":
             polyglot.generate(base)
+            families.generate(base)
             server = polyglot.serve(base)
         rows = []
         for idx, spec in suite_rows(suite):
