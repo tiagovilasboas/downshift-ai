@@ -637,7 +637,7 @@ written. The family name is the only command fact telemetry keeps.
 | `biome` | `biome` | passes through |
 | `mysql-query` | `mysql -e <one read statement>`, with connection and output options only (no `INTO`, no `EXPLAIN ANALYZE`, no second statement) | passes through |
 | `redis-read` | `redis-cli <read-only command>` (and `valkey-cli`), never `--pipe` | passes through |
-| `kubectl-get` | `kubectl get` (or `oc get`, OpenShift); `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only) | compresses |
+| `kubectl-get` | `kubectl get` (or `oc get`, OpenShift); `-w`, `--watch`, `--watch-only` refused (the plain `NAME READY STATUS RESTARTS AGE` pod table only). Once CCR stores the table, a pod table of 6 or more rows folds every Running pod with all containers ready, and every Completed pod, into one count per namespace (with how many restarted and the highest count). A pod that is not ready, in any other status, or restarted 5 or more times stays whole | compresses |
 | `kubectl-describe` | `kubectl describe`, `oc describe` | passes through |
 | `kubectl-logs` | `kubectl logs`, `oc logs`; not `-f`/`--follow` | compresses |
 | `helm-list` | `helm list` | passes through |
@@ -652,7 +652,7 @@ written. The family name is the only command fact telemetry keeps.
 | `aws-s3-ls` | `aws s3 ls` | passes through |
 | `aws-s3-cp` | `aws s3 cp` (read-only forms only) | passes through |
 | `aws-logs` | `aws logs`; not `tail --follow` | passes through |
-| `docker-ps` | `docker ps` (the default table only; a row that is not a container row keeps the output raw) | compresses |
+| `docker-ps` | `docker ps` (the default table only; a row that is not a container row keeps the output raw). Once CCR stores the table, a table of 6 or more rows folds `Up` (healthy included) and `Exited (0)` containers into counts; a non-zero exit, unhealthy, starting, restarting, paused, created or dead container stays whole | compresses |
 | `docker-logs` | `docker logs`; not `-f`/`--follow` | compresses |
 | `docker-images` | `docker images` (the default table only) | compresses |
 | `docker-build` | `docker build`; `--push`, `-o`/`--output`, `--secret`, `--ssh`, `--cache-to` and a URL context refused (classic builder transcript; any error, failure or warning line keeps it raw) | compresses |
@@ -666,8 +666,8 @@ written. The family name is the only command fact telemetry keeps.
 | `grafana-cli` | `grafana-cli` | passes through |
 | `datadog-ci` | `datadog-ci` | passes through |
 | `git-status` | `git status`, `gt status` (Graphite pass-through) | compresses |
-| `git-log` | `git log` | compresses |
-| `git-diff` | `git diff`, `gt diff` (Graphite pass-through) | compresses |
+| `git-log` | `git log`. Once CCR stores the log, a default-format (or `--stat`) log and a one-line log keep their first 10 commits as `hash [refs] subject` (72 characters; a `--stat` block as `[N files +A -D]`) and count the rest | compresses |
+| `git-diff` | `git diff`, `gt diff` (Graphite pass-through). Once CCR stores it, a `git diff --stat` folds a directory of 3 or more files into `dir/ (N files, ~M changes)`; a root file, a rename and a path with a danger word keep their own row, and the summary line stays | compresses |
 | `git-show` | `git show` | compresses |
 | `git-branch` | `git branch` (padding, remote prefix headers; lossless) | compresses |
 | `git-fetch` | `git fetch` (progress and hook noise cut; refs and errors kept) | compresses |
@@ -765,6 +765,7 @@ written. The family name is the only command fact telemetry keeps.
 | `ps` | `ps aux` alone, or any mix of `-e`, `-f`, `-ef`, `-A`, `-o FIELDS`, `-eo FIELDS` (lower-case names, no `=header`), `-p PIDS` and `-u USERS`; width (`-w`, `auxww`), environment (`e`, `-E`), threads, `--sort` and every other option are refused. Column padding is collapsed. A table of more than 30 processes keeps the top 15 by `%CPU` and the top 15 by `%MEM` (by `C` and `TIME` for `ps -ef`; the first 30 rows when neither column is printed), in ps's own order, each command capped at 120 characters, then `… N more processes`. Passwords, tokens, secrets and API keys in arguments (`--password=x`, `X_TOKEN=x`, `--api-key x`, URL credentials) are redacted. Read-only; never offered to the raw-output store, so a cut has no recall. A row that does not split into the header's columns (`-o lstart`) stays raw. A pipe after it (`ps aux \| grep node`, `\| head`, `\| wc -l`) is refused, since the stage would read the cut table | compresses |
 | `du` | `du` with `-h`, `-s`, `-c`, `-k` (alone or joined, `-sh`), `-d N` or `-dN`, and paths; `-a`, `-x`, `-L`, `--max-depth`, `--exclude` and every other option are refused. A listing of more than 30 rows keeps its 25 largest rows, largest first (sizes read as K/M/G/T with a decimal point or comma, or plain `-k` blocks), then its last line (the operand's total or the `-c` grand total), then `… N more entries`; every kept row is as printed but for the alignment spaces. Read-only; the raw listing may be stored for recall. A row that does not parse stays raw. A pipe after it (`\| sort -h`, `\| tail`) is refused | compresses |
 | `df` | `df` with `-h`, `-k` (alone or joined) and paths; `-i`, `-T`, `-P`, `--output` and every other option are refused. Only the padding between columns goes; a filesystem name or mount point with a space stays as printed, so no marker. A row wrapped under a long filesystem name stays raw. A `head`/`tail` stage may follow it; a filter stage (`grep`, `sort`, `cut`) is refused | compresses |
+| `env` | A bare `env` or `printenv`; any argument (a command to run, `-i`, `-0`, one variable name) is refused. The value of every credential variable (a name with TOKEN, SECRET, PASSWORD, API_KEY, ACCESS_KEY, AUTH, COOKIE, SESSION, CREDENTIAL; not `*_SOCK`, `*_FILE`, `*_DIR`, `*_PATH`) and its continuation rows become `[redacted]`, and every token the redactor knows (GitHub, AWS, `sk-`, Slack, GitLab, Bearer, URL credentials) is redacted anywhere. A `*PATH` list loses its repeated entries; another value over 256 bytes keeps its first 64. The listing is never stored, and a pipe stage after it is refused. A listing with nothing to redact or cut stays raw | compresses |
 | `dotnet-build` | `dotnet build` | compresses |
 | `dotnet-test` | `dotnet test`; `-d`/`--diag` and `--results-directory` refused (green run only) | compresses |
 | `dotnet-run` | `dotnet run` | passes through |

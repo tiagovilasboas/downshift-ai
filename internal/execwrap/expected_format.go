@@ -146,6 +146,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyPipList:      {compressor.FormatPipList},
 	FamilyPreCommit:    {compressor.FormatPreCommit},
 	FamilyShellcheck:   {compressor.FormatShellcheck},
+	FamilyEnv:          {compressor.FormatEnvList},
 	FamilyGhApi:        {compressor.FormatJSONPrune},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// pnpm outdated and audit tables, bundle install rows (policy_pkglist.go).

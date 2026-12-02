@@ -152,6 +152,8 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressPnpmAudit(text)
 	case FormatBundleInstall:
 		return compressBundleInstall(text)
+	case FormatEnvList:
+		return compressEnvList(text)
 	}
 	return applyFormatCompression(text, f)
 }

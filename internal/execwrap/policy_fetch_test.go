@@ -106,13 +106,22 @@ func TestDecideFetchWrapsOnlyThePlainForm(t *testing.T) {
 	}
 }
 
-// env and printenv print secret values, and a name-based redaction cannot see
-// a password inside a URL value, so they are not a family. They run as written.
-func TestEnvAndPrintenvAreNotFamilies(t *testing.T) {
-	for _, command := range []string{"env", "printenv", "printenv HOME", "env FOO=1", "env -i"} {
+// A bare env or printenv is FamilyEnv: its listing is printed with every
+// secret redacted (a credential name, a token, a password inside a URL value)
+// and never stored. Any other form runs a command or reads one variable: none.
+func TestEnvFamilyIsBareListingOnly(t *testing.T) {
+	for _, command := range []string{"env", "printenv"} {
+		if got := FamilyOf(strings.Fields(command)); got != FamilyEnv {
+			t.Errorf("FamilyOf(%q) = %q, want env", command, got)
+		}
+	}
+	for _, command := range []string{"printenv HOME", "env FOO=1", "env -i", "env -0"} {
 		if got := FamilyOf(strings.Fields(command)); got != FamilyNone {
 			t.Errorf("FamilyOf(%q) = %q, want none", command, got)
 		}
+	}
+	if !RawStoreRefused(FamilyEnv) {
+		t.Error("an env listing may be stored")
 	}
 }
 

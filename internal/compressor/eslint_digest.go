@@ -44,6 +44,12 @@ func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
 		return gitBranchListDigest(input)
 	case FormatPytest:
 		return pytestFailedDigest(input)
+	case FormatDockerPs:
+		return dockerPsDigest(input)
+	case FormatKubectlPods:
+		return kubectlPodsDigest(input)
+	case FormatGitDiff:
+		return gitStatStoredDigest(input)
 	}
 	return nil, false
 }

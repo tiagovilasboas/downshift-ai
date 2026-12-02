@@ -50,6 +50,7 @@ var commandFormats = map[Family]compressor.Format{
 	// pre-commit run and shellcheck exit 1 on a finding; each one is kept.
 	FamilyPreCommit:  compressor.FormatPreCommit,
 	FamilyShellcheck: compressor.FormatShellcheck,
+	FamilyEnv:        compressor.FormatEnvList,
 	// A plain read only; flags choose (commandPlan).
 	FamilyGhApi: compressor.FormatJSONPrune,
 }

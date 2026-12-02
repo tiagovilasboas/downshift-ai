@@ -668,3 +668,8 @@ clean     pnpm_outdated    pnpm_outdated_long.txt
 preserve  pnpm_outdated    pnpm_outdated_no_manifest.txt
 clean     pnpm_audit       pnpm_audit_advisories.txt
 preserve  pnpm_audit       pnpm_audit_none.txt
+# A bare env listing (invented values): every credential value redacted, PATH
+# loses its repeated entries, a long value (LS_COLORS) is cut. A listing with
+# nothing to redact or cut stays raw.
+clean     env_list    env_listing_linux.txt
+preserve  env_list    env_plain_preserve.txt

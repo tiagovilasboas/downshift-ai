@@ -23,6 +23,7 @@ dotnet_build	1	468	360
 dotnet_test	1	333	111
 du_sizes	3	5425	1750
 ecs	1	277	85
+env_list	1	1249	954
 eslint	5	19763	15205
 file_read	1	11594	2422
 flutter_test	5	6624	558
@@ -93,5 +94,5 @@ vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
 @lossless	131	235850	100289
-@lossy	70	215230	90629
-@total	201	451080	190918
+@lossy	71	216479	91583
+@total	202	452329	191872
