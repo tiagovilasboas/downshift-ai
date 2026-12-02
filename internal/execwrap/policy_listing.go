@@ -16,8 +16,10 @@ import "strings"
 const (
 	FamilyLs   Family = "ls"
 	FamilyFind Family = "find"
-	FamilyGrep Family = "grep"
-	FamilyTree Family = "tree"
+	// FamilyTarList is `tar tf ARCHIVE`: one path per line, as find prints.
+	FamilyTarList Family = "tar-list"
+	FamilyGrep    Family = "grep"
+	FamilyTree    Family = "tree"
 )
 
 // lsFlags are the ls options that keep the output a list of names: the long
@@ -52,6 +54,10 @@ func listingFamily(argv []string) Family {
 	case "grep":
 		if grepPlainForm(argv[1:]) {
 			return FamilyGrep
+		}
+	case "tar":
+		if tarListForm(argv[1:]) {
+			return FamilyTarList
 		}
 	case "tree":
 		if treePlainForm(argv[1:]) {
@@ -106,4 +112,23 @@ func findPlainForm(args []string) bool {
 		}
 	}
 	return true
+}
+
+// tarListForm accepts `tar tf ARCHIVE` and `tar -tzf ARCHIVE`: one bundle of
+// t, f and a decompression letter (z, j, J), then the archive alone. v (a long
+// listing), x/c (extract, create) and any other option leave it raw.
+func tarListForm(args []string) bool {
+	if len(args) != 2 || !plainWord(args[1]) {
+		return false
+	}
+	letters := strings.TrimPrefix(args[0], "-")
+	if !strings.HasSuffix(letters, "f") || !strings.Contains(letters, "t") {
+		return false
+	}
+	for _, r := range letters {
+		if !strings.ContainsRune("tfzjJ", r) {
+			return false
+		}
+	}
+	return strings.Count(letters, "t") == 1 && strings.Count(letters, "f") == 1
 }
