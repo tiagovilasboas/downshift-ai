@@ -42,6 +42,8 @@ func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
 		return gitLogOnelineDigest(input)
 	case FormatGitBranch:
 		return gitBranchListDigest(input)
+	case FormatPytest:
+		return pytestFailedDigest(input)
 	}
 	return nil, false
 }

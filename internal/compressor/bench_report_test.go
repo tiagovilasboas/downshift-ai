@@ -72,7 +72,15 @@ func benchCorpus(t *testing.T) []benchRow {
 				}
 				row.files++
 				row.raw += len(in)
-				row.reduced += len(in)
+				// With CCR off a failed run prints its failed-run rewrite, as
+				// the wrapper does; anything else prints raw.
+				reduced := len(in)
+				if fr := compressor.CompressFailed(in, formats[name]); fr.Applied {
+					if n := len(fr.Output) + len(execwrap.Marker(len(in), len(fr.Output))); n < reduced {
+						reduced = n
+					}
+				}
+				row.reduced += reduced
 				row.ccr += len(d) + len(execwrap.MarkerWithID(len(in), len(d), benchID))
 				continue
 			}
