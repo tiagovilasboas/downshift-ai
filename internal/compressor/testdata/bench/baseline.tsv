@@ -49,6 +49,7 @@ grep_rows	1	1920	1307
 gt_log	1	438	430
 http_fetch	3	43931	3526
 jest	2	459	226
+json_prune	1	17034	6078
 karma	1	905	155
 kubectl_pods	1	229	191
 lockfile_diff	2	4998	675
@@ -86,6 +87,6 @@ unified_diff	2	951	949
 vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	121	187807	89216
+@lossless	122	204841	95294
 @lossy	70	215230	90629
-@total	191	403037	179845
+@total	192	420071	185923

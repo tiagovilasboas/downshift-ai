@@ -680,7 +680,7 @@ written. The family name is the only command fact telemetry keeps.
 | `git-other` | any other `git <subcommand>` not listed above | passes through |
 | `gh-pr` | `gh pr view`, `gh pr checks`, `gh pr list` (one `#N state title (branch)` line per row; date dropped, titles over 80 characters cut unless they carry a danger word) | compresses |
 | `gh-run` | `gh run list` (runs of one title and branch under one group line, one `state workflow #id elapsed` line per run; event and timestamp dropped except on a failed run; titles over 60 characters cut unless a run failed or they carry a danger word), `gh run view --log` | compresses |
-| `gh-api` | `gh api` | passes through |
+| `gh-api` | `gh api ENDPOINT` with only `-H`/`--header`, `--hostname`, `--cache` or a GET method: the JSON document is pruned (`json_prune`: hypermedia `*_url` keys, `node_id`, `gravatar_id`, `_links`; arrays past 20 items counted); `--jq`, `--template`, `--include`, `--paginate`, fields and other methods pass through | compresses |
 | `gh-issue` | `gh issue view`, `gh issue list` (one `#N state title [labels]` line per row; date dropped, titles cut as for `gh pr list`) | compresses |
 | `gh-repo` | `gh repo`, `gh release view` | compresses |
 | `gh-auth` | `gh auth` | passes through |
