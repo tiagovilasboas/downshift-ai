@@ -33,6 +33,9 @@ func TestRun_NextBuildAndPHPUnitCompact(t *testing.T) {
 		family                            Family
 	}{
 		{"Next.js build", "next", "next build", "next_build_pass.txt", "Next.js Build: SUCCESS (5 routes: 3 app, 2 pages; shared First Load JS 96.7 kB in 8.2s)", FamilyNextBuild},
+		{"vite build", "vite", "vite build", "vite_build_npm_script.txt", "vite v8.3.1 build ok: 19 modules, 54 files", FamilyViteBuild},
+		{"npm run build", "npm", "npm run build", "vite_build_npm_script.txt", "+43 more files, 347.42 kB", FamilyNpmBuild},
+		{"pnpm build", "pnpm", "pnpm build", "vite_build_npm_script.txt", "dist/index.html 0.24 kB (gzip 0.18 kB)", FamilyPnpmBuild},
 		{"Gradle", "gradle", "gradle build", "gradle_pass_build.txt", "gradle: 14 tasks", FamilyGradle},
 		{"PHPUnit", "phpunit", "phpunit", "phpunit_pass_default.txt", "PHPUnit: PASS (58 tests, 143 assertions", FamilyPHPUnit},
 		{"Flutter test", "flutter", "flutter test", "flutter_pass_compact.txt", "dart/flutter test: PASS (3 passed, 1 skipped", FamilyFlutterTest},

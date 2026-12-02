@@ -27,6 +27,8 @@ func applyFormatCompression(input []byte, f Format) ([]byte, bool, string) {
 		return compressCypress(input)
 	case FormatNextBuild:
 		return compressNextBuild(input)
+	case FormatViteBuild:
+		return compressViteBuild(input)
 	case FormatPHPUnit:
 		return compressPHPUnit(input)
 	case FormatFlutterTest:

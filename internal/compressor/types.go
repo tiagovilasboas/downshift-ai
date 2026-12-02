@@ -35,6 +35,7 @@ const (
 	FormatJest          Format = "jest"
 	FormatCypress       Format = "cypress"
 	FormatNextBuild     Format = "next_build"
+	FormatViteBuild     Format = "vite_build" // vite build asset table
 	FormatPHPUnit       Format = "phpunit"
 	FormatFlutterTest   Format = "flutter_test"  // flutter test and dart test share one reporter
 	FormatSearch        Format = "search"        // rg, grep

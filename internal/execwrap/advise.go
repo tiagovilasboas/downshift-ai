@@ -24,6 +24,7 @@ var adviseFamilies = map[Family]bool{
 	FamilyCypress:     true,
 	FamilyTSC:         true,
 	FamilyNextBuild:   true,
+	FamilyViteBuild:   true,
 }
 
 // WorthAdvising reports whether a harness that can only advise (exit 2 and
