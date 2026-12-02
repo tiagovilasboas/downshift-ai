@@ -34,3 +34,19 @@ func prettierCheckInvariant(in, out []byte) []string {
 	}
 	return nil
 }
+
+// pipListInvariant: every row's fields come back in order, joined by one space
+// (pip_list).
+func pipListInvariant(in, out []byte) []string {
+	var want []string
+	for i, l := range strings.Split(strings.TrimSuffix(string(in), "\n"), "\n") {
+		if i < 2 {
+			continue
+		}
+		want = append(want, strings.Join(strings.Fields(l), " "))
+	}
+	if got := strings.TrimSuffix(string(out), "\n"); got != strings.Join(want, "\n") {
+		return []string{"a name or a version changed"}
+	}
+	return nil
+}

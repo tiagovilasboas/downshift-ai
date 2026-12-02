@@ -137,6 +137,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	// brew outdated rows and the bun package tree (policy_pkglist.go).
 	FamilyBrewOutdated: {compressor.FormatBrewOutdated},
 	FamilyPrettier:     {compressor.FormatPrettierCheck},
+	FamilyPipList:      {compressor.FormatPipList},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
@@ -207,6 +208,7 @@ var commandFormats = map[Family]compressor.Format{
 	FamilyGolangciLint: compressor.FormatGolangciLint,
 	// prettier --check exits 1 when it lists a file; same rule.
 	FamilyPrettier: compressor.FormatPrettierCheck,
+	FamilyPipList:  compressor.FormatPipList,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

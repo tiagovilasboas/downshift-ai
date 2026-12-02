@@ -712,7 +712,7 @@ written. The family name is the only command fact telemetry keeps.
 | `cargo-tree` | `cargo tree` | compresses |
 | `cargo-audit` | `cargo audit` | passes through |
 | `cargo-outdated` | `cargo outdated` | passes through |
-| `pip-list` | `pip list` | passes through |
+| `pip-list` | `pip list`, `uv pip list` | compresses |
 | `pip-show` | `pip show` | passes through |
 | `pip-freeze` | `pip freeze` | passes through |
 | `pip-check` | `pip check` | passes through |

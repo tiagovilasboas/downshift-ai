@@ -33,7 +33,7 @@ var expectedFormatLists = [][]Format{
 	{FormatGoTestRuns}, {FormatGitRemote}, {FormatFileRead}, {FormatGlab},
 	{FormatAgentDesktop}, {FormatHTTPFetch}, {FormatCTest}, {FormatGeneric},
 	{FormatGitBranch}, {FormatGitRemoteList}, {FormatWgetDownload},
-	{FormatPsList}, {FormatDuSizes}, {FormatDfUsage}, {FormatBrewOutdated}, {FormatBunPmLs}, {FormatPrettierCheck},
+	{FormatPsList}, {FormatDuSizes}, {FormatDfUsage}, {FormatBrewOutdated}, {FormatBunPmLs}, {FormatPrettierCheck}, {FormatPipList},
 }
 
 // corpusInputs reads every fixture under testdata: inputs (.txt, .in) and

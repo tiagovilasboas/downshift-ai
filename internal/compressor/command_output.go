@@ -138,6 +138,8 @@ func applyCommandFormat(text []byte, f Format, h CommandHint) ([]byte, bool, str
 		return compressBunPmLs(text)
 	case FormatPrettierCheck:
 		return compressPrettierCheck(text)
+	case FormatPipList:
+		return compressPipList(text)
 	}
 	return applyFormatCompression(text, f)
 }
