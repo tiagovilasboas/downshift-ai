@@ -83,13 +83,13 @@ func TestHTTPFetchTextBodies(t *testing.T) {
 	}{
 		{"html page", page, CommandHint{},
 			[]string{"title: Orchard Field Guide\n# Orchard Field Guide\nLantern meadow", "[see more](/ref)", "Invented guide, version 3.\n",
-				"[downshift fetch: text/html body, " + strconv.Itoa(len(page)) + " bytes; as text without scripts, styles, navigation and tags; ", " bytes of that text cut; not stored, run the command again for the whole response]\n"},
+				"[downshift fetch: text/html, " + strconv.Itoa(len(page)) + " bytes; as text, no scripts/styles/nav/tags; ", " bytes cut; not kept, rerun for all]\n"},
 			[]string{"<p", "<script", "window.state", "margin", "Section 1"}, 1100},
 		{"html page with headers", fetchResponse("200", page), CommandHint{HTTPHeaders: true},
-			[]string{"HTTP/2 200\n", "set-cookie: [redacted]\n", "\n\ntitle: Orchard Field Guide\n", "text/html body, " + strconv.Itoa(len(page)) + " bytes"},
+			[]string{"HTTP/2 200\n", "set-cookie: [redacted]\n", "\n\ntitle: Orchard Field Guide\n", "text/html, " + strconv.Itoa(len(page)) + " bytes"},
 			[]string{fetchSecretValue, "<script"}, 1300},
 		{"plain text", text, CommandHint{},
-			[]string{"   A line of plain text with trailing blanks.\n\n   A line", "[downshift fetch: text/plain body, " + strconv.Itoa(len(text)) + " bytes; without trailing blanks and repeated blank lines; "},
+			[]string{"   A line of plain text with trailing blanks.\n\n   A line", "[downshift fetch: text/plain, " + strconv.Itoa(len(text)) + " bytes; trailing and repeated blanks dropped; "},
 			[]string{"blanks. ", "\n\n\n"}, 1100},
 	} {
 		out, ok, _ := compressHTTPFetch([]byte(tc.in), tc.hint)
@@ -128,7 +128,7 @@ func TestHTTPFetchHTMLDangerKeepsWholeText(t *testing.T) {
 	b.WriteString("</body></html>\n")
 	out, ok, _ := compressHTTPFetch([]byte(b.String()), CommandHint{})
 	got := string(out)
-	if !ok || strings.Count(got, "error: the orchard gate failed to open\n") != 40 || strings.Contains(got, "bytes of that text cut") || strings.Contains(got, "xxxx") {
+	if !ok || strings.Count(got, "error: the orchard gate failed to open\n") != 40 || strings.Contains(got, "bytes cut;") || strings.Contains(got, "xxxx") {
 		t.Errorf("ok=%v\n%s", ok, got)
 	}
 }

@@ -20,10 +20,10 @@ func fetchTextView(body string) (kind, view, how string) {
 		return kind, body, ""
 	}
 	if kind == "text/html" {
-		return kind, htmlText(body), "as text without scripts, styles, navigation and tags"
+		return kind, htmlText(body), "as text, no scripts/styles/nav/tags"
 	}
 	if v := squeezeText(body); v != body {
-		return kind, v, "without trailing blanks and repeated blank lines"
+		return kind, v, "trailing and repeated blanks dropped"
 	}
 	return kind, body, ""
 }

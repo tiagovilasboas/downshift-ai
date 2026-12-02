@@ -30,7 +30,7 @@ func TestHTTPFetchCapsHeadersAndBody(t *testing.T) {
 	for _, want := range []string{
 		"HTTP/2 200\n", "content-type: text/html\n", "set-cookie: [redacted]\n",
 		"Authorization: [redacted]\n", "x-api-key: [redacted]\n", "[... 2 other headers]\n",
-		"bytes cut ...]\n", "[downshift fetch: text/html body, 8100 bytes; as text without scripts", "bytes of that text cut; not stored, run the command again",
+		"bytes cut ...]\n", "[downshift fetch: text/html, 8100 bytes; as text, no scripts", "bytes cut; not kept, rerun for all]",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("view lacks %q:\n%s", want, text)
