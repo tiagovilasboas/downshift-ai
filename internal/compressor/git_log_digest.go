@@ -19,11 +19,12 @@ import (
 // reGitStatTotals picks the counts out of a stat summary line.
 var reGitStatTotals = lazyre.New(`^ (\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?$`)
 
-// gitLogFullDigest renders a default-format log; false when input is not one.
+// gitLogFullDigest renders a default-format log, or a log with patches
+// (gitLogPatchDigest); false when input is neither.
 func gitLogFullDigest(input []byte) ([]byte, bool) {
 	entries, ok := parseGitLog(string(input))
 	if !ok {
-		return nil, false
+		return gitLogPatchDigest(input)
 	}
 	var b strings.Builder
 	for i, e := range entries {
