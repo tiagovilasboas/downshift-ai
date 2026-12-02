@@ -650,3 +650,5 @@ clean     git_branch       gitbranch_all_long.txt
 clean     du_sizes         du_many_small.txt
 clean     git_branch       gitbranch_all_remote_only.txt
 clean     bun_pm_ls        bun_pm_ls_small.txt
+clean     json_prune  json_prune_gh_api_pull.txt
+preserve  json_prune  json_prune_rate_limit.txt

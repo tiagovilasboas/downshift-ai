@@ -143,6 +143,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyBrewOutdated: {compressor.FormatBrewOutdated},
 	FamilyPrettier:     {compressor.FormatPrettierCheck},
 	FamilyPipList:      {compressor.FormatPipList},
+	FamilyGhApi:        {compressor.FormatJSONPrune},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// Logs of no shape of their own: only the generic chain applies.
 	FamilyDenoTest:  {compressor.FormatGeneric},
@@ -214,6 +215,8 @@ var commandFormats = map[Family]compressor.Format{
 	// prettier --check exits 1 when it lists a file; same rule.
 	FamilyPrettier: compressor.FormatPrettierCheck,
 	FamilyPipList:  compressor.FormatPipList,
+	// A plain read only; flags choose (commandPlan).
+	FamilyGhApi: compressor.FormatJSONPrune,
 }
 
 // stderrIsReport lists the families whose stderr is part of what the

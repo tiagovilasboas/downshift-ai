@@ -3,7 +3,11 @@
 
 package execwrap
 
-import "github.com/tiagovilasboas/downshift-ai/internal/compressor"
+import (
+	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
+)
 
 // commandPlan names the compressor format of a command-directed family and
 // what the compressor needs to know about the argv (compressor.CommandHint).
@@ -22,6 +26,11 @@ func commandPlan(family Family, argv []string) (compressor.Format, compressor.Co
 		return rgPlan(argv[1:])
 	case FamilyGrep:
 		return grepPlan(argv[1:])
+	case FamilyGhApi:
+		if ghAPIPlainRead(argv[2:]) {
+			return compressor.FormatJSONPrune, compressor.CommandHint{}
+		}
+		return compressor.FormatUnknown, compressor.CommandHint{}
 	case FamilyLs:
 		if lsRecursive(argv[1:]) {
 			return compressor.FormatLsRecursive, compressor.CommandHint{}
@@ -101,4 +110,34 @@ func displayWord(w string) string {
 		}
 	}
 	return w
+}
+
+// ghAPIPlainRead reports a `gh api ENDPOINT` read whose output is the JSON
+// document as GitHub sent it: one endpoint, and only -H/--header, --hostname,
+// --cache or a GET method. --jq, --template, --include, --paginate, fields and
+// any other flag keep the output raw.
+func ghAPIPlainRead(args []string) bool {
+	endpoints := 0
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "-H" || a == "--header" || a == "--hostname" || a == "--cache":
+			i++
+			if i >= len(args) {
+				return false
+			}
+		case strings.HasPrefix(a, "--header=") || strings.HasPrefix(a, "--hostname=") || strings.HasPrefix(a, "--cache="):
+		case a == "-X" || a == "--method":
+			i++
+			if i >= len(args) || !strings.EqualFold(args[i], "GET") {
+				return false
+			}
+		case strings.EqualFold(a, "--method=GET"):
+		case strings.HasPrefix(a, "-"):
+			return false
+		default:
+			endpoints++
+		}
+	}
+	return endpoints == 1
 }
