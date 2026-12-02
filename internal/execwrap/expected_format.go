@@ -40,11 +40,16 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyJest:       {compressor.FormatJest},
 	// A package script runs vitest or jest; the compressor tells them apart
 	// by their output (compressor.JSTestRunner on a failed run).
-	FamilyNpmTest:      {compressor.FormatVitest, compressor.FormatJest, compressor.FormatNodeTest, compressor.FormatKarma},
-	FamilyPnpmTest:     {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
-	FamilyYarnTest:     {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
-	FamilyCypress:      {compressor.FormatCypress},
-	FamilyNextBuild:    {compressor.FormatNextBuild},
+	FamilyNpmTest:   {compressor.FormatVitest, compressor.FormatJest, compressor.FormatNodeTest, compressor.FormatKarma},
+	FamilyPnpmTest:  {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
+	FamilyYarnTest:  {compressor.FormatVitest, compressor.FormatJest, compressor.FormatKarma},
+	FamilyCypress:   {compressor.FormatCypress},
+	FamilyNextBuild: {compressor.FormatNextBuild},
+	// A build script usually runs vite; other bundlers stay raw.
+	FamilyViteBuild:    {compressor.FormatViteBuild},
+	FamilyNpmBuild:     {compressor.FormatViteBuild},
+	FamilyPnpmBuild:    {compressor.FormatViteBuild},
+	FamilyYarnBuild:    {compressor.FormatViteBuild},
 	FamilyNgTest:       {compressor.FormatKarma},
 	FamilyNgBuild:      {compressor.FormatNgBuild},
 	FamilyPHPUnit:      {compressor.FormatPHPUnit},

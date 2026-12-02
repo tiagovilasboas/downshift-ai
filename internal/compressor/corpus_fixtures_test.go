@@ -72,6 +72,7 @@ var rawFixtures = []string{
 	"next_build_warning.txt",
 	"next_build_truncated.txt",
 	"next_build_unknown_output.txt",
+	"vite_build_small_table.txt",
 	"phpunit_fail_actionable.txt",
 	// flutter test and dart test: failures, test print output and pub get
 	// chatter stay raw.
@@ -123,6 +124,7 @@ var cleanFixtures = []cleanFixture{
 	{"tsc_pass_clean.txt", []string{"0 errors"}},
 	{"jest_pass_clean.txt", []string{"25 passed", "3 suites", "1 suite skipped", "1 todo"}},
 	{"next_build_pass.txt", []string{"5 routes", "8.2s"}},
+	{"vite_build_npm_script.txt", []string{"54 files", "70ms", "dist/assets/index-p9bHR58e.css", "+43 more files"}},
 	{"gradle_pass_build.txt", []string{"BUILD SUCCESSFUL in 12s", "14 actionable tasks: 9 executed, 5 up-to-date", "14 tasks"}},
 	{"gradle_pass_uptodate.txt", []string{"BUILD SUCCESSFUL in 1s", "14 actionable tasks: 14 up-to-date", "Starting a Gradle Daemon"}},
 	{"gradle_pass_test.txt", []string{"BUILD SUCCESSFUL in 8s", "6 actionable tasks: 2 executed, 4 up-to-date"}},

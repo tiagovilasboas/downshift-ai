@@ -83,8 +83,9 @@ terraform_plan	1	317	82
 tsc	3	946	231
 turbo	1	494	110
 unified_diff	2	951	949
+vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	120	183897	88458
+@lossless	121	187807	89216
 @lossy	70	215230	90629
-@total	190	399127	179087
+@total	191	403037	179845
