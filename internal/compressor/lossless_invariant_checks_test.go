@@ -318,6 +318,7 @@ var invariants = map[compressor.Format]invariant{
 	compressor.FormatDfUsage:       sameWordsInvariant,
 	compressor.FormatBrewOutdated:  brewOutdatedInvariant,
 	compressor.FormatBunPmLs:       bunPmLsInvariant,
+	compressor.FormatPrettierCheck: prettierCheckInvariant,
 	compressor.FormatEslint:        eslintInvariant,
 	compressor.FormatGolangciLint:  golangciLintInvariant,
 }

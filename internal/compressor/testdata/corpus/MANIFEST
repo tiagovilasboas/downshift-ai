@@ -633,6 +633,8 @@ preserve  df_usage    df_wrapped_preserve.txt
 # the tree drawing becomes indentation and a run of one scope shares a line.
 clean     brew_outdated brew_outdated_verbose.txt
 preserve  brew_outdated brew_outdated_names.txt
+clean     prettier_check prettier_check_unformatted.txt
+preserve  prettier_check prettier_check_clean_run.txt
 clean     bun_pm_ls   bun_pm_ls_flat.txt
 clean     bun_pm_ls   bun_pm_ls_all.txt
 preserve  bun_pm_ls   bun_pm_ls_nested_group_preserve.txt

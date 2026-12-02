@@ -155,6 +155,11 @@ class FixtureTest(unittest.TestCase):
                                                head_to_head.re.compile(pattern, head_to_head.re.M))
             self.assertEqual(len(found), len(lines), pattern)
 
+    def test_failure_lines_keep_only_the_group_when_the_pattern_has_one(self):
+        raw = b"Checking formatting...\n[warn] src/a.js\n[warn] Code style issues found in 1 file. Run Prettier.\n"
+        found = head_to_head.failure_lines(raw, head_to_head.re.compile(families.PRETTIER_FAIL, head_to_head.re.M))
+        self.assertEqual(found, ["src/a.js"])
+
 
 class FamiliesTest(unittest.TestCase):
     def test_family_rows_follow_the_polyglot_rows(self):
@@ -186,7 +191,7 @@ class FamiliesTest(unittest.TestCase):
 
     def test_failure_patterns_match_go_and_prettier_lines(self):
         samples = {
-            families.PRETTIER_FAIL: ["[warn] src/part0.js", "[warn] Code style issues found in 8 files."],
+            families.PRETTIER_FAIL: ["[warn] src/part0.js", "[warn] src/part1.ts"],
             families.GO_ERR_FAIL: ["alpha/alpha.go:4:9: undefined: undefinedName", "report.go:9:2: unreachable code"],
             families.GO_TEST_FAIL: ["--- FAIL: TestAddWrongly (0.00s)", "    calc_test.go:187: Add(2, 2) = 4, want 5"],
         }
