@@ -652,3 +652,5 @@ clean     git_branch       gitbranch_all_remote_only.txt
 clean     bun_pm_ls        bun_pm_ls_small.txt
 clean     json_prune  json_prune_gh_api_pull.txt
 preserve  json_prune  json_prune_rate_limit.txt
+clean     pre_commit  pre_commit_all_passed.txt
+preserve  pre_commit  pre_commit_config_unstaged.txt

@@ -12,6 +12,11 @@ func pythonToolingFamily(argv []string) Family {
 
 	prog := argv[0]
 
+	// pre-commit run: the hook runner's status rows (FormatPreCommit).
+	if prog == "pre-commit" && len(argv) >= 2 && argv[1] == "run" {
+		return FamilyPreCommit
+	}
+
 	// pip
 	if (prog == "pip" || prog == "pip3") && len(argv) >= 2 {
 		switch argv[1] {

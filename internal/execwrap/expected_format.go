@@ -143,6 +143,7 @@ var expectedFormats = map[Family][]compressor.Format{
 	FamilyBrewOutdated: {compressor.FormatBrewOutdated},
 	FamilyPrettier:     {compressor.FormatPrettierCheck},
 	FamilyPipList:      {compressor.FormatPipList},
+	FamilyPreCommit:    {compressor.FormatPreCommit},
 	FamilyGhApi:        {compressor.FormatJSONPrune},
 	FamilyBunPmLs:      {compressor.FormatBunPmLs},
 	// Logs of no shape of their own: only the generic chain applies.
@@ -215,6 +216,8 @@ var commandFormats = map[Family]compressor.Format{
 	// prettier --check exits 1 when it lists a file; same rule.
 	FamilyPrettier: compressor.FormatPrettierCheck,
 	FamilyPipList:  compressor.FormatPipList,
+	// pre-commit run exits 1 when a hook fails; failed blocks stay as printed.
+	FamilyPreCommit: compressor.FormatPreCommit,
 	// A plain read only; flags choose (commandPlan).
 	FamilyGhApi: compressor.FormatJSONPrune,
 }

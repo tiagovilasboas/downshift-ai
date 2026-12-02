@@ -50,3 +50,41 @@ func pipListInvariant(in, out []byte) []string {
 	}
 	return nil
 }
+
+// preCommitInvariant: every line but the passed and skipped hook rows and the
+// environment setup lines comes back in order, and the closing line counts
+// the hooks by status (pre_commit).
+func preCommitInvariant(in, out []byte) []string {
+	var want []string
+	counts := map[string]int{}
+	for _, l := range strings.Split(strings.TrimSuffix(string(in), "\n"), "\n") {
+		status := ""
+		for _, s := range []string{"Passed", "Skipped", "Failed"} {
+			if strings.HasSuffix(l, s) && strings.Contains(l, "..") {
+				status = s
+			}
+		}
+		switch {
+		case status == "Passed", status == "Skipped":
+			counts[status]++
+		case strings.HasPrefix(l, "[INFO] Initializing environment for "),
+			strings.HasPrefix(l, "[INFO] Installing environment for "),
+			l == "[INFO] Once installed this environment will be reused.",
+			l == "[INFO] This may take a few minutes...":
+		default:
+			if status == "Failed" {
+				counts[status]++
+			}
+			want = append(want, l)
+		}
+	}
+	last := fmt.Sprintf("pre-commit: %d passed, %d skipped", counts["Passed"], counts["Skipped"])
+	if counts["Failed"] > 0 {
+		last += fmt.Sprintf(", %d failed", counts["Failed"])
+	}
+	want = append(want, last)
+	if got := strings.TrimSuffix(string(out), "\n"); got != strings.Join(want, "\n") {
+		return []string{"a kept line or the hook count changed"}
+	}
+	return nil
+}
