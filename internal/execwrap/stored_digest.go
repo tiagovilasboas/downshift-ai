@@ -21,6 +21,7 @@ var digestOnlyFormats = map[Family]compressor.Format{
 	FamilyCargoCheck:  compressor.FormatCargoBuild,
 	FamilyCargoClippy: compressor.FormatCargoClippy,
 	FamilyGitLog:      compressor.FormatGitLog,
+	FamilyGitDiff:     compressor.FormatGitDiff,
 	FamilyPytest:      compressor.FormatPytest,
 	// docker ps and kubectl get pods are compacted by detection; with CCR on
 	// the rows that need no look fold into counts.

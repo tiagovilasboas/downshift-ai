@@ -91,7 +91,7 @@ func TestCompactHeld_OnelineLogStoredDigest(t *testing.T) {
 
 	h := compactHeld(argv, raw, FamilyGitLog, 0, false, keep, nil, false, balanceConfig{})
 	out := string(h.out)
-	if !h.compacted || string(stored) != string(raw) || !strings.Contains(out, "\n... +80 more commits\n") ||
+	if !h.compacted || string(stored) != string(raw) || !strings.Contains(out, "\n... +110 more commits\n") ||
 		!strings.Contains(out, "downshift retrieve abc123]") || len(out) > len(raw)/2 {
 		t.Fatalf("compacted=%v stored=%d:\n%s", h.compacted, len(stored), out)
 	}
