@@ -666,7 +666,7 @@ written. The family name is the only command fact telemetry keeps.
 | `grafana-cli` | `grafana-cli` | passes through |
 | `datadog-ci` | `datadog-ci` | passes through |
 | `git-status` | `git status`, `gt status` (Graphite pass-through) | compresses |
-| `git-log` | `git log`. Once CCR stores the log, a default-format (or `--stat`) log and a one-line log keep their first 10 commits as `hash [refs] subject` (72 characters; a `--stat` block as `[N files +A -D]`) and count the rest | compresses |
+| `git-log` | `git log`. Once CCR stores the log, a default-format (or `--stat`) log and a one-line log keep their first 10 commits as `hash [refs] subject` (72 characters; a `--stat` block as `[N files +A -D]`) and count the rest. A `git log -p` keeps the same commit lines with the patch totals, then one `path +A -D` row per file (`binary`, `(new)`, `(deleted)`; 12 per commit, the rest counted); every hunk comes back with `downshift retrieve` | compresses |
 | `git-diff` | `git diff`, `gt diff` (Graphite pass-through). Once CCR stores it, a `git diff --stat` folds a directory of 3 or more files into `dir/ (N files, ~M changes)`; a root file, a rename and a path with a danger word keep their own row, and the summary line stays | compresses |
 | `git-show` | `git show` | compresses |
 | `git-branch` | `git branch` (padding, remote prefix headers; lossless) | compresses |
