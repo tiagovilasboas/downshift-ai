@@ -77,8 +77,9 @@ test('a spawned agent shows in the pane while it runs, and leaves the rows, stil
 
   await $.agent.spawn(spawnInput('toolu_1', { model: 'haiku' }))
   let ui = await $.ui.mount(pane('desktop'))
-  expect(await ui.find({ type: 'Text', text: /^general-purpose · job toolu_1$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^haiku$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^orchestrator opus-5-5$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^job toolu_1$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^haiku \? · general-purpose$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^1 active · 1 total$/ })).toBeDefined()
   await ui.unmount()
 
@@ -295,7 +296,7 @@ test('many agents: the pane lists a bounded number and says how many more', asyn
     await $.agent.spawn(spawnInput(`toolu_${i}`))
   }
   const ui = await $.ui.mount(pane('terminal', 40))
-  expect(await ui.findAll({ type: 'Text', text: /^◐ general-purpose · job toolu_\d+$/ })).toHaveLength(5)
+  expect(await ui.findAll({ type: 'Text', text: /^ {2}◐ └ general-purpose .+ · job toolu_\d+$/ })).toHaveLength(5)
   expect(await ui.find({ type: 'Text', text: /^\+40 more in the full report$/ })).toBeDefined()
   await ui.unmount()
 })

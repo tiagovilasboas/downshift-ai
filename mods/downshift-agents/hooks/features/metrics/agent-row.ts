@@ -8,7 +8,9 @@
 import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
 import { elapsed, modelName, shortModel } from '../../shared/ui/format'
+import { t } from '../../shared/i18n/i18n'
 import { modelClaim, spawnOf, taskOf, visibleAgents } from './normalize'
+import type { ModelClaim } from './normalize'
 
 /** At most this many agent rows; the rest are counted and left to the report. */
 export const MAX_AGENT_ROWS = 5
@@ -64,4 +66,15 @@ export function agentLine(agent: Agent, snapshot: DownshiftSnapshot, now: number
     isMoved: wasMoved(agent, snapshot),
     time: elapsed((agent.endedAt ?? now) - agent.startedAt),
   }
+}
+
+/** "haiku-5-5" when observed, "haiku-5-5 (decided)" otherwise: the model and how it is known. */
+export function claimText(c: ModelClaim): string {
+  const name = modelName(c.model)
+  return c.basis === 'observed' ? name : `${name} (${t(`claim.${c.basis}`)})`
+}
+
+/** The evidence behind a model claim as one muted mark: ✓ observed, ~ decided, ? requested, ↑ inherited. */
+export function claimMark(c: ModelClaim): string {
+  return { observed: '✓', decided: '~', requested: '?', inherited: '↑' }[c.basis]
 }

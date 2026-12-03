@@ -36,7 +36,8 @@ export const en = {
   'band.active_one': 'active',
   'band.active_other': 'active',
   'band.failed': '{n} failed',
-  'band.saved': 'Saved',
+  'band.compact': 'Compact',
+  'band.downshiftNa': 'Downshift n/a',
   'band.logoAlt': 'downshift agents logo',
   'tasks.doneAlt': '{done} of {total} tasks done',
 
@@ -83,6 +84,8 @@ export const en = {
   'agents.noneYet': 'No agent ran in this session yet.',
   'agents.more': '+{n} more in the full report',
   'agents.agentAlt': '{status} agent',
+  'agents.orchestrator': 'orchestrator',
+  'agents.orchestratorAlt': 'orchestrator {state}',
   'agents.inherit': 'inherit',
   'agents.lastTool': ' · last {tool}',
   'agents.tokensNone': 'not reported yet',

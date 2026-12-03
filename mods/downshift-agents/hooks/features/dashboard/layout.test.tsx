@@ -84,7 +84,6 @@ async function drawn(ui: Mounted, patterns: RegExp[]): Promise<string[]> {
 const REMOVED = [
   /Top families|Principais famílias/,
   /Raw \(measured\)|Bruto \(medido\)/,
-  /orchestrator|orquestrador/,
   /Direct calls|Chamadas diretas/,
   /Skills · 30|Model changed|Modelo trocado|Moved by Downshift|Movidos pelo Downshift/,
   /Premium|On the session model|No modelo da sessão|COMPACTOR|COMPACTADOR|ROUTING|ROTEAMENTO/,
@@ -256,26 +255,50 @@ const spawnTwo = async ($: Engine) => {
   }
 }
 
-test('an agent row is its mark, type · task, the short model with ⇄ when Downshift moved it, and the time', async ($, on) => {
-  withDownshift(on, await panelMoving())
-  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
-  await $.command.run(SUMMARY)
-  await spawnTwo($)
-  await $.command.run(SUMMARY)
+const ROOT: Record<Lang, { terminal: RegExp; desktop: RegExp; alt: string }> = {
+  en: { terminal: /^◆ orchestrator opus-5-5$/, desktop: /^orchestrator opus-5-5$/, alt: 'orchestrator running' },
+  pt: { terminal: /^◆ orquestrador opus-5-5$/, desktop: /^orquestrador opus-5-5$/, alt: 'orquestrador: rodando' },
+}
 
-  let ui = await $.ui.mount(pane('terminal', 80))
-  expect(await missing(ui, [/^2 active · 2 total$/, /^◐ general-purpose · task a1$/, /^◐ general-purpose · task a2$/, /^haiku ⇄ {2}0s$/, /^opus {2}0s$/])).toEqual([])
-  expect(await drawn(ui, REMOVED)).toEqual([])
-  await ui.unmount()
+for (const lang of ['en', 'pt'] as const) {
+  test(`the agents tree (${lang}): the orchestrator is the root, an agent row is its type, model claim with ⇄ when moved, task and time, a child indents under its parent`, async ($, on) => {
+    withDownshift(on, await panelMoving(), lang)
+    on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
+    await $.command.run(SUMMARY)
+    await spawnTwo($)
+    await $.agent.spawn({ tool_use_id: 'a3', prompt: 'x', description: 'task a3', subagentType: 'Explore', provider: ORIGIN, parentModel: 'claude-opus-5-5', parentAgentId: 'agent-a1', background: false, fork: false })
+    await $.command.run(SUMMARY)
+    const decided = lang === 'en' ? 'decided' : 'decidido'
+    const inherited = lang === 'en' ? 'inherited' : 'herdado'
+    const running = lang === 'en' ? 'running' : 'rodando'
 
-  ui = await $.ui.mount(pane('desktop', 80))
-  expect(await missing(ui, [/^general-purpose · task a1$/, /^haiku ⇄$/, /^opus$/])).toEqual([])
-  expect((await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'divider')).toHaveLength(1)
-  expect(await drawn(ui, REMOVED)).toEqual([])
-  await ui.unmount()
-})
+    let ui = await $.ui.mount(pane('terminal', 80))
+    const rows = (await ui.findAll({ type: 'Text', text: /└|orchestrator|orquestrador/ })).map(x => (x as { text?: string }).text)
+    // the root first, then a1, its child a3 one level deeper, then a2
+    expect(rows.filter(r => r !== undefined && /^(◆|\s+◐)/.test(r))).toEqual([
+      lang === 'en' ? '◆ orchestrator opus-5-5' : '◆ orquestrador opus-5-5',
+      `  ◐ └ general-purpose haiku-5-5 (${decided}) ⇄ · task a1`,
+      `    ◐ └ Explore opus-5-5 (${inherited}) · task a3`,
+      `  ◐ └ general-purpose opus-5-5 (${inherited}) · task a2`,
+    ])
+    expect(await missing(ui, [ROOT[lang].terminal, new RegExp(`^${running} · 0s$`)])).toEqual([])
+    expect(await drawn(ui, REMOVED)).toEqual([])
+    await ui.unmount()
 
-test('the band never takes a frame, and names the tokens saved only when there are some', async ($, on) => {
+    ui = await $.ui.mount(pane('desktop', 80))
+    expect(await missing(ui, [ROOT[lang].desktop, /^task a1$/, /^haiku-5-5 ~ ⇄ · general-purpose$/, /^opus-5-5 ↑ · general-purpose$/])).toEqual([])
+    const art = await ui.findAll({ type: 'Svg' })
+    expect(art.filter(s => s.props.alt === 'divider')).toHaveLength(2)
+    expect(art.some(s => s.props.alt === ROOT[lang].alt)).toBe(true)
+    // a1 and a2 hang one level under the root, a3 one more under a1
+    const indents = (await ui.findAll({ type: 'Box' })).map(b => b.props.marginLeft).filter(m => m !== undefined)
+    expect(indents).toEqual([2, 4, 2])
+    expect(await drawn(ui, REMOVED)).toEqual([])
+    await ui.unmount()
+  })
+}
+
+test('the band never takes a frame, and names the Compactor saving; no blocked count without a blocked task', async ($, on) => {
   withDownshift(on)
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
@@ -285,8 +308,8 @@ test('the band never takes a frame, and names the tokens saved only when there a
 
   let ui = await $.ui.mount(band(120, 10))
   expect(await framedBoxes(ui)).toHaveLength(0)
-  expect(await missing(ui, [/Saved ~14\.4k\*/, /Downshift - v0\.23\.0/])).toEqual([])
-  expect(await drawn(ui, [/Compact|blocked|n\/a/])).toEqual([])
+  expect(await missing(ui, [/Compact ~14\.4k\*/, /Downshift - v0\.23\.0/])).toEqual([])
+  expect(await drawn(ui, [/blocked|n\/a|Saved/])).toEqual([])
   await ui.unmount()
 
   ui = await $.ui.mount(band(50, 10))
