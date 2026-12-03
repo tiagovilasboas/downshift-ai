@@ -52,15 +52,17 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.29.0
+## New in v0.29.1
 
+- **Large searches fold (`#341`)**: a `grep -rn`, `rg -n` or `git grep -n` result over 2 KiB prints the totals and the largest directories once CCR stores it; 906 matches go from 15,354 bytes to about 1.6 KB, and `downshift retrieve` returns every match.
+- **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
 - **Secrets stay out (`#327`, `#333`, `#335`)**: `curl`, `wget`, `env` and `ps` output is never stored, a response kept raw is still redacted, and more credentials are recognised (connection strings, private keys, JWTs, JSON members such as `"access_token"`).
 - **Large responses are cut (`#336`)**: a 3 MB log fetched with `curl` prints 1,018 bytes with its failure line kept, instead of the whole body.
 - **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; `/ds-agents report` holds the detail.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-03): on 52 offline commands Downshift cut 87.9% of the bytes and kept 45 of 45 failure lines; rtk 1.1.0 cut 47.8% and kept 29.
 
-[v0.29.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.0.md)
+[v0.29.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.1.md)
 
 ## New in v0.25.0
 

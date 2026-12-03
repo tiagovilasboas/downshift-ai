@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-03
+
 ### Changed
 
 - **The `downshift-agents` pane gets its detail back, behind Details.** It still opens lean, and its five buttons are back: All agents / Active only, Details / Less, Hide band / Show band, Full report and Refresh. Details expands the pane in place with every task and its status, detail lines under each agent (requested and effective model, tools, tokens, Downshift's reason) and the Compactor, Routing and Efficiency cards, on the terminal and on the desktop, in English or Portuguese. All agents lists every agent of the session; Active only keeps the rows that need a look. `/ds-agents band` still hides the band.

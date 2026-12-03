@@ -52,15 +52,17 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.29.0
+## Novo na v0.29.1
 
+- **Buscas grandes viram resumo (`#341`)**: um resultado de `grep -rn`, `rg -n` ou `git grep -n` acima de 2 KiB imprime os totais e os maiores diretórios quando o CCR o guarda; 906 ocorrências vão de 15.354 bytes para cerca de 1,6 KB, e `downshift retrieve` devolve todas.
+- **O pane de agentes recupera o detalhe (`#342`)**: continua abrindo enxuto; Detalhes expande as tarefas, os modelos, ferramentas e tokens de cada agente e os cards de Compactador, Roteamento e Eficiência, e os botões Todos os agentes e Ocultar faixa voltaram.
 - **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
 - **Respostas grandes são cortadas (`#336`)**: um log de 3 MB buscado com `curl` imprime 1.018 bytes, com a linha de falha mantida, em vez do corpo inteiro.
 - **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; o detalhe fica em `/ds-agents report`.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 03/12/2026): em 52 comandos offline o Downshift cortou 87,9% dos bytes e manteve 45 de 45 linhas de falha; o rtk 1.1.0 cortou 47,8% e manteve 29.
 
-[Notas da v0.29.0](../releases/v0.29.0.md)
+[Notas da v0.29.1](../releases/v0.29.1.md)
 
 ## Novo na v0.25.0
 
