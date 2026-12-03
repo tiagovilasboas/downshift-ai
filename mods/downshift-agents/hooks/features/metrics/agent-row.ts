@@ -7,9 +7,9 @@
 
 import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
-import { elapsed, modelName, shortModel } from '../../shared/ui/format'
+import { modelName } from '../../shared/ui/format'
 import { t } from '../../shared/i18n/i18n'
-import { modelClaim, spawnOf, taskOf, visibleAgents } from './normalize'
+import { spawnOf, visibleAgents } from './normalize'
 import type { ModelClaim } from './normalize'
 
 /** At most this many agent rows; the rest are counted and left to the report. */
@@ -43,29 +43,6 @@ export function agentRows(agents: readonly Agent[], now: number): AgentRows {
 export function wasMoved(agent: Agent, snapshot: DownshiftSnapshot): boolean {
   const spawn = spawnOf(agent, snapshot)
   return spawn !== undefined && spawn.state === 'switched' && spawn.final !== 'unknown' && modelName(spawn.final) !== modelName(spawn.requested)
-}
-
-export type AgentLine = {
-  /** "Explore · map the hooks", or the type alone with no task. */
-  name: string
-  /** The model in short form, e.g. "haiku". */
-  model: string
-  /** Whether the model is the one that answered (evidence), not a request or a decision. */
-  isObserved: boolean
-  isMoved: boolean
-  time: string
-}
-
-export function agentLine(agent: Agent, snapshot: DownshiftSnapshot, now: number): AgentLine {
-  const claim = modelClaim(agent, spawnOf(agent, snapshot))
-  const task = taskOf(agent)
-  return {
-    name: task === undefined ? agent.type : `${agent.type} · ${task}`,
-    model: shortModel(claim.model),
-    isObserved: claim.basis === 'observed',
-    isMoved: wasMoved(agent, snapshot),
-    time: elapsed((agent.endedAt ?? now) - agent.startedAt),
-  }
 }
 
 /** "haiku-5-5" when observed, "haiku-5-5 (decided)" otherwise: the model and how it is known. */
