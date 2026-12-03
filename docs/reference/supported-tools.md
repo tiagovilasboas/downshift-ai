@@ -187,6 +187,7 @@ Once CCR stores the output, two more fold into a stored digest:
 | `find` | Indented path tree, lossless; `-exec`, `-delete` and other acting primaries are refused |
 | `tree` | Two-space indentation instead of the drawn prefix, a `/` on each directory, the summary kept; a run of more than 24 sibling files folds to the first 12 and a count unless a name holds a danger word. Lossy. tree's own error notes keep it raw; `-o`, `-H`, `-X`, `-J`, `-f`, `-i` and other format options are refused |
 | `grep -r`, `rg` | Matches grouped by file (`path:line:text` with `-n`, `path:text` without); up to 20 rows per file and 200 in all, then a count of what was cut; a row is read only under a path operand, so a single-file search stays raw |
+| `grep -rn`, `rg -n`, `git grep -n` (grouped form over 2 KiB, CCR on) | A stored digest: the totals, then up to 6 directories largest first (`dir/ (N matches in M files)`), 3 files each with 2 rows of up to 100 bytes (rows with a danger word first and whole), and a count of what is left out; `downshift retrieve` returns every match |
 | `grep -rl`, `rg -l` | A list of paths, shown as the find tree |
 | `grep -rc`, `rg -c` | `path:count` rows; files with a count of 0 folded into one count |
 

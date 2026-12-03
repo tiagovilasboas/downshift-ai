@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A large `grep -rn` / `rg -n` / `git grep -n` result prints a per-directory summary once CCR stored it.** A search over 906 matches in 181 files printed 15,354 bytes grouped by file; the stored digest prints the totals, the 6 largest directories with their top 3 files and 2 rows each, and a count of what it left out (about 1.6 KB), and `downshift retrieve` returns every match. Rows with a danger word come first and print whole; the ones the caps leave out are counted. A grouped form under 2 KiB, and a run CCR did not store, print as before.
+
 ## [0.29.0] - 2026-12-03
 
 ### Security
