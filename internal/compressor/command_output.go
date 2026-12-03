@@ -57,6 +57,20 @@ var failureKept = map[Format]bool{FormatWgetDownload: true, FormatEslint: true, 
 // CompressCommandOutputHint is CompressCommandOutput for the formats that
 // need a CommandHint (file_read, grep_rows); the others ignore it.
 func CompressCommandOutputHint(input []byte, f Format, exitCode int, h CommandHint) Result {
+	res := compressCommandOutput(input, f, exitCode, h)
+	if !res.Applied {
+		// A run kept raw (a failed transfer, a body that is not UTF-8, an
+		// escape byte) still never prints a credential.
+		if out, reason, ok := redactRawOutput(input, f, h); ok {
+			res.Output, res.Applied, res.ReducedBytes, res.Reason = out, true, len(out), reason
+		}
+	}
+	return res
+}
+
+// compressCommandOutput is CompressCommandOutputHint before the redaction of
+// a run it keeps raw.
+func compressCommandOutput(input []byte, f Format, exitCode int, h CommandHint) Result {
 	res := Result{Output: input, Format: f, OriginalBytes: len(input), ReducedBytes: len(input)}
 	switch {
 	case exitCode > 0 && !failureKept[f]:

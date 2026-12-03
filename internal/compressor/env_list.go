@@ -33,12 +33,33 @@ const (
 var (
 	// reEnvRow starts a variable: NAME=, NAME a shell or exported-function name.
 	reEnvRow = lazyre.New(`^([A-Za-z_][A-Za-z0-9_%.-]*)=`)
-	// reEnvSecretName is a variable whose value is a credential.
-	reEnvSecretName = lazyre.New(`(?i)(PASSWORD|PASSWD|PASSPHRASE|TOKEN|SECRET|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|_KEY$|^KEY$|CREDENTIAL|COOKIE|AUTH|SESSION)`)
+	// reEnvSecretName is a variable whose value is a credential. KEY, PASS,
+	// PWD and PAT count only as a whole word of the name (not KEYBOARD, PWD).
+	reEnvSecretName = lazyre.New(`(?i)(PASSWORD|PASSWD|PASSPHRASE|TOKEN|SECRET|API_?KEY|ACCESS_?KEY|PRIVATE_?KEY|(?:^|_)KEY(?:_|$)|CREDENTIAL|COOKIE|AUTH|SESSION|_PWD$|(?:^|_)PASS(?:_|$)|(?:^|_)PAT(?:_|$)|DSN|CONN(?:ECTION)?_?STR)`)
 	// reEnvPointerName points at a credential (a socket, a file) without
 	// holding it.
 	reEnvPointerName = lazyre.New(`(?i)_(SOCK|FILE|DIR|PATH)$`)
+	// reEnvPlainName has a secret word in it and holds no credential.
+	reEnvPlainName = lazyre.New(`(?i)(AUTHOR|^XDG_SESSION|^DESKTOP_SESSION$|^SESSION_MANAGER$|^TOKENIZERS_)`)
+	// reEnvPathHolder names a credential kept in a file; reEnvPathValue is
+	// that file's path.
+	reEnvPathHolder = lazyre.New(`(?i)(CREDENTIALS?$|^XAUTHORITY$)`)
+	reEnvPathValue  = lazyre.New(`^(?:[/~.]|[A-Za-z]:[\\/])\S*$`)
+	// reEnvValuePassword is a password inside a value: a connection string's
+	// "Password=x;" or "pwd=x".
+	reEnvValuePassword = lazyre.New(`(?i)\b(password|passwd|pwd)=[^;&\s]+`)
 )
+
+// envSecret reports whether the variable name holds a credential in value.
+func envSecret(name, value string) bool {
+	switch {
+	case reEnvPointerName.MatchString(name), reEnvPlainName.MatchString(name):
+		return false
+	case reEnvPathHolder.MatchString(name) && reEnvPathValue.MatchString(value):
+		return false
+	}
+	return reEnvSecretName.MatchString(name)
+}
 
 // compressEnvList prints every variable in its order with the value of each
 // credential (a name with TOKEN, SECRET, PASSWORD, API_KEY, AUTH, COOKIE, ...)
@@ -69,25 +90,63 @@ func compressEnvList(input []byte) ([]byte, bool, string) {
 // renderEnv writes the listing with its secrets redacted and, when shorten is
 // true, its long values cut. It reports whether a value was cut.
 func renderEnv(lines []string, shorten bool) (string, bool) {
+	rows := make([]envLine, len(lines))
+	for i, l := range lines {
+		rows[i] = envLine{text: l, end: "\n"}
+	}
+	return renderEnvLines(rows, shorten)
+}
+
+// envLine is one output line and the line ending it was printed with.
+type envLine struct{ text, end string }
+
+// redactEnvRaw redacts a listing that is otherwise kept as printed: every
+// line keeps its ending (a CR, no final newline).
+func redactEnvRaw(text string) string {
+	var rows []envLine
+	for _, l := range strings.SplitAfter(text, "\n") {
+		if l == "" {
+			continue
+		}
+		bare := strings.TrimRight(l, "\r\n")
+		rows = append(rows, envLine{text: bare, end: l[len(bare):]})
+	}
+	out, _ := renderEnvLines(rows, false)
+	return out
+}
+
+// renderEnvLines is renderEnv over lines with their own endings. The rows
+// after a secret belong to it until the next variable; inside a PEM block a
+// row is never a new variable (a base64 line can end in "="), and a private
+// key is a secret whatever its variable is called.
+func renderEnvLines(rows []envLine, shorten bool) (string, bool) {
 	var out strings.Builder
-	secret, cut := false, false
-	for _, l := range lines {
-		m := reEnvRow.FindStringSubmatch(l)
-		if m == nil {
+	secret, pem, cut := false, false, false
+	for _, r := range rows {
+		m := reEnvRow.FindStringSubmatch(r.text)
+		if m == nil || pem {
+			if pem && strings.Contains(r.text, "-----END") {
+				pem = false
+			}
 			if !secret {
-				out.WriteString(l + "\n")
+				out.WriteString(r.text + r.end)
 			}
 			continue
 		}
-		name, value := m[1], l[len(m[0]):]
-		secret = reEnvSecretName.MatchString(name) && !reEnvPointerName.MatchString(name)
+		name, value := m[1], r.text[len(m[0]):]
+		secret = envSecret(name, value)
+		if strings.Contains(value, "-----BEGIN") && !strings.Contains(value, "-----END") {
+			pem = true
+			secret = secret || strings.Contains(value, "PRIVATE KEY")
+		}
 		switch short := envShortValue(name, value); {
 		case secret && value != "":
 			value = redactedMark
 		case shorten && short != value:
 			value, cut = short, true
 		}
-		out.WriteString(name + "=" + value + "\n")
+		value = reEnvValuePassword.ReplaceAllString(value, "${1}="+redactedMark)
+		out.WriteString(name + "=" + value + r.end)
 	}
 	text, _ := RedactSecrets(out.String())
 	return text, cut
