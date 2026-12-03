@@ -17,7 +17,7 @@ import { shownProgress } from '../tasks/shown'
 import { t } from '../../shared/i18n/i18n'
 import { speak } from '../../shared/i18n/language'
 import { readAll, updateView } from '../../shared/state/atoms'
-import { ACCENT, MUTED } from '../../shared/ui/format'
+import { ACCENT, MUTED, clockTime } from '../../shared/ui/format'
 import { groundOfSettings } from '../../shared/ui/ground'
 import { graphicBody } from './desktop/body'
 import { glyphBody } from './glyph-body'
@@ -57,9 +57,17 @@ export function drawPane(on: On): void {
       <Box flexDirection="column" gap={isGraphic ? 'sm' : 0}>
         {isGraphic ? graphicBody($.ui.resolve(e), shown, columns, await groundOfSettings($)) : glyphBody(ui, shown, columns)}
         {controls($, ui, view)}
-        <Text color={MUTED} size="caption" wrap="wrap">
-          {t('note.estimate')}
-        </Text>
+        <Box flexDirection="row" justifyContent="space-between" gap={1} flexWrap="wrap">
+          <Text color={MUTED} size="caption" wrap="wrap">
+            {t('note.estimate')}
+          </Text>
+          {/* when Downshift was last read: Refresh moves it, so a press shows */}
+          {snapshot.status !== 'unknown' && (
+            <Text color={MUTED} size="caption">
+              {t('note.updated', { time: clockTime(snapshot.at) })}
+            </Text>
+          )}
+        </Box>
       </Box>
     )
   })

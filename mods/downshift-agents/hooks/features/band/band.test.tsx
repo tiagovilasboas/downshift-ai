@@ -13,7 +13,7 @@ import { PANEL_JSON } from '../downshift/panel.fixture'
 import { GLIDE_MS } from '../../shared/glide/glide'
 import { WARN } from '../../shared/ui/format'
 import { groundOf } from '../../shared/ui/ground'
-import { brandParts } from './band'
+import { bandSegments, brandParts, fitted } from './band'
 
 const UNCUT = { isStdoutTruncated: false, isStderrTruncated: false }
 
@@ -87,7 +87,7 @@ test('the desktop band draws a logo and a task bar as Svg beside the same figure
   expect(meter?.props.width).toBe(64)
   expect(meter?.props.height).toBe(12)
 
-  for (const text of [/Downshift - v0\.23\.0/, /Tasks 1\/2/, /50%/, /Agents 0 active/, /Saved ~14\.4k\*/]) {
+  for (const text of [/Downshift - v0\.23\.0/, /Tasks 1\/2/, /50%/, /Agents 0 active/, /Compact ~14\.4k\*/]) {
     expect(await ui.find({ type: 'Text', text })).toBeDefined()
   }
   expect(await ui.find({ type: 'Text', text: /━/ })).toBeUndefined()
@@ -161,3 +161,74 @@ test('brandParts and the band show an update badge only when updateAvailable and
     await ui.unmount()
   }
 })
+
+test('a terminal band wider than the terminal drops whole segments, the working task first, and never cuts a figure', () => {
+  const input = {
+    tasks: { total: 4, completed: 1, running: 1, blocked: 2, stale: 0, percent: 25 },
+    agents: { total: 3, active: 2, failed: 1, stale: 0 },
+    compact: 14400,
+    runs: { commands: 9, compacted: 4 },
+    isDownshiftOk: true,
+    version: '0.29.1',
+    working: { task: 'Review the band widths', others: 1 },
+  } as Parameters<typeof bandSegments>[0]
+  const width = (row: ReturnType<typeof bandSegments>) => row.reduce((n, s, i) => n + s.text.length + (i > 0 ? 3 : 0), 0)
+  for (let columns = 20; columns <= 160; columns++) {
+    const row = fitted(bandSegments(input, columns), columns)
+    expect(row[0]?.key).toBe('brand')
+    if (row.length > 1) {
+      expect(width(row)).toBeLessThanOrEqual(columns)
+    }
+  }
+  const keys = (columns: number) => fitted(bandSegments(input, columns), columns).map(s => s.key)
+  expect(keys(160)).toEqual(['brand', 'tasks', 'agents', 'working', 'blocked', 'compact'])
+  expect(keys(100)).toEqual(['brand', 'tasks', 'agents', 'compact'])
+})
+
+const BAND_TEXT = {
+  en: { blocked: /│ 1 blocked/, compact: /│ Compact ~14\.4k\*/, na: /│ Downshift n\/a/ },
+  pt: { blocked: /│ 1 bloqueada/, compact: /│ Compactado ~14,4 mil\*/, na: /│ Downshift indisponível/ },
+} as const
+
+for (const lang of ['en', 'pt'] as const) {
+  test(`the band (${lang}) counts blocked tasks from 80 columns and names the Compactor saving from 75`, async ($, on) => {
+    withSession(on)
+    if (lang === 'pt') {
+      on('config.list', () => ({ value: [{ key: 'language', value: 'português' }] }))
+    }
+    await startTasks($)
+    await $.tool.call({ tool: 'TaskCreate', subject: '3', description: 'x' })
+    await $.tool.call({ tool: 'TaskUpdate', taskId: '3', addBlockedBy: ['2'] })
+
+    for (const surface of ['terminal', 'desktop'] as const) {
+      let ui = await $.ui.mount(band(surface, 120, 10))
+      expect(await ui.find({ type: 'Text', text: surface === 'terminal' ? BAND_TEXT[lang].blocked : new RegExp(BAND_TEXT[lang].blocked.source.slice(2)) })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: surface === 'terminal' ? BAND_TEXT[lang].compact : new RegExp(BAND_TEXT[lang].compact.source.slice(2)) })).toBeDefined()
+      await ui.unmount()
+      ui = await $.ui.mount(band(surface, 78, 10))
+      expect(await ui.find({ type: 'Text', text: new RegExp(BAND_TEXT[lang].blocked.source.slice(2)) })).toBeUndefined()
+      // the longer Portuguese label no longer fits a 78-column terminal: it goes whole, never cut
+      const compactAt78 = await ui.find({ type: 'Text', text: new RegExp(BAND_TEXT[lang].compact.source.slice(2)) })
+      expect(compactAt78 === undefined).toBe(lang === 'pt' && surface === 'terminal')
+      await ui.unmount()
+    }
+  })
+
+  test(`the band (${lang}) says Downshift is not available when its panel failed`, async ($, on) => {
+    mock.clock(on, { now: 1000 })
+    on('session.id', () => ({ value: 'band-na' }))
+    on('process.run', () => ({ value: { exitCode: 2, stdout: '', stderr: '', ...UNCUT } }))
+    on('command.run', () => ({ text: '' }))
+    on('ui.render', ($, e) => {
+      const { Text } = $.ui.resolve(e)
+      return <Text>engine</Text>
+    })
+    if (lang === 'pt') {
+      on('config.list', () => ({ value: [{ key: 'language', value: 'português' }] }))
+    }
+    await $.command.run(SUMMARY)
+    const ui = await $.ui.mount(band('terminal', 120, 10))
+    expect(await ui.find({ type: 'Text', text: BAND_TEXT[lang].na })).toBeDefined()
+    await ui.unmount()
+  })
+}

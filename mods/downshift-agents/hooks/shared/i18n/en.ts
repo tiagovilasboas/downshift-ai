@@ -22,6 +22,7 @@ export const en = {
   'reason.missing': 'downshift is not on PATH or did not answer',
 
   'note.estimate': '* estimate',
+  'note.updated': 'Updated {time}',
   'note.estimateLong': '* estimate: bytes cut ÷ 4',
   'note.routing': "Same work on a lighter model: it spares the top model's quota.",
   'note.unavailable': 'Downshift metrics unavailable: {reason}.',
@@ -36,7 +37,8 @@ export const en = {
   'band.active_one': 'active',
   'band.active_other': 'active',
   'band.failed': '{n} failed',
-  'band.saved': 'Saved',
+  'band.compact': 'Compact',
+  'band.downshiftNa': 'Downshift n/a',
   'band.logoAlt': 'downshift agents logo',
   'tasks.doneAlt': '{done} of {total} tasks done',
 
@@ -83,6 +85,8 @@ export const en = {
   'agents.noneYet': 'No agent ran in this session yet.',
   'agents.more': '+{n} more in the full report',
   'agents.agentAlt': '{status} agent',
+  'agents.orchestrator': 'orchestrator',
+  'agents.orchestratorAlt': 'orchestrator {state}',
   'agents.inherit': 'inherit',
   'agents.lastTool': ' · last {tool}',
   'agents.tokensNone': 'not reported yet',

@@ -56,6 +56,12 @@ export function elapsed(ms: number): string {
   return m < 60 ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${Math.floor(m / 60)}h ${m % 60}m`
 }
 
+/** A wall-clock time in the machine's zone, `hh:mm:ss`. */
+export function clockTime(ms: number): string {
+  const d = new Date(ms)
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':')
+}
+
 /** `claude-sonnet-5-5` reads `sonnet-5-5`; an alias stays as given. */
 export function modelName(id: string | undefined): string {
   if (id === undefined || id === '' || id === 'unknown') {
