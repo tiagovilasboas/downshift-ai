@@ -198,10 +198,14 @@ export type EfficiencyRow = {
   tierUnknown: number
 }
 
+/** Why Downshift could not be read; the views word it in the session's language. */
+export type UnavailableReason = 'not-json' | 'shape' | 'no-counts' | 'exited' | 'missing'
+
 /** The last read of Downshift's session panel, or why there is none. */
 export type DownshiftSnapshot =
   | { status: 'unknown' }
-  | { status: 'unavailable'; reason: string; at: number }
+  /** `code` is the exit code when the reason is `exited`. */
+  | { status: 'unavailable'; reason: UnavailableReason; code?: number; at: number }
   | {
       status: 'ok'
       at: number

@@ -6,8 +6,9 @@
 // with one status mark per task when expanded.
 
 import type { TaskBoard } from '../../../../types'
-import { sourceLabel } from '../../tasks/board'
+import { sourceLabel, taskFlags } from '../../tasks/board'
 import type { ShownProgress } from '../../tasks/shown'
+import { t } from '../../../shared/i18n/i18n'
 import { ACCENT, MUTED } from '../../../shared/ui/format'
 import { lookOf } from '../../../shared/ui/status'
 import { icon, statusMark } from '../../../shared/ui/svg/icons'
@@ -23,16 +24,10 @@ export function tasksPanel(ui: GraphicUi, board: TaskBoard, p: ShownProgress, co
   const { Box, Text } = ui
   const width = pxOf(columns - 4)
   if (p.total === 0) {
-    return panel(ui, { title: 'TASK PROGRESS', color: ACCENT, summary: 'no tasks reported yet', icon: icon('tasks', 'green') }, [])
+    return panel(ui, { title: t('tasks.title'), color: ACCENT, summary: t('tasks.noneShort'), icon: icon('tasks', 'green') }, [])
   }
   const percent = p.percent ?? 0
-  const flags = [
-    p.running > 0 ? `${p.running} running` : '',
-    p.stale > 0 ? `${p.stale} stale` : '',
-    p.blocked > 0 ? `${p.blocked} blocked` : '',
-    p.failed > 0 ? `${p.failed} failed` : '',
-    p.cancelled > 0 ? `${p.cancelled} cancelled` : '',
-  ].filter(Boolean)
+  const flags = taskFlags(p)
   const source = sourceLabel(board.source)
   const aside = (
     <Text size="footnote" weight="semibold" tabular color={ACCENT}>
@@ -40,14 +35,14 @@ export function tasksPanel(ui: GraphicUi, board: TaskBoard, p: ShownProgress, co
     </Text>
   )
 
-  return panel(ui, { title: 'TASK PROGRESS', color: ACCENT, summary: `${p.completed} of ${p.total} done`, icon: icon('tasks', 'green'), aside }, [
-    art(ui, progressBar(width, BAR_HEIGHT, { total: p.total, completed: p.share * p.total, running: p.running, finished: p.share >= 1 }), `${p.completed} of ${p.total} tasks done`, true),
+  return panel(ui, { title: t('tasks.title'), color: ACCENT, summary: t('tasks.doneOf', { done: p.completed, total: p.total }), icon: icon('tasks', 'green'), aside }, [
+    art(ui, progressBar(width, BAR_HEIGHT, { total: p.total, completed: p.share * p.total, running: p.running, finished: p.share >= 1 }), t('tasks.doneAlt', { done: p.completed, total: p.total }), true),
     p.current !== undefined && spacer(ui, BAR_GAP, 'bar gap'),
     p.current !== undefined && (
       <Box flexDirection="row" alignItems="center" gap="sm">
         <Box flexDirection="row" alignItems="center" gap="sm" flexShrink={0}>
-          {art(ui, icon('code', 'green', 14), 'current task')}
-          {caption(ui, 'NOW', 'wrap')}
+          {art(ui, icon('code', 'green', 14), t('tasks.currentAlt'))}
+          {caption(ui, t('tasks.now'), 'wrap')}
         </Box>
         <Box flexGrow={1} flexShrink={1}>
           <Text size="footnote" wrap="truncate-end">

@@ -4,8 +4,9 @@
 // The task progress card of the dashboard.
 
 import type { TaskBoard } from '../../../types'
-import { sourceLabel } from '../tasks/board'
+import { sourceLabel, taskFlags } from '../tasks/board'
 import type { ShownProgress } from '../tasks/shown'
+import { t } from '../../shared/i18n/i18n'
 import { ACCENT, MUTED, fit } from '../../shared/ui/format'
 import { lookOf } from '../../shared/ui/status'
 import { card, innerColumns, meterView } from './card'
@@ -16,21 +17,15 @@ export function tasksSection(ui: Ui, board: TaskBoard, p: ShownProgress, columns
   const { Text } = ui
   const inner = innerColumns(columns)
   if (p.total === 0) {
-    return card(ui, { title: 'TASK PROGRESS', summary: '—', columns }, [
+    return card(ui, { title: t('tasks.title'), summary: '—', columns }, [
       meterView(ui, inner, undefined),
-      <Text color={MUTED}>No tasks reported yet.</Text>,
+      <Text color={MUTED}>{t('tasks.none')}</Text>,
     ])
   }
-  const flags = [
-    p.running > 0 ? `${p.running} running` : '',
-    p.stale > 0 ? `${p.stale} stale` : '',
-    p.blocked > 0 ? `${p.blocked} blocked` : '',
-    p.failed > 0 ? `${p.failed} failed` : '',
-    p.cancelled > 0 ? `${p.cancelled} cancelled` : '',
-  ].filter(Boolean)
+  const flags = taskFlags(p)
   const source = sourceLabel(board.source)
 
-  return card(ui, { title: 'TASK PROGRESS', summary: `${p.completed}/${p.total} · ${p.percent ?? 0}%`, summaryColor: ACCENT, columns }, [
+  return card(ui, { title: t('tasks.title'), summary: `${p.completed}/${p.total} · ${p.percent ?? 0}%`, summaryColor: ACCENT, columns }, [
     meterView(ui, inner, p.share * 100),
     p.current !== undefined && (
       <Text wrap="truncate-end">

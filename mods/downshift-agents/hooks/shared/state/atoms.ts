@@ -25,7 +25,7 @@ const boardAtom = atom(
 const downshiftAtom = atom(
   { plugin: 'downshift-agents', key: 'downshift' } as const,
   { status: 'unknown' } as DownshiftSnapshot,
-  { shape: 'downshift-1' },
+  { shape: 'downshift-2' },
 )
 
 const viewAtom = atom(

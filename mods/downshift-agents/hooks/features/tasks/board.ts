@@ -9,6 +9,7 @@
 // one, and no count is guessed.
 
 import type { Task, TaskBoard, TaskStatus } from '../../../types'
+import { t, tn } from '../../shared/i18n/i18n'
 
 export const MAX_TASKS = 200
 
@@ -118,10 +119,22 @@ export function progressOf(board: TaskBoard): Progress {
 export function sourceLabel(source: TaskBoard['source']): string {
   switch (source) {
     case 'todos':
-      return 'from TodoWrite'
+      return t('tasks.fromTodos')
     case 'plan':
-      return 'from the session plan'
+      return t('tasks.fromPlan')
     default:
-      return 'from task tools'
+      return t('tasks.fromTools')
   }
+}
+
+/** The non-zero counts beside the progress: "1 running · 2 blocked". */
+export function taskFlags(p: Progress): string[] {
+  const counts = [
+    ['tasks.running', p.running],
+    ['tasks.stale', p.stale],
+    ['tasks.blocked', p.blocked],
+    ['tasks.failed', p.failed],
+    ['tasks.cancelled', p.cancelled],
+  ] as const
+  return counts.filter(([, n]) => n > 0).map(([key, n]) => tn(key, n))
 }

@@ -4,6 +4,8 @@
 // Text formatting for the views: meters, counts, bytes, durations and model
 // names. Presentation only; no figure is computed here.
 
+import { compact, decimal, t } from '../i18n/i18n'
+
 /**
  * Downshift's palette: monochrome with one green. Green marks what is live or
  * measured good; done work is plain text; Claude's orange warns, red fails.
@@ -32,22 +34,15 @@ export function meter(cells: number, percent: number | undefined): { fill: strin
   return { fill, track: '━'.repeat(n - full - (halves % 2)) }
 }
 
-export function tokens(n: number): string {
-  if (n >= 1_000_000) {
-    return `${(n / 1_000_000).toFixed(1)}M`
-  }
-  if (n >= 1_000) {
-    return `${(n / 1_000).toFixed(1)}k`
-  }
-  return String(n)
-}
+/** A token count, short, in the session's language: 14.4k or 14,4 mil. */
+export const tokens = (n: number): string => compact(n)
 
 export function bytes(n: number): string {
   if (n >= 1024 * 1024) {
-    return `${(n / (1024 * 1024)).toFixed(1)} MB`
+    return `${decimal(n / (1024 * 1024), 1)} MB`
   }
   if (n >= 1024) {
-    return `${(n / 1024).toFixed(1)} KB`
+    return `${decimal(n / 1024, 1)} KB`
   }
   return `${n} B`
 }
@@ -64,7 +59,7 @@ export function elapsed(ms: number): string {
 /** `claude-sonnet-5-5` reads `sonnet-5-5`; an alias stays as given. */
 export function modelName(id: string | undefined): string {
   if (id === undefined || id === '') {
-    return 'unknown'
+    return t('model.unknown')
   }
   return id.replace(/^claude-/, '').replace(/-\d{8}$/, '')
 }

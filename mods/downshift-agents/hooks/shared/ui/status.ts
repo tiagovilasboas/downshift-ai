@@ -6,21 +6,23 @@
 // as text (the theme color) or as an Svg (the hue).
 
 import type { AgentStatus, TaskStatus } from '../../../types'
+import { t } from '../i18n/i18n'
 import { ACCENT, DONE, FAIL, MUTED, WARN } from './format'
 import type { Hue } from './svg/shapes'
 
 type Look = { mark: string; color: string; hue: Hue; label: string }
 
-const LOOKS: Record<TaskStatus | AgentStatus, Look> = {
-  running: { mark: '◐', color: ACCENT, hue: 'green', label: 'running' },
-  stale: { mark: '◌', color: WARN, hue: 'orange', label: 'stale' },
-  completed: { mark: '✓', color: DONE, hue: 'light', label: 'done' },
-  failed: { mark: '✗', color: FAIL, hue: 'red', label: 'failed' },
-  blocked: { mark: '⊘', color: WARN, hue: 'orange', label: 'blocked' },
-  cancelled: { mark: '–', color: MUTED, hue: 'gray', label: 'cancelled' },
-  pending: { mark: '○', color: MUTED, hue: 'gray', label: 'pending' },
+const LOOKS: Record<TaskStatus | AgentStatus, Omit<Look, 'label'>> = {
+  running: { mark: '◐', color: ACCENT, hue: 'green' },
+  stale: { mark: '◌', color: WARN, hue: 'orange' },
+  completed: { mark: '✓', color: DONE, hue: 'light' },
+  failed: { mark: '✗', color: FAIL, hue: 'red' },
+  blocked: { mark: '⊘', color: WARN, hue: 'orange' },
+  cancelled: { mark: '–', color: MUTED, hue: 'gray' },
+  pending: { mark: '○', color: MUTED, hue: 'gray' },
 }
 
+/** The status's mark, colors and label, the label in the session's language. */
 export function lookOf(status: TaskStatus | AgentStatus): Look {
-  return LOOKS[status]
+  return { ...LOOKS[status], label: t(`status.${status}`) }
 }

@@ -7,9 +7,9 @@
 
 import type { DownshiftSnapshot } from '../../../../types'
 import { efficiencyLines } from '../../metrics/efficiency'
+import { t } from '../../../shared/i18n/i18n'
 import { DONE, MUTED } from '../../../shared/ui/format'
 import { icon } from '../../../shared/ui/svg/icons'
-import { EFFICIENCY_NOTE, NO_EFFICIENCY } from '../efficiency-section'
 import { unavailableText } from '../metrics-section'
 import { panel, row } from './frame'
 import type { GraphicUi } from './frame'
@@ -17,7 +17,7 @@ import type { GraphicUi } from './frame'
 /** Collapsed, each harness keeps its premium line; expanded adds tiers, completed and rework. */
 export function efficiencyPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, isExpanded: boolean) {
   const { Text } = ui
-  const head = { title: 'EFFICIENCY', color: DONE, icon: icon('trend', 'gray') }
+  const head = { title: t('efficiency.title'), color: DONE, icon: icon('trend', 'gray') }
   if (snapshot.status !== 'ok') {
     return panel(ui, head, [
       <Text size="footnote" color={MUTED}>
@@ -29,7 +29,7 @@ export function efficiencyPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, isEx
   if (lines.length === 0) {
     return panel(ui, head, [
       <Text size="footnote" color={MUTED}>
-        {NO_EFFICIENCY}
+        {t('efficiency.none')}
       </Text>,
     ])
   }
@@ -39,14 +39,14 @@ export function efficiencyPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, isEx
         {l.harness}
       </Text>,
       <Text size="footnote" color={l.isPremiumObserved ? undefined : MUTED} wrap="wrap">
-        {`Premium preserved: ${l.premium}`}
+        {t('efficiency.premium', { text: l.premium })}
       </Text>,
-      isExpanded && row(ui, 'Spawns by tier', l.tiers),
-      isExpanded && row(ui, 'Completed', l.completed),
-      isExpanded && row(ui, 'Rework', l.rework),
+      isExpanded && row(ui, t('efficiency.tiersLabel'), l.tiers),
+      isExpanded && row(ui, t('efficiency.completedLabel'), l.completed),
+      isExpanded && row(ui, t('efficiency.reworkLabel'), l.rework),
     ]),
     <Text size="caption" color={MUTED} italic wrap="wrap">
-      {EFFICIENCY_NOTE}
+      {t('efficiency.note')}
     </Text>,
   ])
 }

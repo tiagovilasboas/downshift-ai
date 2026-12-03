@@ -307,7 +307,7 @@ test('the pane renders quota estimate and 30-day skills on terminal and desktop'
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount(pane(surface, 100))
     expect(await ui.find({ type: 'Text', text: /^Quota estimate$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^41\.0% lower \(38M of 93M mid units\)$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^41\.0% lower$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^Skills · 30 days$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^ponytail 1, pr-review 2$/ })).toBeDefined()
     await ui.unmount()
@@ -318,7 +318,7 @@ test('the pane hides quota estimate and 30-day skills when absent or zero', asyn
   const raw = JSON.parse(PANEL_JSON) as { below_session_by_harness: Record<string, unknown>[] } & Record<string, unknown>
   const first = raw.below_session_by_harness[0]
   if (first !== undefined) {
-    delete first.quota_short
+    delete first.quota_estimate
   }
   raw.skills = { ponytail: 0 }
   mock.clock(on, { now: 1000 })

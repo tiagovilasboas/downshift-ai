@@ -12,6 +12,7 @@ import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
 import { modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents, workTokens } from '../metrics/normalize'
 import type { ModelClaim, Orchestrator } from '../metrics/normalize'
+import { t } from '../../shared/i18n/i18n'
 import { ACCENT, MUTED, elapsed, fit, modelName, tokens } from '../../shared/ui/format'
 import { lookOf } from '../../shared/ui/status'
 import { card, innerColumns } from './card'
@@ -52,12 +53,12 @@ export function agentsSection(
   const rows = treeRows(shown)
   const active = all.filter(a => a.status === 'running').length
   const stale = all.filter(a => a.status === 'stale' && isLive(a, input.now)).length
-  const empty = input.filter === 'active' && all.length > 0 ? 'No agent running now.' : 'None yet in this session.'
-  const summary = `${active} active${stale > 0 ? ` · ${stale} stale` : ''} · ${all.length} total`
+  const empty = input.filter === 'active' && all.length > 0 ? t('agents.noneRunning') : t('agents.noneYet')
+  const summary = agentsSummary(active, stale, all.length)
 
   const root = orchestratorOf(input.agents)
 
-  return card(ui, { title: 'SUBAGENTS', summary, summaryColor: active > 0 ? ACCENT : MUTED, columns }, [
+  return card(ui, { title: t('agents.title'), summary, summaryColor: active > 0 ? ACCENT : MUTED, columns }, [
     rows.length === 0 && <Text color={MUTED}>{empty}</Text>,
     rows.length > 0 && orchestratorRow(ui, root, inner),
     ...rows.slice(0, MAX_ROWS).flatMap(({ agent, depth: treeDepth }, i) => {
@@ -95,20 +96,20 @@ export function agentsSection(
         </Box>,
       ]
     }),
-    rows.length > MAX_ROWS && <Text color={MUTED}>{rows.length - MAX_ROWS} more not shown</Text>,
+    rows.length > MAX_ROWS && <Text color={MUTED}>{t('note.more', { n: rows.length - MAX_ROWS })}</Text>,
   ])
 }
 
 /** The root row: the main session that spawned the agents, its model as far as a spawn reported it. */
 function orchestratorRow(ui: Ui, root: Orchestrator, inner: number) {
   const { Box, Text } = ui
-  const right = root.isActive ? 'running' : 'idle'
+  const right = root.isActive ? t('status.running') : t('agents.idle')
   const color = root.isActive ? ACCENT : MUTED
   return (
     <Box flexDirection="row" justifyContent="space-between" gap={1}>
       <Text wrap="truncate-end">
         <Text color={color}>{root.isActive ? '◆ ' : '◇ '}</Text>
-        <Text bold>{fit('orchestrator', Math.max(8, inner - right.length - 4))}</Text>
+        <Text bold>{fit(t('agents.orchestrator'), Math.max(8, inner - right.length - 4))}</Text>
         {root.model !== undefined && <Text color={MUTED}>{` ${modelName(root.model)}`}</Text>}
       </Text>
       <Box flexShrink={0}>
@@ -132,14 +133,19 @@ export function detailLines(agent: Agent, claim: ModelClaim, snapshot: Downshift
   const spawn = spawnOf(agent, snapshot)
   const work = workTokens(agent)
   return [
-    `type ${agent.type}${agent.runs > 1 ? ` · run ${agent.runs}` : ''}`,
-    `requested ${agent.requestedModel === undefined ? 'inherit' : modelName(agent.requestedModel)}` +
-      (spawn === undefined ? '' : ` · Downshift ${modelName(spawn.requested)} → ${modelName(spawn.final)}`),
-    claim.basis === 'observed' ? `effective ${modelName(claim.model)} (observed)` : 'effective: not observed yet',
-    `tools ${agent.tools}${agent.lastTool === undefined ? '' : ` · last ${agent.lastTool}`}`,
-    work === undefined ? 'tokens: not reported yet' : `tokens ${tokens(work)} work · ${tokens(agent.tokens?.cacheRead ?? 0)} cache read (measured)`,
-    spawn?.reason === undefined ? '' : `why: ${spawn.reason}`,
+    t('agents.type', { type: agent.type }) + (agent.runs > 1 ? t('agents.run', { n: agent.runs }) : ''),
+    t('agents.requested', { model: agent.requestedModel === undefined ? t('agents.inherit') : modelName(agent.requestedModel) }) +
+      (spawn === undefined ? '' : t('agents.decision', { from: modelName(spawn.requested), to: modelName(spawn.final) })),
+    claim.basis === 'observed' ? t('agents.effective', { model: modelName(claim.model) }) : t('agents.notObserved'),
+    t('agents.tools', { n: agent.tools }) + (agent.lastTool === undefined ? '' : t('agents.lastTool', { tool: agent.lastTool })),
+    work === undefined ? t('agents.tokensNone') : t('agents.tokens', { work: tokens(work), cache: tokens(agent.tokens?.cacheRead ?? 0) }),
+    spawn?.reason === undefined ? '' : t('agents.why', { reason: spawn.reason }),
   ].filter(Boolean)
+}
+
+/** "2 active · 5 total", with the stale count only when there is one. */
+export function agentsSummary(active: number, stale: number, total: number): string {
+  return stale > 0 ? t('agents.summaryStale', { active, stale, total }) : t('agents.summary', { active, total })
 }
 
 /** The evidence behind a model claim as one muted mark: ✓ observed, ~ decided, ? requested, ↑ inherited. */
@@ -149,5 +155,5 @@ export function claimMark(c: ModelClaim): string {
 
 export function claimText(c: ModelClaim): string {
   const name = modelName(c.model)
-  return c.basis === 'observed' ? name : `${name} (${c.basis})`
+  return c.basis === 'observed' ? name : `${name} (${t(`claim.${c.basis}`)})`
 }

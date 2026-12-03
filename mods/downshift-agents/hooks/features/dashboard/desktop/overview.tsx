@@ -8,6 +8,7 @@
 
 import type { Agent, DownshiftSnapshot } from '../../../../types'
 import { agentCounts, cheaperShare } from '../../metrics/normalize'
+import { t } from '../../../shared/i18n/i18n'
 import { ACCENT, FAIL, MUTED, WARN, tokens } from '../../../shared/ui/format'
 import { bareMark } from '../../../shared/ui/svg/brand'
 import type { Ground } from '../../../shared/ui/svg/brand'
@@ -29,8 +30,8 @@ export function header(ui: GraphicUi, snapshot: DownshiftSnapshot, ground: Groun
   const { Box, Text } = ui
   const isLive = snapshot.status === 'ok'
   const badge = isLive
-    ? pill('LIVE', 'green', { pulse: true })
-    : pill(snapshot.status === 'unknown' ? 'WAITING' : 'N/A', snapshot.status === 'unknown' ? 'gray' : 'orange')
+    ? pill(t('pill.live'), 'green', { pulse: true })
+    : pill(snapshot.status === 'unknown' ? t('pill.waiting') : t('pill.na'), snapshot.status === 'unknown' ? 'gray' : 'orange')
 
   return (
     <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap="sm">
@@ -40,7 +41,7 @@ export function header(ui: GraphicUi, snapshot: DownshiftSnapshot, ground: Groun
           DOWNSHIFT AGENTS
         </Text>
       </Box>
-      {art(ui, badge, isLive ? 'live' : 'not live')}
+      {art(ui, badge, isLive ? t('pill.liveAlt') : t('pill.notLiveAlt'))}
     </Box>
   )
 }
@@ -54,42 +55,42 @@ export function tiles(ui: GraphicUi, agents: readonly Agent[], snapshot: Downshi
   const c = isOk ? snapshot.compactor : undefined
   // the pane is Claude Code's: its own tokens, never summed with another harness
   const cheaper = isOk ? cheaperShare(snapshot.belowSession, 'claude-code') : undefined
-  const missing = isOk ? 'no runs yet' : 'Downshift n/a'
+  const missing = isOk ? t('tile.noRuns') : t('band.unavailable')
   const isRow = columns >= TILE_ROW_MIN
 
   const all: Tile[] = [
     {
       glyph: icon('agents', 'green', 16),
-      label: 'AGENTS',
+      label: t('tile.agents'),
       value: `${counts.active} / ${counts.total}`,
       color: counts.active > 0 ? ACCENT : undefined,
-      note: counts.failed > 0 ? `${counts.failed} failed` : counts.stale > 0 ? `${counts.stale} stale` : 'running / this session',
+      note: counts.failed > 0 ? t('tile.failed', { n: counts.failed }) : counts.stale > 0 ? t('tile.stale', { n: counts.stale }) : t('tile.agentsNote'),
       noteColor: counts.failed > 0 ? FAIL : undefined,
     },
     {
       glyph: icon('layers', 'orange', 16),
-      label: 'TOKENS SAVED',
+      label: t('tile.saved'),
       value: c === undefined ? '—' : `~${tokens(c.estimatedTokens)}*`,
       color: c === undefined ? undefined : WARN,
-      note: c === undefined ? missing : 'by the Compactor',
+      note: c === undefined ? missing : t('tile.savedNote'),
     },
     {
       glyph: icon('trend', 'green', 16),
-      label: 'ON A CHEAPER MODEL',
+      label: t('tile.cheaper'),
       value: cheaper === undefined ? '—' : `${cheaper}%`,
       color: cheaper === undefined ? undefined : ACCENT,
-      note: cheaper === undefined ? (isOk ? 'not measured yet' : missing) : 'of claude-code tokens',
+      note: cheaper === undefined ? (isOk ? t('tile.notMeasured') : missing) : t('tile.cheaperNote'),
     },
   ]
 
   return (
     <Box flexDirection={isRow ? 'row' : 'column'} gap="sm">
-      {all.map(t => tile(ui, t, isRow))}
+      {all.map(tl => tile(ui, tl, isRow))}
     </Box>
   )
 }
 
-function tile(ui: GraphicUi, t: Tile, isRow: boolean) {
+function tile(ui: GraphicUi, tl: Tile, isRow: boolean) {
   const { Box, Text } = ui
   return (
     <Box
@@ -102,14 +103,14 @@ function tile(ui: GraphicUi, t: Tile, isRow: boolean) {
       width={isRow ? '30%' : undefined}
     >
       <Box flexDirection="row" alignItems="center" gap="xs">
-        {art(ui, t.glyph, `${t.label.toLowerCase()} icon`)}
-        {caption(ui, t.label, 'wrap')}
+        {art(ui, tl.glyph, t('icon.alt', { name: tl.label.toLocaleLowerCase() }))}
+        {caption(ui, tl.label, 'wrap')}
       </Box>
-      <Text size="heading" weight="semibold" tabular color={t.color} wrap="truncate-end">
-        {t.value}
+      <Text size="heading" weight="semibold" tabular color={tl.color} wrap="truncate-end">
+        {tl.value}
       </Text>
-      <Text size="caption" color={t.noteColor ?? MUTED} wrap="truncate-end">
-        {t.note}
+      <Text size="caption" color={tl.noteColor ?? MUTED} wrap="truncate-end">
+        {tl.note}
       </Text>
     </Box>
   )

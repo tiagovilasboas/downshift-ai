@@ -9,11 +9,12 @@
 import type { CompactorFigures, DownshiftSnapshot } from '../../../../types'
 import { uncutNote } from '../../metrics/cut'
 import { directLine, routingLines, routingSummary, skillsValue } from '../../metrics/normalize'
+import { t } from '../../../shared/i18n/i18n'
 import { ACCENT, MUTED, WARN, bytes, tokens } from '../../../shared/ui/format'
 import { icon } from '../../../shared/ui/svg/icons'
 import { BAR_HEIGHT } from '../../../shared/ui/svg/progress'
 import { bar } from '../../../shared/ui/svg/shapes'
-import { ROUTING_NOTE, unavailableText } from '../metrics-section'
+import { unavailableText } from '../metrics-section'
 import { familyRows } from './compactor-families'
 import { art, panel, pxOf, row } from './frame'
 import type { GraphicUi } from './frame'
@@ -24,7 +25,7 @@ export function compactorPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, pct: 
   const { Text } = ui
   const glyph = icon('layers', 'orange')
   if (snapshot.status !== 'ok') {
-    return panel(ui, { title: 'COMPACTOR', color: WARN, icon: glyph }, [
+    return panel(ui, { title: t('compactor.title'), color: WARN, icon: glyph }, [
       <Text size="footnote" color={MUTED}>
         {unavailableText(snapshot)}
       </Text>,
@@ -32,29 +33,29 @@ export function compactorPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, pct: 
   }
   const c = snapshot.compactor
   if (c === undefined) {
-    return panel(ui, { title: 'COMPACTOR', color: WARN, icon: glyph }, [
+    return panel(ui, { title: t('compactor.title'), color: WARN, icon: glyph }, [
       <Text size="footnote" color={MUTED}>
-        No compacted command in this session yet.
+        {t('compactor.none')}
       </Text>,
     ])
   }
-  return panel(ui, { title: 'COMPACTOR', color: WARN, icon: glyph }, [
-    art(ui, bar(pxOf(columns - 4), BAR_HEIGHT, pct, 'green'), pct === undefined ? 'no raw bytes measured' : `${pct}% of the raw bytes cut`, true),
+  return panel(ui, { title: t('compactor.title'), color: WARN, icon: glyph }, [
+    art(ui, bar(pxOf(columns - 4), BAR_HEIGHT, pct, 'green'), pct === undefined ? t('compactor.noRawAlt') : t('compactor.barAlt', { pct }), true),
     uncutNote(c) === undefined ? (
-      row(ui, 'Output cut', pct === undefined ? bytes(c.savedBytes) : `${bytes(c.savedBytes)} (${pct}%)`, ACCENT)
+      row(ui, t('compactor.cut'), pct === undefined ? bytes(c.savedBytes) : `${bytes(c.savedBytes)} (${pct}%)`, ACCENT)
     ) : (
       <Text size="footnote" color={MUTED} wrap="wrap">
         {uncutNote(c)}
       </Text>
     ),
-    row(ui, 'Tokens saved', `~${tokens(c.estimatedTokens)}*`, c.estimatedTokens > 0 ? WARN : MUTED),
+    row(ui, t('compactor.tokens'), `~${tokens(c.estimatedTokens)}*`, c.estimatedTokens > 0 ? WARN : MUTED),
     ...familyRows(ui, c.families, columns, isExpanded),
     ...directRows(ui, c),
-    isExpanded && row(ui, 'Runs', `${c.commands} · ${c.compacted} compacted`),
-    isExpanded && row(ui, 'Raw (measured)', bytes(c.rawBytes)),
+    isExpanded && row(ui, t('compactor.runs'), t('compactor.runsValue', { runs: c.commands, compacted: c.compacted })),
+    isExpanded && row(ui, t('compactor.raw'), bytes(c.rawBytes)),
     isExpanded && (
       <Text size="caption" color={MUTED} wrap="truncate-end">
-        {`${c.scope || 'this session'}`}
+        {t('scope.session')}
       </Text>
     ),
   ])
@@ -76,7 +77,7 @@ function directRows(ui: GraphicUi, c: CompactorFigures) {
 export function routingPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, delegated: number, isExpanded: boolean) {
   const { Box, Text } = ui
   if (snapshot.status !== 'ok') {
-    return panel(ui, { title: 'ROUTING', color: ACCENT, summary: `${delegated} delegated`, icon: icon('routing', 'green') }, [
+    return panel(ui, { title: t('routing.title'), color: ACCENT, summary: t('routing.delegated', { n: delegated }), icon: icon('routing', 'green') }, [
       <Text size="footnote" color={MUTED}>
         {unavailableText(snapshot)}
       </Text>,
@@ -85,23 +86,23 @@ export function routingPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, delegat
   const r = snapshot.routing
   const skills = skillsValue(snapshot.skills)
 
-  return panel(ui, { title: 'ROUTING', color: ACCENT, summary: routingSummary(snapshot.belowSession, r.belowChildren, r.children), icon: icon('routing', 'green') }, [
+  return panel(ui, { title: t('routing.title'), color: ACCENT, summary: routingSummary(snapshot.belowSession, r.belowChildren, r.children), icon: icon('routing', 'green') }, [
     // lighter-model tokens first: the headline, per harness, never summed
     ...routingLines(snapshot.belowSession, snapshot.efficiency).map(l => row(ui, l.label, l.value, l.isObserved ? ACCENT : MUTED)),
-    skills !== undefined && row(ui, 'Skills · 30 days', skills),
-    isExpanded && row(ui, 'Delegated', String(delegated)),
-    isExpanded && row(ui, 'Downshift decided', String(r.spawns.length)),
-    isExpanded && row(ui, 'Model changed', String(r.modelSwitched)),
-    isExpanded && row(ui, 'Effort changed · held', `${r.effortChanged} · ${r.held}`),
+    skills !== undefined && row(ui, t('routing.skills'), skills),
+    isExpanded && row(ui, t('routing.delegatedLabel'), String(delegated)),
+    isExpanded && row(ui, t('routing.decided'), String(r.spawns.length)),
+    isExpanded && row(ui, t('routing.modelChanged'), String(r.modelSwitched)),
+    isExpanded && row(ui, t('routing.effortHeld'), `${r.effortChanged} · ${r.held}`),
     isExpanded && r.line !== '' && (
       <Text size="caption" color={MUTED} wrap="truncate-end">
         {r.line}
       </Text>
     ),
     <Box flexDirection="row" alignItems="center" gap="sm">
-      {art(ui, icon('info', 'gray', 14), 'note')}
+      {art(ui, icon('info', 'gray', 14), t('icon.alt', { name: 'info' }))}
       <Text size="caption" color={MUTED} italic wrap="wrap">
-        {ROUTING_NOTE}
+        {t('note.routing')}
       </Text>
     </Box>,
   ])

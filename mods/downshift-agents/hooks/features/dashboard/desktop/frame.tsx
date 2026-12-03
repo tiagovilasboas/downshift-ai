@@ -7,6 +7,7 @@
 
 import type { Elements, RenderChildren } from 'claude-code'
 
+import { t } from '../../../shared/i18n/i18n'
 import { MUTED } from '../../../shared/ui/format'
 import { svgDoc } from '../../../shared/ui/svg/shapes'
 import type { Drawing } from '../../../shared/ui/svg/shapes'
@@ -66,7 +67,7 @@ export function panel(
     <Box flexDirection="column" borderStyle="round" borderColor={PANEL_BORDER} paddingX="sm" paddingY="sm">
       <Box flexDirection="row" justifyContent="space-between" alignItems="center" gap="sm">
         <Box flexDirection="row" alignItems="center" gap="sm" flexShrink={1}>
-          {art(ui, head.icon, `${head.title.toLowerCase()} icon`)}
+          {art(ui, head.icon, t('icon.alt', { name: head.title.toLocaleLowerCase() }))}
           <Text size="footnote" weight="semibold" color={head.color} wrap="truncate-end">
             {head.title}
             {head.summary !== undefined && <Text color={MUTED} weight="regular">{` ${head.summary}`}</Text>}

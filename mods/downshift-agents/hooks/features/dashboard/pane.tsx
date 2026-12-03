@@ -17,6 +17,8 @@ import { visibleAgents } from '../metrics/normalize'
 import { progressOf } from '../tasks/board'
 import { shownProgress } from '../tasks/shown'
 import type { ShownProgress } from '../tasks/shown'
+import { t } from '../../shared/i18n/i18n'
+import { speak } from '../../shared/i18n/language'
 import { readAll, updateView } from '../../shared/state/atoms'
 import { ACCENT, MUTED, WARN } from '../../shared/ui/format'
 import { groundOfSettings } from '../../shared/ui/ground'
@@ -29,7 +31,7 @@ import { compactorPanel, routingPanel } from './desktop/metrics'
 import { header, tiles } from './desktop/overview'
 import { tasksPanel } from './desktop/tasks'
 import { efficiencySection } from './efficiency-section'
-import { ESTIMATE_NOTE, compactorSection, routingSection } from './metrics-section'
+import { compactorSection, routingSection } from './metrics-section'
 import { tasksSection } from './tasks-section'
 import type { Ui } from './ui'
 
@@ -63,6 +65,7 @@ export async function showPane($: EngineInterface): Promise<void> {
 export function drawPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
     const ui = $.ui.resolve(e)
+    await speak($)
     const { agents, board, downshift: snapshot, view, glides } = await readAll($)
     const now = await $.clock.now()
     const tasks = shownProgress(progressOf(board), glides.tasks, now)
@@ -78,7 +81,7 @@ export function drawPane(on: On): void {
           : glyphBody(ui, shown, columns)}
         {controls($, ui, view)}
         <Text color={MUTED} size="caption" wrap="wrap">
-          {ESTIMATE_NOTE}
+          {t('note.estimate')}
         </Text>
       </Box>
     )
@@ -93,9 +96,9 @@ function glyphBody(ui: Ui, s: Shown, columns: number) {
     <Box flexDirection="row" justifyContent="space-between" gap={1} paddingX={1}>
       <Text bold wrap="truncate-end">
         <Text color={ACCENT}>◆ </Text>
-        AGENTS · LIVE
+        {t('pane.heading')}
       </Text>
-      <Text color={isLive ? ACCENT : MUTED}>{isLive ? '● Downshift connected' : '○ Downshift metrics unavailable'}</Text>
+      <Text color={isLive ? ACCENT : MUTED}>{isLive ? t('pane.connected') : t('pane.unavailable')}</Text>
     </Box>,
     updateNoticeGlyph(ui, s.snapshot),
     tasksSection(ui, s.board, s.tasks, columns, s.view.isExpanded),
@@ -125,7 +128,7 @@ function updateNoticeText(snapshot: DownshiftSnapshot): string | undefined {
   if (snapshot.status !== 'ok' || !snapshot.updateAvailable || !snapshot.latest) {
     return undefined
   }
-  return `Update available: ${snapshot.version ?? 'current'} → ${snapshot.latest}. Run: downshift update`
+  return t('pane.update', { from: snapshot.version ?? t('pane.current'), to: snapshot.latest })
 }
 
 function updateNoticeGlyph(ui: Ui, snapshot: DownshiftSnapshot) {
@@ -169,9 +172,10 @@ function updateNoticeGraphic(ui: GraphicUi, snapshot: DownshiftSnapshot) {
 function controls($: EngineInterface, ui: Ui, view: View) {
   const { Box, Button, Text } = ui
   const tint = (text: string) => <Text color={ACCENT}>{text}</Text>
-  const filter = view.filter === 'active' ? 'All agents' : 'Active only'
-  const expand = view.isExpanded ? 'Less' : 'Details'
-  const band = view.isBandHidden ? 'Show band' : 'Hide band'
+  const filter = view.filter === 'active' ? t('button.allAgents') : t('button.activeOnly')
+  const expand = view.isExpanded ? t('button.less') : t('button.details')
+  const band = view.isBandHidden ? t('button.showBand') : t('button.hideBand')
+  const reload = t('button.refresh')
   return (
     <Box flexDirection="row" gap={1} flexWrap="wrap" marginTop={1}>
       <Button key="filter" label={filter} variant="secondary" onPress={() => updateView($, v => ({ ...v, filter: v.filter === 'active' ? 'all' : 'active' }))}>
@@ -180,8 +184,8 @@ function controls($: EngineInterface, ui: Ui, view: View) {
       <Button key="expand" label={expand} variant="secondary" onPress={() => updateView($, v => ({ ...v, isExpanded: !v.isExpanded }))}>
         {tint(expand)}
       </Button>
-      <Button key="refresh" label="Refresh" variant="secondary" onPress={() => void refresh($, true)}>
-        {tint('Refresh')}
+      <Button key="refresh" label={reload} variant="secondary" onPress={() => void refresh($, true)}>
+        {tint(reload)}
       </Button>
       <Button key="band" label={band} variant="secondary" onPress={() => updateView($, v => ({ ...v, isBandHidden: !v.isBandHidden }))}>
         {tint(band)}

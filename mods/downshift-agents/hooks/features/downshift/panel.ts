@@ -7,6 +7,7 @@
 // than show a made-up zero.
 
 import type { BelowSessionRow, CompactorDirect, CompactorFamily, CompactorFigures, DownshiftSnapshot, EfficiencyRow, RoutingFigures, RoutingSpawn } from '../../../types'
+import { t } from '../../shared/i18n/i18n'
 
 type Json = Record<string, unknown>
 
@@ -14,19 +15,24 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null 
 const num = (o: Json, k: string): number | undefined => (typeof o[k] === 'number' ? (o[k] as number) : undefined)
 const str = (o: Json, k: string): string | undefined => (typeof o[k] === 'string' ? (o[k] as string) : undefined)
 
+/** Why Downshift is unavailable, in the session's language. */
+export function reasonText(s: Extract<DownshiftSnapshot, { status: 'unavailable' }>): string {
+  return t(`reason.${s.reason}`, { code: s.code ?? '?' })
+}
+
 export function parsePanel(stdout: string, now: number): DownshiftSnapshot {
   let raw: unknown
   try {
     raw = JSON.parse(stdout)
   } catch {
-    return { status: 'unavailable', reason: 'Downshift answered something that is not JSON', at: now }
+    return { status: 'unavailable', reason: 'not-json', at: now }
   }
   if (!isObject(raw)) {
-    return { status: 'unavailable', reason: 'Downshift answered an unexpected shape', at: now }
+    return { status: 'unavailable', reason: 'shape', at: now }
   }
   const routing = routingOf(raw)
   if (routing === undefined) {
-    return { status: 'unavailable', reason: 'Downshift panel is missing its session counts', at: now }
+    return { status: 'unavailable', reason: 'no-counts', at: now }
   }
   const skills = skillsOf(raw.skills)
   const adoptionLine = str(raw, 'adoption_line')

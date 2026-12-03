@@ -7,6 +7,7 @@
 import type { CompactorFigures, DownshiftSnapshot } from '../../../types'
 import { shownValue } from '../../shared/glide/glide'
 import type { Glide } from '../../shared/glide/glide'
+import { t } from '../../shared/i18n/i18n'
 import { reductionPercent } from './normalize'
 
 /** The percent cut to draw at `now`; undefined when Downshift reported none. */
@@ -18,6 +19,6 @@ export function shownCut(snapshot: DownshiftSnapshot, glide: Glide | undefined, 
 /** The plain line for a session that ran commands and cut none; undefined otherwise. No per-reason counts: the panel carries none. */
 export function uncutNote(c: CompactorFigures): string | undefined {
   return c.commands > 0 && c.compacted === 0
-    ? `${c.commands} runs, none cut: outputs were small, compound, or outside the allowlist`
+    ? t('compactor.uncut', { n: c.commands })
     : undefined
 }

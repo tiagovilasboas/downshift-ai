@@ -8,13 +8,14 @@
 import { isLive } from '../../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../../types'
 import { modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents } from '../../metrics/normalize'
+import { t } from '../../../shared/i18n/i18n'
 import { ACCENT, MUTED, elapsed, modelName } from '../../../shared/ui/format'
 import { lookOf } from '../../../shared/ui/status'
 import { agentSprite } from '../../../shared/ui/svg/sprite/agent-sprite'
 import { orchestratorSprite } from '../../../shared/ui/svg/sprite/orchestrator'
 import { icon } from '../../../shared/ui/svg/icons'
 import { pill, rule } from '../../../shared/ui/svg/shapes'
-import { MAX_ROWS, claimMark, detailLines, treeRows } from '../agents-section'
+import { MAX_ROWS, agentsSummary, claimMark, detailLines, treeRows } from '../agents-section'
 import { art, panel } from './frame'
 import type { GraphicUi } from './frame'
 
@@ -31,9 +32,9 @@ export function agentsPanel(ui: GraphicUi, input: Input) {
   const rows = treeRows(shown)
   const active = all.filter(a => a.status === 'running').length
   const stale = all.filter(a => a.status === 'stale' && isLive(a, input.now)).length
-  const empty = input.filter === 'active' && all.length > 0 ? 'No agent running now.' : 'None yet in this session.'
+  const empty = input.filter === 'active' && all.length > 0 ? t('agents.noneRunning') : t('agents.noneYet')
 
-  return panel(ui, { title: 'SUBAGENTS', color: ACCENT, summary: `${active} active${stale > 0 ? ` · ${stale} stale` : ''} · ${all.length} total`, icon: icon('agents', 'green') }, [
+  return panel(ui, { title: t('agents.title'), color: ACCENT, summary: agentsSummary(active, stale, all.length), icon: icon('agents', 'green') }, [
     rows.length === 0 && (
       <Text size="footnote" color={MUTED}>
         {empty}
@@ -47,7 +48,7 @@ export function agentsPanel(ui: GraphicUi, input: Input) {
     ]),
     rows.length > MAX_ROWS && (
       <Text size="footnote" color={MUTED}>
-        {`${rows.length - MAX_ROWS} more not shown`}
+        {t('note.more', { n: rows.length - MAX_ROWS })}
       </Text>
     ),
   ])
@@ -57,15 +58,15 @@ export function agentsPanel(ui: GraphicUi, input: Input) {
 function orchestratorRow(ui: GraphicUi, agents: readonly Agent[]) {
   const { Box, Text } = ui
   const root = orchestratorOf(agents)
-  const label = root.isActive ? 'running' : 'idle'
+  const label = root.isActive ? t('status.running') : t('agents.idle')
   const hue = root.isActive ? 'green' : 'gray'
 
   return (
     <Box flexDirection="row" alignItems="center" gap="sm">
-      {art(ui, orchestratorSprite(root.isActive, ORCHESTRATOR_SIZE), `orchestrator ${label}`)}
+      {art(ui, orchestratorSprite(root.isActive, ORCHESTRATOR_SIZE), `${t('agents.orchestrator')} ${label}`)}
       <Box flexGrow={1} flexShrink={1}>
         <Text size="footnote" wrap="truncate-end">
-          <Text weight="semibold">orchestrator</Text>
+          <Text weight="semibold">{t('agents.orchestrator')}</Text>
           {root.model !== undefined && <Text color={MUTED}>{` ${modelName(root.model)}`}</Text>}
         </Text>
       </Box>
@@ -83,7 +84,7 @@ function agentRow(ui: GraphicUi, agent: Agent, depth: number, input: Input) {
   return (
     <Box flexDirection="column" marginLeft={Math.min(depth, 4) * 2}>
       <Box flexDirection="row" alignItems="center" gap="sm">
-        {art(ui, agentSprite(agent.id, agent.status, 'orange', BOT_SIZE, agent.type), `${look.label} agent`)}
+        {art(ui, agentSprite(agent.id, agent.status, 'orange', BOT_SIZE, agent.type), t('agents.agentAlt', { status: look.label }))}
         <Box flexDirection="column" flexGrow={1} flexShrink={1}>
           {/* line 1: what it works on (its type when it has no label), one truncating line */}
           <Text size="footnote" weight="semibold" wrap="truncate-end">

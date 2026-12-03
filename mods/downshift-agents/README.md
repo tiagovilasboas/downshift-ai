@@ -41,6 +41,23 @@ changes a model, prompt, tool result or routing decision.
 | `/ds-agents report` | print `downshift report`: the Compactor per harness and family, and routing |
 | `/ds-agents help` | list the options |
 
+## Language
+
+The band, the pane, `/ds-agents` and the report wrapper speak English or
+Brazilian Portuguese. The first source that names a language decides, read at
+each render and command:
+
+1. Claude Code's `language` setting (`/config`), read like the theme;
+2. the locale environment: `LC_ALL`, then `LC_MESSAGES`, then `LANG`;
+3. the runtime's `Intl` locale.
+
+A value that starts with `pt` (`pt`, `pt-BR`, `pt_BR.UTF-8`) or reads
+`portuguese` / `português` gives Portuguese; anything else, or a source that
+cannot be read, gives English. Numbers follow it (`~14.4k` or `~14,4 mil`).
+Product terms stay as they are: Downshift, model ids, tier names, harness and
+command names. Every string lives in `hooks/shared/i18n/en.ts` and `pt.ts`, which
+carry the same keys.
+
 ## Install
 
 Requires Claude Code 2.1.309 or later (the mod API this was built against).

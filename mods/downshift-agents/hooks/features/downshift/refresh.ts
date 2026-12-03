@@ -85,10 +85,10 @@ async function readPanel($: EngineInterface, now: number) {
       timeoutMs: TIMEOUT_MS,
     })
     if (run.exitCode !== 0) {
-      return { status: 'unavailable' as const, reason: `downshift exited ${run.exitCode}`, at: now }
+      return { status: 'unavailable' as const, reason: 'exited' as const, code: run.exitCode, at: now }
     }
     return parsePanel(run.stdout, now)
   } catch {
-    return { status: 'unavailable' as const, reason: 'downshift is not on PATH or did not answer', at: now }
+    return { status: 'unavailable' as const, reason: 'missing' as const, at: now }
   }
 }

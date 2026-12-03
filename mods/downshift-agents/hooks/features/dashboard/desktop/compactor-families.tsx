@@ -6,6 +6,7 @@
 // top 5 expanded.
 
 import type { CompactorFamily } from '../../../../types'
+import { t } from '../../../shared/i18n/i18n'
 import { WARN } from '../../../shared/ui/format'
 import { BAR_HEIGHT } from '../../../shared/ui/svg/progress'
 import { bar } from '../../../shared/ui/svg/shapes'
@@ -21,10 +22,10 @@ export function familyRows(ui: GraphicUi, families: CompactorFamily[], columns: 
   }
   const shown = families.slice(0, isExpanded ? TOP_FAMILIES : COLLAPSED_FAMILIES)
   return [
-    caption(ui, 'TOP FAMILIES'),
+    caption(ui, t('compactor.families').toLocaleUpperCase()),
     ...shown.flatMap(f => [
       row(ui, `${f.family} · ${familyShare(f)}%`, familyTokens(f), WARN),
-      art(ui, bar(pxOf(columns - 4), BAR_HEIGHT, familyShare(f), 'green'), `${f.family}: ${familyShare(f)}% of its tokens cut`, true),
+      art(ui, bar(pxOf(columns - 4), BAR_HEIGHT, familyShare(f), 'green'), t('compactor.familyAlt', { family: f.family, pct: familyShare(f) }), true),
     ]),
   ]
 }

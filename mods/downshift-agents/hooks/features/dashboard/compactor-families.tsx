@@ -6,6 +6,7 @@
 // estimated tokens avoided. Rows are built to the columns they get, so none wraps.
 
 import type { CompactorFamily } from '../../../types'
+import { t } from '../../shared/i18n/i18n'
 import { MUTED, WARN, fit, meter, tokens } from '../../shared/ui/format'
 import { innerColumns } from './card'
 import type { Ui } from './ui'
@@ -44,7 +45,7 @@ export function familiesBlock(ui: Ui, families: CompactorFamily[], columns: numb
   const savedWidth = Math.max(...shown.map(f => familyTokens(f).length))
   return [
     <Text color={MUTED} bold>
-      Top families
+      {t('compactor.families')}
     </Text>,
     ...shown.map(f => {
       const cells = rowCells(f, nameWidth, savedWidth, width)
