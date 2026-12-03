@@ -172,8 +172,10 @@ The MCP tool `retrieve` takes `{id, grep, head, tail, lines}` and returns the sa
   fits); the total is pruned to 128 MiB.
 - Lines that look like secrets are replaced with
   `[downshift ccr: line withheld, it looked like a secret]`, and structured credentials
-  (AWS STS session credentials, SSM parameter values, and AWS environment variables)
-  are redacted in place to `[REDACTED]`.
+  (AWS STS session credentials, SSM parameter values, AWS environment variables, and
+  the string value of a JSON member named like a credential, such as `"access_token"`,
+  `"client_secret"` or `"password"`) are redacted in place to `[REDACTED]`. A JSON key
+  that pages a listing or counts tokens (`nextPageToken`, `token_count`) keeps its value.
 
 ## Samples of uncompressed output
 
