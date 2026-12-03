@@ -49,15 +49,16 @@ const COLUMNS = ['colAgent', 'colTask', 'colStatus', 'colRequested', 'colEffecti
  * cannot undo the escape, then the characters that open a cell, a tag, a
  * link or code.
  */
-export const inline = (text: string): string =>
-  text
+export const inline = (text: unknown): string =>
+  // state kept from an earlier load of the mod can lack a field: never throw on it
+  (typeof text === 'string' ? text : text === undefined || text === null ? '' : String(text))
     .replace(/\s+/g, ' ')
     .replace(/\\/g, '\\\\')
     .replace(/[|<>[\]`]/g, '\\$&')
     .trim()
 
 /** A table cell: `inline`, with a dash for nothing. */
-export const cell = (text: string): string => inline(text) || '—'
+export const cell = (text: unknown): string => inline(text) || '—'
 
 const tableRow = (cells: readonly string[]): string => `| ${cells.map(cell).join(' | ')} |`
 
