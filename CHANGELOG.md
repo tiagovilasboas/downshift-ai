@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-03
+
 ### Security
 
 - **The raw-output store redacts JSON credential members.** A stored line such as `{"access_token":"...","expires_in":3600}` kept its token: the line filter looks for `token:` or `token=`, and in JSON the closing quote sits between the name and the colon. The string value of a member whose key holds token, secret, password, pwd, api key or private key is now replaced by `[REDACTED]` in place, so the rest of a one-line API response is still retrievable. Keys that page a listing or count tokens (`nextPageToken`, `next_token`, `token_count`, `token_type`, `max_tokens`) keep their value. The store's redaction benchmark shows no slowdown (149 MB/s before, 155 MB/s after, one run each).

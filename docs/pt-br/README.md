@@ -52,12 +52,15 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.28.0
+## Novo na v0.29.0
 
-- **Mais compactação (`#268`-`#271`)**: `tree` imprime nomes indentados e dobra listas longas de arquivos, `kubectl get pods -A` agrupa pods por namespace, a leitura de log com níveis alternados agrupa linhas por formato e um warning solitário do cargo vira uma linha `arquivo:linha:coluna: warning:`.
-- **Benchmark com três ferramentas** ([bench-proof](../../scripts/bench-proof/README.md#results-three-tools), 02/12/2026): em 52 comandos offline o Downshift cortou 85,1% dos bytes, o rtk 1.1.0 47,6% e o headroom 0.40.0 12,4%. O Downshift imprimiu sozinho a menor saída em 44 deles; os outros oito são empates, e nenhuma das outras duas ferramentas é a menor sozinha em nenhum.
+- **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
+- **Respostas grandes são cortadas (`#336`)**: um log de 3 MB buscado com `curl` imprime 1.018 bytes, com a linha de falha mantida, em vez do corpo inteiro.
+- **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
+- **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; o detalhe fica em `/ds-agents report`.
+- **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 03/12/2026): em 52 comandos offline o Downshift cortou 87,9% dos bytes e manteve 45 de 45 linhas de falha; o rtk 1.1.0 cortou 47,8% e manteve 29.
 
-[Notas da v0.28.0](../releases/v0.28.0.md)
+[Notas da v0.29.0](../releases/v0.29.0.md)
 
 ## Novo na v0.25.0
 
