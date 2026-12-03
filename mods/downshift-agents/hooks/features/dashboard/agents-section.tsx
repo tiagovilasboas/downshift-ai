@@ -1,18 +1,23 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// The Agents card on the terminal: active and total, then one line per agent
-// that needs a look (status mark, type · task, the model in short form with a
-// ⇄ when Downshift moved it, the time). "All agents" lists every agent of the
-// session; Details adds each agent's models, tools, tokens and reason under
-// its row. The report has them all.
+// The Agents card on the terminal: active and total, then the orchestrator
+// (the main session) as the root row and the agents as a tree under it. A
+// child hangs under its parent only when the spawn named the parent and that
+// parent is listed; otherwise directly under the orchestrator. One line per
+// agent (type, the model claim with a ⇄ when Downshift moved it, the task
+// muted; status · time on the right), one dim rule between agents. "All
+// agents" lists every agent of the session; Details adds each agent's models,
+// tools, tokens and reason under its row. The report has them all.
 
 import type { Agent } from '../../../types'
 import { agentDetail } from '../metrics/agent-detail'
-import { agentCounts, visibleAgents } from '../metrics/normalize'
-import { agentLine, agentRows } from '../metrics/agent-row'
+import { agentCounts, modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents } from '../metrics/normalize'
+import type { Orchestrator } from '../metrics/normalize'
+import { agentRows, claimText, wasMoved } from '../metrics/agent-row'
+import { treeRows } from '../metrics/agent-tree'
 import { t, tn } from '../../shared/i18n/i18n'
-import { ACCENT, MUTED, fit } from '../../shared/ui/format'
+import { ACCENT, MUTED, elapsed, fit, modelName } from '../../shared/ui/format'
 import { lookOf } from '../../shared/ui/status'
 import { card, innerColumns } from './card'
 import { isExpanded, showsAll } from './shown'
@@ -40,34 +45,69 @@ export function agentsSection(ui: Ui, s: Shown, columns: number) {
 
   return card(ui, { title: t('agents.title'), summary: agentsSummary(s.agents), summaryColor: active > 0 ? ACCENT : MUTED, columns }, [
     rows.length === 0 && <Text color={MUTED}>{agentsEmpty(s.agents)}</Text>,
-    ...rows.flatMap(agent => {
+    rows.length > 0 && orchestratorRow(ui, orchestratorOf(s.agents), inner),
+    ...treeRows(rows).flatMap(({ agent, depth: treeDepth }, i) => {
+      // the orchestrator is the root, so every agent hangs one level below it
+      const depth = treeDepth + 1
       const look = lookOf(agent.status)
-      const line = agentLine(agent, s.snapshot, s.now)
-      const row = (
-        <Box flexDirection="row" justifyContent="space-between" gap={1}>
-          <Text wrap="truncate-end">
-            <Text color={look.color}>{look.mark} </Text>
-            {line.name}
-          </Text>
-          <Box flexShrink={0}>
-            <Text>
-              <Text color={MUTED}>{line.model}</Text>
-              {line.isMoved && <Text color={ACCENT}> ⇄</Text>}
-              <Text color={look.color}>{`  ${line.time}`}</Text>
-            </Text>
-          </Box>
-        </Box>
-      )
+      const indent = '  '.repeat(Math.min(depth, 4))
+      const right = `${look.label} · ${elapsed((agent.endedAt ?? s.now) - agent.startedAt)}`
+      const name = `└ ${agent.type}`
+      const task = taskOf(agent)
+      const claim = ` ${claimText(modelClaim(agent, spawnOf(agent, s.snapshot)))}`
+      // one line per agent: type, then the model claim and the task (muted) in what the status leaves free
+      const nameWidth = Math.min(name.length, Math.max(8, inner - indent.length - right.length - 5))
       const detail = isDetailed ? agentDetail(agent, s.snapshot) : []
       return [
-        row,
+        i > 0 && (
+          <Text dimColor wrap="truncate-end">
+            {'─'.repeat(Math.max(1, inner))}
+          </Text>
+        ),
+        <Box flexDirection="row" justifyContent="space-between" gap={1}>
+          <Text wrap="truncate-end">
+            {indent}
+            <Text color={look.color}>{look.mark} </Text>
+            <Text bold>{fit(name, nameWidth)}</Text>
+            <Text color={MUTED}>{claim}</Text>
+            {wasMoved(agent, s.snapshot) && <Text color={ACCENT}> ⇄</Text>}
+            {task !== undefined && <Text color={MUTED}>{` · ${task}`}</Text>}
+          </Text>
+          <Box flexShrink={0}>
+            <Text color={look.color}>{right}</Text>
+          </Box>
+        </Box>,
         ...detail.map(text => (
           <Text color={MUTED} wrap="truncate-end">
-            {`  ${fit(text, inner - 2)}`}
+            {fit(`${indent}    ${text}`, inner)}
           </Text>
         )),
       ]
     }),
     hidden > 0 && <Text color={MUTED}>{t('agents.more', { n: hidden })}</Text>,
   ])
+}
+
+/** The orchestrator's state, in the session's language. */
+export function orchestratorState(root: Orchestrator): string {
+  return root.isActive ? t('status.running') : t('report.idle')
+}
+
+/** The root row: the main session that spawned the agents, its model as far as a spawn reported it. */
+function orchestratorRow(ui: Ui, root: Orchestrator, inner: number) {
+  const { Box, Text } = ui
+  const right = orchestratorState(root)
+  const color = root.isActive ? ACCENT : MUTED
+  return (
+    <Box flexDirection="row" justifyContent="space-between" gap={1}>
+      <Text wrap="truncate-end">
+        <Text color={color}>{root.isActive ? '◆ ' : '◇ '}</Text>
+        <Text bold>{fit(t('agents.orchestrator'), Math.max(8, inner - right.length - 4))}</Text>
+        {root.model !== undefined && <Text color={MUTED}>{` ${modelName(root.model)}`}</Text>}
+      </Text>
+      <Box flexShrink={0}>
+        <Text color={color}>{right}</Text>
+      </Box>
+    </Box>
+  )
 }

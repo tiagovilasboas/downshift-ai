@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The agents pane shows the orchestrator again as the root of the agents tree, and the band gets its blocked and Compact segments back.** On the terminal and the desktop, the main session is the first row of the Agents card (its model, running or idle), and each agent hangs under it, a child under its listed parent, with its type, model claim, task, status and time, as before 0.29.0. The band above the prompt counts blocked tasks again and names the Compactor's saving as `Compact ~X*` (or compacted/commands, `—` with no run, `Downshift n/a` when Downshift did not answer); it replaces the `Saved` segment, which showed the same number.
+- **The agents pane footer says when Downshift was last read.** A muted `Updated hh:mm:ss` sits next to the estimate note, so a press of Refresh shows.
+
+### Fixed
+
+- **A narrow terminal band drops whole segments instead of cutting the Compact figure at the row's end.** The working task goes first, then blocked, then Compact.
+- **Details lists a board of cancelled tasks** instead of saying there are none, in the terminal and on the desktop.
+- **Two Downshift reads started together share one run**, and a failed read no longer leaves an unhandled rejection behind the Refresh button.
+- **The agents pane no longer throws on an agent kept from an earlier load without a label.**
+
 ## [0.29.1] - 2026-12-03
 
 ### Changed

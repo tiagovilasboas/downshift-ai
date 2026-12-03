@@ -3,14 +3,13 @@
 //
 // The progress band above the prompt: one line, useful with the pane closed:
 // the brand and version, the tasks meter, the agents running, the task in
-// progress and the tokens saved. It yields to a survey, draws nothing before
+// progress, the blocked tasks and the Compactor's saving. It yields to a survey, draws nothing before
 // the session has anything to show, and keeps whatever other mods draw in the
 // band beneath its own row. /ds-agents band hides it.
 
 import type { Elements, On } from 'claude-code'
 
 import { agentCounts, workingNow } from '../metrics/normalize'
-import { sessionTokensSaved } from '../metrics/savings'
 import { progressOf } from '../tasks/board'
 import { shownProgress } from '../tasks/shown'
 import { t, tn } from '../../shared/i18n/i18n'
@@ -63,8 +62,11 @@ export function bandSegments(
   input: {
     tasks: ReturnType<typeof progressOf>
     agents: ReturnType<typeof agentCounts>
-    /** The tokens the Compactor saved this session, when it saved some. */
-    saved?: number
+    /** The Compactor's estimated saving this session, when Downshift reported its block. */
+    compact?: number
+    /** The session's run counts, for the honest zero: copied from Downshift, never computed. */
+    runs?: { commands: number; compacted: number }
+    isDownshiftOk: boolean
     /** The Downshift binary's version, when the panel reported one. */
     version?: string
     /** The cached newest release tag, when newer than `version`. */
@@ -98,11 +100,46 @@ export function bandSegments(
       ]),
     )
   }
-  // a saving shows when there is one: never a zero, never a placeholder
-  if (input.saved !== undefined && input.saved > 0) {
-    segments.push(segment('saved', 75, [{ text: `${t('band.saved')} ` }, { text: `~${tokens(input.saved)}*`, color: WARN, bold: true }]))
+  if (tasks.blocked > 0) {
+    segments.push(segment('blocked', 80, [{ text: tn('tasks.blocked', tasks.blocked), color: WARN }]))
   }
+  segments.push(segment('compact', 75, compactParts(input)))
   return segments.filter(s => columns >= s.min)
+}
+
+/** The segments that give way first when the row is wider than the terminal; the brand never does. */
+const YIELDS = ['working', 'blocked', 'compact', 'agents', 'tasks']
+const SEPARATOR_CELLS = 3
+
+/**
+ * The terminal row's segments, least needed dropped first until the row fits:
+ * a cut figure at the row's end reads as a wrong one, so a segment shows whole
+ * or not at all. The desktop row wraps instead and keeps them all.
+ */
+export function fitted(segments: Segment[], columns: number): Segment[] {
+  const width = (row: Segment[]) => row.reduce((sum, s, i) => sum + s.text.length + (i > 0 ? SEPARATOR_CELLS : 0), 0)
+  let row = segments
+  for (const key of YIELDS) {
+    if (width(row) <= columns) {
+      break
+    }
+    row = row.filter(s => s.key !== key)
+  }
+  return row
+}
+
+/** A saving shows in WARN; none shows muted as compacted/commands, so a zero reads as a count, not a defect. */
+function compactParts(input: { compact?: number; runs?: { commands: number; compacted: number }; isDownshiftOk: boolean }): Part[] {
+  if (!input.isDownshiftOk || input.compact === undefined) {
+    return [{ text: t('band.downshiftNa'), color: MUTED }]
+  }
+  if (input.compact > 0) {
+    return [{ text: `${t('band.compact')} ` }, { text: `~${tokens(input.compact)}*`, color: WARN, bold: true }]
+  }
+  const { runs } = input
+  return runs !== undefined && runs.commands > 0
+    ? [{ text: `${t('band.compact')} ${runs.compacted}/${runs.commands}`, color: MUTED }]
+    : [{ text: `${t('band.compact')} —`, color: MUTED }]
 }
 
 function tasksParts(tasks: ReturnType<typeof progressOf>, cells: number): Part[] {
@@ -135,7 +172,9 @@ export function drawBand(on: On): void {
       {
         tasks,
         agents: counts,
-        saved: sessionTokensSaved(snapshot),
+        compact: snapshot.status === 'ok' ? snapshot.compactor?.estimatedTokens : undefined,
+        runs: snapshot.status === 'ok' && snapshot.compactor ? { commands: snapshot.compactor.commands, compacted: snapshot.compactor.compacted } : undefined,
+        isDownshiftOk: snapshot.status === 'ok',
         version: snapshot.status === 'ok' ? snapshot.version : undefined,
         latest: snapshot.status === 'ok' ? snapshot.latest : undefined,
         updateAvailable: snapshot.status === 'ok' ? snapshot.updateAvailable : false,
@@ -160,7 +199,7 @@ export function drawBand(on: On): void {
     const { Box } = ui
     return (
       <Box flexDirection="column">
-        {glyphRow(ui, segments)}
+        {glyphRow(ui, fitted(segments, e.props.bodyColumns))}
         {below}
       </Box>
     )

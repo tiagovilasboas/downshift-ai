@@ -34,18 +34,28 @@ export async function refresh($: EngineInterface, force = false): Promise<void> 
     scheduleTrailing($, MIN_GAP_MS)
     return
   }
+  // claimed before the first await, so two callers in the same tick share one read
+  const read = gapThenRead($, force).catch(() => {
+    // a clock or state failure keeps the last snapshot; no caller sees a rejection
+  })
+  running = read
+  try {
+    await read
+  } finally {
+    if (running === read) {
+      running = undefined
+    }
+  }
+}
+
+async function gapThenRead($: EngineInterface, force: boolean): Promise<void> {
   const now = await $.clock.now()
   if (!force && now - lastAt < MIN_GAP_MS) {
     scheduleTrailing($, MIN_GAP_MS - (now - lastAt))
     return
   }
   lastAt = now
-  running = readAndKeep($, now)
-  try {
-    await running
-  } finally {
-    running = undefined
-  }
+  await readAndKeep($, now)
 }
 
 function scheduleTrailing($: EngineInterface, delayMs: number): void {

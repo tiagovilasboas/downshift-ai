@@ -123,10 +123,17 @@ for (const lang of ['en', 'pt'] as const) {
     await finishedAgent($, on, clock, lang)
 
     const ui = await $.ui.mount(pane(80))
-    const row = new RegExp(`coder · ${WORK[lang]}`)
+    const row = new RegExp(`^${WORK[lang]}$`)
+    const root = lang === 'en' ? /^orchestrator opus-5-5$/ : /^orquestrador opus-5-5$/
     expect(await ui.find({ type: 'Text', text: row })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: root })).toBeUndefined()
     await ui.press({ key: 'filter' })
     expect(await ui.find({ type: 'Text', text: row })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^sonnet-5-5 ✓ · coder$/ })).toBeDefined()
+    // the orchestrator is the root row, its sprite and chip named in the session's language
+    expect(await ui.find({ type: 'Text', text: root })).toBeDefined()
+    const alts = (await ui.findAll({ type: 'Svg' })).map(s => s.props.alt)
+    expect(alts).toContain(lang === 'en' ? 'orchestrator idle' : 'orquestrador: ocioso')
     await ui.press({ key: 'filter' })
     expect(await ui.find({ type: 'Text', text: row })).toBeUndefined()
     await ui.unmount()

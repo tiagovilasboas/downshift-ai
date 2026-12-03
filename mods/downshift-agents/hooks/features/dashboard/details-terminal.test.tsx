@@ -126,14 +126,18 @@ for (const lang of ['en', 'pt'] as const) {
     const clock = await withDownshift(on, lang)
     await session($, on, clock, lang, false)
     await $.command.run(SUMMARY)
-    const coder = lang === 'en' ? /coder · adjust tests/ : /coder · ajustar testes/
+    const coder = lang === 'en' ? /└ coder .+ · adjust tests$/ : /└ coder .+ · ajustar testes$/
+    const root = lang === 'en' ? [/^◇ orchestrator opus-5-5$/, /^idle$/] : [/^◇ orquestrador opus-5-5$/, /^ocioso$/]
 
     const ui = await $.ui.mount(pane(110))
     expect(await drawn(ui, [coder], true)).toEqual([])
     expect(await drawn(ui, [BUTTONS[lang].all], false)).toEqual([])
 
+    expect(await drawn(ui, root, true)).toEqual([])
     await ui.press({ key: 'filter' })
     expect(await drawn(ui, [coder], false)).toEqual([])
+    // the orchestrator is the root row whenever the card lists an agent
+    expect(await drawn(ui, root, false)).toEqual([])
     expect(await drawn(ui, [BUTTONS[lang].active], false)).toEqual([])
     await ui.unmount()
   })

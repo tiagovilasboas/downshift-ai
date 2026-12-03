@@ -7,8 +7,10 @@
 
 import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
-import { elapsed, modelName, shortModel } from '../../shared/ui/format'
-import { modelClaim, spawnOf, taskOf, visibleAgents } from './normalize'
+import { modelName } from '../../shared/ui/format'
+import { t } from '../../shared/i18n/i18n'
+import { spawnOf, visibleAgents } from './normalize'
+import type { ModelClaim } from './normalize'
 
 /** At most this many agent rows; the rest are counted and left to the report. */
 export const MAX_AGENT_ROWS = 5
@@ -43,25 +45,13 @@ export function wasMoved(agent: Agent, snapshot: DownshiftSnapshot): boolean {
   return spawn !== undefined && spawn.state === 'switched' && spawn.final !== 'unknown' && modelName(spawn.final) !== modelName(spawn.requested)
 }
 
-export type AgentLine = {
-  /** "Explore · map the hooks", or the type alone with no task. */
-  name: string
-  /** The model in short form, e.g. "haiku". */
-  model: string
-  /** Whether the model is the one that answered (evidence), not a request or a decision. */
-  isObserved: boolean
-  isMoved: boolean
-  time: string
+/** "haiku-5-5" when observed, "haiku-5-5 (decided)" otherwise: the model and how it is known. */
+export function claimText(c: ModelClaim): string {
+  const name = modelName(c.model)
+  return c.basis === 'observed' ? name : `${name} (${t(`claim.${c.basis}`)})`
 }
 
-export function agentLine(agent: Agent, snapshot: DownshiftSnapshot, now: number): AgentLine {
-  const claim = modelClaim(agent, spawnOf(agent, snapshot))
-  const task = taskOf(agent)
-  return {
-    name: task === undefined ? agent.type : `${agent.type} · ${task}`,
-    model: shortModel(claim.model),
-    isObserved: claim.basis === 'observed',
-    isMoved: wasMoved(agent, snapshot),
-    time: elapsed((agent.endedAt ?? now) - agent.startedAt),
-  }
+/** The evidence behind a model claim as one muted mark: ✓ observed, ~ decided, ? requested, ↑ inherited. */
+export function claimMark(c: ModelClaim): string {
+  return { observed: '✓', decided: '~', requested: '?', inherited: '↑' }[c.basis]
 }

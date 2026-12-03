@@ -6,7 +6,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Agent, AgentStatus, DownshiftSnapshot, RoutingSpawn } from '../../../types'
 import { PANEL_JSON } from '../downshift/panel.fixture'
 import { parsePanel } from '../downshift/panel'
-import { MAX_AGENT_ROWS, agentLine, agentRows, wasMoved } from './agent-row'
+import { MAX_AGENT_ROWS, agentRows, wasMoved } from './agent-row'
 
 const agent = (id: string, status: AgentStatus = 'running', extra: Partial<Agent> = {}): Agent => ({
   id,
@@ -61,12 +61,4 @@ test('⇄ only when Downshift switched the spawn to another model than the one a
     expect(wasMoved(a, withSpawns(spawns)), name).toBe(want)
   }
   expect(wasMoved(a, { status: 'unknown' })).toBe(false)
-})
-
-test('a line is type · task, the short model and the time; the type alone with no task', () => {
-  const snapshot = withSpawns([{ toolUseKey: 'k', state: 'switched', requested: 'claude-opus-5-5', final: 'claude-haiku-5-5' }])
-  const line = agentLine(agent('a', 'running', { toolUseKey: 'k', startedAt: 0 }), snapshot, 124_000)
-  expect(line).toEqual({ name: 'Explore · task a', model: 'haiku', isObserved: false, isMoved: true, time: '2m 04s' })
-  const done = agentLine(agent('b', 'completed', { label: ' ', effectiveModel: 'claude-sonnet-5-5', endedAt: 12_000 }), snapshot, 99_000)
-  expect(done).toEqual({ name: 'Explore', model: 'sonnet', isObserved: true, isMoved: false, time: '12s' })
 })

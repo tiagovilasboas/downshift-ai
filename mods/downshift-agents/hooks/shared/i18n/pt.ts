@@ -23,6 +23,7 @@ export const pt: Record<keyof typeof en, string> = {
   'reason.missing': 'o downshift não está no PATH ou não respondeu',
 
   'note.estimate': '* estimativa',
+  'note.updated': 'Atualizado {time}',
   'note.estimateLong': '* estimativa: bytes cortados ÷ 4',
   'note.routing': 'Mesmo trabalho num modelo mais leve: poupa a cota do modelo principal.',
   'note.unavailable': 'Métricas do Downshift indisponíveis: {reason}.',
@@ -37,7 +38,8 @@ export const pt: Record<keyof typeof en, string> = {
   'band.active_one': 'ativo',
   'band.active_other': 'ativos',
   'band.failed': '{n} com falha',
-  'band.saved': 'Poupados',
+  'band.compact': 'Compactado',
+  'band.downshiftNa': 'Downshift indisponível',
   'band.logoAlt': 'logo do downshift agents',
   'tasks.doneAlt': '{done} de {total} tarefas feitas',
 
@@ -84,6 +86,8 @@ export const pt: Record<keyof typeof en, string> = {
   'agents.noneYet': 'Nenhum agente rodou nesta sessão ainda.',
   'agents.more': '+{n} no relatório completo',
   'agents.agentAlt': 'agente: {status}',
+  'agents.orchestrator': 'orquestrador',
+  'agents.orchestratorAlt': 'orquestrador: {state}',
   'agents.inherit': 'herdado',
   'agents.lastTool': ' · última {tool}',
   'agents.tokensNone': 'ainda não informados',

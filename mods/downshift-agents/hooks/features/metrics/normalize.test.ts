@@ -7,7 +7,7 @@ import type { Agent, RoutingSpawn } from '../../../types'
 import { bandSegments } from '../band/band'
 import { emptyBoard, progressOf } from '../tasks/board'
 import { WARN } from '../../shared/ui/format'
-import { agentCounts, modelClaim, reductionPercent } from './normalize'
+import { agentCounts, modelClaim, reductionPercent, taskOf } from './normalize'
 
 const agent = (id: string, extra: Partial<Agent> = {}): Agent => ({
   id,
@@ -52,32 +52,47 @@ test('orphan stubs are not counted as agents', () => {
 const input = {
   tasks: progressOf(emptyBoard),
   agents: { active: 1, stale: 0, total: 2, failed: 0 },
-  saved: 18400,
+  compact: 18400,
+  runs: { commands: 4, compacted: 2 },
+  isDownshiftOk: true,
 }
 
 test('the band drops segments as the width narrows, the brand last', () => {
   const keys = (w: number) => bandSegments(input, w).map(s => s.key)
-  expect(keys(120)).toEqual(['brand', 'tasks', 'agents', 'saved'])
+  expect(keys(120)).toEqual(['brand', 'tasks', 'agents', 'compact'])
   expect(keys(70)).toEqual(['brand', 'tasks', 'agents'])
   expect(keys(50)).toEqual(['brand', 'tasks'])
   expect(keys(20)).toEqual(['brand'])
 })
 
-test('the band names tokens saved in WARN only when there are some: never a zero, never a placeholder', () => {
-  const cases: [string, number | undefined, string | undefined][] = [
-    ['saving > 0', 14400, 'Saved ~14.4k*'],
-    ['no saving', 0, undefined],
-    ['not observed', undefined, undefined],
+test('the compact segment: a saving in WARN bold, else compacted/commands, a dash with no run, n/a when Downshift is not ok', () => {
+  const cases: [string, Partial<typeof input>, string, boolean][] = [
+    ['saving > 0', { compact: 14400 }, 'Compact ~14.4k*', true],
+    ['no saving, some runs', { compact: 0 }, 'Compact 2/4', false],
+    ['no run', { compact: 0, runs: { commands: 0, compacted: 0 } }, 'Compact —', false],
+    ['no Compactor block', { compact: undefined, runs: undefined }, 'Downshift n/a', false],
+    ['Downshift not ok', { isDownshiftOk: false }, 'Downshift n/a', false],
   ]
-  for (const [name, saved, text] of cases) {
-    const seg = bandSegments({ ...input, saved }, 120).find(s => s.key === 'saved')
+  for (const [name, over, text, isWarn] of cases) {
+    const seg = bandSegments({ ...input, ...over }, 120).find(s => s.key === 'compact')
     expect(seg?.text, name).toBe(text)
-    expect(seg === undefined || seg.parts.some(p => p.color === WARN), name).toBe(true)
+    expect(seg?.parts.some(p => p.color === WARN && p.bold === true), name).toBe(isWarn)
   }
 })
 
-test('the band shows no task count it does not have, and drops what moved to the report', () => {
-  const segs = bandSegments({ ...input, tasks: { ...progressOf(emptyBoard), blocked: 2 } }, 200)
-  expect(segs.find(s => s.key === 'tasks')?.text).toBe('Tasks —')
-  expect(segs.map(s => s.key)).toEqual(['brand', 'tasks', 'agents', 'saved'])
+test('the band counts blocked tasks in WARN from 80 columns, and only when there are some', () => {
+  const blocked = { ...input, tasks: { ...progressOf(emptyBoard), blocked: 2 } }
+  const seg = bandSegments(blocked, 120).find(s => s.key === 'blocked')
+  expect(seg?.text).toBe('2 blocked')
+  expect(seg?.parts[0]?.color).toBe(WARN)
+  expect(bandSegments(blocked, 79).some(s => s.key === 'blocked')).toBe(false)
+  expect(bandSegments(input, 200).some(s => s.key === 'blocked')).toBe(false)
+  expect(bandSegments(blocked, 200).find(s => s.key === 'tasks')?.text).toBe('Tasks —')
+})
+
+test('an agent kept from an earlier load with no label has no task, and taskOf never throws', () => {
+  const old = { ...agent('old') } as Partial<Agent>
+  delete old.label
+  expect(taskOf(old as Agent)).toBeUndefined()
+  expect(taskOf(agent('a', { label: '  map \n the hooks ' }))).toBe('map the hooks')
 })
