@@ -70,7 +70,12 @@ export function workTokens(agent: Agent): number | undefined {
 
 /** What an agent is working on: the spawn's short label on one line, or undefined when it has none. Never invented. */
 export function taskOf(agent: Agent): string | undefined {
-  const text = agent.label.replace(/\s+/g, ' ').trim()
+  // state kept from an earlier load of the mod can lack the label: never throw on it
+  const label: unknown = agent.label
+  if (typeof label !== 'string') {
+    return undefined
+  }
+  const text = label.replace(/\s+/g, ' ').trim()
   return text === '' ? undefined : text
 }
 

@@ -266,6 +266,20 @@ test('a stored view from an earlier load is kept: a hidden band stays hidden', a
   await ui.unmount()
 })
 
+test('a stored agent from an earlier load with no label draws its row, never throws', async ($, on) => {
+  // the shape tag matches, so the reload keeps the value: only the label is missing
+  const old = { id: 'agent-old', type: 'Explore', status: 'running', startedAt: 0, runs: 1, tools: 0, seenTurns: [] }
+  on('state.get', (_, e) => ({ value: { value: e.key === 'agents' ? { shape: 'agents-1', value: [old] } : undefined, version: 1 } }))
+  on('clock.now', () => ({ value: 1000 }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: PANEL_JSON, stderr: '', ...UNCUT } }))
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount(pane(surface, 80))
+    expect(await ui.find({ type: 'Text', text: surface === 'terminal' ? /└ Explore/ : /^Explore$/ })).toBeDefined()
+    await ui.unmount()
+  }
+})
+
 test('/ds-agents band hides the band and shows it again, and says which', async ($, on) => {
   on('clock.now', () => ({ value: 1000 }))
   on('ui.render', ($, e) => {

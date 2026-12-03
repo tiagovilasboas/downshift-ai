@@ -7,7 +7,7 @@ import type { Agent, RoutingSpawn } from '../../../types'
 import { bandSegments } from '../band/band'
 import { emptyBoard, progressOf } from '../tasks/board'
 import { WARN } from '../../shared/ui/format'
-import { agentCounts, modelClaim, reductionPercent } from './normalize'
+import { agentCounts, modelClaim, reductionPercent, taskOf } from './normalize'
 
 const agent = (id: string, extra: Partial<Agent> = {}): Agent => ({
   id,
@@ -88,4 +88,11 @@ test('the band counts blocked tasks in WARN from 80 columns, and only when there
   expect(bandSegments(blocked, 79).some(s => s.key === 'blocked')).toBe(false)
   expect(bandSegments(input, 200).some(s => s.key === 'blocked')).toBe(false)
   expect(bandSegments(blocked, 200).find(s => s.key === 'tasks')?.text).toBe('Tasks —')
+})
+
+test('an agent kept from an earlier load with no label has no task, and taskOf never throws', () => {
+  const old = { ...agent('old') } as Partial<Agent>
+  delete old.label
+  expect(taskOf(old as Agent)).toBeUndefined()
+  expect(taskOf(agent('a', { label: '  map \n the hooks ' }))).toBe('map the hooks')
 })
