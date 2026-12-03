@@ -43,8 +43,8 @@ function orchestratorLines(agents: readonly Agent[]): string[] {
 
 const COLUMNS = ['colAgent', 'colTask', 'colStatus', 'colRequested', 'colEffective', 'colMoved', 'colTools', 'colTokens', 'colElapsed', 'colWhy'] as const
 
-/** A table cell: one line, and a pipe cannot end the cell early. */
-const cell = (text: string): string => text.replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim() || '—'
+/** A table cell: one line, and a pipe cannot end the cell early (a backslash is escaped first, so one before a pipe cannot undo the escape). */
+export const cell = (text: string): string => text.replace(/\s+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').trim() || '—'
 
 const tableRow = (cells: readonly string[]): string => `| ${cells.map(cell).join(' | ')} |`
 
