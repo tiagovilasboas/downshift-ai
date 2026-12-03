@@ -7,7 +7,7 @@
 // pane leaves out is here.
 
 import type { Agent, DownshiftSnapshot, TaskBoard } from '../../../types'
-import { isMovedDown } from '../metrics/agent-row'
+import { wasMoved } from '../metrics/agent-row'
 import { modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents, workTokens } from '../metrics/normalize'
 import { progressOf, shownTasks, sourceLabel } from '../tasks/board'
 import { t } from '../../shared/i18n/i18n'
@@ -67,7 +67,7 @@ function agentCells(agent: Agent, s: SessionInput): string[] {
     lookOf(agent.status).label,
     requested === undefined ? t('agents.inherit') : modelName(requested),
     claim.basis === 'observed' ? modelName(claim.model) : `${modelName(claim.model)} (${t(`claim.${claim.basis}`)})`,
-    isMovedDown(agent, s.snapshot) ? t('report.yes') : t('report.no'),
+    wasMoved(agent, s.snapshot) ? t('report.yes') : t('report.no'),
     `${agent.tools}${agent.lastTool === undefined ? '' : t('agents.lastTool', { tool: agent.lastTool })}`,
     work === undefined ? t('agents.tokensNone') : t('agents.tokens', { work: tokens(work), cache: tokens(agent.tokens?.cacheRead ?? 0) }),
     elapsed((agent.endedAt ?? s.now) - agent.startedAt),

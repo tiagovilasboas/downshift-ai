@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Which agents the pane lists, and what one row says: the type and task, the
-// model in short form with a ↓ when Downshift moved the spawn, and the time.
+// model in short form with a ⇄ when Downshift moved the spawn, and the time.
 // Everything else about an agent lives in the report.
 
 import { isLive } from '../agents/stale'
@@ -38,7 +38,7 @@ export function agentRows(agents: readonly Agent[], now: number): AgentRows {
 }
 
 /** True when Downshift switched the spawn to a model other than the one asked for. */
-export function isMovedDown(agent: Agent, snapshot: DownshiftSnapshot): boolean {
+export function wasMoved(agent: Agent, snapshot: DownshiftSnapshot): boolean {
   const spawn = spawnOf(agent, snapshot)
   return spawn !== undefined && spawn.state === 'switched' && spawn.final !== 'unknown' && modelName(spawn.final) !== modelName(spawn.requested)
 }
@@ -61,7 +61,7 @@ export function agentLine(agent: Agent, snapshot: DownshiftSnapshot, now: number
     name: task === undefined ? agent.type : `${agent.type} · ${task}`,
     model: shortModel(claim.model),
     isObserved: claim.basis === 'observed',
-    isMoved: isMovedDown(agent, snapshot),
+    isMoved: wasMoved(agent, snapshot),
     time: elapsed((agent.endedAt ?? now) - agent.startedAt),
   }
 }

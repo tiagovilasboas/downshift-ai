@@ -257,7 +257,7 @@ const spawnTwo = async ($: Engine) => {
   }
 }
 
-test('an agent row is its mark, type · task, the short model with ↓ when Downshift moved it, and the time', async ($, on) => {
+test('an agent row is its mark, type · task, the short model with ⇄ when Downshift moved it, and the time', async ($, on) => {
   withDownshift(on, await panelMoving())
   on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
   await $.command.run(SUMMARY)
@@ -265,12 +265,12 @@ test('an agent row is its mark, type · task, the short model with ↓ when Down
   await $.command.run(SUMMARY)
 
   let ui = await $.ui.mount(pane('terminal', 80))
-  expect(await missing(ui, [/^2 active · 2 total$/, /^◐ general-purpose · task a1$/, /^◐ general-purpose · task a2$/, /^haiku ↓ {2}0s$/, /^opus {2}0s$/])).toEqual([])
+  expect(await missing(ui, [/^2 active · 2 total$/, /^◐ general-purpose · task a1$/, /^◐ general-purpose · task a2$/, /^haiku ⇄ {2}0s$/, /^opus {2}0s$/])).toEqual([])
   expect(await drawn(ui, REMOVED)).toEqual([])
   await ui.unmount()
 
   ui = await $.ui.mount(pane('desktop', 80))
-  expect(await missing(ui, [/^general-purpose · task a1$/, /^haiku ↓$/, /^opus$/])).toEqual([])
+  expect(await missing(ui, [/^general-purpose · task a1$/, /^haiku ⇄$/, /^opus$/])).toEqual([])
   expect((await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'divider')).toHaveLength(1)
   expect(await drawn(ui, REMOVED)).toEqual([])
   await ui.unmount()

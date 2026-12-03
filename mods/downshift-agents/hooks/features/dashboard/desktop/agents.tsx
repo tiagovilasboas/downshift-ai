@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The subagent panel where the surface draws Svg: one row per agent that needs
-// a look (its sprite, type · task, the model in short form with a ↓ when
+// a look (its sprite, type · task, the model in short form with a ⇄ when
 // Downshift moved it, the time), one dim rule between rows. Models, tools,
 // tokens and reasons in full live in the report.
 
@@ -64,7 +64,7 @@ function agentRow(ui: GraphicUi, agent: Agent, input: Input) {
       </Box>
       <Box flexShrink={0}>
         <Text size="footnote" tabular color={MUTED}>
-          <Text color={line.isMoved ? ACCENT : undefined}>{line.isMoved ? `${line.model} ↓` : line.model}</Text>
+          <Text color={line.isMoved ? ACCENT : undefined}>{line.isMoved ? `${line.model} ⇄` : line.model}</Text>
           <Text color={look.color}>{`  ${line.time}`}</Text>
         </Text>
       </Box>

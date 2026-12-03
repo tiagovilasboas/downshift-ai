@@ -3,7 +3,7 @@
 //
 // The Agents card on the terminal: active and total, then one line per agent
 // that needs a look (status mark, type · task, the model in short form with a
-// ↓ when Downshift moved it, the time). Models, tools, tokens and reasons in
+// ⇄ when Downshift moved it, the time). Models, tools, tokens and reasons in
 // full live in the report.
 
 import type { Agent, DownshiftSnapshot } from '../../../types'
@@ -45,7 +45,7 @@ export function agentsSection(ui: Ui, input: { agents: readonly Agent[]; snapsho
           <Box flexShrink={0}>
             <Text>
               <Text color={MUTED}>{line.model}</Text>
-              {line.isMoved && <Text color={ACCENT}> ↓</Text>}
+              {line.isMoved && <Text color={ACCENT}> ⇄</Text>}
               <Text color={look.color}>{`  ${line.time}`}</Text>
             </Text>
           </Box>

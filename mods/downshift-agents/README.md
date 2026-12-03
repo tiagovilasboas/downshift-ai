@@ -25,7 +25,7 @@ changes a model, prompt, tool result or routing decision.
   - **Tasks**: done of total, the meter, the task in progress, and the counts
     that need a look (blocked, failed, stale) only when they are not zero.
   - **Agents**: active and total, then one row per agent: status mark,
-    type · task, the model in short form with `↓` when Downshift moved the
+    type · task, the model in short form with `⇄` when Downshift moved the
     spawn to another model than the one asked for, and the elapsed time.
     Running and failed agents come first, at most five rows; the rest are
     counted ("+2 more in the full report").
@@ -128,7 +128,7 @@ Rules the mod keeps:
 - A model is called effective only with evidence. The pane names the model in
   short form; the report says whether it was observed, decided, requested or
   inherited.
-- `↓` marks a spawn Downshift switched to another model than the one asked
+- `⇄` marks a spawn Downshift switched to another model than the one asked
   for. Downshift moves a spawn down by default; it moves one up only through
   the project floor or `raise_complex`, and the mark is the same, so the
   report's requested and effective columns are the place to check direction.

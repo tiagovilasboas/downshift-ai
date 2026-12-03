@@ -6,7 +6,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Agent, AgentStatus, DownshiftSnapshot, RoutingSpawn } from '../../../types'
 import { PANEL_JSON } from '../downshift/panel.fixture'
 import { parsePanel } from '../downshift/panel'
-import { MAX_AGENT_ROWS, agentLine, agentRows, isMovedDown } from './agent-row'
+import { MAX_AGENT_ROWS, agentLine, agentRows, wasMoved } from './agent-row'
 
 const agent = (id: string, status: AgentStatus = 'running', extra: Partial<Agent> = {}): Agent => ({
   id,
@@ -48,7 +48,7 @@ test('the rows are capped, and the live ones left out are counted for the report
   expect(hidden).toBe(3)
 })
 
-test('↓ only when Downshift switched the spawn to another model than the one asked for', () => {
+test('⇄ only when Downshift switched the spawn to another model than the one asked for', () => {
   const a = agent('a', 'running', { toolUseKey: 'k' })
   const cases: [string, Partial<RoutingSpawn>[], boolean][] = [
     ['switched to a lighter model', [{ toolUseKey: 'k', state: 'switched', requested: 'claude-opus-5-5', final: 'claude-haiku-5-5' }], true],
@@ -58,9 +58,9 @@ test('↓ only when Downshift switched the spawn to another model than the one a
     ['another spawn', [{ toolUseKey: 'other', state: 'switched', requested: 'claude-opus-5-5', final: 'claude-haiku-5-5' }], false],
   ]
   for (const [name, spawns, want] of cases) {
-    expect(isMovedDown(a, withSpawns(spawns)), name).toBe(want)
+    expect(wasMoved(a, withSpawns(spawns)), name).toBe(want)
   }
-  expect(isMovedDown(a, { status: 'unknown' })).toBe(false)
+  expect(wasMoved(a, { status: 'unknown' })).toBe(false)
 })
 
 test('a line is type · task, the short model and the time; the type alone with no task', () => {
