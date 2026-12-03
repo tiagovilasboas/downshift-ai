@@ -40,8 +40,16 @@ changes a model, prompt, tool result or routing decision.
     with the quota estimate and rework.
 - **`/ds-agents summary`**: the pane's figures as plain text, for surfaces
   that draw no pane.
-- **`/ds-agents report`**: everything else: the full `downshift report`,
-  printed in the session.
+- **`/ds-agents report`**: everything else, in two parts. First **This
+  session**, from the mod's own state, in your language: the orchestrator;
+  a table of every agent (type, task, status, requested and effective model,
+  moved by Downshift, tools and the last one, tokens of work and cache read,
+  elapsed time, Downshift's reason); every task with its state; the Compactor
+  (runs, raw bytes, cut, tokens saved, top families, direct calls); routing
+  (delegated, decided, model changed, effort changed and held, tokens per
+  harness, quota estimate, skills); and the 30-day efficiency block. Then one
+  line, and the binary's `downshift report` (the last 30 days) exactly as it
+  prints it, in English.
 
 | Command | Does |
 | --- | --- |
@@ -156,10 +164,10 @@ was deliberately deferred.
   200) and the last Downshift snapshot. Prompts, tool output and file paths
   are never stored. Labels are the Agent tool's short description, cut to 80
   characters.
-- The only process the mod runs is
-  `downshift session --panel --session=<this session id>`. It runs at most
-  once every 3 s and always with a 4 s timeout. The mod makes no network
-  request.
+- The mod runs two processes: `downshift session --panel --session=<this
+  session id>`, at most once every 3 s and always with a 4 s timeout, and
+  `downshift report` when you ask for the report (10 s timeout). The mod
+  makes no network request.
 
 ## Limitations
 

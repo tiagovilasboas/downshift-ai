@@ -92,12 +92,15 @@ export type Progress = {
   percent?: number
 }
 
-/** The board's counts. A pending task whose blocker is not done reads as blocked. */
-export function progressOf(board: TaskBoard): Progress {
+/** The tasks as the views show them: a pending task whose blocker is not done reads as blocked. */
+export function shownTasks(board: TaskBoard): Task[] {
   const done = new Set(board.tasks.filter(t => t.status === 'completed').map(t => t.id))
-  const shown = board.tasks.map(t =>
-    t.status === 'pending' && t.blockedBy.some(b => !done.has(b)) ? { ...t, status: 'blocked' as const } : t,
-  )
+  return board.tasks.map(t => (t.status === 'pending' && t.blockedBy.some(b => !done.has(b)) ? { ...t, status: 'blocked' as const } : t))
+}
+
+/** The board's counts, over the tasks as shown. */
+export function progressOf(board: TaskBoard): Progress {
+  const shown = shownTasks(board)
   const count = (s: TaskStatus) => shown.filter(t => t.status === s).length
   const cancelled = count('cancelled')
   const total = shown.length - cancelled

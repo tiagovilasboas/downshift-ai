@@ -167,7 +167,7 @@ test('the direct-calls line comes from Downshift figures', () => {
   if (s.status !== 'ok' || s.compactor === undefined) {
     throw new Error('expected ok with a compactor')
   }
-  expect(directLine(s.compactor)).toEqual({ label: 'Direct calls', value: '3 · ~1.2k* tokens' })
+  expect(directLine(s.compactor)).toEqual({ label: 'Direct calls, no session · last 30 days', value: '3 · ~1.2k* tokens' })
 })
 
 test('quota and skills fields are backward-compatible when omitted and safely ignore malformed shapes', () => {

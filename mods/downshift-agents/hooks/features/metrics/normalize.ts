@@ -192,7 +192,7 @@ export function cheaperShare(rows: readonly BelowSessionRow[], harness: string):
 
 /** The direct-calls figures of the Compactor, or undefined when there are none. */
 export function directLine(c: CompactorFigures): { label: string; value: string } | undefined {
-  return c.direct === undefined ? undefined : { label: t('compactor.direct'), value: t('compactor.directValue', { n: c.direct.commands, tokens: tokens(c.direct.estimatedTokens) }) }
+  return c.direct === undefined ? undefined : { label: t('report.directScope'), value: t('compactor.directValue', { n: c.direct.commands, tokens: tokens(c.direct.estimatedTokens) }) }
 }
 
 /** "ponytail 1, pr-review 2": positive skill counts sorted deterministically by name, or undefined when none. */

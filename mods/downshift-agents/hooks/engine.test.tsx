@@ -342,34 +342,3 @@ test('a spawned agent opens the pane without focus; a denied one does not', asyn
   await $.agent.spawn(spawnInput('toolu_yes'))
   expect(opened).toEqual(['downshift-agents:nofocus'])
 })
-
-const REPORT = { ...SUMMARY, args: 'report' } as const
-
-test('/ds-agents report prints downshift report as Downshift wrote it', async ($, on) => {
-  const seen: string[][] = []
-  const md = '# Downshift report\n\n| family | avoided tokens |\n| --- | --- |\n| rg | 1200 |'
-  on('process.run', (_, e) => {
-    seen.push([...e.argv])
-    return { value: { exitCode: 0, stdout: `${md}\n`, stderr: '', ...UNCUT } }
-  })
-  on('command.run', () => ({ text: '' }))
-
-  const out = await $.command.run(REPORT)
-  expect(out.text).toBe(md)
-  expect(seen).toEqual([['downshift', 'report']])
-})
-
-test('/ds-agents report says why when Downshift fails or is missing', async ($, on) => {
-  let missing = false
-  on('process.run', () => {
-    if (missing) {
-      throw new Error('ENOENT')
-    }
-    return { value: { exitCode: 3, stdout: '', stderr: 'boom', ...UNCUT } }
-  })
-  on('command.run', () => ({ text: '' }))
-
-  expect((await $.command.run(REPORT)).text).toBe('Downshift report unavailable: downshift exited 3.')
-  missing = true
-  expect((await $.command.run(REPORT)).text).toBe('Downshift report unavailable: downshift is not on PATH or did not answer.')
-})
