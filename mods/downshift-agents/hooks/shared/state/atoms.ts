@@ -30,8 +30,8 @@ const downshiftAtom = atom(
 
 const viewAtom = atom(
   { plugin: 'downshift-agents', key: 'view' } as const,
-  { isBandHidden: false } as View,
-  { shape: 'view-2' },
+  { isExpanded: false, filter: 'active', isBandHidden: false } as View,
+  { shape: 'view-3' },
 )
 
 const glidesAtom = atom({ plugin: 'downshift-agents', key: 'glides' } as const, {} as Glides, {
