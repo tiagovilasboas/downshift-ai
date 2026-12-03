@@ -162,6 +162,7 @@ export const en = {
   'cmd.bandHidden': 'Band hidden. Run /ds-agents band to show it again.',
   'cmd.bandShown': 'Band shown.',
   'cmd.noPane': 'This surface draws no pane; try /{command} summary.',
+  'cmd.failed': 'downshift-agents could not answer: {error}. Try /ds-agents summary, or run `downshift report` in a terminal.',
   'cmd.unknown': 'Unknown option "{verb}".',
 
   'summary.tasksNone': 'Tasks: none reported',

@@ -31,31 +31,41 @@ export function registerCommand(on: On): void {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    await speak($)
-    const verb = e.args.trim().toLowerCase()
-    switch (verb) {
-      case 'help':
-        return { text: t('cmd.help') }
-      case 'close':
-        await $.ui.close({ id: PANE_ID })
-        return { text: t('cmd.closed') }
-      case 'band':
-        return { text: await toggleBand($) }
-      case 'summary':
-        await refresh($, true)
-        return { text: await summary($) }
-      case 'report':
-        return { text: await report($) }
-      case '':
-      case 'open': {
-        const opened = await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
-        void refresh($, true)
-        return { text: opened.isPlaced ? t('cmd.opened') : t('cmd.noPane', { command: COMMAND }) }
-      }
-      default:
-        return { text: `${t('cmd.unknown', { verb })}\n${t('cmd.help')}` }
+    // A hook that throws leaves the command unanswered, and the person reads
+    // "no command.run hook answered it": say what failed instead.
+    try {
+      return await answer($, e.args)
+    } catch (err) {
+      return { text: t('cmd.failed', { error: err instanceof Error ? err.message : String(err) }) }
     }
   })
+}
+
+async function answer($: EngineInterface, args: string): Promise<{ text: string }> {
+  await speak($)
+  const verb = args.trim().toLowerCase()
+  switch (verb) {
+    case 'help':
+      return { text: t('cmd.help') }
+    case 'close':
+      await $.ui.close({ id: PANE_ID })
+      return { text: t('cmd.closed') }
+    case 'band':
+      return { text: await toggleBand($) }
+    case 'summary':
+      await refresh($, true)
+      return { text: await summary($) }
+    case 'report':
+      return { text: await report($) }
+    case '':
+    case 'open': {
+      const opened = await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
+      void refresh($, true)
+      return { text: opened.isPlaced ? t('cmd.opened') : t('cmd.noPane', { command: COMMAND }) }
+    }
+    default:
+      return { text: `${t('cmd.unknown', { verb })}\n${t('cmd.help')}` }
+  }
 }
 
 /** Hides the band above the prompt, or shows it again; says which. */

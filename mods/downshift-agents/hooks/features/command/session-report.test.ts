@@ -29,3 +29,7 @@ test('text from the session opens no tag, link, code or cell in the report', () 
     expect(inline(text)).toBe(want)
   }
 })
+
+test('a missing field from an older state is an empty cell, never a throw', () => {
+  expect([cell(undefined), cell(null), cell(42), inline(undefined)]).toEqual(['—', '—', '42', ''])
+})
