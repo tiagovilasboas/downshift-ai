@@ -34,15 +34,19 @@ var digestOnlyFormats = map[Family]compressor.Format{
 // raw output: the marker names the retrieve id, so every cut problem comes
 // back. With no store (CCR off), an anti-loop rerun of a failed command, a
 // format without a digest, or a digest that is not shorter, out stays. A
-// panic leaves out unchanged.
-func storedDigest(family Family, exitCode int, keep func([]byte) (string, bool), bal balanceConfig, raw, out []byte) (res []byte, ok bool) {
+// panic leaves out unchanged. A make run is digested only when it exited 0
+// and argv is a plain build (makeBuildRun); make help or make -n stays.
+func storedDigest(argv []string, family Family, exitCode int, keep func([]byte) (string, bool), bal balanceConfig, raw, out []byte) (res []byte, ok bool) {
 	res = out
 	defer func() {
 		if recover() != nil {
 			res, ok = out, false
 		}
 	}()
-	if family == FamilyMake && exitCode == 0 && keep != nil {
+	if family == FamilyMake {
+		if exitCode != 0 || keep == nil || !makeBuildRun(argv) {
+			return out, false
+		}
 		return makeStoredDigest(keep, raw, out)
 	}
 	f := commandFormats[family]

@@ -37,6 +37,22 @@ func TestFamilyOfPackageReports(t *testing.T) {
 		{"bundle update", FamilyNone},
 		{"composer update", FamilyNone},
 		{"composer require monolog/monolog", FamilyNone},
+		// a value flag never swallows the next flag or an unknown value
+		{"pnpm audit --audit-level moderate", FamilyPnpmAudit},
+		{"pnpm audit --audit-level=low", FamilyPnpmAudit},
+		{"pnpm audit --audit-level --fix", FamilyNone},
+		{"pnpm audit --audit-level --json", FamilyNone},
+		{"pnpm audit --audit-level extreme", FamilyNone},
+		{"pnpm audit --audit-level=--fix", FamilyNone},
+		{"pnpm audit --audit-level", FamilyNone},
+		{"bundle install --jobs 4", FamilyBundleInstall},
+		{"bundle install -j 8 --retry=2", FamilyBundleInstall},
+		{"bundle install --jobs --deployment", FamilyNone},
+		{"bundle install --retry --frozen", FamilyNone},
+		{"bundle install -j --path", FamilyNone},
+		{"bundle install --jobs four", FamilyNone},
+		{"bundle install --jobs=", FamilyNone},
+		{"bundle install --retry=-1", FamilyNone},
 	}
 	for _, c := range cases {
 		if got := FamilyOf(strings.Fields(c.command)); got != c.want {
