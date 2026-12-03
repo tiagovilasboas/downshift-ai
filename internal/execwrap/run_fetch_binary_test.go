@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 )
@@ -72,15 +73,51 @@ func TestRun_FetchBinaryBodySummarised(t *testing.T) {
 	}
 }
 
-// Past the hold limit a text body is released raw, as before.
-func TestRun_FetchTextPastHoldLimitStaysRaw(t *testing.T) {
+// Past the hold limit a text body is capped as it streams: its first and
+// last bytes, the first lines with a failure word (each cut short), a count
+// of the rest, and no credential. Nothing is offered to the raw store.
+func TestRun_FetchTextPastHoldLimitIsCapped(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "body.txt")
-	body := strings.Repeat("Olá, café com açúcar.\n", compressor.MaxProcessableBytes/20)
+	filler := strings.Repeat("Olá, café com açúcar.\n", compressor.MaxProcessableBytes/20)
+	body := "FIRST LINE of the page\n" + filler +
+		"deploy failed: token ghp_" + strings.Repeat("a", 36) + " rejected\n" +
+		strings.Repeat("warning: slow query "+strings.Repeat("x", 400)+"\n", 40) +
+		filler[:4096] + "LAST LINE of the page\n"
 	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	fakeBin(t, "curl", "cat '"+p+"'")
-	r, out, _ := run(t, []string{"curl", "-s", "https://example.test/a.txt"}, true)
+	var out, errb bytes.Buffer
+	stored := false
+	keep := func([]byte) (string, bool) { stored = true; return "id", true }
+	r := Run([]string{"curl", "-s", "https://example.test/a.txt"}, Options{Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errb, Compact: true, Keep: keep, KeepFailed: keep, Balanced: true})
+	got := out.String()
+	if !r.Compacted || stored || len(got) > 12<<10 {
+		t.Fatalf("compacted=%v stored=%v, %d of %d bytes", r.Compacted, stored, len(got), len(body))
+	}
+	for _, want := range []string{
+		"FIRST LINE of the page\n", "LAST LINE of the page\n", "bytes cut ...]\n", "deploy failed: token [redacted] rejected\n",
+		"[... 11 more lines with a failure word not shown ...]\n",
+		"[downshift fetch: text/plain, " + strconv.Itoa(len(body)) + " bytes; ", "; not kept, rerun for all]\n", "original not kept]\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("view lacks %q", want)
+		}
+	}
+	if strings.Contains(got, "ghp_") || strings.Contains(got, strings.Repeat("x", 300)) || !utf8.ValidString(got) {
+		t.Errorf("view shows a token, a whole long line or broken UTF-8")
+	}
+}
+
+// A response past the hold limit whose status is an error still prints whole.
+func TestRun_FetchErrorPastHoldLimitStaysRaw(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "body.txt")
+	body := "HTTP/1.1 500 Oops\r\ncontent-type: text/plain\r\n\r\n" + strings.Repeat("a line of the error page\n", compressor.MaxProcessableBytes/20)
+	if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fakeBin(t, "curl", "cat '"+p+"'")
+	r, out, _ := run(t, []string{"curl", "-si", "https://example.test/a.txt"}, true)
 	if r.Compacted || out != body {
 		t.Fatalf("compacted=%v, stdout changed (%d of %d bytes)", r.Compacted, len(out), len(body))
 	}

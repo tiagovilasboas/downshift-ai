@@ -16,8 +16,12 @@ const (
 	HTTPFetchMinBytes = 2048
 	fetchBodyHead     = 512 // first body bytes kept
 	fetchBodyTail     = 256 // last body bytes kept
-	fetchMaxDanger    = 30  // danger lines kept from the cut stretch; more stays raw
-	fetchMaxRatio     = 70  // the view must be under this percent of the input
+	fetchMaxDanger    = 30  // danger lines kept from the cut stretch; more stays raw in a small body
+	// fetchDangerCapBytes is the body size from which more than
+	// fetchMaxDanger danger lines no longer keep the body raw: the first
+	// ones are kept, cut short, and the rest counted.
+	fetchDangerCapBytes = 64 * 1024
+	fetchMaxRatio       = 70 // the view must be under this percent of the input
 )
 
 // fetchKeyHeaders are the response headers worth the model's attention; every
@@ -177,8 +181,9 @@ func fetchSecretName(lower string) bool {
 
 // writeFetchBody writes the head and tail of body, and between them every line
 // of the cut stretch that holds a danger word, whole. It returns the bytes cut.
-// A stretch with more than fetchMaxDanger such lines is not cut: it returns -1
-// and writes nothing.
+// A stretch with more than fetchMaxDanger such lines is not cut in a body
+// under fetchDangerCapBytes: it returns -1 and writes nothing. In a larger
+// body the first fetchMaxDanger are kept, each cut to fetchDangerLineMax.
 func writeFetchBody(b *strings.Builder, body string) int {
 	if len(body) < fetchTextMinBytes {
 		b.WriteString(body)
@@ -198,10 +203,21 @@ func writeFetchBody(b *strings.Builder, body string) int {
 			kept = append(kept, l)
 		}
 	}
-	if len(kept) > fetchMaxDanger {
-		return -1
-	}
 	cut := tail - head
+	if len(kept) > fetchMaxDanger {
+		if len(body) < fetchDangerCapBytes {
+			return -1
+		}
+		// A large body with many such lines (a bundle, a long log): the
+		// first ones, each cut short, and a count of the rest.
+		var d dangerLines
+		d.write([]byte(body[head:tail]))
+		d.flush()
+		b.WriteString(body[:head] + "\n[... " + strconv.Itoa(cut) + " bytes cut ...]\n")
+		cut -= d.writeTo(b)
+		b.WriteString(body[tail:])
+		return max(cut, 1)
+	}
 	b.WriteString(body[:head] + "\n[... " + strconv.Itoa(cut) + " bytes cut ...]\n")
 	for _, l := range kept {
 		b.WriteString(l + "\n")

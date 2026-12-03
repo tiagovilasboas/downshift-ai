@@ -39,12 +39,12 @@ type gate struct {
 	merge           bool         // stderr is part of the held report (stderrIsReport)
 	stderrReleases  bool         // a stderr byte releases (interactive stdin)
 	streaming       bool
-	reason          string                  // why the gate released: a Passthrough* reason
-	noteBytes       int                     // tail notes a compacted output gets (run_tail.go)
-	spool           *spool                  // stdout past the hold limit, nil unless spooling
-	digest          *compressor.FetchDigest // binary fetch body past the hold limit (gate_digest.go)
-	passed          int64                   // stderr bytes passed through while spooling or digesting
-	digestLog       bool                    // stderr held in errBuf while digesting (gate_stderr_log.go)
+	reason          string      // why the gate released: a Passthrough* reason
+	noteBytes       int         // tail notes a compacted output gets (run_tail.go)
+	spool           *spool      // stdout past the hold limit, nil unless spooling
+	digest          fetchDigest // fetch body past the hold limit (gate_digest.go)
+	passed          int64       // stderr bytes passed through while spooling or digesting
+	digestLog       bool        // stderr held in errBuf while digesting (gate_stderr_log.go)
 	timer           *time.Timer
 	nOut            int64
 	nErr            int64
