@@ -113,6 +113,12 @@ func redact(raw []byte) []byte {
 			}
 		}
 
+		// A JSON credential member is redacted in place first: what is left
+		// of the line is withheld only if it still looks like a secret.
+		if red, ok := redactJSONSecrets(current, flags); ok {
+			current, lines[i] = red, red
+		}
+
 		if flags&hintSecretMask != 0 && mayBeSecretWithFlags(current, flags) && reSecret.Match(current) {
 			lines[i] = []byte(redactedLine)
 		}
