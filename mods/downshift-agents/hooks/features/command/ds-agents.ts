@@ -1,23 +1,24 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// The /ds-agents slash command: opens or closes the dashboard and prints a
-// plain-text summary. Named apart from Downshift's own /downshift commands.
+// The /ds-agents slash command: opens or closes the dashboard, hides or shows
+// the band, and prints a short summary or the full report. Named apart from
+// Downshift's own /downshift commands.
 
 import type { EngineInterface, On } from 'claude-code'
 
 import { reasonText } from '../downshift/panel'
 import { refresh } from '../downshift/refresh'
 import { report } from './report'
-import { agentCounts, reductionPercent } from '../metrics/normalize'
+import { agentCounts } from '../metrics/normalize'
+import { savingsOf } from '../metrics/savings'
 import { progressOf } from '../tasks/board'
 import { t } from '../../shared/i18n/i18n'
 import { speak } from '../../shared/i18n/language'
-import { readAll } from '../../shared/state/atoms'
-import { bytes, tokens } from '../../shared/ui/format'
-import { PANE_ID, PANE_TITLE } from '../dashboard/pane'
+import { readAll, updateView } from '../../shared/state/atoms'
+import { COMMAND, PANE_ID, PANE_TITLE } from '../dashboard/pane'
 
-export const COMMAND = 'ds-agents'
+export { COMMAND }
 
 export function registerCommand(on: On): void {
   on('session.start', async ($, e, next) => {
@@ -32,29 +33,39 @@ export function registerCommand(on: On): void {
   on('command.run', { command: COMMAND }, async ($, e) => {
     await speak($)
     const verb = e.args.trim().toLowerCase()
-    if (verb === 'help') {
-      return { text: t('cmd.help') }
+    switch (verb) {
+      case 'help':
+        return { text: t('cmd.help') }
+      case 'close':
+        await $.ui.close({ id: PANE_ID })
+        return { text: t('cmd.closed') }
+      case 'band':
+        return { text: await toggleBand($) }
+      case 'summary':
+        await refresh($, true)
+        return { text: await summary($) }
+      case 'report':
+        return { text: await report($) }
+      case '':
+      case 'open': {
+        const opened = await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
+        void refresh($, true)
+        return { text: opened.isPlaced ? t('cmd.opened') : t('cmd.noPane', { command: COMMAND }) }
+      }
+      default:
+        return { text: `${t('cmd.unknown', { verb })}\n${t('cmd.help')}` }
     }
-    if (verb === 'close') {
-      await $.ui.close({ id: PANE_ID })
-      return { text: t('cmd.closed') }
-    }
-    if (verb === 'summary') {
-      await refresh($, true)
-      return { text: await summary($) }
-    }
-    if (verb === 'report') {
-      return { text: await report($) }
-    }
-    if (verb !== '' && verb !== 'open') {
-      return { text: `${t('cmd.unknown', { verb })}\n${t('cmd.help')}` }
-    }
-    const opened = await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
-    void refresh($, true)
-    return { text: opened.isPlaced ? t('cmd.opened') : t('cmd.noPane', { command: COMMAND }) }
   })
 }
 
+/** Hides the band above the prompt, or shows it again; says which. */
+async function toggleBand($: EngineInterface): Promise<string> {
+  await updateView($, v => ({ ...v, isBandHidden: !v.isBandHidden }))
+  const { view } = await readAll($)
+  return view.isBandHidden ? t('cmd.bandHidden') : t('cmd.bandShown')
+}
+
+/** The pane in a few lines of text: tasks, agents, the savings Downshift observed. */
 export async function summary($: EngineInterface): Promise<string> {
   const { agents, board, downshift: snapshot } = await readAll($)
   const p = progressOf(board)
@@ -73,36 +84,12 @@ export async function summary($: EngineInterface): Promise<string> {
   if (snapshot.updateAvailable && snapshot.latest) {
     lines.push(t('summary.update', { from: snapshot.version ?? t('pane.current'), to: snapshot.latest }))
   }
-  const c = snapshot.compactor
-  if (c !== undefined) {
-    const pct = reductionPercent(c)
-    lines.push(
-      t('summary.compactor', {
-        scope: t('scope.session'),
-        compacted: c.compacted,
-        commands: c.commands,
-        raw: bytes(c.rawBytes),
-        saved: bytes(c.savedBytes),
-        pct: pct === undefined ? '' : ` (${pct}%)`,
-        tokens: tokens(c.estimatedTokens),
-      }),
-    )
-    if (c.families.length > 0) {
-      lines.push(t('summary.families', { list: c.families.map(f => `${f.family} ~${tokens(f.avoidedTokens)}*`).join(', ') }))
+  const savings = savingsOf(snapshot)
+  if (savings !== undefined) {
+    lines.push(`${savings.title}:`, ...savings.rows.map(r => `  ${r.label}: ${r.value}`))
+    if (savings.rows.some(r => r.key === 'tokens')) {
+      lines.push(t('note.estimate'))
     }
   }
-  const r = snapshot.routing
-  lines.push(
-    t('summary.routing', {
-      changed: r.modelSwitched,
-      held: r.held,
-      below: r.belowChildren,
-      children: r.children,
-      belowBillable: tokens(r.belowBillable),
-      billable: tokens(r.billable),
-    }),
-    `  ${t('note.routing')}`,
-    t('note.estimate'),
-  )
   return lines.join('\n')
 }

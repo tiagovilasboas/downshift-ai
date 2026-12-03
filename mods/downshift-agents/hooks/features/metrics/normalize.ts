@@ -154,13 +154,13 @@ const agents = (n: number): string => tn('count.agents', n)
  * Downshift's quota estimate for one harness: "41.0% lower" (or higher), the
  * share Downshift's own units give; undefined when it has none.
  */
-export function quotaText(r: BelowSessionRow): string | undefined {
+export function quotaText(r: BelowSessionRow, places = 1): string | undefined {
   const q = r.quotaEstimate
   if (q === undefined || q.session <= 0) {
     return undefined
   }
   const share = (100 * (q.session - q.ran)) / q.session
-  return t(share < 0 ? 'routing.quotaHigher' : 'routing.quotaLower', { pct: decimal(Math.abs(share), 1) })
+  return t(share < 0 ? 'routing.quotaHigher' : 'routing.quotaLower', { pct: decimal(Math.abs(share), places) })
 }
 
 /** "small 19 · mid 192 · frontier 23": the non-empty tiers, or undefined when none ran. */

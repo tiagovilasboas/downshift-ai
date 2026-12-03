@@ -49,7 +49,6 @@ test('only a surface that draws Svg gets it, each at a finite size, and task or 
   for (const surface of SURFACES) {
     for (const columns of [20, 40, 64, 120, Number.NaN]) {
       const ui = await $.ui.mount(pane(surface, columns))
-      await ui.press({ key: 'expand' })
       const art = await ui.findAll({ type: 'Svg' })
       expect(art.length > 0).toBe(surface !== 'terminal')
       expect(art.filter(isBroken)).toHaveLength(0)

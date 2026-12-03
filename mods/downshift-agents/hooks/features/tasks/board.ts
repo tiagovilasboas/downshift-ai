@@ -127,14 +127,12 @@ export function sourceLabel(source: TaskBoard['source']): string {
   }
 }
 
-/** The non-zero counts beside the progress: "1 running · 2 blocked". */
+/** The counts that need a look, non-zero only: "1 blocked · 1 failed". */
 export function taskFlags(p: Progress): string[] {
   const counts = [
-    ['tasks.running', p.running],
-    ['tasks.stale', p.stale],
     ['tasks.blocked', p.blocked],
     ['tasks.failed', p.failed],
-    ['tasks.cancelled', p.cancelled],
+    ['tasks.stale', p.stale],
   ] as const
   return counts.filter(([, n]) => n > 0).map(([key, n]) => tn(key, n))
 }

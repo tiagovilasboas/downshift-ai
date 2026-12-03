@@ -14,7 +14,7 @@ test('the panel JSON is copied as Downshift states it', () => {
     throw new Error(`expected ok, got ${s.status}`)
   }
   expect(s.compactor).toEqual({
-    scope: 'last 30 days',
+    scope: 'this session',
     commands: 494,
     compacted: 46,
     rawBytes: 2837327,

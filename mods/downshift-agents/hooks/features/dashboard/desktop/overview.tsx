@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The top of the dashboard where the surface draws Svg: the title with
-// Downshift's connection pill, then three tiles of figures the pane already
-// holds (agents running, the Compactor's estimate, the share of bytes it cut).
-// A tile with no figure says so; none is filled in.
+// Downshift's connection pill, then three tiles: agents running, the tokens the
+// Compactor saved this session, and the share of subagent tokens on a lighter
+// model. A tile with no figure says so; none is filled in.
 
 import type { Agent, DownshiftSnapshot } from '../../../../types'
-import { agentCounts, cheaperShare } from '../../metrics/normalize'
+import { agentCounts } from '../../metrics/normalize'
+import { lighterShare, sessionTokensSaved } from '../../metrics/savings'
 import { t } from '../../../shared/i18n/i18n'
 import { ACCENT, FAIL, MUTED, WARN, tokens } from '../../../shared/ui/format'
 import { bareMark } from '../../../shared/ui/svg/brand'
@@ -52,10 +53,9 @@ export function tiles(ui: GraphicUi, agents: readonly Agent[], snapshot: Downshi
   const { Box } = ui
   const counts = agentCounts(agents)
   const isOk = snapshot.status === 'ok'
-  const c = isOk ? snapshot.compactor : undefined
-  // the pane is Claude Code's: its own tokens, never summed with another harness
-  const cheaper = isOk ? cheaperShare(snapshot.belowSession, 'claude-code') : undefined
-  const missing = isOk ? t('tile.noRuns') : t('band.unavailable')
+  const saved = sessionTokensSaved(snapshot)
+  const lighter = lighterShare(snapshot)
+  const missing = isOk ? t('tile.noRuns') : t('tile.unavailable')
   const isRow = columns >= TILE_ROW_MIN
 
   const all: Tile[] = [
@@ -64,22 +64,26 @@ export function tiles(ui: GraphicUi, agents: readonly Agent[], snapshot: Downshi
       label: t('tile.agents'),
       value: `${counts.active} / ${counts.total}`,
       color: counts.active > 0 ? ACCENT : undefined,
-      note: counts.failed > 0 ? t('tile.failed', { n: counts.failed }) : counts.stale > 0 ? t('tile.stale', { n: counts.stale }) : t('tile.agentsNote'),
+      // failed and stale only when there are some
+      note:
+        [counts.failed > 0 ? t('tile.failed', { n: counts.failed }) : '', counts.stale > 0 ? t('tile.stale', { n: counts.stale }) : '']
+          .filter(s => s !== '')
+          .join(' · ') || t('tile.agentsNote'),
       noteColor: counts.failed > 0 ? FAIL : undefined,
     },
     {
       glyph: icon('layers', 'orange', 16),
       label: t('tile.saved'),
-      value: c === undefined ? '—' : `~${tokens(c.estimatedTokens)}*`,
-      color: c === undefined ? undefined : WARN,
-      note: c === undefined ? missing : t('tile.savedNote'),
+      value: saved === undefined ? '—' : `~${tokens(saved)}*`,
+      color: saved === undefined ? undefined : WARN,
+      note: saved === undefined ? missing : t('tile.savedNote'),
     },
     {
       glyph: icon('trend', 'green', 16),
-      label: t('tile.cheaper'),
-      value: cheaper === undefined ? '—' : `${cheaper}%`,
-      color: cheaper === undefined ? undefined : ACCENT,
-      note: cheaper === undefined ? (isOk ? t('tile.notMeasured') : missing) : t('tile.cheaperNote'),
+      label: t('tile.lighter'),
+      value: lighter === undefined ? '—' : `${lighter}%`,
+      color: lighter === undefined ? undefined : ACCENT,
+      note: lighter === undefined ? (isOk ? t('tile.notMeasured') : missing) : t('tile.lighterNote'),
     },
   ]
 

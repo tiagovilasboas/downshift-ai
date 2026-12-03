@@ -64,6 +64,11 @@ export function modelName(id: string | undefined): string {
   return id.replace(/^claude-/, '').replace(/-\d{8}$/, '')
 }
 
+/** The model's family alone, for a one-line row: `claude-haiku-5-5` reads `haiku`; another id keeps its name. */
+export function shortModel(id: string | undefined): string {
+  return modelName(id).replace(/(-\d+)+$/, '')
+}
+
 /** Cuts text to `width` cells with an ellipsis. */
 export function fit(text: string, width: number): string {
   if (width <= 1) {

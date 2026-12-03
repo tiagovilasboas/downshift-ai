@@ -8,10 +8,7 @@
 
 import type { EngineInterface, Timer } from 'claude-code'
 
-import { glideTo } from '../../shared/glide/ticker'
-import { readAll, setDownshift } from '../../shared/state/atoms'
-import type { DownshiftSnapshot } from '../../../types'
-import { reductionPercent } from '../metrics/normalize'
+import { setDownshift } from '../../shared/state/atoms'
 import { parsePanel } from './panel'
 
 const MIN_GAP_MS = 3000
@@ -63,19 +60,7 @@ function scheduleTrailing($: EngineInterface, delayMs: number): void {
 }
 
 async function readAndKeep($: EngineInterface, now: number): Promise<void> {
-  const next = await readPanel($, now)
-  const { downshift: before } = await readAll($)
-  await setDownshift($, next)
-  // a figure seen for the first time grows from zero
-  const to = cutOf(next)
-  if (to !== undefined) {
-    await glideTo($, 'compactor', cutOf(before) ?? 0, to)
-  }
-}
-
-/** The Compactor's percent cut, when Downshift reported one. */
-function cutOf(s: DownshiftSnapshot): number | undefined {
-  return s.status === 'ok' && s.compactor !== undefined ? reductionPercent(s.compactor) : undefined
+  await setDownshift($, await readPanel($, now))
 }
 
 async function readPanel($: EngineInterface, now: number) {

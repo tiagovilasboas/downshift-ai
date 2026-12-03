@@ -228,12 +228,11 @@ export type DownshiftSnapshot =
 /** Where a gliding figure started and when (ms): the views ease from `from` to the live value. */
 export type Glide = { from: number; at: number }
 
-/** The figures that glide: the task share (0..1) and the Compactor's percent cut. */
-export type Glides = Partial<Record<'tasks' | 'compactor', Glide>>
+/** The figures that glide: the task share (0..1). */
+export type Glides = Partial<Record<'tasks', Glide>>
 
+/** What the person chose to see: the band can be hidden with /ds-agents band. */
 export type View = {
-  isExpanded: boolean
-  filter: 'active' | 'all'
   isBandHidden: boolean
 }
 

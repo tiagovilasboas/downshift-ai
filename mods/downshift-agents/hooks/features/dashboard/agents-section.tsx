@@ -1,159 +1,57 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// The subagent card of the dashboard: the orchestrator (the main session) as the
-// root row, then one line per agent under it with the task it was given, one
-// dim rule between agents. A child is drawn under its parent
-// only when agent.spawn named the parent loop and that parent is listed;
-// otherwise it hangs directly under the orchestrator. A model is called
-// "observed" only with evidence (see modelClaim).
+// The Agents card on the terminal: active and total, then one line per agent
+// that needs a look (status mark, type · task, the model in short form with a
+// ↓ when Downshift moved it, the time). Models, tools, tokens and reasons in
+// full live in the report.
 
-import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
-import { modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents, workTokens } from '../metrics/normalize'
-import type { ModelClaim, Orchestrator } from '../metrics/normalize'
-import { t } from '../../shared/i18n/i18n'
-import { ACCENT, MUTED, elapsed, fit, modelName, tokens } from '../../shared/ui/format'
+import { agentCounts } from '../metrics/normalize'
+import { agentLine, agentRows } from '../metrics/agent-row'
+import { t, tn } from '../../shared/i18n/i18n'
+import { ACCENT, MUTED } from '../../shared/ui/format'
 import { lookOf } from '../../shared/ui/status'
-import { card, innerColumns } from './card'
+import { card } from './card'
 import type { Ui } from './ui'
 
-export const MAX_ROWS = 30
-
-type Row = { agent: Agent; depth: number }
-
-/** Parents before children, depth-first, in spawn order. */
-export function treeRows(agents: readonly Agent[]): Row[] {
-  const ids = new Set(agents.map(a => a.id))
-  const childrenOf = (id: string | undefined) =>
-    agents.filter(a => (id === undefined ? a.parentId === undefined || !ids.has(a.parentId) : a.parentId === id))
-  const out: Row[] = []
-  const walk = (id: string | undefined, depth: number) => {
-    for (const a of childrenOf(id)) {
-      if (out.some(r => r.agent.id === a.id)) {
-        continue
-      }
-      out.push({ agent: a, depth })
-      walk(a.id, depth + 1)
-    }
-  }
-  walk(undefined, 0)
-  return out
+/** "1 active · 2 total". */
+export function agentsSummary(agents: readonly Agent[]): string {
+  const c = agentCounts(agents)
+  return `${tn('agents.active', c.active)} · ${t('agents.total', { n: c.total })}`
 }
 
-export function agentsSection(
-  ui: Ui,
-  input: { agents: readonly Agent[]; snapshot: DownshiftSnapshot; filter: 'active' | 'all'; isExpanded: boolean; now: number },
-  columns: number,
-) {
+/** The one line a card shows when no agent needs a look. */
+export function agentsEmpty(agents: readonly Agent[]): string {
+  return agentCounts(agents).total === 0 ? t('agents.noneYet') : t('agents.noneRunning')
+}
+
+export function agentsSection(ui: Ui, input: { agents: readonly Agent[]; snapshot: DownshiftSnapshot; now: number }, columns: number) {
   const { Box, Text } = ui
-  const inner = innerColumns(columns)
-  const all = visibleAgents(input.agents)
-  const shown = input.filter === 'active' ? all.filter(a => isLive(a, input.now)) : all
-  const rows = treeRows(shown)
-  const active = all.filter(a => a.status === 'running').length
-  const stale = all.filter(a => a.status === 'stale' && isLive(a, input.now)).length
-  const empty = input.filter === 'active' && all.length > 0 ? t('agents.noneRunning') : t('agents.noneYet')
-  const summary = agentsSummary(active, stale, all.length)
+  const { rows, hidden } = agentRows(input.agents, input.now)
+  const active = agentCounts(input.agents).active
 
-  const root = orchestratorOf(input.agents)
-
-  return card(ui, { title: t('agents.title'), summary, summaryColor: active > 0 ? ACCENT : MUTED, columns }, [
-    rows.length === 0 && <Text color={MUTED}>{empty}</Text>,
-    rows.length > 0 && orchestratorRow(ui, root, inner),
-    ...rows.slice(0, MAX_ROWS).flatMap(({ agent, depth: treeDepth }, i) => {
-      // the orchestrator is the root, so every agent hangs one level below it
-      const depth = treeDepth + 1
-      const claim = modelClaim(agent, spawnOf(agent, input.snapshot))
+  return card(ui, { title: t('agents.title'), summary: agentsSummary(input.agents), summaryColor: active > 0 ? ACCENT : MUTED, columns }, [
+    rows.length === 0 && <Text color={MUTED}>{agentsEmpty(input.agents)}</Text>,
+    ...rows.map(agent => {
       const look = lookOf(agent.status)
-      const indent = '  '.repeat(Math.min(depth, 4))
-      const right = `${look.label} · ${elapsed((agent.endedAt ?? input.now) - agent.startedAt)}`
-      const name = `${depth > 0 ? '└ ' : ''}${agent.type}`
-      const task = taskOf(agent)
-      const claimLine = ` ${claimText(claim)}`
-      // one line per agent: type, then the model claim and the task (muted) in what the status leaves free
-      const nameWidth = Math.min(name.length, Math.max(8, inner - indent.length - right.length - 5))
-      return [
-        i > 0 && (
-          <Text dimColor wrap="truncate-end">
-            {'─'.repeat(Math.max(1, inner))}
+      const line = agentLine(agent, input.snapshot, input.now)
+      return (
+        <Box flexDirection="row" justifyContent="space-between" gap={1}>
+          <Text wrap="truncate-end">
+            <Text color={look.color}>{look.mark} </Text>
+            {line.name}
           </Text>
-        ),
-        <Box flexDirection="column">
-          <Box flexDirection="row" justifyContent="space-between" gap={1}>
-            <Text wrap="truncate-end">
-              {indent}
-              <Text color={look.color}>{look.mark} </Text>
-              <Text bold>{fit(name, nameWidth)}</Text>
-              <Text color={MUTED}>{claimLine}</Text>
-              {task !== undefined && <Text color={MUTED}>{` · ${task}`}</Text>}
+          <Box flexShrink={0}>
+            <Text>
+              <Text color={MUTED}>{line.model}</Text>
+              {line.isMoved && <Text color={ACCENT}> ↓</Text>}
+              <Text color={look.color}>{`  ${line.time}`}</Text>
             </Text>
-            <Box flexShrink={0}>
-              <Text color={look.color}>{right}</Text>
-            </Box>
           </Box>
-          {input.isExpanded && details(ui, agent, claim, input.snapshot, indent, inner)}
-        </Box>,
-      ]
+        </Box>
+      )
     }),
-    rows.length > MAX_ROWS && <Text color={MUTED}>{t('note.more', { n: rows.length - MAX_ROWS })}</Text>,
+    hidden > 0 && <Text color={MUTED}>{t('agents.more', { n: hidden })}</Text>,
   ])
-}
-
-/** The root row: the main session that spawned the agents, its model as far as a spawn reported it. */
-function orchestratorRow(ui: Ui, root: Orchestrator, inner: number) {
-  const { Box, Text } = ui
-  const right = root.isActive ? t('status.running') : t('agents.idle')
-  const color = root.isActive ? ACCENT : MUTED
-  return (
-    <Box flexDirection="row" justifyContent="space-between" gap={1}>
-      <Text wrap="truncate-end">
-        <Text color={color}>{root.isActive ? '◆ ' : '◇ '}</Text>
-        <Text bold>{fit(t('agents.orchestrator'), Math.max(8, inner - right.length - 4))}</Text>
-        {root.model !== undefined && <Text color={MUTED}>{` ${modelName(root.model)}`}</Text>}
-      </Text>
-      <Box flexShrink={0}>
-        <Text color={color}>{right}</Text>
-      </Box>
-    </Box>
-  )
-}
-
-function details(ui: Ui, agent: Agent, claim: ModelClaim, snapshot: DownshiftSnapshot, indent: string, columns: number) {
-  const { Text } = ui
-  return detailLines(agent, claim, snapshot).map(l => (
-    <Text dimColor wrap="truncate-end">
-      {fit(`${indent}    ${l}`, columns)}
-    </Text>
-  ))
-}
-
-/** The expanded facts of one agent: type, models, tools, measured tokens and Downshift's reason. */
-export function detailLines(agent: Agent, claim: ModelClaim, snapshot: DownshiftSnapshot): string[] {
-  const spawn = spawnOf(agent, snapshot)
-  const work = workTokens(agent)
-  return [
-    t('agents.type', { type: agent.type }) + (agent.runs > 1 ? t('agents.run', { n: agent.runs }) : ''),
-    t('agents.requested', { model: agent.requestedModel === undefined ? t('agents.inherit') : modelName(agent.requestedModel) }) +
-      (spawn === undefined ? '' : t('agents.decision', { from: modelName(spawn.requested), to: modelName(spawn.final) })),
-    claim.basis === 'observed' ? t('agents.effective', { model: modelName(claim.model) }) : t('agents.notObserved'),
-    t('agents.tools', { n: agent.tools }) + (agent.lastTool === undefined ? '' : t('agents.lastTool', { tool: agent.lastTool })),
-    work === undefined ? t('agents.tokensNone') : t('agents.tokens', { work: tokens(work), cache: tokens(agent.tokens?.cacheRead ?? 0) }),
-    spawn?.reason === undefined ? '' : t('agents.why', { reason: spawn.reason }),
-  ].filter(Boolean)
-}
-
-/** "2 active · 5 total", with the stale count only when there is one. */
-export function agentsSummary(active: number, stale: number, total: number): string {
-  return stale > 0 ? t('agents.summaryStale', { active, stale, total }) : t('agents.summary', { active, total })
-}
-
-/** The evidence behind a model claim as one muted mark: ✓ observed, ~ decided, ? requested, ↑ inherited. */
-export function claimMark(c: ModelClaim): string {
-  return { observed: '✓', decided: '~', requested: '?', inherited: '↑' }[c.basis]
-}
-
-export function claimText(c: ModelClaim): string {
-  const name = modelName(c.model)
-  return c.basis === 'observed' ? name : `${name} (${t(`claim.${c.basis}`)})`
 }

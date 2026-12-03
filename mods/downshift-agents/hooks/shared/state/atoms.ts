@@ -30,12 +30,12 @@ const downshiftAtom = atom(
 
 const viewAtom = atom(
   { plugin: 'downshift-agents', key: 'view' } as const,
-  { isExpanded: false, filter: 'active', isBandHidden: false } as View,
-  { shape: 'view-1' },
+  { isBandHidden: false } as View,
+  { shape: 'view-2' },
 )
 
 const glidesAtom = atom({ plugin: 'downshift-agents', key: 'glides' } as const, {} as Glides, {
-  shape: 'glides-1',
+  shape: 'glides-2',
 })
 
 export type Snapshot = { agents: Agent[]; board: TaskBoard; downshift: DownshiftSnapshot; view: View; glides: Glides }

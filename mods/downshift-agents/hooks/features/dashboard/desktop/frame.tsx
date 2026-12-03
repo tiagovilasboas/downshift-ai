@@ -69,7 +69,7 @@ export function panel(
         <Box flexDirection="row" alignItems="center" gap="sm" flexShrink={1}>
           {art(ui, head.icon, t('icon.alt', { name: head.title.toLocaleLowerCase() }))}
           <Text size="footnote" weight="semibold" color={head.color} wrap="truncate-end">
-            {head.title}
+            {head.title.toLocaleUpperCase()}
             {head.summary !== undefined && <Text color={MUTED} weight="regular">{` ${head.summary}`}</Text>}
           </Text>
         </Box>
