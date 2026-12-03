@@ -7,6 +7,7 @@
 
 import type { Elements } from 'claude-code'
 
+import { t } from '../../shared/i18n/i18n'
 import { MUTED } from '../../shared/ui/format'
 import { bareMark } from '../../shared/ui/svg/brand'
 import type { Ground } from '../../shared/ui/svg/brand'
@@ -81,10 +82,10 @@ function segmentView(ui: RowUi, s: Segment, tasks: ShownProgress, ground: Ground
   const { Box } = ui
   return (
     <Box flexDirection="row" alignItems="center" gap={s.key === 'brand' ? 'xs' : 'sm'} flexShrink={1}>
-      {s.key === 'brand' && drawing(ui, bareMark(LOGO_SIZE, ground, LOGO_INSET), 'downshift agents logo')}
+      {s.key === 'brand' && drawing(ui, bareMark(LOGO_SIZE, ground, LOGO_INSET), t('band.logoAlt'))}
       {piecesOf(s.parts).map(piece =>
         piece.kind === 'meter'
-          ? drawing(ui, shineBar(BAR_WIDTH, BAR_HEIGHT, tasks.total > 0 ? tasks.share * 100 : undefined), `${tasks.completed} of ${tasks.total} tasks done`)
+          ? drawing(ui, shineBar(BAR_WIDTH, BAR_HEIGHT, tasks.total > 0 ? tasks.share * 100 : undefined), t('tasks.doneAlt', { done: tasks.completed, total: tasks.total }))
           : textRun(ui, piece.parts, s.key),
       )}
     </Box>

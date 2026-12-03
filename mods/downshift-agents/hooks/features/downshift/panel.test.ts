@@ -14,7 +14,7 @@ test('the panel JSON is copied as Downshift states it', () => {
     throw new Error(`expected ok, got ${s.status}`)
   }
   expect(s.compactor).toEqual({
-    scope: 'last 30 days',
+    scope: 'this session',
     commands: 494,
     compacted: 46,
     rawBytes: 2837327,
@@ -64,10 +64,10 @@ test('below-session tokens are kept per harness and read unobserved without data
     ['On a lighter model', '12.0k tokens · 1 of 2 agents'],
     ['On the session model', '18.0k tokens'],
     ['Moved by Downshift', '9.0k tokens · 1 agent'],
-    ['Quota estimate', '41.0% lower (38M of 93M mid units)'],
+    ['Quota estimate', '41.0% lower'],
     ['codex · no session model', '1.0k of 4.0k tokens lighter than asked (25%) · 1 agent'],
   ])
-  expect(s.belowSession[0]?.quotaEstimate).toEqual({ session: 93_000_000, ran: 55_000_000 })
+  expect(s.belowSession[0]?.quotaEstimate).toEqual({ session: 93_000_000, ran: 54_870_000 })
   expect(s.belowSession[0]?.quotaShort).toBe('41.0% lower (38M of 93M mid units)')
   expect(s.belowSession[0]?.quotaLine).toBe('41.0% lower (38M of 93M mid units)')
   expect(s.skills).toEqual({ ponytail: 1, 'pr-review': 2 })
@@ -167,7 +167,7 @@ test('the direct-calls line comes from Downshift figures', () => {
   if (s.status !== 'ok' || s.compactor === undefined) {
     throw new Error('expected ok with a compactor')
   }
-  expect(directLine(s.compactor)).toEqual({ label: 'Direct calls', value: '3 · ~1.2k* tokens' })
+  expect(directLine(s.compactor)).toEqual({ label: 'Direct calls, no session · last 30 days', value: '3 · ~1.2k* tokens' })
 })
 
 test('quota and skills fields are backward-compatible when omitted and safely ignore malformed shapes', () => {

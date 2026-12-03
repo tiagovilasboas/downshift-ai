@@ -31,10 +31,10 @@ test('a shown value eases from where it stood to the live one, then holds the li
 })
 
 test('a glide moves for GLIDE_MS, and only the moving ones are kept', () => {
-  const glides = { tasks: { from: 0, at: 0 }, compactor: { from: 0, at: 500 } }
-  expect(isMoving(glides.tasks, GLIDE_MS - 1)).toBe(true)
-  expect(isMoving(glides.tasks, GLIDE_MS)).toBe(false)
-  expect(Object.keys(moving(glides, GLIDE_MS))).toEqual(['compactor'])
+  const glides = { tasks: { from: 0, at: 500 } }
+  expect(isMoving(glides.tasks, 500 + GLIDE_MS - 1)).toBe(true)
+  expect(isMoving(glides.tasks, 500 + GLIDE_MS)).toBe(false)
+  expect(Object.keys(moving(glides, GLIDE_MS))).toEqual(['tasks'])
   expect(moving(glides, GLIDE_MS + 500)).toEqual({})
 })
 

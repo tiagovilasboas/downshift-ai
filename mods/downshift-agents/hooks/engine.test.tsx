@@ -65,10 +65,10 @@ const STORED = {
   agents: [],
   board: { source: 'none', tasks: [] },
   downshift: { status: 'unknown' },
-  view: { isExpanded: false, filter: 'active', isBandHidden: true },
+  view: { isBandHidden: true },
 } as const
 
-test('a spawned agent shows in the pane with its observed model once a turn reports it', async ($, on) => {
+test('a spawned agent shows in the pane while it runs, and leaves the rows, still counted, once its turn ends', async ($, on) => {
   on('clock.now', () => ({ value: 1000 }))
   on('session.id', () => ({ value: 'sess-1' }))
   on('process.run', () => ({ value: { exitCode: 0, stdout: PANEL_JSON, stderr: '', ...UNCUT } }))
@@ -77,16 +77,16 @@ test('a spawned agent shows in the pane with its observed model once a turn repo
 
   await $.agent.spawn(spawnInput('toolu_1', { model: 'haiku' }))
   let ui = await $.ui.mount(pane('desktop'))
-  expect((await ui.find({ type: 'Text', text: /job toolu_1/ }))?.text).toContain('job toolu_1')
-  expect(await ui.find({ type: 'Text', text: /haiku \? · / })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^general-purpose · job toolu_1$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^haiku$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^1 active · 1 total$/ })).toBeDefined()
   await ui.unmount()
 
   await $.turn.complete(turnInput('agent-toolu_1', 'u1', 'answer', 'claude-haiku-5-5'))
   ui = await $.ui.mount(pane('desktop'))
-  expect(await ui.find({ type: 'Text', text: /SUBAGENTS 0 active · 1 total/ })).toBeDefined()
-  await ui.press({ key: 'filter' })
-  expect(await ui.find({ type: 'Text', text: /haiku-5-5 ✓ · / })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /haiku-5-5 \? · / })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^0 active · 1 total$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^No agent running now\.$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /job toolu_1/ })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -133,18 +133,25 @@ test('the summary includes a one-line update notice only when updateAvailable is
   expect(withUpdate.text).toContain('Update available: v0.23.0 -> v0.24.0. Run: downshift update')
 })
 
-test('the summary marks the Compactor token figure as an estimate and routing as workload', async ($, on) => {
+test('the summary is short: the savings observed, the token figure marked as an estimate, no detail', async ($, on) => {
   on('clock.now', () => ({ value: 1000 }))
   on('session.id', () => ({ value: 'sess-4' }))
   on('process.run', () => ({ value: { exitCode: 0, stdout: PANEL_JSON, stderr: '', ...UNCUT } }))
   on('command.run', () => ({ text: '' }))
 
   const out = await $.command.run(SUMMARY)
-  expect(out.text).toContain('raw 2.7 MB')
-  expect(out.text).toContain('tokens saved*')
-  expect(out.text).toContain('* estimate: bytes cut ÷ 4')
-  expect(out.text).toContain("spares the top model's quota.")
-  expect(out.text).not.toContain('all sessions')
+  expect(out.text).toBe(
+    [
+      'Tasks: none reported',
+      'Agents: 0 active, 0 total, 0 failed',
+      'Savings · this session:',
+      '  Tokens saved: ~14.4k*',
+      '  On a lighter model: 40%',
+      '  Quota estimate: 41% lower',
+      '  Rework · 30 days: 25% (1 of 4)',
+      '* estimate',
+    ].join('\n'),
+  )
 })
 
 test('the session id passed to Downshift is this session, so routing stays per session', async ($, on) => {
@@ -258,6 +265,28 @@ test('a stored view from an earlier load is kept: a hidden band stays hidden', a
   await ui.unmount()
 })
 
+test('/ds-agents band hides the band and shows it again, and says which', async ($, on) => {
+  on('clock.now', () => ({ value: 1000 }))
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
+  await $.agent.spawn(spawnInput('toolu_band'))
+  const shows = async (): Promise<boolean> => {
+    const ui = await $.ui.mount(band(120))
+    const found = await ui.find({ type: 'Text', text: /◆ Downshift/ })
+    await ui.unmount()
+    return found !== undefined
+  }
+
+  expect(await shows()).toBe(true)
+  expect((await $.command.run({ ...SUMMARY, args: 'band' })).text).toBe('Band hidden. Run /ds-agents band to show it again.')
+  expect(await shows()).toBe(false)
+  expect((await $.command.run({ ...SUMMARY, args: 'band' })).text).toBe('Band shown.')
+  expect(await shows()).toBe(true)
+})
+
 test('many agents: the pane lists a bounded number and says how many more', async ($, on) => {
   on('clock.now', () => ({ value: 1000 }))
   on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
@@ -266,7 +295,8 @@ test('many agents: the pane lists a bounded number and says how many more', asyn
     await $.agent.spawn(spawnInput(`toolu_${i}`))
   }
   const ui = await $.ui.mount(pane('terminal', 40))
-  expect(await ui.find({ type: 'Text', text: /15 more/ })).toBeDefined()
+  expect(await ui.findAll({ type: 'Text', text: /^◐ general-purpose · job toolu_\d+$/ })).toHaveLength(5)
+  expect(await ui.find({ type: 'Text', text: /^\+40 more in the full report$/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -311,35 +341,4 @@ test('a spawned agent opens the pane without focus; a denied one does not', asyn
   expect(opened).toEqual([])
   await $.agent.spawn(spawnInput('toolu_yes'))
   expect(opened).toEqual(['downshift-agents:nofocus'])
-})
-
-const REPORT = { ...SUMMARY, args: 'report' } as const
-
-test('/ds-agents report prints downshift report as Downshift wrote it', async ($, on) => {
-  const seen: string[][] = []
-  const md = '# Downshift report\n\n| family | avoided tokens |\n| --- | --- |\n| rg | 1200 |'
-  on('process.run', (_, e) => {
-    seen.push([...e.argv])
-    return { value: { exitCode: 0, stdout: `${md}\n`, stderr: '', ...UNCUT } }
-  })
-  on('command.run', () => ({ text: '' }))
-
-  const out = await $.command.run(REPORT)
-  expect(out.text).toBe(md)
-  expect(seen).toEqual([['downshift', 'report']])
-})
-
-test('/ds-agents report says why when Downshift fails or is missing', async ($, on) => {
-  let missing = false
-  on('process.run', () => {
-    if (missing) {
-      throw new Error('ENOENT')
-    }
-    return { value: { exitCode: 3, stdout: '', stderr: 'boom', ...UNCUT } }
-  })
-  on('command.run', () => ({ text: '' }))
-
-  expect((await $.command.run(REPORT)).text).toBe('Downshift report unavailable: downshift exited 3.')
-  missing = true
-  expect((await $.command.run(REPORT)).text).toBe('Downshift report unavailable: downshift is not on PATH or did not answer.')
 })
