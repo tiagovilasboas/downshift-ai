@@ -80,7 +80,7 @@ async function drawn(ui: Mounted, patterns: RegExp[]): Promise<string[]> {
   return out
 }
 
-/** What moved to the report: never drawn in the pane, in either language. */
+/** What only Details shows: never drawn in the lean pane, in either language. */
 const REMOVED = [
   /Top families|Principais famílias/,
   /Raw \(measured\)|Bruto \(medido\)/,
@@ -88,19 +88,18 @@ const REMOVED = [
   /Direct calls|Chamadas diretas/,
   /Skills · 30|Model changed|Modelo trocado|Moved by Downshift|Movidos pelo Downshift/,
   /Premium|On the session model|No modelo da sessão|COMPACTOR|COMPACTADOR|ROUTING|ROTEAMENTO/,
-  /All agents|Details|Hide band|Todos os agentes|Detalhes|Ocultar faixa/,
 ]
 
 const TERMINAL: Record<Lang, RegExp[]> = {
   en: [
     /^◆ Downshift$/, /^● live$/, /^Tasks$/, /^none yet$/, /^Agents$/, /^0 active · 0 total$/, /^No agent ran in this session yet\.$/,
     /^Savings · this session$/, /^Tokens saved$/, /^~14\.4k\*$/, /^On a lighter model$/, /^40%$/, /^Quota estimate$/, /^41% lower$/,
-    /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^Full report$/, /^Refresh$/, /^\* estimate$/,
+    /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^All agents$/, /^Details$/, /^Hide band$/, /^Full report$/, /^Refresh$/, /^\* estimate$/,
   ],
   pt: [
     /^◆ Downshift$/, /^● ativo$/, /^Tarefas$/, /^nenhuma ainda$/, /^Agentes$/, /^0 ativos · 0 no total$/, /^Nenhum agente rodou nesta sessão ainda\.$/,
     /^Economia · esta sessão$/, /^Tokens poupados$/, /^~14,4 mil\*$/, /^Em modelo mais leve$/, /^40%$/, /^Cota estimada$/, /^41% menor$/,
-    /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Relatório completo$/, /^Atualizar$/, /^\* estimativa$/,
+    /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Todos os agentes$/, /^Detalhes$/, /^Ocultar faixa$/, /^Relatório completo$/, /^Atualizar$/, /^\* estimativa$/,
   ],
 }
 

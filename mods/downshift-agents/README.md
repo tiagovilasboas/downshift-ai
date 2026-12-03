@@ -33,7 +33,12 @@ changes a model, prompt, tool result or routing decision.
     subagent tokens on a lighter model, the quota estimate, and rework (the
     last 30 days, labelled so). A figure Downshift did not observe is left
     out, never shown as 0; with none, there is no card.
-  - **Buttons**: Full report (runs `/ds-agents report`) and Refresh.
+  - **Buttons**: All agents / Active only (every agent of the session, or the
+    rows that need a look), Details / Less, Hide band / Show band, Full report
+    (runs `/ds-agents report`) and Refresh.
+  - **Details** expands the pane in place: every task with its status, detail
+    lines under each agent (requested and effective model, tools, tokens,
+    Downshift's reason), and the Compactor, Routing and Efficiency cards.
   - On the desktop app the same content keeps its graphic look: the logo and
     LIVE pill, the tasks bar, three tiles (agents, tokens saved, on a lighter
     model), the agent rows with their sprites, and one small Efficiency card

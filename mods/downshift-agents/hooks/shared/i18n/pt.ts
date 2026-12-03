@@ -48,6 +48,12 @@ export const pt: Record<keyof typeof en, string> = {
   'pane.current': 'atual',
   'button.refresh': 'Atualizar',
   'button.report': 'Relatório completo',
+  'button.all': 'Todos os agentes',
+  'button.active': 'Só ativos',
+  'button.details': 'Detalhes',
+  'button.less': 'Menos',
+  'button.hideBand': 'Ocultar faixa',
+  'button.showBand': 'Mostrar faixa',
   'pill.live': 'AO VIVO',
   'pill.waiting': 'AGUARDANDO',
   'pill.na': 'N/D',
@@ -197,4 +203,17 @@ export const pt: Record<keyof typeof en, string> = {
   'report.efficiency': 'Eficiência · últimos 30 dias',
   'report.directScope': 'Chamadas diretas, sem sessão · últimos 30 dias',
   'report.binary': 'Detalhe dos últimos 30 dias (gerado pelo binário, em inglês):',
+  // Details · terminal
+  'detail.models': 'Pedido {requested} · efetivo {effective}',
+  'detail.tools': 'Ferramentas {n}{last}',
+  'detail.tokens': 'Tokens {value}',
+  'detail.why': 'Motivo {reason}',
+
+  // Details · desktop
+  'details.compactor': 'Compactador',
+  'details.routing': 'Roteamento',
+  'details.noEfficiency': 'Nenhum agente terminou ainda.',
+  'details.cutAlt': '{pct}% dos bytes brutos cortados',
+  'details.familyAlt': '{family}: {pct}% dos tokens cortados',
+  'details.noteAlt': 'nota',
 }

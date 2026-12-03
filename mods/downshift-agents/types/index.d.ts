@@ -231,8 +231,14 @@ export type Glide = { from: number; at: number }
 /** The figures that glide: the task share (0..1). */
 export type Glides = Partial<Record<'tasks', Glide>>
 
-/** What the person chose to see: the band can be hidden with /ds-agents band. */
+/**
+ * What the person chose to see. The pane opens lean; Details expands it in
+ * place, the filter picks all agents or the active ones, and the band can be
+ * hidden (also with /ds-agents band).
+ */
 export type View = {
+  isExpanded: boolean
+  filter: 'active' | 'all'
   isBandHidden: boolean
 }
 

@@ -7,11 +7,10 @@
 // window. The pane shows only the headline of these; the rest is here.
 
 import type { CompactorFigures, DownshiftSnapshot } from '../../../types'
-import { SPAWNS_KEPT, reasonText } from '../downshift/panel'
+import { reasonText } from '../downshift/panel'
 import { efficiencyLines } from '../metrics/efficiency'
-import { directLine, reductionPercent, routingLines, routingSummary, skillsValue } from '../metrics/normalize'
+import { compactorBlock, routingBlock, starred } from '../metrics/figures'
 import { t } from '../../shared/i18n/i18n'
-import { bytes, tokens } from '../../shared/ui/format'
 
 type Ok = Extract<DownshiftSnapshot, { status: 'ok' }>
 
@@ -25,46 +24,26 @@ export function figureLines(snapshot: DownshiftSnapshot, delegated: number): str
   if (snapshot.status !== 'ok') {
     return [t('summary.notRead')]
   }
-  return [...compactorLines(snapshot.compactor), ...routingBlock(snapshot, delegated), ...efficiencyBlock(snapshot)]
+  return [...compactorLines(snapshot.compactor), ...routingLinesBlock(snapshot, delegated), ...efficiencyBlock(snapshot)]
 }
 
 function compactorLines(c: CompactorFigures | undefined): string[] {
   if (c === undefined) {
     return []
   }
-  // Downshift labels its own window; the session one is said in the reader's language
-  const scope = c.scope === 'this session' ? t('scope.session') : c.scope
-  const pct = reductionPercent(c)
-  const direct = directLine(c)
+  const b = compactorBlock(c)
   return [
-    `### ${t('report.compactor', { scope })}`,
-    item(t('compactor.runs'), t('compactor.runsValue', { runs: c.commands, compacted: c.compacted })),
-    item(t('compactor.raw'), bytes(c.rawBytes)),
-    item(t('compactor.cut'), pct === undefined ? bytes(c.savedBytes) : `${bytes(c.savedBytes)} (${pct}%)`),
-    item(t('compactor.tokens'), `~${tokens(c.estimatedTokens)}*`),
-    ...(c.commands > 0 && c.compacted === 0 ? [`- ${t('compactor.uncut', { n: c.commands })}`] : []),
-    ...(c.families.length > 0 ? [item(t('compactor.families'), c.families.map(f => `${f.family} ~${tokens(f.avoidedTokens)}*`).join(', '))] : []),
-    ...(direct === undefined ? [] : [item(direct.label, direct.value)]),
+    `### ${b.title}`,
+    ...b.rows.map(r => (r.value === '' ? `- ${r.label}` : item(r.label, r.value))),
+    ...(b.families.length > 0 ? [item(t('compactor.families'), b.families.map(f => `${f.family} ${starred(f.avoidedTokens)}`).join(', '))] : []),
+    ...(b.direct === undefined ? [] : [item(b.direct.label, b.direct.value)]),
     '',
   ]
 }
 
-function routingBlock(s: Ok, delegated: number): string[] {
-  const r = s.routing
-  const skills = skillsValue(s.skills)
-  return [
-    `### ${t('report.routing')}`,
-    routingSummary(s.belowSession, r.belowChildren, r.children),
-    item(t('routing.delegatedLabel'), String(delegated)),
-    // the list keeps the last SPAWNS_KEPT spawns: at the cap the count is a floor
-    item(t('routing.decided'), r.spawns.length >= SPAWNS_KEPT ? `${SPAWNS_KEPT}+` : String(r.spawns.length)),
-    item(t('routing.modelChanged'), String(r.modelSwitched)),
-    item(t('routing.effortHeld'), `${r.effortChanged} · ${r.held}`),
-    ...routingLines(s.belowSession, s.efficiency).map(l => item(l.label, l.value)),
-    ...(skills === undefined ? [] : [item(t('routing.skills'), skills)]),
-    t('note.routing'),
-    '',
-  ]
+function routingLinesBlock(s: Ok, delegated: number): string[] {
+  const b = routingBlock(s, delegated)
+  return [`### ${t('report.routing')}`, b.summary, ...b.rows.map(r => item(r.label, r.value)), b.note, '']
 }
 
 function efficiencyBlock(s: Ok): string[] {

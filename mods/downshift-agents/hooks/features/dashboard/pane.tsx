@@ -10,40 +10,24 @@
 
 import type { EngineInterface, On } from 'claude-code'
 
-import type { Agent, DownshiftSnapshot } from '../../../types'
-import { reasonText } from '../downshift/panel'
+import type { View } from '../../../types'
 import { refresh } from '../downshift/refresh'
 import { progressOf } from '../tasks/board'
 import { shownProgress } from '../tasks/shown'
-import type { ShownProgress } from '../tasks/shown'
 import { t } from '../../shared/i18n/i18n'
 import { speak } from '../../shared/i18n/language'
-import { readAll } from '../../shared/state/atoms'
-import { ACCENT, MUTED, WARN } from '../../shared/ui/format'
+import { readAll, updateView } from '../../shared/state/atoms'
+import { ACCENT, MUTED } from '../../shared/ui/format'
 import { groundOfSettings } from '../../shared/ui/ground'
-import type { Ground } from '../../shared/ui/svg/brand'
-import { agentsSection } from './agents-section'
-import { agentsPanel } from './desktop/agents'
-import type { GraphicUi } from './desktop/frame'
-import { header, tiles } from './desktop/overview'
-import { efficiencyPanel } from './desktop/savings'
-import { tasksPanel } from './desktop/tasks'
-import { savingsSection } from './savings-section'
-import { tasksSection } from './tasks-section'
+import { graphicBody } from './desktop/body'
+import { glyphBody } from './glyph-body'
+import type { Shown } from './shown'
 import type { Ui } from './ui'
 
 export const PANE_ID = 'downshift-agents'
 export const PANE_TITLE = 'Downshift Agents'
 /** The slash command; the Full report button runs its `report` verb. */
 export const COMMAND = 'ds-agents'
-
-type Shown = {
-  agents: readonly Agent[]
-  snapshot: DownshiftSnapshot
-  now: number
-  /** The task progress as it glides. */
-  tasks: ShownProgress
-}
 
 /**
  * Shows the pane when a subagent starts. Unasked, it takes no focus, and a
@@ -62,9 +46,9 @@ export function drawPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
     const ui = $.ui.resolve(e)
     await speak($)
-    const { agents, board, downshift: snapshot, glides } = await readAll($)
+    const { agents, board, downshift: snapshot, view, glides } = await readAll($)
     const now = await $.clock.now()
-    const shown: Shown = { agents, snapshot, now, tasks: shownProgress(progressOf(board), glides.tasks, now) }
+    const shown: Shown = { agents, board, snapshot, view, now, tasks: shownProgress(progressOf(board), glides.tasks, now) }
     const columns = Math.max(20, e.props.bodyColumns)
     const isGraphic = e.surface === 'desktop' || e.surface === 'vscode' || e.surface === 'mobile'
     const { Box, Text } = ui
@@ -72,7 +56,7 @@ export function drawPane(on: On): void {
     return (
       <Box flexDirection="column" gap={isGraphic ? 'sm' : 0}>
         {isGraphic ? graphicBody($.ui.resolve(e), shown, columns, await groundOfSettings($)) : glyphBody(ui, shown, columns)}
-        {controls($, ui)}
+        {controls($, ui, view)}
         <Text color={MUTED} size="caption" wrap="wrap">
           {t('note.estimate')}
         </Text>
@@ -81,88 +65,34 @@ export function drawPane(on: On): void {
   })
 }
 
-/** The terminal's tree: a heading line, then framed text cards with glyph meters. */
-function glyphBody(ui: Ui, s: Shown, columns: number) {
-  const { Box, Text } = ui
-  const notice = noticeOf(s.snapshot)
-  return [
-    <Box flexDirection="row" justifyContent="space-between" gap={1} paddingX={1}>
-      <Text bold wrap="truncate-end">
-        <Text color={ACCENT}>◆ </Text>
-        Downshift
-      </Text>
-      <Box flexShrink={0}>
-        <Text color={s.snapshot.status === 'ok' ? ACCENT : MUTED}>{stateText(s.snapshot)}</Text>
-      </Box>
-    </Box>,
-    notice !== undefined && (
-      <Box paddingX={1}>
-        <Text color={notice.color} wrap="wrap">
-          {notice.text}
-        </Text>
-      </Box>
-    ),
-    tasksSection(ui, s.tasks, columns),
-    agentsSection(ui, s, columns),
-    savingsSection(ui, s.snapshot, columns),
-  ]
-}
-
-/** The tree for a surface that draws Svg and type sizes: header, tasks, tiles, agents, one small card. */
-function graphicBody(ui: GraphicUi, s: Shown, columns: number, ground: Ground) {
-  const { Text } = ui
-  const notice = noticeOf(s.snapshot)
-  return [
-    header(ui, s.snapshot, ground),
-    notice !== undefined && (
-      <Text size="caption" color={notice.color} wrap="wrap">
-        {notice.text}
-      </Text>
-    ),
-    tasksPanel(ui, s.tasks, columns),
-    tiles(ui, s.agents, s.snapshot, columns),
-    agentsPanel(ui, s),
-    efficiencyPanel(ui, s.snapshot),
-  ]
-}
-
-function stateText(snapshot: DownshiftSnapshot): string {
-  switch (snapshot.status) {
-    case 'ok':
-      return t('pane.live')
-    case 'unknown':
-      return t('pane.waiting')
-    default:
-      return t('pane.unavailable')
-  }
-}
-
-/** The one quiet line under the heading: an update to install, or why Downshift is unavailable. */
-function noticeOf(snapshot: DownshiftSnapshot): { text: string; color: string } | undefined {
-  if (snapshot.status === 'unavailable') {
-    return { text: t('note.unavailable', { reason: reasonText(snapshot) }), color: MUTED }
-  }
-  if (snapshot.status === 'ok' && snapshot.updateAvailable && snapshot.latest) {
-    return { text: t('pane.update', { to: snapshot.latest }), color: WARN }
-  }
-  return undefined
-}
-
 /**
- * The pane's two buttons. `Button` takes no fill, border or colour prop (only
+ * The pane's buttons. `Button` takes no fill, border or colour prop (only
  * `variant`, `plain`, `dimColor` and `hover`), and a desktop draws its own native
  * button either way, so an outline button cannot be built. What a Button does
  * take is `Text` children, so the label is drawn in the accent hue, on the
  * default `secondary` look (never the filled `primary`); the `label` keeps the
- * control's accessible name. Hiding the band is /ds-agents band.
+ * control's accessible name. Each label names what a press does next.
  */
-function controls($: EngineInterface, ui: Ui) {
+function controls($: EngineInterface, ui: Ui, view: View) {
   const { Box, Button, Text } = ui
   const tint = (text: string) => <Text color={ACCENT}>{text}</Text>
+  const isAll = view.filter === 'all'
+  const filter = isAll ? t('button.active') : t('button.all')
+  const expand = view.isExpanded ? t('button.less') : t('button.details')
+  const band = view.isBandHidden ? t('button.showBand') : t('button.hideBand')
   const full = t('button.report')
   const reload = t('button.refresh')
   return (
     <Box flexDirection="row" gap={1} flexWrap="wrap" marginTop={1}>
+      <Button key="filter" label={filter} variant="secondary" onPress={() => updateView($, v => ({ ...v, filter: v.filter === 'all' ? 'active' : 'all' }))}>
+        {tint(filter)}
+      </Button>
+      <Button key="expand" label={expand} variant="secondary" onPress={() => updateView($, v => ({ ...v, isExpanded: !v.isExpanded }))}>
+        {tint(expand)}
+      </Button>
+      <Button key="band" label={band} variant="secondary" onPress={() => updateView($, v => ({ ...v, isBandHidden: !v.isBandHidden }))}>
+        {tint(band)}
+      </Button>
       <Button key="report" label={full} variant="secondary" onPress={() => void openReport($)}>
         {tint(full)}
       </Button>
