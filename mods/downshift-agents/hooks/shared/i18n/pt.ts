@@ -23,6 +23,7 @@ export const pt: Record<keyof typeof en, string> = {
   'reason.missing': 'o downshift não está no PATH ou não respondeu',
 
   'note.estimate': '* estimativa',
+  'note.updated': 'Atualizado {time}',
   'note.estimateLong': '* estimativa: bytes cortados ÷ 4',
   'note.routing': 'Mesmo trabalho num modelo mais leve: poupa a cota do modelo principal.',
   'note.unavailable': 'Métricas do Downshift indisponíveis: {reason}.',

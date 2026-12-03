@@ -13,6 +13,7 @@ import type { Engine, MockClock } from 'claude-code/testing'
 import { PANEL_JSON } from '../downshift/panel.fixture'
 import { toolUseKey } from '../downshift/panel'
 import { GLIDE_MS } from '../../shared/glide/glide'
+import { clockTime } from '../../shared/ui/format'
 
 const UNCUT = { isStdoutTruncated: false, isStderrTruncated: false }
 const ORIGIN = { plugin: 'engine', tier: 'core' } as const
@@ -381,5 +382,34 @@ test('the terminal tasks card is done of total, the meter, the task in progress 
   expect(await missing(ui, [/^1 of 3$/, /^▸ do 2$/, /^1 blocked$/, /━/])).toEqual([])
   // the task list itself is the report's
   expect(await drawn(ui, [/do 1|do 3/, /from task tools/])).toEqual([])
+  await ui.unmount()
+})
+
+for (const lang of ['en', 'pt'] as const) {
+  test(`the footer (${lang}) says when Downshift was last read, and Refresh moves it`, async ($, on) => {
+    const clock = withDownshift(on, PANEL_JSON, lang)
+    await $.command.run(SUMMARY)
+    const word = lang === 'en' ? 'Updated' : 'Atualizado'
+    const at = (ms: number) => new RegExp(`^${word} ${clockTime(ms)}$`)
+
+    for (const surface of ['terminal', 'desktop'] as const) {
+      const ui = await $.ui.mount(pane(surface, 60))
+      expect(await missing(ui, [at(1000), lang === 'en' ? /^\* estimate$/ : /^\* estimativa$/])).toEqual([])
+      await ui.unmount()
+    }
+
+    await clock.advance(65_000)
+    const ui = await $.ui.mount(pane('terminal', 60))
+    await ui.press({ key: 'refresh' })
+    await clock.advance(10)
+    expect(await missing(ui, [at(66_000)])).toEqual([])
+    await ui.unmount()
+  })
+}
+
+test('before Downshift is read the footer names no time', async ($, on) => {
+  withDownshift(on)
+  const ui = await $.ui.mount(pane('terminal', 60))
+  expect(await drawn(ui, [/^Updated /])).toEqual([])
   await ui.unmount()
 })

@@ -22,6 +22,7 @@ export const en = {
   'reason.missing': 'downshift is not on PATH or did not answer',
 
   'note.estimate': '* estimate',
+  'note.updated': 'Updated {time}',
   'note.estimateLong': '* estimate: bytes cut ÷ 4',
   'note.routing': "Same work on a lighter model: it spares the top model's quota.",
   'note.unavailable': 'Downshift metrics unavailable: {reason}.',
