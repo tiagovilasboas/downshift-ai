@@ -103,7 +103,9 @@ func headRouting(out reportOut) []string {
 		if !r.Observed() || r.Billable <= 0 {
 			continue
 		}
-		shares = append(shares, fmt.Sprintf("%s %.0f%% (%d of %d agents)", h, r.BelowShare(), r.BelowSpawns, r.Spawns))
+		// The share is of tokens; the agents are a second fact, never its source.
+		shares = append(shares, fmt.Sprintf("%s %.0f%% of tokens (%s of %s); %d of %d agents", h, r.BelowShare(),
+			readout.ShortTokens(r.BelowBillable), readout.ShortTokens(r.Billable), r.BelowSpawns, r.Spawns))
 		if r.RewrittenSpawns > 0 {
 			moved = append(moved, fmt.Sprintf("%s %s", h, readout.ShortTokens(r.RewrittenBillable)))
 		}

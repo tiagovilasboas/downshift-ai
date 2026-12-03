@@ -40,6 +40,8 @@ test('tn picks the singular for one and the plural otherwise', () => {
 test('numbers follow the language: a comma and mil / mi in Portuguese', () => {
   setLanguage('en')
   expect([compact(950), compact(14_407), compact(1_250_000), decimal(41.04, 1)]).toEqual(['950', '14.4k', '1.3M', '41.0'])
+  // just under a million rounds up a unit, never "1000.0k"
+  expect([compact(999_949), compact(999_950)]).toEqual(['999.9k', '1.0M'])
   setLanguage('pt')
   expect([compact(950), compact(14_407), compact(1_250_000), decimal(41.04, 1)]).toEqual(['950', '14,4 mil', '1,3 mi', '41,0'])
   setLanguage('en')

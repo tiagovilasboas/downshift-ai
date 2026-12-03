@@ -7,7 +7,7 @@
 // window. The pane shows only the headline of these; the rest is here.
 
 import type { CompactorFigures, DownshiftSnapshot } from '../../../types'
-import { reasonText } from '../downshift/panel'
+import { SPAWNS_KEPT, reasonText } from '../downshift/panel'
 import { efficiencyLines } from '../metrics/efficiency'
 import { directLine, reductionPercent, routingLines, routingSummary, skillsValue } from '../metrics/normalize'
 import { t } from '../../shared/i18n/i18n'
@@ -56,7 +56,8 @@ function routingBlock(s: Ok, delegated: number): string[] {
     `### ${t('report.routing')}`,
     routingSummary(s.belowSession, r.belowChildren, r.children),
     item(t('routing.delegatedLabel'), String(delegated)),
-    item(t('routing.decided'), String(r.spawns.length)),
+    // the list keeps the last SPAWNS_KEPT spawns: at the cap the count is a floor
+    item(t('routing.decided'), r.spawns.length >= SPAWNS_KEPT ? `${SPAWNS_KEPT}+` : String(r.spawns.length)),
     item(t('routing.modelChanged'), String(r.modelSwitched)),
     item(t('routing.effortHeld'), `${r.effortChanged} · ${r.held}`),
     ...routingLines(s.belowSession, s.efficiency).map(l => item(l.label, l.value)),

@@ -58,7 +58,7 @@ export function elapsed(ms: number): string {
 
 /** `claude-sonnet-5-5` reads `sonnet-5-5`; an alias stays as given. */
 export function modelName(id: string | undefined): string {
-  if (id === undefined || id === '') {
+  if (id === undefined || id === '' || id === 'unknown') {
     return t('model.unknown')
   }
   return id.replace(/^claude-/, '').replace(/-\d{8}$/, '')

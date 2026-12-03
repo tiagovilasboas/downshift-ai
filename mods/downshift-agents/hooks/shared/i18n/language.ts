@@ -28,8 +28,9 @@ const named = (v: unknown): v is string => typeof v === 'string' && v.trim() !==
 export const isChosen = (v: unknown): v is string => named(v) && !/^default\b/i.test(v.trim())
 
 const isPortuguese = (v: string): boolean => {
-  const s = v.trim().toLowerCase()
-  return s.startsWith('pt') || s.startsWith('portugu')
+  // "pt", "pt-BR", "pt_BR.UTF-8", "Português", "Brazilian Portuguese": the
+  // code alone or before a separator, or the word anywhere.
+  return /portugu|^pt(?:[-_.@]|$)/i.test(v.trim())
 }
 
 /** The language of the first source that names one; English when none does. */

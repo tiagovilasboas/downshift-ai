@@ -43,8 +43,21 @@ function orchestratorLines(agents: readonly Agent[]): string[] {
 
 const COLUMNS = ['colAgent', 'colTask', 'colStatus', 'colRequested', 'colEffective', 'colMoved', 'colTools', 'colTokens', 'colElapsed', 'colWhy'] as const
 
-/** A table cell: one line, and a pipe cannot end the cell early (a backslash is escaped first, so one before a pipe cannot undo the escape). */
-export const cell = (text: string): string => text.replace(/\s+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').trim() || '—'
+/**
+ * Text from the session (a task subject, an agent description) as one line of
+ * markdown that starts nothing: the backslash first, so one before a pipe
+ * cannot undo the escape, then the characters that open a cell, a tag, a
+ * link or code.
+ */
+export const inline = (text: string): string =>
+  text
+    .replace(/\s+/g, ' ')
+    .replace(/\\/g, '\\\\')
+    .replace(/[|<>[\]`]/g, '\\$&')
+    .trim()
+
+/** A table cell: `inline`, with a dash for nothing. */
+export const cell = (text: string): string => inline(text) || '—'
 
 const tableRow = (cells: readonly string[]): string => `| ${cells.map(cell).join(' | ')} |`
 
@@ -67,7 +80,8 @@ function agentCells(agent: Agent, s: SessionInput): string[] {
     lookOf(agent.status).label,
     requested === undefined ? t('agents.inherit') : modelName(requested),
     claim.basis === 'observed' ? modelName(claim.model) : `${modelName(claim.model)} (${t(`claim.${claim.basis}`)})`,
-    wasMoved(agent, s.snapshot) ? t('report.yes') : t('report.no'),
+    // no spawn record (binary missing, or past the list Downshift keeps): not known, never "no"
+    spawn === undefined ? '' : wasMoved(agent, s.snapshot) ? t('report.yes') : t('report.no'),
     `${agent.tools}${agent.lastTool === undefined ? '' : t('agents.lastTool', { tool: agent.lastTool })}`,
     work === undefined ? t('agents.tokensNone') : t('agents.tokens', { work: tokens(work), cache: tokens(agent.tokens?.cacheRead ?? 0) }),
     elapsed((agent.endedAt ?? s.now) - agent.startedAt),
@@ -86,7 +100,7 @@ function taskLines(board: TaskBoard): string[] {
     `### ${t('tasks.title')} · ${t('tasks.doneOf', { done: p.completed, total: p.total })} · ${sourceLabel(board.source)}`,
     ...tasks.map(task => {
       const look = lookOf(task.status)
-      return `- ${look.mark} ${task.subject.replace(/\s+/g, ' ').trim()} · ${look.label}`
+      return `- ${look.mark} ${inline(task.subject)} · ${look.label}`
     }),
   ]
 }

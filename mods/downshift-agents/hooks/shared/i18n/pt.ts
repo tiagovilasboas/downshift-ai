@@ -168,7 +168,7 @@ export const pt: Record<keyof typeof en, string> = {
   'summary.tasksNone': 'Tarefas: nenhuma informada',
   'summary.tasks': 'Tarefas: {completed}/{total} feitas ({pct}%), {running} em andamento, {blocked} bloqueadas',
   'summary.stale': ', {n} sem sinal',
-  'summary.agents': 'Agentes: {active} ativos, {total} no total, {failed} com falha',
+  'summary.agents': 'Agentes: {active}, {total} no total, {failed} com falha',
   'summary.unavailable': 'Downshift: indisponível ({reason})',
   'summary.notRead': 'Downshift: ainda não lido',
   'summary.update': 'Atualização disponível: {from} -> {to}. Rode: downshift update',

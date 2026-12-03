@@ -46,7 +46,8 @@ export function decimal(n: number, digits: number): string {
 /** A token count, short: 14.4k and 1.2M in English, 14,4 mil and 1,2 mi in Portuguese. */
 export function compact(n: number): string {
   const [k, m] = current === 'pt' ? [' mil', ' mi'] : ['k', 'M']
-  if (n >= 1_000_000) {
+  // 999_950 rounds to 1000.0 thousands: it is one million.
+  if (n >= 999_950) {
     return `${decimal(n / 1_000_000, 1)}${m}`
   }
   if (n >= 1_000) {

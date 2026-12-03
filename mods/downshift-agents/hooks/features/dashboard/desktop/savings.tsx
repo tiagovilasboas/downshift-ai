@@ -23,6 +23,7 @@ export function efficiencyPanel(ui: GraphicUi, snapshot: DownshiftSnapshot) {
   return panel(
     ui,
     { title: t('efficiency.title'), color: DONE, icon: icon('trend', 'gray') },
-    rows.map(r => row(ui, r.label, r.value, SAVINGS_COLOR[r.key])),
+    // this card's title carries no scope, so the rework row always names its window
+    rows.map(r => row(ui, r.key === 'rework' ? t('savings.rework30') : r.label, r.value, SAVINGS_COLOR[r.key])),
   )
 }

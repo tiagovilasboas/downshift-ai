@@ -167,7 +167,7 @@ export const en = {
   'summary.tasksNone': 'Tasks: none reported',
   'summary.tasks': 'Tasks: {completed}/{total} completed ({pct}%), {running} running, {blocked} blocked',
   'summary.stale': ', {n} stale',
-  'summary.agents': 'Agents: {active} active, {total} total, {failed} failed',
+  'summary.agents': 'Agents: {active}, {total} total, {failed} failed',
   'summary.unavailable': 'Downshift: unavailable ({reason})',
   'summary.notRead': 'Downshift: not read yet',
   'summary.update': 'Update available: {from} -> {to}. Run: downshift update',

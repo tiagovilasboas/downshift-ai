@@ -11,6 +11,9 @@ import { t } from '../../shared/i18n/i18n'
 
 type Json = Record<string, unknown>
 
+/** How many spawn records a snapshot keeps: the latest ones. */
+export const SPAWNS_KEPT = 100
+
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const num = (o: Json, k: string): number | undefined => (typeof o[k] === 'number' ? (o[k] as number) : undefined)
 const str = (o: Json, k: string): string | undefined => (typeof o[k] === 'string' ? (o[k] as string) : undefined)
@@ -103,7 +106,7 @@ function spawnsOf(spawns: unknown, why: unknown): RoutingSpawn[] {
       reason: reasons.get(key) || undefined,
     })
   }
-  return out.slice(-100)
+  return out.slice(-SPAWNS_KEPT)
 }
 
 /** One row per harness, as Downshift counted it; a row of the wrong shape is dropped, not zeroed. */

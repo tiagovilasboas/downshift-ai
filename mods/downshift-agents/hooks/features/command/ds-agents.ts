@@ -13,7 +13,7 @@ import { report } from './report'
 import { agentCounts } from '../metrics/normalize'
 import { savingsOf } from '../metrics/savings'
 import { progressOf } from '../tasks/board'
-import { t } from '../../shared/i18n/i18n'
+import { t, tn } from '../../shared/i18n/i18n'
 import { speak } from '../../shared/i18n/language'
 import { readAll, updateView } from '../../shared/state/atoms'
 import { COMMAND, PANE_ID, PANE_TITLE } from '../dashboard/pane'
@@ -75,7 +75,7 @@ export async function summary($: EngineInterface): Promise<string> {
       ? t('summary.tasksNone')
       : t('summary.tasks', { completed: p.completed, total: p.total, pct: p.percent ?? 0, running: p.running, blocked: p.blocked }) +
         (p.stale > 0 ? t('summary.stale', { n: p.stale }) : ''),
-    t('summary.agents', { active: a.active, total: a.total, failed: a.failed }) + (a.stale > 0 ? t('summary.stale', { n: a.stale }) : ''),
+    t('summary.agents', { active: tn('agents.active', a.active), total: a.total, failed: a.failed }) + (a.stale > 0 ? t('summary.stale', { n: a.stale }) : ''),
   ]
   if (snapshot.status !== 'ok') {
     lines.push(snapshot.status === 'unavailable' ? t('summary.unavailable', { reason: reasonText(snapshot) }) : t('summary.notRead'))

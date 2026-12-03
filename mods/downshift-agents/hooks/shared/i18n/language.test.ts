@@ -25,6 +25,9 @@ test('the first source that names a language decides; Portuguese only for pt or 
     ['Intl English', { intl: 'en-US' }, 'en'],
     ['Intl of the wrong type', { intl: null }, 'en'],
     ['spanish is English here', { setting: 'es' }, 'en'],
+    ['setting Brazilian Portuguese', { setting: 'Brazilian Portuguese' }, 'pt'],
+    ['setting Português (Brasil)', { setting: 'Português (Brasil)' }, 'pt'],
+    ['a word that only starts with pt', { setting: 'Ptolemaic' }, 'en'],
   ]
   for (const [name, inputs, want] of cases) {
     expect(`${name}: ${pickLanguage(inputs)}`).toBe(`${name}: ${want}`)
