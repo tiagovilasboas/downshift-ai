@@ -72,7 +72,8 @@ func (d *FetchDigest) Write(p []byte) {
 // View is the header view (if any) and the one summary line of the body.
 func (d *FetchDigest) View() []byte {
 	sum := hex.EncodeToString(d.sum.Sum(nil))[:fetchSumHex]
-	return fmt.Appendf([]byte(d.headers), "[downshift fetch: binary body not shown: %d bytes, sha256 %s, type %s]\n", d.n, sum, sniffType(d.sniff))
+	headers, _ := RedactSecrets(d.headers)
+	return fmt.Appendf([]byte(headers), "[downshift fetch: binary body not shown: %d bytes, sha256 %s, type %s]\n", d.n, sum, sniffType(d.sniff))
 }
 
 // compressFetchBinary replaces a binary body held whole by its summary.
