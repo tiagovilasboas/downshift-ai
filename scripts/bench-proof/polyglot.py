@@ -29,6 +29,8 @@ SERVER_UP = False
 # lost. The failure line both must keep is the run's issue count.
 GOLINT_FAIL = r"^\d+ issues?[.:]"
 ESLINT_FAIL = r"^\s*\u2716 \d+ problems?"
+BIG_LOG_FAILURE = "2026-01-01T00:00:00Z ERROR deploy failed: migration 0042 did not apply"
+BIG_LOG_FAIL = r"ERROR deploy failed"
 PY_FAIL = r"^FAILED |^E\s+assert|test_\w+\.py:\d+"
 RS_FAIL = r"FAILED|panicked at|left:|right:"
 JS_FAIL = r"^\s*not ok|AssertionError|expected:|actual:"
@@ -155,6 +157,9 @@ def web_page(root: str) -> None:
     write(os.path.join(root, "index.html"),
           "<!doctype html>\n<html>\n<head><title>h2h fixture</title></head>\n<body>\n  <h1>Fixture page</h1>\n"
           f"  <table>\n{rows}  </table>\n</body>\n</html>\n")
+    # A log past the wrappers' hold limits (3 MB), with one failure line in the middle.
+    log = "".join(f"2026-01-01T00:00:00Z info request {i:06d} served in 12ms\n" for i in range(27000))
+    write(os.path.join(root, "big.log"), log + BIG_LOG_FAILURE + "\n" + log)
 
 
 def serve(base: str):
@@ -264,4 +269,5 @@ def rows() -> list[dict]:
         row("bun pm ls", f"{FIXTURES}/{BUNDIR}", ("bun",), probe="bun", prep="bun install --no-progress"),
         row(f"curl -s http://127.0.0.1:{PORT}/index.html", FIXTURES, ("curl",), probe="local-http"),
         row(f"wget -qO- http://127.0.0.1:{PORT}/index.html", FIXTURES, ("wget",), probe="local-http"),
+        row(f"curl -s http://127.0.0.1:{PORT}/big.log", FIXTURES, ("curl",), probe="local-http", fail=BIG_LOG_FAIL),
     ]
