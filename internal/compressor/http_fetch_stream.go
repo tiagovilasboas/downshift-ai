@@ -1,0 +1,164 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package compressor
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
+
+// A text body of an HTTP fetch past the hold limit (MaxProcessableBytes). The
+// fetch families never store their raw output, so such a body used to print
+// whole: megabytes of a page or a bundle. FetchTextDigest reads it as it
+// arrives and keeps what the capped view of a held body keeps: the header
+// view, the first and last bytes, and the first lines that hold a failure
+// word, each cut short. What is left out is counted, never stored.
+
+// fetchDangerLineMax is the most bytes shown of one line kept for its failure
+// word: a minified bundle is one line of megabytes.
+const fetchDangerLineMax = 240
+
+// FetchTextReason is the Result.Reason of a text body capped as it streamed.
+const FetchTextReason = "HTTP response capped while streaming"
+
+// FetchTextDigest is the running capped view of a text fetch body.
+type FetchTextDigest struct {
+	headers string
+	sniff   []byte
+	head    []byte // first fetchBodyHead bytes
+	tail    []byte // last fetchBodyTail bytes seen
+	n       int64
+	danger  dangerLines
+}
+
+// NewFetchTextDigest starts a digest from the first bytes of a fetch's
+// stdout. It reports false, and the output stays as it is, when the headers
+// (h.HTTPHeaders) do not parse or carry a status of 400 or more, or when the
+// body is binary (NewFetchDigest reads those).
+func NewFetchTextDigest(head []byte, h CommandHint) (*FetchTextDigest, bool) {
+	var b strings.Builder
+	body := head
+	if h.HTTPHeaders {
+		rest, ok := writeFetchHeaders(&b, string(head))
+		if !ok {
+			return nil, false
+		}
+		body = head[len(head)-len(rest):]
+	}
+	if len(body) == 0 || fetchBinaryBody(body) {
+		return nil, false
+	}
+	d := &FetchTextDigest{headers: b.String()}
+	d.Write(body)
+	return d, true
+}
+
+// Write adds the next body bytes. It never fails.
+func (d *FetchTextDigest) Write(p []byte) {
+	if room := fetchSniffBytes - len(d.sniff); room > 0 {
+		d.sniff = append(d.sniff, p[:min(room, len(p))]...)
+	}
+	rest := p
+	if room := fetchBodyHead - len(d.head); room > 0 {
+		k := min(room, len(p))
+		d.head = append(d.head, p[:k]...)
+		rest = p[k:]
+	}
+	// Only the bytes after the head feed the tail and the danger lines: the
+	// head is shown whole.
+	d.danger.write(rest)
+	d.tail = append(d.tail, rest...)
+	if over := len(d.tail) - fetchBodyTail; over > 0 {
+		d.tail = append(d.tail[:0], d.tail[over:]...)
+	}
+	d.n += int64(len(p))
+}
+
+// View is the header view (if any), the first and last bytes of the body,
+// the kept failure lines between them and the marker. Every credential the
+// redactor knows is replaced.
+func (d *FetchTextDigest) View() []byte {
+	d.danger.flush()
+	head, tail := trimPartialRune(d.head), d.tail
+	for len(tail) > 0 && !utf8.RuneStart(tail[0]) {
+		tail = tail[1:]
+	}
+	var b strings.Builder
+	b.WriteString(d.headers)
+	b.Write(bytes.ToValidUTF8(head, nil))
+	shown := len(head) + len(tail)
+	fmt.Fprintf(&b, "\n[... %d bytes cut ...]\n", d.n-int64(shown))
+	shown += d.danger.writeTo(&b)
+	b.Write(bytes.ToValidUTF8(tail, nil))
+	if b.Len() > 0 && !strings.HasSuffix(b.String(), "\n") {
+		b.WriteString("\n")
+	}
+	kind, _, _ := strings.Cut(sniffType(d.sniff), ";")
+	writeFetchMarker(&b, kind, int(d.n), "", int(max(d.n-int64(shown), 1)))
+	out, _ := RedactSecrets(b.String())
+	return []byte(out)
+}
+
+// dangerLines keeps the first fetchMaxDanger lines that hold a failure word,
+// each cut to fetchDangerLineMax bytes, and counts the rest. Lines arrive in
+// pieces; a word split between two pieces of one line is still seen.
+type dangerLines struct {
+	kept  []string
+	more  int
+	cur   []byte // start of the line being read, up to fetchDangerLineMax
+	carry []byte // last bytes of the previous piece of this line
+	hit   bool
+}
+
+// dangerCarry is the bytes of a piece kept to match a word split in two: one
+// less than the longest word of reDangerWord ("exception").
+const dangerCarry = 8
+
+func (d *dangerLines) write(p []byte) {
+	for len(p) > 0 {
+		seg, nl := p, bytes.IndexByte(p, '\n')
+		if nl >= 0 {
+			seg = p[:nl]
+		}
+		joined := append(d.carry, seg...)
+		d.hit = d.hit || reDangerWord.Match(joined)
+		if room := fetchDangerLineMax - len(d.cur); room > 0 {
+			d.cur = append(d.cur, seg[:min(room, len(seg))]...)
+		}
+		d.carry = append([]byte(nil), joined[max(0, len(joined)-dangerCarry):]...)
+		if nl < 0 {
+			return
+		}
+		d.flush()
+		p = p[nl+1:]
+	}
+}
+
+// flush closes the line being read.
+func (d *dangerLines) flush() {
+	if d.hit {
+		if len(d.kept) < fetchMaxDanger {
+			d.kept = append(d.kept, string(bytes.ToValidUTF8(trimPartialRune(d.cur), nil)))
+		} else {
+			d.more++
+		}
+	}
+	d.cur, d.carry, d.hit = d.cur[:0], d.carry[:0], false
+}
+
+// writeTo writes the kept lines and the count of the others; it returns the
+// bytes of the body it showed.
+func (d *dangerLines) writeTo(b *strings.Builder) int {
+	shown := 0
+	for _, l := range d.kept {
+		b.WriteString(l + "\n")
+		shown += len(l) + 1
+	}
+	if d.more > 0 {
+		fmt.Fprintf(b, "[... %s with a failure word not shown ...]\n", pluralCount(d.more, "more line", "more lines"))
+	}
+	return shown
+}
