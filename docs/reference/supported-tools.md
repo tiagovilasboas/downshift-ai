@@ -97,11 +97,17 @@ are all counts, or its shape has no duration that can be cut safely. See
 | poetry | `poetry show`, `poetry check`, `poetry lock`, `poetry run` |
 | pdm | `pdm list`, `pdm show`, `pdm lock`, `pdm run` |
 
+## Ruby
+
+| Tool | Commands |
+|------|----------|
+| Bundler | `bundle install` (`--jobs N`, `--retry N` with N in digits, `--local`, `--prefer-local`): each gem's `Fetching`, `Installing` and `Using` row and the resolution progress are dropped and counted (`bundle: N installed, M already present`); `Bundle complete!`, post-install messages, git-sourced gems and every unknown line stay. A failed run stays raw |
+
 ## Build Systems
 
 | Tool | Commands |
 |------|----------|
-| make | `make`, `gmake` |
+| make | `make`, `gmake`. Once CCR stores the output of a successful plain build, it prints `make ok, N lines cut`, every line with a problem word (warning, error, traceback, `not ok`, killed, segfault, missing, ...), every `make:` message but the directory chatter, and the last line. A run that prints what you asked to read stays whole: `-n`/`--dry-run`, `-p`, `-q`, `-v`/`--version`, `-h`/`--help`, and a `help`, `list`, `targets`, `var(s)`, `info`, `version`, `usage`, `print*` or `show*` target |
 | cmake | `cmake` |
 | ninja | `ninja` |
 | bazel | `bazel build`, `bazel test`, `bazel run`, `bazel query` |
@@ -123,6 +129,7 @@ are all counts, or its shape has no duration that can be cut safely. See
 | Turbo | `turbo run` |
 | npm | `npm test`, `npm run build` |
 | pnpm | `pnpm test`, `pnpm run build` |
+| pnpm reports | `pnpm outdated` (`-r`, `-D`/`--dev`, `-P`/`--prod`, `--no-optional`, `--compatible`, `--long`, package names): the box borders go, every package, version and column stays. `pnpm audit` (`--audit-level low\|moderate\|high\|critical`, `-D`, `-P`, `--no-optional`, `--ignore-registry-errors`): each advisory box becomes one line, every advisory and field stays, the totals stay. The exit-1 run with findings is compacted too; `--fix`, `--json` and `--format` are not wrapped |
 | yarn | `yarn test`, `yarn build` |
 | bun | `bun test`, `bun build` |
 
@@ -131,6 +138,7 @@ are all counts, or its shape has no duration that can be cut safely. See
 | Tool | Commands |
 |------|----------|
 | Composer | `composer validate`, `composer show`, `composer outdated`, `composer audit` |
+| Composer install | `composer install`: each package's `Locking`, `Downloading` and `Installing ... Extracting archive` row, the progress bars and the fixed progress lines go, closing with `composer: N locked, N downloaded, N installed`; warnings, upgrades, removals, scripts and every unknown line stay; stderr is read. A failed run stays raw; `update` and `require` are not wrapped |
 | Artisan | `artisan test`, `artisan route:list`, `artisan config:show` |
 | Laravel Sail | `sail test`, `sail artisan` |
 | PHPStan | `phpstan` |
@@ -155,11 +163,18 @@ All git subcommands are supported:
 `git pull`, `git push`, `git commit`, `git add`, `git stash`, `git remote`,
 `git tag`, `git config`, `git rev-parse`, `git ls-files`
 
+Once CCR stores the output, two more fold into a stored digest:
+
+| Command | Description |
+|---------|-------------|
+| `git log -p` | Each commit as `hash [refs] subject [N files +A -D]`, then one `path +A -D` row per file (`binary`, `(new)`, `(deleted)`, `(renamed from OLD)`, `(mode changed)`; 12 per commit, the rest counted). Quoted non-ASCII names print as UTF-8. A header or hunk it cannot prove (an unknown header line, a hunk whose line count does not match, a name it cannot establish, a combined merge diff) keeps the old fold |
+| `git diff --stat` | A directory of 3 or more files folds into `dir/ (N files, ~M changes)`; a root file, a rename and a path with a danger word keep their own row, and the summary line stays |
+
 ## Kubernetes/Helm
 
 | Tool | Commands |
 |------|----------|
-| kubectl | `kubectl get`, `kubectl describe`, `kubectl logs` |
+| kubectl | `kubectl get`, `kubectl describe`, `kubectl logs`. Once CCR stores a `kubectl get pods` table of 6 or more rows, every Running pod with all containers ready, and every Completed pod, folds into one count per namespace; a pod not ready, in any other status, or restarted 5 or more times stays whole |
 | helm | `helm list`, `helm status` |
 
 ## Listings and search
@@ -198,6 +213,12 @@ All git subcommands are supported:
 
 Why 300 lines: over this repository's 1,998 source and Markdown files (measured 2026-11-06), a 200-line cut would reach 12% of the files (35% of the bytes) and a 300-line cut 2.8% (14% of the bytes). At 300, 54 of the 56 files fold and the folded text is 71.5% smaller, with every danger-word line kept. 300 is the size the project already treats as a file too long to read whole, so the fold lands on the long tail where an outline helps and a short file is never hidden.
 
+## Environment
+
+| Command | Description |
+|---------|-------------|
+| `env`, `printenv` (bare; any argument is refused) | The value of every credential variable (a name with TOKEN, SECRET, PASSWORD, API_KEY, ACCESS_KEY, AUTH, COOKIE, SESSION, CREDENTIAL) becomes `[redacted]`, and every token the redactor knows is redacted anywhere. A `*PATH` list loses its repeated entries; another value over 256 bytes keeps its first 64. The listing is never stored, and a pipe stage after it is refused |
+
 ## Terraform
 
 | Command | Description |
@@ -216,7 +237,7 @@ Why 300 lines: over this repository's 1,998 source and Markdown files (measured 
 
 | Command | Description |
 |---------|-------------|
-| `docker ps` | List containers |
+| `docker ps` | List containers (the default table only). Once CCR stores a table of 6 or more rows, `Up` (healthy included) and `Exited (0)` containers fold into counts; a non-zero exit, unhealthy, starting, restarting, paused, created or dead container stays whole |
 | `docker logs` | View logs |
 | `docker images` | List images |
 | `docker build` | Build image |

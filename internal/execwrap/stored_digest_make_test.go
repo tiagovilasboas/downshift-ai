@@ -58,3 +58,73 @@ func TestCompactHeld_MakeSuccessDigest(t *testing.T) {
 		})
 	}
 }
+
+// A make run that prints what the user asked to read (help, a dry run, the
+// database, a print-X or show-X target) exits 0 but is never folded into
+// "make ok"; a plain build with -C, -j, -f or variables still is.
+func TestStoredDigest_MakeInformationalRunRefused(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < 60; i++ {
+		fmt.Fprintf(&b, "target-%02d    Build unit %02d of the generated project\n", i, i)
+	}
+	raw := []byte(b.String())
+	for _, tc := range []struct {
+		argv   []string
+		digest bool
+	}{
+		{[]string{"make"}, true},
+		{[]string{"make", "all"}, true},
+		{[]string{"gmake", "-j", "4", "build"}, true},
+		{[]string{"make", "-j8", "-k", "-s", "test"}, true},
+		{[]string{"make", "-C", "sub", "-f", "Other.mk", "CC=clang", "install"}, true},
+		{[]string{"make", "-Csrc", "build"}, true},
+		{[]string{"make", "--no-print-directory", "--jobs=4", "dist"}, true},
+		{[]string{"make", "help"}, false},
+		{[]string{"make", "HELP"}, false},
+		{[]string{"make", "list"}, false},
+		{[]string{"make", "targets"}, false},
+		{[]string{"make", "var"}, false},
+		{[]string{"make", "vars"}, false},
+		{[]string{"make", "info"}, false},
+		{[]string{"make", "version"}, false},
+		{[]string{"make", "usage"}, false},
+		{[]string{"make", "print-CFLAGS"}, false},
+		{[]string{"make", "printvars"}, false},
+		{[]string{"make", "show"}, false},
+		{[]string{"make", "-C", "d", "show-config"}, false},
+		{[]string{"make", "build", "--", "help"}, false},
+		{[]string{"make", "-n"}, false},
+		{[]string{"make", "-n", "build"}, false},
+		{[]string{"make", "--just-print"}, false},
+		{[]string{"make", "--dry-run", "all"}, false},
+		{[]string{"make", "--dry"}, false},
+		{[]string{"make", "--recon"}, false},
+		{[]string{"make", "-p"}, false},
+		{[]string{"make", "--print-data-base"}, false},
+		{[]string{"make", "-v"}, false},
+		{[]string{"make", "--version"}, false},
+		{[]string{"make", "-q", "all"}, false},
+		{[]string{"make", "--question"}, false},
+		{[]string{"make", "-h"}, false},
+		{[]string{"make", "--help"}, false},
+		{[]string{"make", "-np"}, false},
+		{[]string{"make", "-kn"}, false},
+		{[]string{"make", "-sq"}, false},
+		{[]string{"make", "-kv"}, false},
+	} {
+		t.Run(strings.Join(tc.argv, " "), func(t *testing.T) {
+			stored := false
+			keep := func([]byte) (string, bool) { stored = true; return "abc123", true }
+			out, ok := storedDigest(tc.argv, FamilyMake, 0, keep, balanceConfig{}, raw, raw)
+			if ok != tc.digest || stored != tc.digest {
+				t.Fatalf("digest = %v, stored = %v, want %v", ok, stored, tc.digest)
+			}
+			if !tc.digest && string(out) != string(raw) {
+				t.Errorf("refused run changed the output")
+			}
+			if tc.digest && !strings.HasPrefix(string(out), "make ok, ") {
+				t.Errorf("not a make digest:\n%s", out)
+			}
+		})
+	}
+}

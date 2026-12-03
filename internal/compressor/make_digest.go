@@ -16,16 +16,29 @@ import (
 // keeps every line that could be a problem and the last line, and counts the
 // rest. The original is retrievable.
 
-// makeProblemWords flag a line that must survive the digest (lower case).
+// makeProblemWords flag a line that must survive the digest (lower case). A
+// recipe can fail inside an exit-0 run (a test runner that prints and goes on,
+// a "-" prefixed command, a killed tool in a pipe), so the list leans wide.
 var makeProblemWords = []string{
 	"warn", "error", "fail", "panic", "fatal", "deprecat", "danger",
 	"cannot", "denied", "undefined", "not found", "skip", "todo", "unable",
+	"traceback", "exception", "not ok", "killed", "abort", "segfault",
+	"segmentation", "no such file", "duplicate", "circular", "invalid",
+	"unexpected", "missing",
 }
 
 // makeDirLine is make's own directory chatter, never a useful last line.
-var makeDirLine = lazyre.New(`^make(\[\d+\])?: (Entering|Leaving) directory`)
+var makeDirLine = lazyre.New(`^g?make(\[\d+\])?: (Entering|Leaving) directory`)
+
+// makeOwnLine is a message make itself prints ("make: Circular ...",
+// "make[2]: [x] Error 1 (ignored)"); every one but the directory chatter is
+// kept.
+var makeOwnLine = lazyre.New(`^g?make(\[\d+\])?: `)
 
 func makeProblemLine(line string) bool {
+	if makeOwnLine.MatchString(line) && !makeDirLine.MatchString(line) {
+		return true
+	}
 	l := strings.ToLower(line)
 	for _, w := range makeProblemWords {
 		if strings.Contains(l, w) {

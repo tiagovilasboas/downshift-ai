@@ -29,14 +29,14 @@ func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteS
 	h.compacted = h.passthrough == ""
 	if h.compacted {
 		h.out = keepRawFor(family, exitCode, keep, data, h.out)
-		if d, ok := storedDigest(family, exitCode, keep, bal, data, h.out); ok {
+		if d, ok := storedDigest(argv, family, exitCode, keep, bal, data, h.out); ok {
 			h.out, h.folded = d, true
 		}
 		h.out = applyDesktop(desktop, family, data, h.out)
 		if keep != nil && unkeptTiny(data, h.out) {
 			h.out, h.compacted, h.passthrough = data, false, PassthroughSmallOutput
 		}
-	} else if d, ok := storedDigest(family, exitCode, keep, bal, data, data); ok {
+	} else if d, ok := storedDigest(argv, family, exitCode, keep, bal, data, data); ok {
 		// A format with no lossless rewrite of this shape (a one-line git log)
 		// still prints its digest once CCR keeps the raw output.
 		h = held{out: d, compacted: true, folded: true}
