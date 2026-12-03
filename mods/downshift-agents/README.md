@@ -66,7 +66,7 @@ The band, the pane, `/ds-agents` and the report wrapper speak English or
 Brazilian Portuguese. The first source that names a language decides, read at
 each render and command:
 
-1. Claude Code's `language` setting (`/config`), read like the theme;
+1. Claude Code's `language` setting (`/config`), read like the theme; the host's `Default (English)`, shown when none was picked, is not a choice;
 2. the locale environment: `LC_ALL`, then `LC_MESSAGES`, then `LANG`;
 3. the runtime's `Intl` locale.
 

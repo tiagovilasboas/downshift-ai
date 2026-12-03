@@ -21,6 +21,12 @@ export type LanguageInputs = {
 
 const named = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 
+/**
+ * A language the person picked. With none picked the host answers
+ * "Default (English)": that is no choice, so the locale decides.
+ */
+export const isChosen = (v: unknown): v is string => named(v) && !/^default\b/i.test(v.trim())
+
 const isPortuguese = (v: string): boolean => {
   const s = v.trim().toLowerCase()
   return s.startsWith('pt') || s.startsWith('portugu')
@@ -52,7 +58,7 @@ const attempt = async <T>(read: () => Promise<T> | T): Promise<T | undefined> =>
 /** Reads the sources one at a time and stops at the first that names a language. */
 export async function detectLanguage($: Host): Promise<Lang> {
   const setting = await attempt(async () => (await $.config.list()).find(row => row.key === 'language')?.value)
-  if (named(setting)) {
+  if (isChosen(setting)) {
     return pickLanguage({ setting })
   }
   // spelled out, one call per name: the host only answers names the module states
