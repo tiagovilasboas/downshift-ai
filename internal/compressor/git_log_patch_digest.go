@@ -6,8 +6,6 @@ package compressor
 import (
 	"fmt"
 	"strings"
-
-	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
 // Stored digest of `git log -p`: each commit as its one line (hash, refs,
@@ -15,20 +13,23 @@ import (
 // its added and removed line counts. Like the other log digests it prints
 // only once CCR stored the raw output, so every hunk comes back with
 // `downshift retrieve`. Any line outside the commit header, the message and a
-// "diff --git" section keeps the run out of this digest.
+// "diff --git" section (git_log_patch_section.go) keeps the run out of this
+// digest, and so does a combined diff (diff --cc), whose lines count
+// differently.
 
 // gitPatchFilesShown is how many file rows one commit prints; the rest count.
 const gitPatchFilesShown = 12
 
-// reGitPatchFile opens a file section of a patch: "diff --git a/X b/Y".
-var reGitPatchFile = lazyre.New(`^diff --git a/(.+) b/(.+)$`)
-
 type gitPatchFile struct {
-	path       string
-	add, del   int
-	binary     bool
-	newF, delF bool
-	inHunk     bool
+	path, renamedFrom string
+	add, del          int
+	binary, binPatch  bool
+	newF, delF        bool
+	modeChange        bool
+	// inHunk is set at the first "@@"; oldLeft and newLeft are the lines the
+	// open hunk still announces.
+	inHunk           bool
+	oldLeft, newLeft int
 }
 
 type gitPatchCommit struct {
@@ -77,38 +78,52 @@ func (f *gitPatchFile) row() string {
 	default:
 		s += fmt.Sprintf(" +%d -%d", f.add, f.del)
 	}
-	if f.newF {
+	switch {
+	case f.newF:
 		s += " (new)"
-	} else if f.delF {
+	case f.delF:
 		s += " (deleted)"
+	case f.renamedFrom != "":
+		s += " (renamed from " + f.renamedFrom + ")"
+	case f.modeChange && f.add == 0 && f.del == 0 && !f.binary:
+		s += " (mode changed)"
 	}
 	return s
 }
 
 // parseGitLogPatch reads a default-format log whose commits carry patches.
-// It reports false when a line fits none of the parts, or no commit has one.
+// It reports false when a line fits none of the parts, a file section does
+// not close whole (gitPatchFile.done), or no commit has one.
 func parseGitLogPatch(s string) ([]gitPatchCommit, bool) {
 	var commits []gitPatchCommit
 	var file *gitPatchFile
 	inMessage, patches := false, false
 	for _, line := range strings.Split(strings.TrimSuffix(s, "\n"), "\n") {
 		if m := reGitLogCommitLine.FindStringSubmatch(line); m != nil {
+			if file != nil && !file.done() {
+				return nil, false
+			}
 			commits = append(commits, gitPatchCommit{entry: gitLogEntry{hash: m[1][:gitLogShortHash], decor: m[2]}})
 			file, inMessage = nil, false
 			continue
 		}
-		if len(commits) == 0 {
+		if len(commits) == 0 || strings.HasPrefix(line, "diff --cc ") || strings.HasPrefix(line, "diff --combined ") {
 			return nil, false
 		}
 		cur := &commits[len(commits)-1]
-		if m := reGitPatchFile.FindStringSubmatch(line); m != nil {
-			file = &gitPatchFile{path: m[2]}
+		if strings.HasPrefix(line, "diff --git ") {
+			if file != nil && !file.done() {
+				return nil, false
+			}
+			file = newGitPatchFile(line[len("diff --git "):])
 			cur.files = append(cur.files, file)
 			patches = true
 			continue
 		}
 		if file != nil {
-			file.read(line)
+			if !file.read(line) {
+				return nil, false
+			}
 			continue
 		}
 		switch {
@@ -125,30 +140,13 @@ func parseGitLogPatch(s string) ([]gitPatchCommit, bool) {
 			return nil, false
 		}
 	}
+	if file != nil && !file.done() {
+		return nil, false
+	}
 	for _, c := range commits {
 		if !c.entry.author {
 			return nil, false
 		}
 	}
 	return commits, patches
-}
-
-// read counts one line of a file section; the ---/+++ names count only
-// before the first hunk, where an added "++ x" line cannot be.
-func (f *gitPatchFile) read(line string) {
-	switch {
-	case strings.HasPrefix(line, "@@"):
-		f.inHunk = true
-	case !f.inHunk && (strings.HasPrefix(line, "+++ ") || strings.HasPrefix(line, "--- ")):
-	case strings.HasPrefix(line, "+"):
-		f.add++
-	case strings.HasPrefix(line, "-"):
-		f.del++
-	case strings.HasPrefix(line, "Binary files "):
-		f.binary = true
-	case strings.HasPrefix(line, "new file mode"):
-		f.newF = true
-	case strings.HasPrefix(line, "deleted file mode"):
-		f.delF = true
-	}
 }

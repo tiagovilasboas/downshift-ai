@@ -48,7 +48,7 @@ diff --git a/main.go b/main.go
 index 1a2b3c4..5d6e7f8 100644
 --- a/main.go
 +++ b/main.go
-@@ -1,4 +1,4 @@
+@@ -1,3 +1,3 @@
  package main
 -var x = 1
 +var x = 2

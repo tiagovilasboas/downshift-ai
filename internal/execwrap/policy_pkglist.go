@@ -68,6 +68,9 @@ func pkgListFamily(argv []string) Family {
 	return FamilyNone
 }
 
+// pnpmAuditLevels are the values --audit-level takes.
+var pnpmAuditLevels = map[string]bool{"low": true, "moderate": true, "high": true, "critical": true}
+
 // pnpmReportFamily routes `pnpm outdated|audit [flags] [names]`; audit also
 // takes --audit-level LEVEL. Names are for outdated only.
 func pnpmReportFamily(argv []string) Family {
@@ -75,9 +78,9 @@ func pnpmReportFamily(argv []string) Family {
 	for i := 2; i < len(argv); i++ {
 		a := argv[i]
 		switch {
-		case audit && a == "--audit-level" && i+1 < len(argv):
+		case audit && a == "--audit-level" && i+1 < len(argv) && pnpmAuditLevels[argv[i+1]]:
 			i++
-		case audit && strings.HasPrefix(a, "--audit-level="), pnpmReportFlags[a]:
+		case audit && strings.HasPrefix(a, "--audit-level=") && pnpmAuditLevels[strings.TrimPrefix(a, "--audit-level=")], pnpmReportFlags[a]:
 		case strings.HasPrefix(a, "-"), audit:
 			return FamilyNone
 		}
@@ -89,16 +92,31 @@ func pnpmReportFamily(argv []string) Family {
 }
 
 // bundleInstallFamily routes `bundle install [--jobs N] [--retry N] [--local]`.
+// N is digits only, so a following flag is never taken as the value.
 func bundleInstallFamily(args []string) Family {
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
-		case (a == "--jobs" || a == "-j" || a == "--retry") && i+1 < len(args):
+		case (a == "--jobs" || a == "-j" || a == "--retry") && i+1 < len(args) && allDigits(args[i+1]):
 			i++
-		case strings.HasPrefix(a, "--jobs="), strings.HasPrefix(a, "--retry="), bundleInstallFlags[a]:
+		case strings.HasPrefix(a, "--jobs=") && allDigits(a[len("--jobs="):]),
+			strings.HasPrefix(a, "--retry=") && allDigits(a[len("--retry="):]), bundleInstallFlags[a]:
 		default:
 			return FamilyNone
 		}
 	}
 	return FamilyBundleInstall
+}
+
+// allDigits reports whether s is a non-empty run of ASCII digits.
+func allDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }

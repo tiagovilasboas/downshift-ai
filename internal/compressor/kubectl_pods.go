@@ -28,7 +28,8 @@ func isKubectlGetPods(input []byte) bool {
 // kubectlPodCols are the byte offsets of the columns in the header.
 type kubectlPodCols struct{ name, ready, status, restarts, age int }
 
-// podField is the text of a row between two column offsets (end < 0: to the end).
+// field is the trimmed text of a row between two column offsets (end < 0: to
+// the end).
 func field(row string, start, end int) string {
 	if start >= len(row) {
 		return ""
