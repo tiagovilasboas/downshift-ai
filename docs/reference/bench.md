@@ -31,7 +31,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | dotnet_test | lossless | 1 | 333 | 111 | 66.7 | 83 | 27 | 84 | 74.8 |
 | du_sizes | lossy | 3 | 5425 | 1750 | 67.7 | 1356 | 437 | 1331 | 75.5 |
 | ecs | lossless | 1 | 277 | 85 | 69.3 | 69 | 21 | 63 | 77.3 |
-| env_list | lossy | 1 | 1249 | 954 | 23.6 | 312 | 238 | 930 | 25.5 |
+| env_list | lossy | 1 | 1249 | 947 | 24.2 | 312 | 236 | 923 | 26.1 |
 | eslint | lossless | 5 | 19763 | 15205 | 23.1 | 4940 | 3801 | 3236 | 83.6 |
 | file_read | lossy | 1 | 11594 | 2422 | 79.1 | 2898 | 605 | 2396 | 79.3 |
 | flutter_test | lossless | 5 | 6624 | 558 | 91.6 | 1656 | 139 | 400 | 94.0 |
@@ -102,7 +102,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 202 | 452329 | 191703 | 57.6 | 113082 | 47925 | 122872 | 72.8 |
+| TOTAL | - | 202 | 452329 | 191696 | 57.6 | 113082 | 47924 | 122865 | 72.8 |
 
 ## Lossless and lossy split
 
@@ -111,7 +111,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | Class | Fixtures | Raw bytes | Downshift bytes | Saving % |
 |---|--:|--:|--:|--:|
 | lossless | 131 | 235850 | 100289 | 57.5 |
-| lossy | 71 | 216479 | 91414 | 57.8 |
+| lossy | 71 | 216479 | 91407 | 57.8 |
 
 ## Relationship to live token savings
 

@@ -123,12 +123,22 @@ func writeFetchHeaders(b *strings.Builder, text string) (string, bool) {
 	return text, true
 }
 
-// splitHeaderBlock splits text at its first blank line.
+// splitHeaderBlock splits text at its first blank line (LF or CRLF), in one
+// pass over the block.
 func splitHeaderBlock(text string) (block, rest string) {
-	for _, sep := range []string{"\r\n\r\n", "\n\n"} {
-		if i := strings.Index(text, sep); i >= 0 {
-			return text[:i], text[i+len(sep):]
+	for i := 0; i < len(text); {
+		nl := strings.IndexByte(text[i:], '\n')
+		if nl < 0 {
+			break
 		}
+		next := i + nl + 1
+		switch {
+		case strings.HasPrefix(text[next:], "\n"):
+			return strings.TrimSuffix(text[:next-1], "\r"), text[next+1:]
+		case strings.HasPrefix(text[next:], "\r\n"):
+			return strings.TrimSuffix(text[:next-1], "\r"), text[next+2:]
+		}
+		i = next
 	}
 	return text, ""
 }

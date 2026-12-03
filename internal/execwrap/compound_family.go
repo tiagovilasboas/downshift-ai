@@ -26,20 +26,53 @@ func InnerFamily(command string) Family {
 	return FamilyNone
 }
 
-// CompoundRefusesRawStore reports whether any segment of command runs a family
-// whose raw output must never reach the raw-output store (curl, wget, glab).
+// CompoundRefusesRawStore reports whether any segment of command runs a
+// program whose raw output must never reach the raw-output store: a family in
+// rawStoreRefused, or the same program in a form the allowlist does not name
+// (`curl -X POST`, `curl -H ...`, `env -u HOME`). The program decides, not the
+// flags: the forms outside the allowlist are the ones that carry credentials.
 // Unlike InnerFamily it looks at every segment, so `git log | curl ...` is seen.
 func CompoundRefusesRawStore(command string) bool {
 	for _, seg := range compoundSegments(command) {
-		if RawStoreRefused(segmentFamily(seg)) {
+		argv := segmentArgv(seg)
+		if len(argv) == 0 {
+			continue
+		}
+		if RawStoreRefused(FamilyOf(argv)) || rawStoreRefusedPrograms[programName(argv[0])] {
 			return true
 		}
 	}
 	return false
 }
 
+// rawStoreRefusedPrograms are the programs of the rawStoreRefused families,
+// and the other HTTP clients, by name.
+var rawStoreRefusedPrograms = map[string]bool{
+	"curl": true, "wget": true, "glab": true, "env": true, "printenv": true, "ps": true,
+	"http": true, "https": true, "xh": true, "xhs": true,
+}
+
+// programName is the last path element of a command word, without ".exe".
+func programName(word string) string {
+	if i := strings.LastIndexAny(word, `/\`); i >= 0 {
+		word = word[i+1:]
+	}
+	return strings.TrimSuffix(strings.ToLower(word), ".exe")
+}
+
 // segmentFamily is the family of the program one segment names.
 func segmentFamily(seg string) Family {
+	argv := segmentArgv(seg)
+	if len(argv) == 0 {
+		return FamilyNone
+	}
+	return FamilyOf(argv)
+}
+
+// segmentArgv is the command words of one segment: read up to its first
+// redirect, past shell keywords and leading NAME=value assignments. It is nil
+// for a `for` header, an empty segment and a downshift command.
+func segmentArgv(seg string) []string {
 	if i := strings.IndexAny(seg, "<>"); i >= 0 {
 		seg = seg[:i]
 	}
@@ -51,7 +84,7 @@ func segmentFamily(seg string) Family {
 	for len(words) > 0 {
 		w := words[0]
 		if w == "for" {
-			return FamilyNone
+			return nil
 		}
 		if w == "{" || w == "}" || w == "!" || shellControlKeywords[w] {
 			words = words[1:]
@@ -61,9 +94,9 @@ func segmentFamily(seg string) Family {
 	}
 	_, argv := splitEnvAssignments(words)
 	if len(argv) == 0 || argv[0] == "downshift" {
-		return FamilyNone
+		return nil
 	}
-	return FamilyOf(argv)
+	return argv
 }
 
 // compoundSegments splits command at the separators InnerFamily names, outside

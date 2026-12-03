@@ -36,7 +36,9 @@ func compactOutputFor(argv []string, exitCode int, data []byte, family Family, w
 		return data, PassthroughSmallOutput, ""
 	case !compactibleFamily(family):
 		return data, PassthroughUnrecognized, DetailNoCompressor
-	case exitCode != 0 && wroteStderr && !failedStderrIsReport[family]:
+	case exitCode != 0 && wroteStderr && !failedStderrIsReport[family] && !rawStoreRefused[family]:
+		// A family whose raw output is never stored goes on: its compressor
+		// cuts nothing of a failed run, and still redacts a credential.
 		return data, PassthroughNonZeroExit, ""
 	}
 	out, reason, detail := compactSafely(argv, data, family, exitCode)

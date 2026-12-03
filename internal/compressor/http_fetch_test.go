@@ -82,8 +82,12 @@ func TestHTTPFetchStaysRaw(t *testing.T) {
 	if res.Applied {
 		t.Error("an escape sequence was compacted")
 	}
-	if res = CompressCommandOutputHint([]byte(fetchResponse("200", long)), FormatHTTPFetch, 22, CommandHint{HTTPHeaders: true}); res.Applied {
-		t.Error("a failed transfer was compacted")
+	// A failed transfer is not cut, and still shows no credential.
+	failed := fetchResponse("200", long)
+	res = CompressCommandOutputHint([]byte(failed), FormatHTTPFetch, 22, CommandHint{HTTPHeaders: true})
+	if !res.Applied || res.Reason != HTTPSecretsReason || strings.Contains(string(res.Output), fetchSecretValue) ||
+		!strings.Contains(string(res.Output), long) || len(res.Output) < len(failed)-200 {
+		t.Errorf("a failed transfer: applied=%v reason=%q, %d of %d bytes", res.Applied, res.Reason, len(res.Output), len(failed))
 	}
 }
 

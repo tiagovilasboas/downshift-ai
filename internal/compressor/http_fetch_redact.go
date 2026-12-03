@@ -39,20 +39,53 @@ func compressHTTPFetch(input []byte, h CommandHint) ([]byte, bool, string) {
 // as printed.
 func redactFetchHeaderBlocks(text string) string {
 	lines := strings.SplitAfter(text, "\n")
-	inBlock := false
+	inBlock, folded := false, false
 	for i, l := range lines {
 		bare := strings.TrimRight(l, "\r\n")
 		switch {
 		case strings.HasPrefix(bare, "HTTP/"):
-			inBlock = true
+			inBlock, folded = true, false
 		case bare == "":
-			inBlock = false
+			inBlock, folded = false, false
+		case inBlock && (bare[0] == ' ' || bare[0] == '\t'):
+			// A folded line continues the header above it.
+			if folded {
+				lines[i] = " " + redactedMark + l[len(bare):]
+			}
 		case inBlock:
 			name, _, found := strings.Cut(bare, ":")
-			if found && fetchSecretName(strings.ToLower(strings.TrimSpace(name))) {
+			folded = found && fetchSecretName(strings.ToLower(strings.TrimSpace(name)))
+			if folded {
 				lines[i] = strings.TrimSpace(name) + ": " + redactedMark + l[len(bare):]
 			}
 		}
 	}
 	return strings.Join(lines, "")
+}
+
+// redactRawOutput redacts the output of a fetch or an environment listing
+// that its compressor kept raw, whatever the reason (a non-zero exit, bytes
+// that are not UTF-8, a terminal escape). Nothing else changes: the bytes
+// outside a secret are the ones printed. It reports false for any other
+// format and for output with no secret.
+func redactRawOutput(input []byte, f Format, h CommandHint) ([]byte, string, bool) {
+	if len(input) == 0 {
+		return nil, "", false
+	}
+	text, reason := string(input), ""
+	switch f {
+	case FormatHTTPFetch, FormatWgetDownload:
+		// The header blocks are read whether or not the command asked for
+		// them: a failed or verbose transfer prints them unasked.
+		text, reason = redactFetchHeaderBlocks(text), HTTPSecretsReason
+		text, _ = RedactSecrets(text)
+	case FormatEnvList:
+		text, reason = redactEnvRaw(text), EnvRedactedReason
+	default:
+		return nil, "", false
+	}
+	if text == string(input) {
+		return nil, "", false
+	}
+	return []byte(text), reason, true
 }
