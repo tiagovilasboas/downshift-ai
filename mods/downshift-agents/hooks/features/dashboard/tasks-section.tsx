@@ -5,15 +5,17 @@
 // progress, and only the counts that need a look (blocked, failed, stale).
 // The full task list lives in the report.
 
+import type { Task } from '../../../types'
 import { taskFlags } from '../tasks/board'
 import type { ShownProgress } from '../tasks/shown'
 import { t } from '../../shared/i18n/i18n'
-import { ACCENT, WARN, fit } from '../../shared/ui/format'
+import { ACCENT, MUTED, WARN, fit } from '../../shared/ui/format'
+import { lookOf } from '../../shared/ui/status'
 import { card, innerColumns, meterView } from './card'
 import type { Ui } from './ui'
 
 /** `p` is the progress as shown: its meter and numbers glide together. */
-export function tasksSection(ui: Ui, p: ShownProgress, columns: number) {
+export function tasksSection(ui: Ui, p: ShownProgress, columns: number, list: readonly Task[] = []) {
   const { Text } = ui
   if (p.total === 0) {
     return card(ui, { title: t('tasks.title'), summary: t('tasks.none'), columns }, [])
@@ -28,6 +30,15 @@ export function tasksSection(ui: Ui, p: ShownProgress, columns: number) {
         {fit(p.current, inner - 2)}
       </Text>
     ),
+    ...list.map(task => {
+      const look = lookOf(task.status)
+      return (
+        <Text color={task.status === 'completed' ? MUTED : undefined} wrap="truncate-end">
+          <Text color={look.color}>{look.mark} </Text>
+          {fit(task.subject.replace(/\s+/g, ' ').trim(), inner - 2)}
+        </Text>
+      )
+    }),
     flags.length > 0 && (
       <Text color={WARN} wrap="truncate-end">
         {flags.join(' · ')}
