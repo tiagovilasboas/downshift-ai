@@ -27,7 +27,7 @@ func TestStoredDigestPytestOneFailure(t *testing.T) {
 	if !ok {
 		t.Fatal("no digest")
 	}
-	want := "Pytest: 1 failed, 40 passed\nE       assert 42 == 43\ntests/test_zz_broken.py:6\nFAILED tests/test_zz_broken.py::test_scale_breaks\n"
+	want := "Pytest: 1 failed, 40 passed\nE       assert 42 == 43\ntests/test_zz_broken.py:6: AssertionError\nFAILED tests/test_zz_broken.py::test_scale_breaks - assert 42 == 43\n"
 	if string(d) != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", d, want)
 	}
