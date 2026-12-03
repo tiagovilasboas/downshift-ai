@@ -202,4 +202,17 @@ export const en = {
   'report.efficiency': 'Efficiency · last 30 days',
   'report.directScope': 'Direct calls, no session · last 30 days',
   'report.binary': 'Detail of the last 30 days (from the downshift binary, in English):',
+  // Details · terminal
+  'detail.models': 'Requested {requested} · effective {effective}',
+  'detail.tools': 'Tools {n}{last}',
+  'detail.tokens': 'Tokens {value}',
+  'detail.why': 'Why {reason}',
+
+  // Details · desktop
+  'details.compactor': 'Compactor',
+  'details.routing': 'Routing',
+  'details.noEfficiency': 'No agent has ended yet.',
+  'details.cutAlt': '{pct}% of the raw bytes cut',
+  'details.familyAlt': '{family}: {pct}% of its tokens cut',
+  'details.noteAlt': 'note',
 } as const
