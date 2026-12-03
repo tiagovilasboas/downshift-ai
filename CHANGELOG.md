@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A narrow terminal band drops whole segments instead of cutting the Compact figure at the row's end.** The working task goes first, then blocked, then Compact.
+- **Details lists a board of cancelled tasks** instead of saying there are none, in the terminal and on the desktop.
+- **Two Downshift reads started together share one run**, and a failed read no longer leaves an unhandled rejection behind the Refresh button.
 - **The agents pane no longer throws on an agent kept from an earlier load without a label.**
 
 ## [0.29.1] - 2026-12-03

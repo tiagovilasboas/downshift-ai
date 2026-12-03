@@ -17,10 +17,11 @@ import type { Ui } from './ui'
 /** `p` is the progress as shown: its meter and numbers glide together. */
 export function tasksSection(ui: Ui, p: ShownProgress, columns: number, list: readonly Task[] = []) {
   const { Text } = ui
-  if (p.total === 0) {
-    return card(ui, { title: t('tasks.title'), summary: t('tasks.none'), columns }, [])
-  }
   const inner = innerColumns(columns)
+  if (p.total === 0) {
+    // a board of cancelled tasks only counts none, yet Details still lists them
+    return card(ui, { title: t('tasks.title'), summary: t('tasks.none'), columns }, list.map(task => row(ui, task, inner)))
+  }
   const flags = taskFlags(p)
   return card(ui, { title: t('tasks.title'), summary: t('tasks.doneOf', { done: p.completed, total: p.total }), summaryColor: ACCENT, columns }, [
     meterView(ui, inner, p.share * 100),
@@ -30,19 +31,23 @@ export function tasksSection(ui: Ui, p: ShownProgress, columns: number, list: re
         {fit(p.current, inner - 2)}
       </Text>
     ),
-    ...list.map(task => {
-      const look = lookOf(task.status)
-      return (
-        <Text color={task.status === 'completed' ? MUTED : undefined} wrap="truncate-end">
-          <Text color={look.color}>{look.mark} </Text>
-          {fit(task.subject.replace(/\s+/g, ' ').trim(), inner - 2)}
-        </Text>
-      )
-    }),
+    ...list.map(task => row(ui, task, inner)),
     flags.length > 0 && (
       <Text color={WARN} wrap="truncate-end">
         {flags.join(' · ')}
       </Text>
     ),
   ])
+}
+
+/** One task of the Details list: its status mark and subject. */
+function row(ui: Ui, task: Task, inner: number) {
+  const { Text } = ui
+  const look = lookOf(task.status)
+  return (
+    <Text color={task.status === 'completed' ? MUTED : undefined} wrap="truncate-end">
+      <Text color={look.color}>{look.mark} </Text>
+      {fit(task.subject.replace(/\s+/g, ' ').trim(), inner - 2)}
+    </Text>
+  )
 }

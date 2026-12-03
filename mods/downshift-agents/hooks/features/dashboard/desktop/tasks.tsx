@@ -25,7 +25,8 @@ export function tasksPanel(ui: GraphicUi, p: ShownProgress, columns: number, boa
   const { Box, Text } = ui
   const head = { title: t('tasks.title'), color: ACCENT, icon: icon('tasks', 'green') }
   if (p.total === 0) {
-    return panel(ui, { ...head, summary: t('tasks.none') }, [])
+    // a board of cancelled tasks only counts none, yet Details still lists them
+    return panel(ui, { ...head, summary: t('tasks.none') }, board !== undefined && board.tasks.length > 0 ? [taskList(ui, board)] : [])
   }
   const flags = taskFlags(p)
   const aside = (

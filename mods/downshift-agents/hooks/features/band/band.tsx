@@ -107,6 +107,27 @@ export function bandSegments(
   return segments.filter(s => columns >= s.min)
 }
 
+/** The segments that give way first when the row is wider than the terminal; the brand never does. */
+const YIELDS = ['working', 'blocked', 'compact', 'agents', 'tasks']
+const SEPARATOR_CELLS = 3
+
+/**
+ * The terminal row's segments, least needed dropped first until the row fits:
+ * a cut figure at the row's end reads as a wrong one, so a segment shows whole
+ * or not at all. The desktop row wraps instead and keeps them all.
+ */
+export function fitted(segments: Segment[], columns: number): Segment[] {
+  const width = (row: Segment[]) => row.reduce((sum, s, i) => sum + s.text.length + (i > 0 ? SEPARATOR_CELLS : 0), 0)
+  let row = segments
+  for (const key of YIELDS) {
+    if (width(row) <= columns) {
+      break
+    }
+    row = row.filter(s => s.key !== key)
+  }
+  return row
+}
+
 /** A saving shows in WARN; none shows muted as compacted/commands, so a zero reads as a count, not a defect. */
 function compactParts(input: { compact?: number; runs?: { commands: number; compacted: number }; isDownshiftOk: boolean }): Part[] {
   if (!input.isDownshiftOk || input.compact === undefined) {
@@ -178,7 +199,7 @@ export function drawBand(on: On): void {
     const { Box } = ui
     return (
       <Box flexDirection="column">
-        {glyphRow(ui, segments)}
+        {glyphRow(ui, fitted(segments, e.props.bodyColumns))}
         {below}
       </Box>
     )

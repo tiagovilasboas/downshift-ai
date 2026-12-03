@@ -13,7 +13,7 @@ import { PANEL_JSON } from '../downshift/panel.fixture'
 import { GLIDE_MS } from '../../shared/glide/glide'
 import { WARN } from '../../shared/ui/format'
 import { groundOf } from '../../shared/ui/ground'
-import { brandParts } from './band'
+import { bandSegments, brandParts, fitted } from './band'
 
 const UNCUT = { isStdoutTruncated: false, isStderrTruncated: false }
 
@@ -162,6 +162,29 @@ test('brandParts and the band show an update badge only when updateAvailable and
   }
 })
 
+test('a terminal band wider than the terminal drops whole segments, the working task first, and never cuts a figure', () => {
+  const input = {
+    tasks: { total: 4, completed: 1, running: 1, blocked: 2, stale: 0, percent: 25 },
+    agents: { total: 3, active: 2, failed: 1, stale: 0 },
+    compact: 14400,
+    runs: { commands: 9, compacted: 4 },
+    isDownshiftOk: true,
+    version: '0.29.1',
+    working: { task: 'Review the band widths', others: 1 },
+  } as Parameters<typeof bandSegments>[0]
+  const width = (row: ReturnType<typeof bandSegments>) => row.reduce((n, s, i) => n + s.text.length + (i > 0 ? 3 : 0), 0)
+  for (let columns = 20; columns <= 160; columns++) {
+    const row = fitted(bandSegments(input, columns), columns)
+    expect(row[0]?.key).toBe('brand')
+    if (row.length > 1) {
+      expect(width(row)).toBeLessThanOrEqual(columns)
+    }
+  }
+  const keys = (columns: number) => fitted(bandSegments(input, columns), columns).map(s => s.key)
+  expect(keys(160)).toEqual(['brand', 'tasks', 'agents', 'working', 'blocked', 'compact'])
+  expect(keys(100)).toEqual(['brand', 'tasks', 'agents', 'compact'])
+})
+
 const BAND_TEXT = {
   en: { blocked: /│ 1 blocked/, compact: /│ Compact ~14\.4k\*/, na: /│ Downshift n\/a/ },
   pt: { blocked: /│ 1 bloqueada/, compact: /│ Compactado ~14,4 mil\*/, na: /│ Downshift indisponível/ },
@@ -184,7 +207,9 @@ for (const lang of ['en', 'pt'] as const) {
       await ui.unmount()
       ui = await $.ui.mount(band(surface, 78, 10))
       expect(await ui.find({ type: 'Text', text: new RegExp(BAND_TEXT[lang].blocked.source.slice(2)) })).toBeUndefined()
-      expect(await ui.find({ type: 'Text', text: new RegExp(BAND_TEXT[lang].compact.source.slice(2)) })).toBeDefined()
+      // the longer Portuguese label no longer fits a 78-column terminal: it goes whole, never cut
+      const compactAt78 = await ui.find({ type: 'Text', text: new RegExp(BAND_TEXT[lang].compact.source.slice(2)) })
+      expect(compactAt78 === undefined).toBe(lang === 'pt' && surface === 'terminal')
       await ui.unmount()
     }
   })
