@@ -29,7 +29,7 @@ func TestCompactHeld_PytestFailedDigest(t *testing.T) {
 	h := compactHeld(argv, raw, FamilyPytest, 1, false, keep, nil, false, balanceConfig{})
 	out := string(h.out)
 	if string(stored) != string(raw) || strings.Contains(out, "> assert") || strings.Contains(out, "_ test_scale_breaks _") ||
-		!strings.Contains(out, "FAILED tests/test_zz_broken.py::test_scale_breaks\n") || !strings.Contains(out, "E       assert 42 == 43\n") ||
+		!strings.Contains(out, "FAILED tests/test_zz_broken.py::test_scale_breaks - assert 42 == 43\n") || !strings.Contains(out, "tests/test_zz_broken.py:6: AssertionError\n") || !strings.Contains(out, "E       assert 42 == 43\n") ||
 		!strings.Contains(out, "downshift retrieve abc123]") {
 		t.Fatalf("ccr on:\n%s", out)
 	}

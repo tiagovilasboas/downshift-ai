@@ -108,3 +108,13 @@ func TestEnvSecretNames(t *testing.T) {
 		}
 	}
 }
+
+// A listing whose cut would save too little falls back to redaction alone:
+// the secret is gone on that path too.
+func TestEnvSmallGainStillRedacts(t *testing.T) {
+	in := "HOME=/home/dev\nAWS_SECRET_ACCESS_KEY=abcd1234abcd1234abcd\nNOTE=" + strings.Repeat("n", envValueMax+10) + "\n"
+	out, ok, reason := compressEnvList([]byte(in))
+	if !ok || strings.Contains(string(out), "abcd1234") || !strings.Contains(string(out), "AWS_SECRET_ACCESS_KEY=[redacted]\n") {
+		t.Fatalf("ok=%v reason=%q out=%q", ok, reason, out)
+	}
+}

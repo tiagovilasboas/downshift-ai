@@ -88,7 +88,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | progress | lossy | 1 | 2181 | 128 | 94.1 | 545 | 32 | 105 | 95.2 |
 | ps_list | lossy | 2 | 10371 | 4389 | 57.7 | 2592 | 1097 | 4339 | 58.2 |
 | psql_table | lossy | 2 | 11095 | 3950 | 64.4 | 2773 | 987 | 3901 | 64.8 |
-| pytest | lossless | 8 | 16011 | 6174 | 61.4 | 4002 | 1543 | 4604 | 71.2 |
+| pytest | lossless | 8 | 16011 | 6174 | 61.4 | 4002 | 1543 | 5145 | 67.9 |
 | rspec | lossless | 1 | 443 | 100 | 77.4 | 110 | 25 | 70 | 84.2 |
 | rubocop | lossless | 2 | 685 | 510 | 25.5 | 171 | 127 | 465 | 32.1 |
 | ruff | lossy | 2 | 492 | 357 | 27.4 | 123 | 89 | 311 | 36.8 |
@@ -102,7 +102,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 | vitest | lossless | 4 | 3624 | 967 | 73.3 | 906 | 241 | 842 | 76.8 |
 | wget_download | lossless | 3 | 6084 | 825 | 86.4 | 1521 | 206 | 756 | 87.6 |
 | uncompacted (CCR only) | lossy | 3 | 6150 | 6150 | 0.0 | 1537 | 1537 | 1040 | 83.1 |
-| TOTAL | - | 202 | 452329 | 191696 | 57.6 | 113082 | 47924 | 122324 | 73.0 |
+| TOTAL | - | 202 | 452329 | 191696 | 57.6 | 113082 | 47924 | 122865 | 72.8 |
 
 ## Lossless and lossy split
 
@@ -118,7 +118,7 @@ Downshift and CCR bytes include the marker line the compactor appends at runtime
 The figures above measure raw byte reduction across a synthetic corpus of 202 compacted fixtures: command output and agent-desktop reads.
 
 - In live LLM sessions, compaction cuts verbose command outputs before they enter the prompt context, directly saving input tokens and subsequent prompt cache reads.
-- With CCR enabled, overall corpus reduction is **73.0% fewer bytes** (and **57.6%** with CCR disabled).
+- With CCR enabled, overall corpus reduction is **72.8% fewer bytes** (and **57.6%** with CCR disabled).
 - Lossless families (131 fixtures) have **57.5% fewer bytes** while keeping every failure line, exit code and stack trace.
 - Compaction operates on tool output bytes, whereas model routing operates on subagent model pricing. These levers are orthogonal and multiply when combined.
 - Detailed empirical reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).
