@@ -1,15 +1,20 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// The progress band above the prompt: one line, useful with the pane closed.
-// It yields to a survey, draws nothing before the session has anything to
-// show, and keeps whatever other mods draw in the band beneath its own row.
+// The progress band above the prompt: one line, useful with the pane closed:
+// the brand and version, the tasks meter, the agents running, the task in
+// progress and the tokens saved. It yields to a survey, draws nothing before
+// the session has anything to show, and keeps whatever other mods draw in the
+// band beneath its own row. /ds-agents band hides it.
 
 import type { Elements, On } from 'claude-code'
 
 import { agentCounts, workingNow } from '../metrics/normalize'
+import { sessionTokensSaved } from '../metrics/savings'
 import { progressOf } from '../tasks/board'
 import { shownProgress } from '../tasks/shown'
+import { t, tn } from '../../shared/i18n/i18n'
+import { speak } from '../../shared/i18n/language'
 import { readAll } from '../../shared/state/atoms'
 import { ACCENT, FAIL, MUTED, WARN, fit, meter, tokens } from '../../shared/ui/format'
 import { groundOfSettings } from '../../shared/ui/ground'
@@ -58,10 +63,8 @@ export function bandSegments(
   input: {
     tasks: ReturnType<typeof progressOf>
     agents: ReturnType<typeof agentCounts>
-    compact?: number
-    /** The session's run counts, for the honest zero: copied from Downshift, never computed. */
-    runs?: { commands: number; compacted: number }
-    isDownshiftOk: boolean
+    /** The tokens the Compactor saved this session, when it saved some. */
+    saved?: number
     /** The Downshift binary's version, when the panel reported one. */
     version?: string
     /** The cached newest release tag, when newer than `version`. */
@@ -77,11 +80,11 @@ export function bandSegments(
     segment('brand', 0, [{ text: '◆ ', color: ACCENT }, ...brandParts(input.version, input.latest, input.updateAvailable)]),
     segment('tasks', 40, tasksParts(tasks, columns >= 90 ? 8 : 5)),
     segment('agents', 60, [
-      { text: 'Agents ' },
+      { text: `${t('band.agents')} ` },
       // running now only: the session total lives in the pane, where it is labelled
       { text: `${agents.active}`, color: agents.active > 0 ? ACCENT : undefined, bold: true },
-      { text: ' active' },
-      ...(agents.failed > 0 ? [{ text: ` · ${agents.failed} failed`, color: FAIL }] : []),
+      { text: ` ${tn('band.active', agents.active)}` },
+      ...(agents.failed > 0 ? [{ text: ` · ${t('band.failed', { n: agents.failed })}`, color: FAIL }] : []),
     ]),
   ]
   if (input.working !== undefined) {
@@ -95,34 +98,20 @@ export function bandSegments(
       ]),
     )
   }
-  if (tasks.blocked > 0) {
-    segments.push(segment('blocked', 80, [{ text: `${tasks.blocked} blocked`, color: WARN }]))
+  // a saving shows when there is one: never a zero, never a placeholder
+  if (input.saved !== undefined && input.saved > 0) {
+    segments.push(segment('saved', 75, [{ text: `${t('band.saved')} ` }, { text: `~${tokens(input.saved)}*`, color: WARN, bold: true }]))
   }
-  segments.push(segment('compact', 75, compactParts(input)))
   return segments.filter(s => columns >= s.min)
-}
-
-/** A saving shows in WARN; none shows muted as compacted/commands, so a zero reads as a count, not a defect. */
-function compactParts(input: { compact?: number; runs?: { commands: number; compacted: number }; isDownshiftOk: boolean }): Part[] {
-  if (!input.isDownshiftOk || input.compact === undefined) {
-    return [{ text: 'Downshift n/a', color: MUTED }]
-  }
-  if (input.compact > 0) {
-    return [{ text: 'Compact ' }, { text: `~${tokens(input.compact)}*`, color: WARN, bold: true }]
-  }
-  const { runs } = input
-  return runs !== undefined && runs.commands > 0
-    ? [{ text: `Compact ${runs.compacted}/${runs.commands}`, color: MUTED }]
-    : [{ text: 'Compact —', color: MUTED }]
 }
 
 function tasksParts(tasks: ReturnType<typeof progressOf>, cells: number): Part[] {
   if (tasks.total === 0) {
-    return [{ text: 'Tasks —', color: MUTED }]
+    return [{ text: `${t('band.tasks')} —`, color: MUTED }]
   }
   const m = meter(cells, tasks.percent)
   return [
-    { text: 'Tasks ' },
+    { text: `${t('band.tasks')} ` },
     { text: `${tasks.completed}/${tasks.total}`, bold: true },
     { text: ' ' },
     { text: m.fill, color: ACCENT, isMeter: true },
@@ -134,6 +123,7 @@ function tasksParts(tasks: ReturnType<typeof progressOf>, cells: number): Part[]
 export function drawBand(on: On): void {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const below = await next(e)
+    await speak($)
     const { agents, board, downshift: snapshot, view, glides } = await readAll($)
     const counts = agentCounts(agents)
     const hasNothing = counts.total === 0 && board.tasks.length === 0 && snapshot.status === 'unknown'
@@ -145,9 +135,7 @@ export function drawBand(on: On): void {
       {
         tasks,
         agents: counts,
-        compact: snapshot.status === 'ok' ? snapshot.compactor?.estimatedTokens : undefined,
-        runs: snapshot.status === 'ok' && snapshot.compactor ? { commands: snapshot.compactor.commands, compacted: snapshot.compactor.compacted } : undefined,
-        isDownshiftOk: snapshot.status === 'ok',
+        saved: sessionTokensSaved(snapshot),
         version: snapshot.status === 'ok' ? snapshot.version : undefined,
         latest: snapshot.status === 'ok' ? snapshot.latest : undefined,
         updateAvailable: snapshot.status === 'ok' ? snapshot.updateAvailable : false,

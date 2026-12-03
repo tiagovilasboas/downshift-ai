@@ -16,12 +16,12 @@ export const PANEL_JSON = JSON.stringify({
   tokens: { spawns: 2, below_spawns: 1, billable: 30000, below_billable: 12000, rewritten_spawns: 1, rewritten_billable: 9000, fallback_spawns: 0, fallback_billable: 0, fallback_below_billable: 0, unobserved_spawns: 0, cache_read: 0 },
   tokens_line: '12.0k of 30.0k billable below the session model (1 of 2 spawns)',
   spawns: [
-    { tool_use: 'k1', state: 'rewritten', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: 'opus → haiku (small)' },
+    { tool_use: 'k1', state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: 'opus → haiku (small)' },
     { tool_use: 'k2', state: 'held', from_model: 'claude-sonnet-5-5', to_model: 'claude-sonnet-5-5', observed_model: 'claude-sonnet-5-5', label: 'held' },
   ],
   routing_why: [{ tool_use: 'k1', requested_model: 'claude-opus-5-5', final_model: 'claude-haiku-5-5', cell: 'TRIVIAL → small' }],
   compactor: {
-    scope: 'last 30 days',
+    scope: 'this session',
     commands: 494,
     compacted: 46,
     raw_bytes: 2837327,
@@ -77,7 +77,7 @@ export const PANEL_JSON = JSON.stringify({
     ],
   },
   below_session_by_harness: [
-    { harness: 'claude-code', observed: true, spawns: 2, below_spawns: 1, billable: 30000, below_billable: 12000, rewritten_spawns: 1, rewritten_billable: 9000, fallback_spawns: 0, fallback_billable: 0, fallback_below_billable: 0, unobserved_spawns: 0, cache_read: 0, quota_estimate: { session: 93_000_000, ran: 55_000_000 }, quota_short: '41.0% lower (38M of 93M mid units)', quota_line: '41.0% lower (38M of 93M mid units)' },
+    { harness: 'claude-code', observed: true, spawns: 2, below_spawns: 1, billable: 30000, below_billable: 12000, rewritten_spawns: 1, rewritten_billable: 9000, fallback_spawns: 0, fallback_billable: 0, fallback_below_billable: 0, unobserved_spawns: 0, cache_read: 0, quota_estimate: { session: 93_000_000, ran: 54_870_000 }, quota_short: '41.0% lower (38M of 93M mid units)', quota_line: '41.0% lower (38M of 93M mid units)' },
     { harness: 'codex', observed: false, spawns: 0, below_spawns: 0, billable: 0, below_billable: 0, fallback_spawns: 1, fallback_billable: 4000, fallback_below_billable: 1000, unobserved_spawns: 0, cache_read: 0 },
   ],
   skills: { ponytail: 1, 'pr-review': 2 },

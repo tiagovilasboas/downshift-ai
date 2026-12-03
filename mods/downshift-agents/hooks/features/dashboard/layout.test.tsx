@@ -1,17 +1,21 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// Layout tests: the pane's cards and the band's frame follow the room they
-// get, and every card keeps its figures at any width. No live session runs here.
+// Layout tests: the pane shows the lean set (tasks, agents, the savings
+// Downshift observed, two buttons) in English and in Portuguese, on the
+// terminal and on the desktop, and the detail that moved to the report is not
+// drawn. No live session runs here.
 
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 
 import { PANEL_JSON } from '../downshift/panel.fixture'
+import { toolUseKey } from '../downshift/panel'
 import { GLIDE_MS } from '../../shared/glide/glide'
 
 const UNCUT = { isStdoutTruncated: false, isStderrTruncated: false }
+const ORIGIN = { plugin: 'engine', tier: 'core' } as const
 
 const SUMMARY = {
   command: 'ds-agents',
@@ -35,37 +39,117 @@ const band = (bodyColumns: number, maxRows: number) => ({
   props: { hasSurvey: false, isWorking: true, maxRows, bodyColumns, scroll: { offset: 0, bodyRows: maxRows }, view: {} },
 } as const)
 
-/** Downshift answers with the panel fixture; the summary command makes the first read. */
-function withDownshift(on: On): MockClock {
+type Lang = 'en' | 'pt'
+
+/** Downshift answers with `panel`; the summary command makes the first read. A language setting is given only for pt. */
+function withDownshift(on: On, panel = PANEL_JSON, lang: Lang = 'en'): MockClock {
   const clock = mock.clock(on, { now: 1000 })
   on('session.id', () => ({ value: 'layout' }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: PANEL_JSON, stderr: '', ...UNCUT } }))
+  on('process.run', () => ({ value: { exitCode: 0, stdout: panel, stderr: '', ...UNCUT } }))
   on('command.run', () => ({ text: '' }))
+  if (lang === 'pt') {
+    on('config.list', () => ({ value: [{ key: 'language', value: 'português' }] }))
+  }
   return clock
 }
 
-const framedBoxes = async (ui: { findAll: (q: { type: string }) => Promise<{ props: Record<string, unknown> }[]> }) =>
-  (await ui.findAll({ type: 'Box' })).filter(b => b.props.borderStyle === 'round')
+type Found = { props: Record<string, unknown> }
+type Mounted = { find: (q: { type: string; text?: RegExp }) => Promise<Found | undefined>; findAll: (q: { type: string; text?: RegExp }) => Promise<Found[]> }
 
-test('a desktop pane draws the tiles and panels with Svg and says Downshift is live', async ($, on) => {
-  withDownshift(on)
-  await $.command.run(SUMMARY)
+const framedBoxes = async (ui: Mounted) => (await ui.findAll({ type: 'Box' })).filter(b => b.props.borderStyle === 'round')
 
-  const ui = await $.ui.mount(pane('desktop', 60))
-  expect(await ui.find({ type: 'Text', text: /DOWNSHIFT AGENTS/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /TASK PROGRESS no tasks reported yet/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /TOKENS SAVED/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /by the Compactor/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /ROUTING 40% of subagent tokens ran on a lighter model/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^~14\.4k\*$/ })).toBeDefined()
-  expect(await framedBoxes(ui)).toHaveLength(8)
-  // collapsed, each panel keeps its headline figures and leaves the counts to Details
-  expect(await ui.findAll({ type: 'Text', text: /^(Model changed|Raw \(measured\))$/ })).toHaveLength(0)
-  const art = await ui.findAll({ type: 'Svg' })
-  expect(art.some(s => s.props.alt === 'live')).toBe(true)
-  expect(art.every(s => typeof s.props.source === 'string' && s.props.source.startsWith('<svg'))).toBe(true)
-  await ui.unmount()
-})
+/** The patterns no Text of `ui` matches. */
+async function missing(ui: Mounted, patterns: RegExp[]): Promise<string[]> {
+  const out: string[] = []
+  for (const p of patterns) {
+    if ((await ui.find({ type: 'Text', text: p })) === undefined) {
+      out.push(String(p))
+    }
+  }
+  return out
+}
+
+/** The patterns some Text of `ui` matches. */
+async function drawn(ui: Mounted, patterns: RegExp[]): Promise<string[]> {
+  const out: string[] = []
+  for (const p of patterns) {
+    if ((await ui.find({ type: 'Text', text: p })) !== undefined) {
+      out.push(String(p))
+    }
+  }
+  return out
+}
+
+/** What moved to the report: never drawn in the pane, in either language. */
+const REMOVED = [
+  /Top families|Principais famílias/,
+  /Raw \(measured\)|Bruto \(medido\)/,
+  /orchestrator|orquestrador/,
+  /Direct calls|Chamadas diretas/,
+  /Skills · 30|Model changed|Modelo trocado|Moved by Downshift|Movidos pelo Downshift/,
+  /Premium|On the session model|No modelo da sessão|COMPACTOR|COMPACTADOR|ROUTING|ROTEAMENTO/,
+  /All agents|Details|Hide band|Todos os agentes|Detalhes|Ocultar faixa/,
+]
+
+const TERMINAL: Record<Lang, RegExp[]> = {
+  en: [
+    /^◆ Downshift$/, /^● live$/, /^Tasks$/, /^none yet$/, /^Agents$/, /^0 active · 0 total$/, /^No agent ran in this session yet\.$/,
+    /^Savings · this session$/, /^Tokens saved$/, /^~14\.4k\*$/, /^On a lighter model$/, /^40%$/, /^Quota estimate$/, /^41% lower$/,
+    /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^Full report$/, /^Refresh$/, /^\* estimate$/,
+  ],
+  pt: [
+    /^◆ Downshift$/, /^● ativo$/, /^Tarefas$/, /^nenhuma ainda$/, /^Agentes$/, /^0 ativos · 0 no total$/, /^Nenhum agente rodou nesta sessão ainda\.$/,
+    /^Economia · esta sessão$/, /^Tokens poupados$/, /^~14,4 mil\*$/, /^Em modelo mais leve$/, /^40%$/, /^Cota estimada$/, /^41% menor$/,
+    /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Relatório completo$/, /^Atualizar$/, /^\* estimativa$/,
+  ],
+}
+
+const DESKTOP: Record<Lang, { present: RegExp[]; absent: RegExp[] }> = {
+  en: {
+    present: [
+      /^DOWNSHIFT AGENTS$/, /^TASKS none yet$/, /^AGENTS$/, /^TOKENS SAVED$/, /^~14\.4k\*$/, /^ON A LIGHTER MODEL$/, /^40%$/,
+      /^EFFICIENCY$/, /^Quota estimate$/, /^41% lower$/, /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^Full report$/, /^\* estimate$/,
+    ],
+    // the small card never repeats the tiles' figures
+    absent: [/^Tokens saved$/, /^On a lighter model$/],
+  },
+  pt: {
+    present: [
+      /^DOWNSHIFT AGENTS$/, /^TAREFAS nenhuma ainda$/, /^AGENTES$/, /^TOKENS POUPADOS$/, /^~14,4 mil\*$/, /^EM MODELO MAIS LEVE$/, /^40%$/,
+      /^EFICIÊNCIA$/, /^Cota estimada$/, /^41% menor$/, /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Relatório completo$/, /^\* estimativa$/,
+    ],
+    absent: [/^Tokens poupados$/, /^Em modelo mais leve$/],
+  },
+}
+
+for (const lang of ['en', 'pt'] as const) {
+  test(`terminal (${lang}): the pane draws the lean cards and none of the detail that moved to the report`, async ($, on) => {
+    withDownshift(on, PANEL_JSON, lang)
+    await $.command.run(SUMMARY)
+
+    const ui = await $.ui.mount(pane('terminal', 60))
+    expect(await missing(ui, TERMINAL[lang])).toEqual([])
+    expect(await drawn(ui, REMOVED)).toEqual([])
+    // tasks, agents, savings: three framed cards, no drawing
+    expect(await framedBoxes(ui)).toHaveLength(3)
+    expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+    await ui.unmount()
+  })
+
+  test(`desktop (${lang}): header, tasks, three tiles, agents and one small card, nothing else`, async ($, on) => {
+    withDownshift(on, PANEL_JSON, lang)
+    await $.command.run(SUMMARY)
+
+    const ui = await $.ui.mount(pane('desktop', 80))
+    expect(await missing(ui, DESKTOP[lang].present)).toEqual([])
+    expect(await drawn(ui, [...REMOVED, ...DESKTOP[lang].absent])).toEqual([])
+    // tasks, three tiles, agents, the small card
+    expect(await framedBoxes(ui)).toHaveLength(6)
+    const art = await ui.findAll({ type: 'Svg' })
+    expect(art.some(s => s.props.alt === (lang === 'en' ? 'live' : 'ao vivo'))).toBe(true)
+    await ui.unmount()
+  })
+}
 
 test('a narrow desktop pane stacks the tiles and keeps every figure', async ($, on) => {
   withDownshift(on)
@@ -74,41 +158,125 @@ test('a narrow desktop pane stacks the tiles and keeps every figure', async ($, 
   const ui = await $.ui.mount(pane('desktop', 40))
   const stacks = (await ui.findAll({ type: 'Box' })).filter(b => b.props.flexDirection === 'column' && b.props.gap === 'sm')
   expect(stacks.length).toBeGreaterThan(0)
-  for (const label of [/AGENTS/, /ON A CHEAPER MODEL/, /^Tokens saved$/, /^Output cut$/]) {
-    expect(await ui.find({ type: 'Text', text: label })).toBeDefined()
-  }
+  expect(await missing(ui, [/^AGENTS$/, /^ON A LIGHTER MODEL$/, /^TOKENS SAVED$/, /^Quota estimate$/])).toEqual([])
   await ui.unmount()
 })
 
-test('a narrow pane drops the frames and keeps every card', async ($, on) => {
+test('a narrow terminal pane drops the frames and keeps every card', async ($, on) => {
   withDownshift(on)
   await $.command.run(SUMMARY)
 
   const ui = await $.ui.mount(pane('terminal', 24))
   expect(await framedBoxes(ui)).toHaveLength(0)
-  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
-  for (const title of [/TASK PROGRESS/, /SUBAGENTS/, /COMPACTOR/, /ROUTING/, /^Tokens saved$/]) {
-    expect(await ui.find({ type: 'Text', text: title })).toBeDefined()
-  }
+  expect(await missing(ui, [/^Tasks$/, /^Agents$/, /^Savings · this session$/, /^Tokens saved$/])).toEqual([])
   await ui.unmount()
 })
 
-test('both desktop and terminal panes show the update notice banner when updateAvailable is true', async ($, on) => {
-  const panelWithUpdate = JSON.stringify({ ...JSON.parse(PANEL_JSON), latest: 'v0.24.0', update_available: true })
-  mock.clock(on, { now: 1000 })
-  on('session.id', () => ({ value: 'layout-update' }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: panelWithUpdate, stderr: '', ...UNCUT } }))
-  on('command.run', () => ({ text: '' }))
+test('an unobserved figure is left out, never drawn as zero, and with none observed there is no savings card', async ($, on) => {
+  const raw = JSON.parse(PANEL_JSON) as Record<string, unknown> & { below_session_by_harness: Record<string, unknown>[] }
+  delete raw.below_session_by_harness[0]?.quota_estimate
+  withDownshift(on, JSON.stringify(raw))
   await $.command.run(SUMMARY)
-
-  for (const surface of ['desktop', 'terminal'] as const) {
-    const ui = await $.ui.mount(pane(surface, 60))
-    expect(await ui.find({ type: 'Text', text: /Update available: v0\.23\.0 → v0\.24\.0\. Run: downshift update/ })).toBeDefined()
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount(pane(surface, 80))
+    expect(await drawn(ui, [/^Quota estimate$/, /lower$/])).toEqual([])
+    expect(await missing(ui, [/^Rework · 30 days$/])).toEqual([])
     await ui.unmount()
   }
 })
 
-test('the band never takes a frame, so every column goes to its figures', async ($, on) => {
+test('with no figure observed the pane draws no savings card and the tiles say so', async ($, on) => {
+  const raw = JSON.parse(PANEL_JSON) as Record<string, unknown>
+  delete raw.compactor
+  raw.below_session_by_harness = []
+  raw.efficiency = { scope: { kind: 'days', days: 30 }, harnesses: [] }
+  withDownshift(on, JSON.stringify(raw))
+  await $.command.run(SUMMARY)
+
+  let ui = await $.ui.mount(pane('terminal', 60))
+  expect(await drawn(ui, [/^Savings/, /^Tokens saved$/, /^0$/, /^~0\*$/])).toEqual([])
+  expect(await framedBoxes(ui)).toHaveLength(2)
+  await ui.unmount()
+
+  ui = await $.ui.mount(pane('desktop', 80))
+  expect(await drawn(ui, [/^EFFICIENCY$/, /^~0\*$/])).toEqual([])
+  expect(await missing(ui, [/^no runs yet$/, /^not measured yet$/])).toEqual([])
+  expect(await framedBoxes(ui)).toHaveLength(5)
+  await ui.unmount()
+})
+
+test('an unavailable Downshift says why in one quiet line, and no figure is drawn', async ($, on) => {
+  mock.clock(on, { now: 1000 })
+  on('session.id', () => ({ value: 'layout-down' }))
+  on('process.run', () => ({ value: { exitCode: 2, stdout: '', stderr: '', ...UNCUT } }))
+  on('command.run', () => ({ text: '' }))
+  await $.command.run(SUMMARY)
+
+  let ui = await $.ui.mount(pane('terminal', 60))
+  expect(await missing(ui, [/^○ unavailable$/, /^Downshift metrics unavailable: downshift exited 2\.$/])).toEqual([])
+  expect(await drawn(ui, [/^Savings/])).toEqual([])
+  await ui.unmount()
+
+  ui = await $.ui.mount(pane('desktop', 80))
+  expect(await missing(ui, [/^Downshift metrics unavailable: downshift exited 2\.$/, /^Downshift unavailable$/])).toEqual([])
+  await ui.unmount()
+})
+
+test('both panes show the update as one line, only when there is one', async ($, on) => {
+  const panelWithUpdate = JSON.stringify({ ...JSON.parse(PANEL_JSON), latest: 'v0.24.0', update_available: true })
+  withDownshift(on, panelWithUpdate)
+  await $.command.run(SUMMARY)
+
+  for (const surface of ['desktop', 'terminal'] as const) {
+    const ui = await $.ui.mount(pane(surface, 60))
+    expect(await missing(ui, [/^Update available: v0\.24\.0$/])).toEqual([])
+    await ui.unmount()
+  }
+})
+
+test('no update, no update line', async ($, on) => {
+  withDownshift(on)
+  await $.command.run(SUMMARY)
+  for (const surface of ['desktop', 'terminal'] as const) {
+    const ui = await $.ui.mount(pane(surface, 60))
+    expect(await drawn(ui, [/Update available/])).toEqual([])
+    await ui.unmount()
+  }
+})
+
+/** A panel whose first spawn is the agent started with tool use `a1`, moved from opus to haiku. */
+async function panelMoving(): Promise<string> {
+  const raw = JSON.parse(PANEL_JSON) as { spawns: Record<string, unknown>[] } & Record<string, unknown>
+  raw.spawns = [{ tool_use: await toolUseKey('a1'), state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: 'opus → haiku (small)' }]
+  return JSON.stringify(raw)
+}
+
+const spawnTwo = async ($: Engine) => {
+  for (const id of ['a1', 'a2']) {
+    await $.agent.spawn({ tool_use_id: id, prompt: 'x', description: `task ${id}`, subagentType: 'general-purpose', provider: ORIGIN, parentModel: 'claude-opus-5-5', background: false, fork: false })
+  }
+}
+
+test('an agent row is its mark, type · task, the short model with ⇄ when Downshift moved it, and the time', async ($, on) => {
+  withDownshift(on, await panelMoving())
+  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
+  await $.command.run(SUMMARY)
+  await spawnTwo($)
+  await $.command.run(SUMMARY)
+
+  let ui = await $.ui.mount(pane('terminal', 80))
+  expect(await missing(ui, [/^2 active · 2 total$/, /^◐ general-purpose · task a1$/, /^◐ general-purpose · task a2$/, /^haiku ⇄ {2}0s$/, /^opus {2}0s$/])).toEqual([])
+  expect(await drawn(ui, REMOVED)).toEqual([])
+  await ui.unmount()
+
+  ui = await $.ui.mount(pane('desktop', 80))
+  expect(await missing(ui, [/^general-purpose · task a1$/, /^haiku ⇄$/, /^opus$/])).toEqual([])
+  expect((await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'divider')).toHaveLength(1)
+  expect(await drawn(ui, REMOVED)).toEqual([])
+  await ui.unmount()
+})
+
+test('the band never takes a frame, and names the tokens saved only when there are some', async ($, on) => {
   withDownshift(on)
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
@@ -118,139 +286,13 @@ test('the band never takes a frame, so every column goes to its figures', async 
 
   let ui = await $.ui.mount(band(120, 10))
   expect(await framedBoxes(ui)).toHaveLength(0)
-  expect(await ui.find({ type: 'Text', text: /Compact ~14\.4k\*/ })).toBeDefined()
-  await ui.unmount()
-
-  ui = await $.ui.mount(band(120, 3))
-  expect(await framedBoxes(ui)).toHaveLength(0)
-  expect(await ui.find({ type: 'Text', text: /Downshift - v0\.23\.0/ })).toBeDefined()
+  expect(await missing(ui, [/Saved ~14\.4k\*/, /Downshift - v0\.23\.0/])).toEqual([])
+  expect(await drawn(ui, [/Compact|blocked|n\/a/])).toEqual([])
   await ui.unmount()
 
   ui = await $.ui.mount(band(50, 10))
   expect(await framedBoxes(ui)).toHaveLength(0)
   await ui.unmount()
-})
-
-const ORIGIN = { plugin: 'engine', tier: 'core' } as const
-
-test('terminal agent rows are single lines with no vertical padding and one dim rule between them', async ($, on) => {
-  withDownshift(on)
-  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
-  await $.command.run(SUMMARY)
-  for (const id of ['a1', 'a2']) {
-    await $.agent.spawn({ tool_use_id: id, prompt: 'x', description: `agent ${id}`, subagentType: 'general-purpose', provider: ORIGIN, parentModel: 'claude-opus-5-5', background: false, fork: false })
-  }
-
-  const ui = await $.ui.mount(pane('terminal', 80))
-  expect(await ui.find({ type: 'Text', text: /agent a1/ })).toBeDefined()
-  expect(await ui.findAll({ type: 'Text', text: /^─+$/ })).toHaveLength(1)
-  const boxes = await ui.findAll({ type: 'Box' })
-  expect(boxes.filter(b => b.props.paddingY !== undefined || b.props.paddingTop !== undefined || b.props.marginY !== undefined)).toHaveLength(0)
-  await ui.unmount()
-})
-
-test('desktop agent rows are not cards: no per-agent frame, no vertical padding, one rule between them', async ($, on) => {
-  withDownshift(on)
-  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
-  await $.command.run(SUMMARY)
-  for (const id of ['a1', 'a2']) {
-    await $.agent.spawn({ tool_use_id: id, prompt: 'x', description: `agent ${id}`, subagentType: 'general-purpose', provider: ORIGIN, parentModel: 'claude-opus-5-5', background: false, fork: false })
-  }
-
-  const ui = await $.ui.mount(pane('desktop', 80))
-  expect(await ui.find({ type: 'Text', text: /agent a1/ })).toBeDefined()
-  expect((await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'divider')).toHaveLength(1)
-  expect(await framedBoxes(ui)).toHaveLength(8)
-  const boxes = await ui.findAll({ type: 'Box' })
-  // only the panel frames keep a title margin; no body text line is padded or gapped
-  expect(boxes.filter(b => b.props.paddingY !== undefined && b.props.borderStyle !== 'round')).toHaveLength(0)
-  expect(boxes.filter(b => b.props.flexDirection === 'column' && b.props.gap === 'xs')).toHaveLength(0)
-  await ui.unmount()
-})
-
-const spawnTwo = async ($: Engine) => {
-  for (const id of ['a1', 'a2']) {
-    await $.agent.spawn({ tool_use_id: id, prompt: 'x', description: `task ${id}`, subagentType: 'general-purpose', provider: ORIGIN, parentModel: 'claude-opus-5-5', background: false, fork: false })
-  }
-}
-
-test('the orchestrator is the root row above its agents, once, with its model, and the agents show their task', async ($, on) => {
-  withDownshift(on)
-  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
-  await $.command.run(SUMMARY)
-  await spawnTwo($)
-
-  for (const columns of [80, 24]) {
-    const ui = await $.ui.mount(pane('terminal', columns))
-    expect(await ui.findAll({ type: 'Text', text: /^◆ orchestrator/ })).toHaveLength(1)
-    expect(await ui.find({ type: 'Text', text: /opus-5-5/ })).toBeDefined()
-    // the root row is not an agent: the counts stay the agents'
-    expect(await ui.find({ type: 'Text', text: /SUBAGENTS 2 active · 2 total/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /· task a1/ })).toBeDefined()
-    // nothing is pinned: no absolute position anywhere in the pane
-    expect((await ui.findAll({ type: 'Box' })).filter(b => b.props.position !== undefined)).toHaveLength(0)
-    await ui.unmount()
-  }
-})
-
-test('with no subagent there is no orchestrator row to duplicate', async ($, on) => {
-  withDownshift(on)
-  await $.command.run(SUMMARY)
-
-  const ui = await $.ui.mount(pane('terminal', 80))
-  expect(await ui.findAll({ type: 'Text', text: /orchestrator/ })).toHaveLength(0)
-  expect(await ui.find({ type: 'Text', text: /None yet in this session/ })).toBeDefined()
-  await ui.unmount()
-})
-
-test('desktop: the orchestrator is the root row and a 2px gap sits under the SUBAGENTS title', async ($, on) => {
-  withDownshift(on)
-  on('agent.spawn', (_, e) => ({ model: 'claude-haiku-5-5', agentId: `agent-${e.tool_use_id}` }))
-  await $.command.run(SUMMARY)
-  await spawnTwo($)
-
-  const ui = await $.ui.mount(pane('desktop', 80))
-  expect(await ui.findAll({ type: 'Text', text: /^orchestrator$/ })).toHaveLength(1)
-  expect(await ui.find({ type: 'Text', text: /^task a1$/ })).toBeDefined()
-  // one truncating line for the task, the model claim and type on the next; the basis is a mark
-  expect(await ui.find({ type: 'Text', text: /opus-5-5 ↑ · general-purpose/ })).toBeDefined()
-  expect(await ui.findAll({ type: 'Text', text: /\(decided\)/ })).toHaveLength(0)
-  const gaps = (await ui.findAll({ type: 'Svg' })).filter(s => s.props.alt === 'title gap')
-  // one under every section title with content
-  expect(gaps).toHaveLength(4)
-  expect(gaps.every(g => g.props.height === 6)).toBe(true)
-  await ui.unmount()
-})
-
-test('the pane shows tokens below the session model per harness, never an unobserved row', async ($, on) => {
-  withDownshift(on)
-  await $.command.run(SUMMARY)
-
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount(pane(surface, 100))
-    expect(await ui.find({ type: 'Text', text: /^On a lighter model$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /12\.0k tokens · 1 of 2 agents/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^On the session model$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /18\.0k tokens/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /codex · no session model/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^(?!Premium preserved|unobserved \(no spawn).*unobserved/ })).toBeUndefined()
-    await ui.unmount()
-  }
-})
-
-test('the pane draws the direct-calls line and the rewrite figure as card rows', async ($, on) => {
-  withDownshift(on)
-  await $.command.run(SUMMARY)
-
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount(pane(surface, 100))
-    expect(await ui.find({ type: 'Text', text: /^Direct calls$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /3 · ~1\.2k\* tokens/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /direct calls, no session: 3/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^Moved by Downshift$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /9\.0k tokens · 1 agent\b/ })).toBeDefined()
-    await ui.unmount()
-  }
 })
 
 test('the band names the running task only where it fits', async ($, on) => {
@@ -287,6 +329,7 @@ test('the progress bar keeps 2 px from the NOW row, and only when a task is runn
 
   const idle = await $.ui.mount(pane('desktop', 60))
   expect((await idle.findAll({ type: 'Svg' })).some(s => s.props.alt === 'bar gap')).toBe(false)
+  expect(await missing(idle, [/^1 of 2$/])).toEqual([])
   await idle.unmount()
 
   await $.tool.call({ tool: 'TaskUpdate', taskId: '2', status: 'in_progress' })
@@ -300,37 +343,21 @@ test('the progress bar keeps 2 px from the NOW row, and only when a task is runn
   await ui.unmount()
 })
 
-test('the pane renders quota estimate and 30-day skills on terminal and desktop', async ($, on) => {
-  withDownshift(on)
+test('the terminal tasks card is done of total, the meter, the task in progress and only the counts that need a look', async ($, on) => {
+  const clock = withDownshift(on)
+  on('tool.call', (_, e) => (e.tool === 'TaskCreate' ? { result: { task: { id: e.subject, subject: `do ${e.subject}` } } } : { result: { success: true } }))
   await $.command.run(SUMMARY)
-
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount(pane(surface, 100))
-    expect(await ui.find({ type: 'Text', text: /^Quota estimate$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^41\.0% lower \(38M of 93M mid units\)$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^Skills · 30 days$/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^ponytail 1, pr-review 2$/ })).toBeDefined()
-    await ui.unmount()
+  for (const id of ['1', '2', '3']) {
+    await $.tool.call({ tool: 'TaskCreate', subject: id, description: 'x' })
   }
-})
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'completed' })
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '2', status: 'in_progress' })
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '3', addBlockedBy: ['2'] })
+  await clock.advance(GLIDE_MS)
 
-test('the pane hides quota estimate and 30-day skills when absent or zero', async ($, on) => {
-  const raw = JSON.parse(PANEL_JSON) as { below_session_by_harness: Record<string, unknown>[] } & Record<string, unknown>
-  const first = raw.below_session_by_harness[0]
-  if (first !== undefined) {
-    delete first.quota_short
-  }
-  raw.skills = { ponytail: 0 }
-  mock.clock(on, { now: 1000 })
-  on('session.id', () => ({ value: 'layout-no-quota-skills' }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: JSON.stringify(raw), stderr: '', ...UNCUT } }))
-  on('command.run', () => ({ text: '' }))
-  await $.command.run(SUMMARY)
-
-  for (const surface of ['terminal', 'desktop'] as const) {
-    const ui = await $.ui.mount(pane(surface, 100))
-    expect(await ui.findAll({ type: 'Text', text: /^Quota estimate$/ })).toHaveLength(0)
-    expect(await ui.findAll({ type: 'Text', text: /^Skills · 30 days$/ })).toHaveLength(0)
-    await ui.unmount()
-  }
+  const ui = await $.ui.mount(pane('terminal', 60))
+  expect(await missing(ui, [/^1 of 3$/, /^▸ do 2$/, /^1 blocked$/, /━/])).toEqual([])
+  // the task list itself is the report's
+  expect(await drawn(ui, [/do 1|do 3/, /from task tools/])).toEqual([])
+  await ui.unmount()
 })

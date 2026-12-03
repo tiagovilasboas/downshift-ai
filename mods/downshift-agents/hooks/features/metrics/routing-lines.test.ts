@@ -82,18 +82,18 @@ test('a harness placed against the requested model keeps its own labelled line',
   expect(lines).toEqual(['claude-code · no session model: 1.0k of 4.0k tokens lighter than asked (25%) · 1 agent'])
 })
 
-test('quotaShort renders only for observed harnesses and carries the harness prefix when several are observed', () => {
-  const single = routingLines([row({ quotaShort: '41.0% lower (38M of 93M mid units)' })])
-  expect(single.at(-1)).toEqual({ label: 'Quota estimate', value: '41.0% lower (38M of 93M mid units)', isObserved: true })
+test('the quota estimate renders only for observed harnesses and carries the harness prefix when several are observed', () => {
+  const single = routingLines([row({ quotaEstimate: { session: 93_000_000, ran: 54_870_000 } })])
+  expect(single.at(-1)).toEqual({ label: 'Quota estimate', value: '41.0% lower', isObserved: true })
 
   const many = routingLines([
-    row({ quotaShort: '41.0% lower (38M of 93M mid units)' }),
-    row({ harness: 'codex', quotaShort: '12.0% lower (1M of 8M mid units)' }),
+    row({ quotaEstimate: { session: 93_000_000, ran: 54_870_000 } }),
+    row({ harness: 'codex', quotaEstimate: { session: 8_000_000, ran: 8_960_000 } }),
   ])
-  expect(many.some(l => l.label === 'claude-code · Quota estimate' && l.value === '41.0% lower (38M of 93M mid units)' && l.isObserved)).toBe(true)
-  expect(many.some(l => l.label === 'codex · Quota estimate' && l.value === '12.0% lower (1M of 8M mid units)' && l.isObserved)).toBe(true)
+  expect(many.some(l => l.label === 'claude-code · Quota estimate' && l.value === '41.0% lower' && l.isObserved)).toBe(true)
+  expect(many.some(l => l.label === 'codex · Quota estimate' && l.value === '12.0% higher' && l.isObserved)).toBe(true)
 
-  const unobserved = routingLines([row({ observed: false, fallbackSpawns: 1, fallbackBillable: 4000, fallbackBelowBillable: 1000, quotaShort: 'ignored' })])
+  const unobserved = routingLines([row({ observed: false, fallbackSpawns: 1, fallbackBillable: 4000, fallbackBelowBillable: 1000, quotaEstimate: { session: 10, ran: 5 } })])
   expect(unobserved.some(l => l.label.includes('Quota estimate'))).toBe(false)
 })
 

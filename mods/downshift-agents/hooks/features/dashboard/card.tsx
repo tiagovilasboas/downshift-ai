@@ -19,9 +19,9 @@ export function innerColumns(columns: number): number {
 }
 
 /**
- * A card: the title in bold with its summary beside it in one line (so a
- * search finds them together), then the content. Framed in a rounded, dim
- * border when the pane is wide enough.
+ * A card: the title in bold on the left, its summary flush right on the same
+ * line, then the content. Framed in a rounded, dim border when the pane is
+ * wide enough.
  */
 export function card(
   ui: Ui,
@@ -38,10 +38,16 @@ export function card(
       borderDimColor={framed}
       paddingX={framed ? 1 : 0}
     >
-      <Text wrap="truncate-end">
-        <Text bold>{head.title}</Text>
-        {head.summary !== undefined && <Text color={head.summaryColor ?? MUTED}>{` ${head.summary}`}</Text>}
-      </Text>
+      <Box flexDirection="row" justifyContent="space-between" gap={1}>
+        <Text bold wrap="truncate-end">
+          {head.title}
+        </Text>
+        {head.summary !== undefined && (
+          <Box flexShrink={0}>
+            <Text color={head.summaryColor ?? MUTED}>{head.summary}</Text>
+          </Box>
+        )}
+      </Box>
       {children}
     </Box>
   )

@@ -6,6 +6,7 @@
 // and agent counts. Downshift's own accounting is never redone here.
 
 import type { Agent, BelowSessionRow, CompactorFigures, DownshiftSnapshot, EfficiencyRow, RoutingSpawn } from '../../../types'
+import { decimal, t, tn } from '../../shared/i18n/i18n'
 import { tokens } from '../../shared/ui/format'
 
 /** The agents a view draws: orphans (heard of, never named) stay hidden. */
@@ -117,31 +118,50 @@ export function routingLines(rows: readonly BelowSessionRow[], efficiency: reado
     const row = (label: string, value: string): RoutingLine => ({ label: name(label), value, isObserved: true })
     const out: RoutingLine[] = []
     if (r.observed) {
-      out.push(row('On a lighter model', `${tokens(r.belowBillable)} tokens · ${r.belowSpawns} of ${agents(r.spawns)}`))
-      out.push(row('On the session model', `${tokens(Math.max(0, r.billable - r.belowBillable))} tokens`))
+      out.push(row(t('routing.lighter'), t('routing.lighterValue', { tokens: tokens(r.belowBillable), below: r.belowSpawns, agents: agents(r.spawns) })))
+      out.push(row(t('routing.session'), t('routing.tokens', { tokens: tokens(Math.max(0, r.billable - r.belowBillable)) })))
       if (r.rewrittenSpawns > 0) {
-        out.push(row('Moved by Downshift', `${tokens(r.rewrittenBillable)} tokens · ${agents(r.rewrittenSpawns)}`))
+        out.push(row(t('routing.moved'), t('routing.movedValue', { tokens: tokens(r.rewrittenBillable), agents: agents(r.rewrittenSpawns) })))
       }
       const tiers = tierRow(efficiency.find(e => e.harness === r.harness))
       if (tiers !== undefined) {
-        out.push(row('Agents by tier · 30 days', tiers))
+        out.push(row(t('routing.tiers'), tiers))
       }
-      if (r.quotaShort) {
-        out.push(row('Quota estimate', r.quotaShort))
+      const quota = quotaText(r)
+      if (quota !== undefined) {
+        out.push(row(t('routing.quota'), quota))
       }
     }
     if (r.fallbackSpawns > 0) {
       // no session model to compare with: measured against the model the agent asked for
-      const share = `${tokens(r.fallbackBelowBillable)} of ${tokens(r.fallbackBillable)} tokens lighter than asked${percentOf(r.fallbackBelowBillable, r.fallbackBillable)} · ${agents(r.fallbackSpawns)}`
-      out.push({ label: `${r.harness} · no session model`, value: share, isObserved: true })
+      const share = t('routing.fallbackValue', {
+        below: tokens(r.fallbackBelowBillable),
+        billable: tokens(r.fallbackBillable),
+        pct: percentOf(r.fallbackBelowBillable, r.fallbackBillable),
+        agents: agents(r.fallbackSpawns),
+      })
+      out.push({ label: t('routing.noSessionModel', { harness: r.harness }), value: share, isObserved: true })
     }
     return out
   })
-  return lines.length > 0 ? lines : [{ label: 'Not measured yet', value: '', isObserved: false }]
+  return lines.length > 0 ? lines : [{ label: t('routing.notMeasured'), value: '', isObserved: false }]
 }
 
 /** "1 agent" or "3 agents". */
-const agents = (n: number): string => `${n} ${n === 1 ? 'agent' : 'agents'}`
+const agents = (n: number): string => tn('count.agents', n)
+
+/**
+ * Downshift's quota estimate for one harness: "41.0% lower" (or higher), the
+ * share Downshift's own units give; undefined when it has none.
+ */
+export function quotaText(r: BelowSessionRow, places = 1): string | undefined {
+  const q = r.quotaEstimate
+  if (q === undefined || q.session <= 0) {
+    return undefined
+  }
+  const share = (100 * (q.session - q.ran)) / q.session
+  return t(share < 0 ? 'routing.quotaHigher' : 'routing.quotaLower', { pct: decimal(Math.abs(share), places) })
+}
 
 /** "small 19 · mid 192 · frontier 23": the non-empty tiers, or undefined when none ran. */
 function tierRow(e: EfficiencyRow | undefined): string | undefined {
@@ -159,9 +179,9 @@ function tierRow(e: EfficiencyRow | undefined): string | undefined {
 export function routingSummary(rows: readonly BelowSessionRow[], below: number, measured: number): string {
   const seen = rows.filter(r => r.observed && r.billable > 0)
   if (seen.length === 1) {
-    return `${Math.round((seen[0].belowBillable / seen[0].billable) * 100)}% of subagent tokens ran on a lighter model`
+    return t('routing.summaryShare', { pct: Math.round((seen[0].belowBillable / seen[0].billable) * 100) })
   }
-  return measured === 0 ? 'no agent measured yet' : `${below} of ${measured} agents on a lighter model`
+  return measured === 0 ? t('routing.summaryNone') : t('routing.summaryCount', { below, measured })
 }
 
 /** The share of one harness's tokens that ran on a lighter model, or undefined when it has none measured. */
@@ -172,7 +192,7 @@ export function cheaperShare(rows: readonly BelowSessionRow[], harness: string):
 
 /** The direct-calls figures of the Compactor, or undefined when there are none. */
 export function directLine(c: CompactorFigures): { label: string; value: string } | undefined {
-  return c.direct === undefined ? undefined : { label: 'Direct calls', value: `${c.direct.commands} · ~${tokens(c.direct.estimatedTokens)}* tokens` }
+  return c.direct === undefined ? undefined : { label: t('report.directScope'), value: t('compactor.directValue', { n: c.direct.commands, tokens: tokens(c.direct.estimatedTokens) }) }
 }
 
 /** "ponytail 1, pr-review 2": positive skill counts sorted deterministically by name, or undefined when none. */
