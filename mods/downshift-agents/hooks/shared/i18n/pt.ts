@@ -173,6 +173,7 @@ export const pt: Record<keyof typeof en, string> = {
   'cmd.bandHidden': 'Faixa oculta. Rode /ds-agents band para mostrá-la de novo.',
   'cmd.bandShown': 'Faixa visível.',
   'cmd.noPane': 'Esta superfície não desenha painel; tente /{command} summary.',
+  'cmd.slow': 'o downshift-agents demorou demais para responder. Tente /ds-agents summary, ou rode `downshift report` num terminal.',
   'cmd.failed': 'o downshift-agents não conseguiu responder: {error}. Tente /ds-agents summary, ou rode `downshift report` num terminal.',
   'cmd.unknown': 'Opção desconhecida "{verb}".',
 

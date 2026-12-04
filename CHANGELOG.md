@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/ds-agents report` no longer ends in "no command.run hook answered it" in a long session.** The report reads Downshift with its own call instead of waiting on a read another hook started (that wait counted against the hook's 10 s budget and could never settle), and a hook past its budget now answers with a line pointing to `/ds-agents summary` and `downshift report`.
+
 ## [0.29.5] - 2026-12-03
 
 ### Changed
