@@ -38,7 +38,7 @@ export function registerCommand(on: On): void {
     } catch (err) {
       return { text: t('cmd.failed', { error: err instanceof Error ? err.message : String(err) }) }
     }
-  })
+  }).catch(() => ({ text: t('cmd.slow') })) // past the hook's budget, where try/catch cannot reach
 }
 
 async function answer($: EngineInterface, args: string): Promise<{ text: string }> {

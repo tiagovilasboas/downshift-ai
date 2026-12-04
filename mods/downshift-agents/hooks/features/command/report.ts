@@ -8,7 +8,7 @@
 
 import type { EngineInterface } from 'claude-code'
 
-import { refresh } from '../downshift/refresh'
+import { readNow } from '../downshift/refresh'
 import { t } from '../../shared/i18n/i18n'
 import { readAll } from '../../shared/state/atoms'
 import { sessionReport } from './session-report'
@@ -17,7 +17,7 @@ import { sessionReport } from './session-report'
 const REPORT_TIMEOUT_MS = 10000
 
 export async function report($: EngineInterface): Promise<string> {
-  await refresh($, true)
+  await readNow($)
   const { agents, board, downshift: snapshot } = await readAll($)
   const now = await $.clock.now()
   return [sessionReport({ agents, board, snapshot, now }), '', t('report.binary'), '', await binaryReport($)].join('\n')
