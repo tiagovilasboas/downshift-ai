@@ -52,10 +52,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.29.6
+## New in v0.29.7
 
+- **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
+- **The full report is `downshift report` (`#351`)**: `/ds-agents report` and the pane's Full report button are gone; run `downshift report` in a terminal, and use Details in the pane for each agent.
 - **Wider compaction (`#346`, `#347`)**: a repo-wide `find` folds its paths by directory (2,521 to 902 bytes; rtk: 1,028), a plain `diff a b` is compacted instead of refused, a big log fetched with `curl` folds repeated lines and counts levels (1,018 to 397 bytes, failure line kept), and a file named like a failure no longer gets its own `git diff --stat` row.
-- **`/ds-agents report` answers in a long session (`#348`)**: it reads Downshift with its own call instead of waiting on another hook's read, and says so if it still runs out of time.
 - **The orchestrator is back in the agents pane (`#344`)**: the main session is the root of the agents tree again, the band shows blocked tasks and the Compact figure, the footer says when Downshift was last read, and a narrow terminal drops whole band segments instead of cutting a figure.
 - **Large searches fold (`#341`)**: a `grep -rn`, `rg -n` or `git grep -n` result over 2 KiB prints the totals and the largest directories once CCR stores it; 906 matches go from 15,354 bytes to about 1.6 KB, and `downshift retrieve` returns every match.
 - **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
@@ -64,7 +65,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.29.6 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.6.md)
+[v0.29.7 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.7.md)
 
 ## New in v0.25.0
 
