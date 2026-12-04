@@ -68,8 +68,8 @@ func TestStoredDigestDiffStat(t *testing.T) {
 		{"three files in a directory group", " d/a.go | 5 +++--\n d/b.go | 3 ++-\n d/c.go | 2 +-\n top.md | 7 +++\n" + sum, true,
 			[]string{" d/ (3 files, ~10 changes)\n", " top.md | 7\n", sum}, []string{"a.go"}},
 		{"two files stay listed", " d/a.go | 5 +++--\n d/b.go | 3 ++-\n" + sum, false, nil, nil},
-		{"danger path stays listed", " d/a.go | 5 +++--\n d/b.go | 3 ++-\n d/c.go | 2 +-\n d/failed_run.go | 9 +++\n" + sum, true,
-			[]string{" d/ (3 files, ~10 changes)\n", " d/failed_run.go | 9\n"}, nil},
+		{"a danger word in a path folds into its group", " d/a.go | 5 +++--\n d/b.go | 3 ++-\n d/c.go | 2 +-\n d/failed_run.go | 9 +++\n" + sum, true,
+			[]string{" d/ (4 files, ~19 changes)\n"}, []string{"failed_run.go"}},
 		{"root files do not group", " a | 1 +\n b | 1 +\n c | 1 +\n" + sum, false, nil, nil},
 		{"a patch is not a stat", "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n", false, nil, nil},
 	}

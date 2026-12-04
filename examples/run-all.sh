@@ -10,7 +10,24 @@ cd "$ROOT"
 # moves every state file (exec-events.jsonl included); DOWNSHIFT_EVENT_LOG
 # moves the routing log, which is the one the assertions read.
 SMOKE_DIR="$(mktemp -d)"
-trap 'rm -rf "$SMOKE_DIR"' EXIT
+
+# cleanup removes only the mktemp dir. A detached discovery refresh can still
+# write state/ after the script ends, so retry briefly instead of failing on
+# "Directory not empty".
+cleanup() {
+  local dir="${SMOKE_DIR:?}"
+  case "$dir" in
+    "${TMPDIR:-/tmp}"/tmp.*|/tmp/tmp.*|/var/folders/*/tmp.*) ;;
+    *) echo "refusing to remove $dir (not under the temp dir)" >&2; return 1 ;;
+  esac
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    rm -rf "$dir" 2>/dev/null && return 0
+    sleep 0.3
+  done
+  rm -rf "$dir"
+}
+trap cleanup EXIT
 export DOWNSHIFT_STATE_DIR="$SMOKE_DIR/state"
 export DOWNSHIFT_EVENT_LOG="$SMOKE_DIR/events.jsonl"
 
