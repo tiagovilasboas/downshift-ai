@@ -12,8 +12,9 @@ import (
 
 // Stored digest of a bare `git diff --stat`. A directory holding at least
 // gitStatDigestGroup files prints as one row, "dir/ (13 files, ~469 changes)";
-// every other file keeps its own "path | N" row, and so does a file whose path
-// carries a danger word. The summary line stays. It prints only once CCR stored
+// every other file keeps its own "path | N" row. A path is a file name, not a
+// failure line, so a danger word in it (errors.go) does not keep it out of its
+// group. The summary line stays. It prints only once CCR stored
 // the raw stat, which returns the per-file counts.
 const gitStatDigestGroup = 3
 
@@ -36,7 +37,7 @@ func gitStatStoredDigest(input []byte) ([]byte, bool) {
 	for _, l := range lines[:len(lines)-1] {
 		m := reGitStatFile.FindStringSubmatch(l)
 		dir := path.Dir(m[1])
-		if dir == "." || strings.Contains(m[1], "=>") || keepLineRaw(m[1]) {
+		if dir == "." || strings.Contains(m[1], "=>") {
 			dir = ""
 		}
 		n, _ := strconv.Atoi(m[2]) // a binary row counts 0
