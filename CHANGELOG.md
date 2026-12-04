@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.7] - 2026-12-04
+
 ### Changed
 
 - **The full report is `downshift report`, in a terminal; the agents mod no longer has one.** `/ds-agents report` and the pane's Full report button are gone, so a long session can no longer end in "no command.run hook answered it" there. The pane keeps Details for every agent's models, tools, tokens and Downshift's reason; `/ds-agents help` points to `downshift report`.
