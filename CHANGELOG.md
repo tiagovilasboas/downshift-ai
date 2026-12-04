@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.6] - 2026-12-04
+
 ### Changed
 
 - **A repo-wide `find` listing folds its paths by directory when it is cut.** `find . -name '*.md'` on this repo drops from 2521 to 902 bytes (rtk: 1028); the full listing stays in CCR.
