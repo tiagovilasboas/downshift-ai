@@ -8,12 +8,12 @@ import { expect, test } from 'claude-code/testing'
 
 const run = (args: string) => ({ command: 'ds-agents', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } }) as const
 
-test('a failure inside /ds-agents report is said, never left unanswered', async ($, on) => {
+test('a failure inside /ds-agents close is said, never left unanswered', async ($, on) => {
   on('session.id', () => ({ value: 'never-silent' }))
-  on('clock.now', () => {
-    throw new Error('the clock broke')
+  on('ui.close', () => {
+    throw new Error('the pane broke')
   })
-  const out = await $.command.run(run('report'))
+  const out = await $.command.run(run('close'))
   expect(out.text).toContain('could not answer')
   expect(out.text).toContain('/ds-agents summary')
 })

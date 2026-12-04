@@ -94,12 +94,12 @@ const TERMINAL: Record<Lang, RegExp[]> = {
   en: [
     /^◆ Downshift$/, /^● live$/, /^Tasks$/, /^none yet$/, /^Agents$/, /^0 active · 0 total$/, /^No agent ran in this session yet\.$/,
     /^Savings · this session$/, /^Tokens saved$/, /^~14\.4k\*$/, /^On a lighter model$/, /^40%$/, /^Quota estimate$/, /^41% lower$/,
-    /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^All agents$/, /^Details$/, /^Hide band$/, /^Full report$/, /^Refresh$/, /^\* estimate$/,
+    /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^All agents$/, /^Details$/, /^Hide band$/, /^Refresh$/, /^\* estimate$/,
   ],
   pt: [
     /^◆ Downshift$/, /^● ativo$/, /^Tarefas$/, /^nenhuma ainda$/, /^Agentes$/, /^0 ativos · 0 no total$/, /^Nenhum agente rodou nesta sessão ainda\.$/,
     /^Economia · esta sessão$/, /^Tokens poupados$/, /^~14,4 mil\*$/, /^Em modelo mais leve$/, /^40%$/, /^Cota estimada$/, /^41% menor$/,
-    /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Todos os agentes$/, /^Detalhes$/, /^Ocultar faixa$/, /^Relatório completo$/, /^Atualizar$/, /^\* estimativa$/,
+    /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Todos os agentes$/, /^Detalhes$/, /^Ocultar faixa$/, /^Atualizar$/, /^\* estimativa$/,
   ],
 }
 
@@ -107,7 +107,7 @@ const DESKTOP: Record<Lang, { present: RegExp[]; absent: RegExp[] }> = {
   en: {
     present: [
       /^DOWNSHIFT AGENTS$/, /^TASKS none yet$/, /^AGENTS$/, /^TOKENS SAVED$/, /^~14\.4k\*$/, /^ON A LIGHTER MODEL$/, /^40%$/,
-      /^EFFICIENCY$/, /^Quota estimate$/, /^41% lower$/, /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^Full report$/, /^\* estimate$/,
+      /^EFFICIENCY$/, /^Quota estimate$/, /^41% lower$/, /^Rework · 30 days$/, /^25% \(1 of 4\)$/, /^\* estimate$/,
     ],
     // the small card never repeats the tiles' figures
     absent: [/^Tokens saved$/, /^On a lighter model$/],
@@ -115,7 +115,7 @@ const DESKTOP: Record<Lang, { present: RegExp[]; absent: RegExp[] }> = {
   pt: {
     present: [
       /^DOWNSHIFT AGENTS$/, /^TAREFAS nenhuma ainda$/, /^AGENTES$/, /^TOKENS POUPADOS$/, /^~14,4 mil\*$/, /^EM MODELO MAIS LEVE$/, /^40%$/,
-      /^EFICIÊNCIA$/, /^Cota estimada$/, /^41% menor$/, /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^Relatório completo$/, /^\* estimativa$/,
+      /^EFICIÊNCIA$/, /^Cota estimada$/, /^41% menor$/, /^Retrabalho · 30 dias$/, /^25% \(1 de 4\)$/, /^\* estimativa$/,
     ],
     absent: [/^Tokens poupados$/, /^Em modelo mais leve$/],
   },

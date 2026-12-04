@@ -61,7 +61,7 @@ downshift update
 - **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
 - **Secrets stay out (`#327`, `#333`, `#335`)**: `curl`, `wget`, `env` and `ps` output is never stored, a response kept raw is still redacted, and more credentials are recognised (connection strings, private keys, JWTs, JSON members such as `"access_token"`).
 - **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
-- **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; `/ds-agents report` holds the detail.
+- **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
 [v0.29.6 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.6.md)

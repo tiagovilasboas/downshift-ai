@@ -96,7 +96,7 @@ public list rates read 2026-11-16, [protocol](../evidence/routing-quota-study-pr
 are unitless. The estimate assumes the session model would have spent the same tokens, which the controlled
 [routing study](../evidence/routing-quota-study-2026-11-16.md) did not confirm, so the line says so. A tier outside
 the table is not weighted. `downshift report --json` carries the same figures as `routing_tokens.quota_by_harness`
-and per row in `tokens_by_harness` as `quota_estimate` (`session` and `ran` units per harness, never summed). `downshift session --panel` emits `quota_estimate`, `quota_short` and `quota_line` on `below_session_by_harness` plus 30-day `skills` and `adoption_line`, which `/ds-agents report` (the `downshift-agents` mod) lists under its routing block; the mod's pane shows the `quota_estimate` share alone.
+and per row in `tokens_by_harness` as `quota_estimate` (`session` and `ran` units per harness, never summed). `downshift session --panel` emits `quota_estimate`, `quota_short` and `quota_line` on `below_session_by_harness` plus 30-day `skills` and `adoption_line`; the mod's pane shows the `quota_estimate` share alone.
 
 ## Routing note and tokens per harness (`downshift report`)
 

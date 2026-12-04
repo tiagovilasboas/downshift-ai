@@ -61,7 +61,7 @@ downshift update
 - **O pane de agentes recupera o detalhe (`#342`)**: continua abrindo enxuto; Detalhes expande as tarefas, os modelos, ferramentas e tokens de cada agente e os cards de Compactador, Roteamento e Eficiência, e os botões Todos os agentes e Ocultar faixa voltaram.
 - **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
 - **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
-- **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; o detalhe fica em `/ds-agents report`.
+- **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
 [Notas da v0.29.6](../releases/v0.29.6.md)

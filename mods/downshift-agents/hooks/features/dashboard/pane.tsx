@@ -3,8 +3,8 @@
 //
 // The agents dashboard: a pane docked beside the transcript (or inline above
 // the prompt where the surface has no dock). It shows what a developer needs
-// at a glance: the tasks, the agents, the savings Downshift observed. The rest
-// is in /ds-agents report, one button away. It reads state only; the I/O its
+// at a glance: the tasks, the agents, the savings Downshift observed; Details
+// expands the rest. It reads state only; the I/O its
 // buttons start runs off the render path. A surface that draws Svg gets the
 // graphic panels; the terminal gets the glyph cards.
 
@@ -26,7 +26,7 @@ import type { Ui } from './ui'
 
 export const PANE_ID = 'downshift-agents'
 export const PANE_TITLE = 'Downshift Agents'
-/** The slash command; the Full report button runs its `report` verb. */
+/** The slash command that opens the pane. */
 export const COMMAND = 'ds-agents'
 
 /**
@@ -88,7 +88,6 @@ function controls($: EngineInterface, ui: Ui, view: View) {
   const filter = isAll ? t('button.active') : t('button.all')
   const expand = view.isExpanded ? t('button.less') : t('button.details')
   const band = view.isBandHidden ? t('button.showBand') : t('button.hideBand')
-  const full = t('button.report')
   const reload = t('button.refresh')
   return (
     <Box flexDirection="row" gap={1} flexWrap="wrap" marginTop={1}>
@@ -101,9 +100,6 @@ function controls($: EngineInterface, ui: Ui, view: View) {
       <Button key="band" label={band} variant="secondary" onPress={() => updateView($, v => ({ ...v, isBandHidden: !v.isBandHidden }))}>
         {tint(band)}
       </Button>
-      <Button key="report" label={full} variant="secondary" onPress={() => void openReport($)}>
-        {tint(full)}
-      </Button>
       <Button key="refresh" label={reload} variant="secondary" onPress={() => void refresh($, true)}>
         {tint(reload)}
       </Button>
@@ -111,11 +107,3 @@ function controls($: EngineInterface, ui: Ui, view: View) {
   )
 }
 
-/** Runs /ds-agents report, which prints the whole session and the binary's report. A refused run is not an error. */
-async function openReport($: EngineInterface): Promise<void> {
-  try {
-    await $.command.run({ command: COMMAND, args: 'report' })
-  } catch {
-    // the command stays one /ds-agents report away
-  }
-}

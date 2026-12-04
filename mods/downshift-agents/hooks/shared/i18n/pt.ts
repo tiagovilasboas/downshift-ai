@@ -49,7 +49,6 @@ export const pt: Record<keyof typeof en, string> = {
   'pane.update': 'Atualização disponível: {to}',
   'pane.current': 'atual',
   'button.refresh': 'Atualizar',
-  'button.report': 'Relatório completo',
   'button.all': 'Todos os agentes',
   'button.active': 'Só ativos',
   'button.details': 'Detalhes',
@@ -84,7 +83,7 @@ export const pt: Record<keyof typeof en, string> = {
   'agents.total': '{n} no total',
   'agents.noneRunning': 'Nenhum agente rodando agora.',
   'agents.noneYet': 'Nenhum agente rodou nesta sessão ainda.',
-  'agents.more': '+{n} no relatório completo',
+  'agents.more': '+{n} a mais',
   'agents.agentAlt': 'agente: {status}',
   'agents.orchestrator': 'orquestrador',
   'agents.orchestratorAlt': 'orquestrador: {state}',
@@ -159,15 +158,14 @@ export const pt: Record<keyof typeof en, string> = {
   'tile.notMeasured': 'ainda não medido',
   'tile.unavailable': 'Downshift indisponível',
 
-  'cmd.description': 'Downshift Agents: abre o painel ao vivo, ou summary, report, band, close, help',
+  'cmd.description': 'Downshift Agents: abre o painel ao vivo, ou summary, band, close, help',
   'cmd.help':
     '/ds-agents            abre o painel do Downshift Agents\n' +
     '/ds-agents close      fecha o painel\n' +
     '/ds-agents summary    tarefas, agentes e economia em texto\n' +
-    '/ds-agents report     esta sessão completa, depois o downshift report\n' +
     '/ds-agents band       oculta ou mostra a faixa acima do prompt\n' +
     '/ds-agents help       esta lista\n' +
-    'No painel: Relatório completo roda /ds-agents report; Atualizar lê o Downshift de novo.',
+    'Para o relatório completo, rode `downshift report` num terminal. No painel, Atualizar lê o Downshift de novo.',
   'cmd.closed': 'Downshift Agents fechado.',
   'cmd.opened': 'Downshift Agents aberto.',
   'cmd.bandHidden': 'Faixa oculta. Rode /ds-agents band para mostrá-la de novo.',
@@ -185,29 +183,11 @@ export const pt: Record<keyof typeof en, string> = {
   'summary.notRead': 'Downshift: ainda não lido',
   'summary.update': 'Atualização disponível: {from} -> {to}. Rode: downshift update',
 
-  'report.exited': 'Relatório do Downshift indisponível: o downshift saiu com código {code}.',
-  'report.empty': 'O relatório do Downshift está vazio: nenhum evento registrado ainda.',
-  'report.missing': 'Relatório do Downshift indisponível: o downshift não está no PATH ou não respondeu.',
-  'report.title': 'Esta sessão',
-  'report.orchestrator': 'Orquestrador: {model} · {state}',
   'report.idle': 'ocioso',
-  'report.colAgent': 'Agente',
-  'report.colTask': 'Tarefa',
-  'report.colStatus': 'Status',
-  'report.colRequested': 'Pedido',
-  'report.colEffective': 'Efetivo',
-  'report.colMoved': 'Movido pelo Downshift',
-  'report.colTools': 'Ferramentas',
-  'report.colTokens': 'Tokens',
-  'report.colElapsed': 'Tempo',
-  'report.colWhy': 'Motivo',
-  'report.yes': 'sim',
-  'report.no': 'não',
   'report.compactor': 'Compactador · {scope}',
   'report.routing': 'Roteamento · esta sessão',
   'report.efficiency': 'Eficiência · últimos 30 dias',
   'report.directScope': 'Chamadas diretas, sem sessão · últimos 30 dias',
-  'report.binary': 'Detalhe dos últimos 30 dias (gerado pelo binário, em inglês):',
   // Details · terminal
   'detail.models': 'Pedido {requested} · efetivo {effective}',
   'detail.tools': 'Ferramentas {n}{last}',
