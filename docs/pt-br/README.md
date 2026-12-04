@@ -52,10 +52,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.29.6
+## Novo na v0.29.7
 
+- **`go test` com falha fica mais curto (`#350`)**: a saída mantém as falhas byte a byte e deixa de contar os testes aprovados; `go test -v ./...` com uma falha vai de 161 para 131 bytes (tokf: 137, rtk: 186).
+- **O relatório completo é o `downshift report` (`#351`)**: o `/ds-agents report` e o botão Relatório completo do painel saíram; rode `downshift report` num terminal e use Detalhes no painel para cada agente.
 - **Mais compactação (`#346`, `#347`)**: um `find` no repo inteiro agrupa os caminhos por diretório (de 2.521 para 902 bytes; rtk: 1.028), um `diff a b` simples é compactado em vez de recusado, um log grande baixado com `curl` junta linhas repetidas e conta os níveis (de 1.018 para 397 bytes, com a linha de falha mantida) e um arquivo com nome de falha não ganha mais linha própria no `git diff --stat`.
-- **`/ds-agents report` responde numa sessão longa (`#348`)**: lê o Downshift com uma chamada própria em vez de esperar a leitura de outro hook, e avisa se ainda assim faltar tempo.
 - **O orquestrador volta ao pane de agentes (`#344`)**: a sessão principal volta a ser a raiz da árvore de agentes, a faixa mostra as tarefas bloqueadas e o número do Compact, o rodapé diz quando o Downshift foi lido e um terminal estreito tira segmentos inteiros da faixa em vez de cortar um número.
 - **Buscas grandes viram resumo (`#341`)**: um resultado de `grep -rn`, `rg -n` ou `git grep -n` acima de 2 KiB imprime os totais e os maiores diretórios quando o CCR o guarda; 906 ocorrências vão de 15.354 bytes para cerca de 1,6 KB, e `downshift retrieve` devolve todas.
 - **O pane de agentes recupera o detalhe (`#342`)**: continua abrindo enxuto; Detalhes expande as tarefas, os modelos, ferramentas e tokens de cada agente e os cards de Compactador, Roteamento e Eficiência, e os botões Todos os agentes e Ocultar faixa voltaram.
@@ -64,7 +65,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.29.6](../releases/v0.29.6.md)
+[Notas da v0.29.7](../releases/v0.29.7.md)
 
 ## Novo na v0.25.0
 
