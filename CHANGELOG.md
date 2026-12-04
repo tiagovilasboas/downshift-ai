@@ -9,9 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A repo-wide `find` listing folds its paths by directory when it is cut.** `find . -name '*.md'` on this repo drops from 2521 to 902 bytes (rtk: 1028); the full listing stays in CCR.
+- **Plain `diff a b` is compacted.** It runs as `diff -U0`, which carries exactly the changed lines the plain form shows; the exit code stays the program's own, and a failing diff (exit 2) stays raw. Other flags are still refused.
+- **A streamed text fetch of a big log folds repeated lines.** Lines equal once numbers and hex ids are masked print once with `(×N similar)`, followed by a `levels:` count; every failure line stays verbatim. A 3 MB log with one ERROR drops from 1018 to 397 bytes.
+
 ### Fixed
 
 - **`/ds-agents report` no longer ends in "no command.run hook answered it" in a long session.** The report reads Downshift with its own call instead of waiting on a read another hook started (that wait counted against the hook's 10 s budget and could never settle), and a hook past its budget now answers with a line pointing to `/ds-agents summary` and `downshift report`.
+- **A `git diff --stat` digest folds a file named like a failure (`errors.go`, `failed_run.go`) into its directory group.** A path is a file name, not a failure line; it no longer costs its own row.
+- **`examples/run-all.sh` exits 0 when its checks pass.** Its cleanup retries while a detached discovery refresh still writes into the temp state dir, instead of failing on "Directory not empty".
 
 ## [0.29.5] - 2026-12-03
 
