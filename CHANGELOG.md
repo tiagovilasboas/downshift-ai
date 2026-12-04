@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A failed `go test` run no longer counts its passed tests in the view.** The `Go test:` line keeps `ok: N pkgs` when other packages passed and drops `N passing tests cut`; the agent acts on the failures, which stay byte-identical, and CCR keeps every PASS line. `go test -v ./...` with one failure: 161 to 131 bytes (tokf: 137).
+
 ## [0.29.6] - 2026-12-04
 
 ### Changed

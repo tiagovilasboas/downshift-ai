@@ -1,4 +1,4 @@
-Go test: ok: 2 pkgs, 1 passing test cut
+Go test: ok: 2 pkgs
 ==================
 WARNING: DATA RACE
 Write at 0x00c0000b4010 by goroutine 8:
