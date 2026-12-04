@@ -80,7 +80,11 @@ func cutBody(family Family, argv []string, exitCode int, raw, body []byte, lim c
 			cut, applied = bc, true
 		}
 		if family == FamilyFind {
-			if gc, ok := compressor.CutFindGroups(body); ok && (!applied || len(gc) < len(cut)) {
+			gc, ok := compressor.CutFindGroups(body)
+			if !ok {
+				gc, ok = compressor.CutFindRaw(raw) // body is a tree: fold the raw paths by directory
+			}
+			if ok && (!applied || len(gc) < len(cut)) {
 				cut, applied = gc, true
 			}
 		}
