@@ -28,14 +28,13 @@ changes a model, prompt, tool result or routing decision.
     type · task, the model in short form with `⇄` when Downshift moved the
     spawn to another model than the one asked for, and the elapsed time.
     Running and failed agents come first, at most five rows; the rest are
-    counted ("+2 more in the full report").
+    counted ("+2 more").
   - **Savings · this session**: tokens saved by the Compactor, the share of
     subagent tokens on a lighter model, the quota estimate, and rework (the
     last 30 days, labelled so). A figure Downshift did not observe is left
     out, never shown as 0; with none, there is no card.
   - **Buttons**: All agents / Active only (every agent of the session, or the
-    rows that need a look), Details / Less, Hide band / Show band, Full report
-    (runs `/ds-agents report`) and Refresh.
+    rows that need a look), Details / Less, Hide band / Show band and Refresh.
   - **Details** expands the pane in place: every task with its status, detail
     lines under each agent (requested and effective model, tools, tokens,
     Downshift's reason), and the Compactor, Routing and Efficiency cards.
@@ -45,29 +44,21 @@ changes a model, prompt, tool result or routing decision.
     with the quota estimate and rework.
 - **`/ds-agents summary`**: the pane's figures as plain text, for surfaces
   that draw no pane.
-- **`/ds-agents report`**: everything else, in two parts. First **This
-  session**, from the mod's own state, in your language: the orchestrator;
-  a table of every agent (type, task, status, requested and effective model,
-  moved by Downshift, tools and the last one, tokens of work and cache read,
-  elapsed time, Downshift's reason); every task with its state; the Compactor
-  (runs, raw bytes, cut, tokens saved, top families, direct calls); routing
-  (delegated, decided, model changed, effort changed and held, tokens per
-  harness, quota estimate, skills); and the 30-day efficiency block. Then one
-  line, and the binary's `downshift report` (the last 30 days) exactly as it
-  prints it, in English.
+- **`downshift report`**, in a terminal, is the full report: the binary's
+  last 30 days, with the Compactor per family. The mod adds no report of its
+  own.
 
 | Command | Does |
 | --- | --- |
 | `/ds-agents` or `/ds-agents open` | open the dashboard pane |
 | `/ds-agents close` | close it |
 | `/ds-agents summary` | print tasks, agents and savings as text |
-| `/ds-agents report` | print the full detail (see below) |
 | `/ds-agents band` | hide the band above the prompt, or show it again |
 | `/ds-agents help` | list the options |
 
 ## Language
 
-The band, the pane, `/ds-agents` and the report wrapper speak English or
+The band, the pane and `/ds-agents` speak English or
 Brazilian Portuguese. The first source that names a language decides, read at
 each render and command:
 
@@ -131,12 +122,12 @@ claude plugin install downshift-agents@downshift
 Rules the mod keeps:
 
 - A model is called effective only with evidence. The pane names the model in
-  short form; the report says whether it was observed, decided, requested or
+  short form; Details says whether it was observed, decided, requested or
   inherited.
 - `⇄` marks a spawn Downshift switched to another model than the one asked
   for. Downshift moves a spawn down by default; it moves one up only through
   the project floor or `raise_complex`, and the mark is the same, so the
-  report's requested and effective columns are the place to check direction.
+  requested and effective models in Details are the place to check direction.
 - An agent is completed only when its own turn ends with an answer. An aborted
   turn shows as cancelled, an error or refusal as failed.
 - Tokens below the session model are workload, not savings: the pane shows
@@ -169,15 +160,14 @@ was deliberately deferred.
   200) and the last Downshift snapshot. Prompts, tool output and file paths
   are never stored. Labels are the Agent tool's short description, cut to 80
   characters.
-- The mod runs two processes: `downshift session --panel --session=<this
-  session id>`, at most once every 3 s and always with a 4 s timeout, and
-  `downshift report` when you ask for the report (10 s timeout). The mod
+- The mod runs one process: `downshift session --panel --session=<this
+  session id>`, at most once every 3 s and always with a 4 s timeout. The mod
   makes no network request.
 
 ## Limitations
 
 - The pane's Compactor figure is this session's runs; direct calls with no
-  session and the 30-day windows are in the report.
+  session and the 30-day windows are in `downshift report`.
 - There is no "last compaction" event and no emitted-bytes field. Raw minus
   cut bytes is only an approximation, so the mod does not show it.
 - The task tools have no "failed" state. A task fails only if the tool says

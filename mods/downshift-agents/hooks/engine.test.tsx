@@ -311,7 +311,7 @@ test('many agents: the pane lists a bounded number and says how many more', asyn
   }
   const ui = await $.ui.mount(pane('terminal', 40))
   expect(await ui.findAll({ type: 'Text', text: /^ {2}◐ └ general-purpose .+ · job toolu_\d+$/ })).toHaveLength(5)
-  expect(await ui.find({ type: 'Text', text: /^\+40 more in the full report$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^\+40 more$/ })).toBeDefined()
   await ui.unmount()
 })
 
