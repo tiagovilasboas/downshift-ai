@@ -53,7 +53,7 @@ func TestCompressFailedGoTestDropsRedundantRunHeader(t *testing.T) {
 	in := "=== RUN   TestOK\n--- PASS: TestOK (0.00s)\n" +
 		"=== RUN   TestAddWrongly\n    calc_test.go:187: Add(2, 2) = 4, want 5\n--- FAIL: TestAddWrongly (0.00s)\n" +
 		"FAIL\nFAIL\th2htest\t0.167s\nFAIL\n"
-	want := "Go test: 1 passing test cut\n    calc_test.go:187: Add(2, 2) = 4, want 5\n--- FAIL: TestAddWrongly (0.00s)\nFAIL\th2htest\t0.167s\n"
+	want := "    calc_test.go:187: Add(2, 2) = 4, want 5\n--- FAIL: TestAddWrongly (0.00s)\nFAIL\th2htest\t0.167s\n"
 	r := compressor.CompressFailed([]byte(in), compressor.FormatGoTest)
 	if !r.Applied || string(r.Output) != want {
 		t.Fatalf("applied=%v\n got: %q\nwant: %q", r.Applied, r.Output, want)
