@@ -12,7 +12,7 @@ import (
 // findCutBudget bytes, each group showing at most findCutLine bytes of names.
 // The raw listing is stored (CCR), so what the cut hides can be retrieved.
 const (
-	findCutBudget = 1000
+	findCutBudget = 900
 	findCutLine   = 200
 )
 
@@ -64,6 +64,18 @@ func CutFindGroups(text []byte) ([]byte, bool) {
 	out = append(out, more)
 	out = append(out, errs...)
 	return []byte(strings.Join(out, "\n") + "\n"), true
+}
+
+// CutFindRaw groups the plain paths of a raw find listing by directory and
+// cuts the groups like CutFindGroups. It serves a listing whose lossless view
+// is the indented tree, which a group cut cannot read. The same caller rule
+// holds: use the result only when the raw output is stored.
+func CutFindRaw(raw []byte) ([]byte, bool) {
+	grouped, ok := compressFindGrouped(raw)
+	if !ok {
+		return nil, false
+	}
+	return CutFindGroups(grouped)
 }
 
 // cutNames joins names[0] (the directory) and as many following names as fit

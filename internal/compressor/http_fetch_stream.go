@@ -32,6 +32,8 @@ type FetchTextDigest struct {
 	tail    []byte // last fetchBodyTail bytes seen
 	n       int64
 	danger  dangerLines
+	lines   dangerLines // every line, fed to fold
+	fold    logFold
 }
 
 // NewFetchTextDigest starts a digest from the first bytes of a fetch's
@@ -52,6 +54,7 @@ func NewFetchTextDigest(head []byte, h CommandHint) (*FetchTextDigest, bool) {
 		return nil, false
 	}
 	d := &FetchTextDigest{headers: b.String()}
+	d.lines.onLine = d.fold.add
 	d.Write(body)
 	return d, true
 }
@@ -67,6 +70,7 @@ func (d *FetchTextDigest) Write(p []byte) {
 		d.head = append(d.head, p[:k]...)
 		rest = p[k:]
 	}
+	d.lines.write(p)
 	// Only the bytes after the head feed the tail and the danger lines: the
 	// head is shown whole.
 	d.danger.write(rest)
@@ -82,6 +86,7 @@ func (d *FetchTextDigest) Write(p []byte) {
 // redactor knows is replaced.
 func (d *FetchTextDigest) View() []byte {
 	d.danger.flush()
+	d.lines.flush()
 	head, tail := trimPartialRune(d.head), d.tail
 	for len(tail) > 0 && !utf8.RuneStart(tail[0]) {
 		tail = tail[1:]
@@ -98,7 +103,17 @@ func (d *FetchTextDigest) View() []byte {
 	}
 	kind, _, _ := strings.Cut(sniffType(d.sniff), ";")
 	writeFetchMarker(&b, kind, int(d.n), "", int(max(d.n-int64(shown), 1)))
-	out, _ := RedactSecrets(b.String())
+	view := b.String()
+	if d.fold.usable() {
+		var f strings.Builder
+		f.WriteString(d.headers)
+		foldShown := d.fold.write(&f)
+		writeFetchMarker(&f, kind, int(d.n), "", int(max(d.n-int64(foldShown), 1)))
+		if f.Len() < len(view) {
+			view = f.String()
+		}
+	}
+	out, _ := RedactSecrets(view)
 	return []byte(out)
 }
 
@@ -111,6 +126,8 @@ type dangerLines struct {
 	cur   []byte // start of the line being read, up to fetchDangerLineMax
 	carry []byte // last bytes of the previous piece of this line
 	hit   bool
+	// onLine, when set, receives each closed line and replaces keeping.
+	onLine func(line []byte, hit bool)
 }
 
 // dangerCarry is the bytes of a piece kept to match a word split in two: one
@@ -139,7 +156,9 @@ func (d *dangerLines) write(p []byte) {
 
 // flush closes the line being read.
 func (d *dangerLines) flush() {
-	if d.hit {
+	if d.onLine != nil {
+		d.onLine(bytes.ToValidUTF8(trimPartialRune(d.cur), nil), d.hit)
+	} else if d.hit {
 		if len(d.kept) < fetchMaxDanger {
 			d.kept = append(d.kept, string(bytes.ToValidUTF8(trimPartialRune(d.cur), nil)))
 		} else {

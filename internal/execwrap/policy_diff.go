@@ -19,14 +19,14 @@ var diffLongFlags = map[string]bool{
 // -w, -b, -B, -i, -a); "u" must be among the flags.
 const diffShortFlags = "urNwbBia"
 
-// diffFamily routes `diff` with a unified flag and exactly two operands. Any
-// other flag (a context or side-by-side format, -U N, --from-file, -x), a
-// "-" operand (stdin) or a third operand is not wrapped.
+// diffFamily routes `diff` with exactly two operands, unified or plain (the
+// plain form runs as unified, see diffRunArgs). Any other flag (a context or
+// side-by-side format, -U N, --from-file, -x), a "-" operand (stdin) or a
+// third operand is not wrapped.
 func diffFamily(argv []string) Family {
 	if len(argv) < 3 || argv[0] != "diff" {
 		return FamilyNone
 	}
-	unified := false
 	operands := 0
 	for _, a := range argv[1:] {
 		switch {
@@ -36,20 +36,43 @@ func diffFamily(argv []string) Family {
 			if !diffLongFlags[a] {
 				return FamilyNone
 			}
-			unified = unified || a == "--unified"
 		case strings.HasPrefix(a, "-"):
 			if strings.Trim(a[1:], diffShortFlags) != "" {
 				return FamilyNone
 			}
-			unified = unified || strings.Contains(a, "u")
 		default:
 			operands++
 		}
 	}
-	if !unified || operands != 2 {
+	if operands != 2 {
 		return FamilyNone
 	}
 	return FamilyDiff
+}
+
+// programArgs is the argument list the program of family runs with.
+func programArgs(family Family, argv []string) []string {
+	if family == FamilyDiff {
+		return diffRunArgs(argv)
+	}
+	return argv
+}
+
+// diffRunArgs is the argument list diff runs with. A plain two-operand diff
+// ("NcM", "<", ">" lines) runs as `diff -U0`: unified output with no context
+// carries exactly the changed lines the plain form shows (plain has no context
+// either), and diff exits the same way (0 same, 1 differ, 2 trouble). Plain
+// `-u` would add three context lines per hunk, which made a small diff 22%
+// larger than the plain one (4404 -> 5387 bytes) because the compactor only
+// trims context beyond its own two lines. Only the argv given to the program
+// changes; the exit code stays the program's own.
+func diffRunArgs(argv []string) []string {
+	for _, a := range argv[1:] {
+		if a == "--unified" || (strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a, "u")) {
+			return argv
+		}
+	}
+	return append([]string{argv[0], "-U0"}, argv[1:]...)
 }
 
 // answerExitCodes names, per family, the non-zero exit that is the command's

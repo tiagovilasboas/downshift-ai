@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A repo-wide `find` listing folds its paths by directory when it is cut.** `find . -name '*.md'` on this repo drops from 2521 to 902 bytes (rtk: 1028); the full listing stays in CCR.
+- **Plain `diff a b` is compacted.** It runs as `diff -U0`, which carries exactly the changed lines the plain form shows; the exit code stays the program's own, and a failing diff (exit 2) stays raw. Other flags are still refused.
+- **A streamed text fetch of a big log folds repeated lines.** Lines equal once numbers and hex ids are masked print once with `(×N similar)`, followed by a `levels:` count; every failure line stays verbatim. A 3 MB log with one ERROR drops from 1018 to 397 bytes.
+
 ## [0.29.5] - 2026-12-03
 
 ### Changed

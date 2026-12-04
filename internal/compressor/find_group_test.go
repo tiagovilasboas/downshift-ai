@@ -92,3 +92,43 @@ func TestCutFindGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestCutFindRaw(t *testing.T) {
+	var nested strings.Builder
+	for d := 0; d < 80; d++ {
+		for f := 0; f < 4; f++ {
+			fmt.Fprintf(&nested, "./a/b/c/pkg%02d/file_%d.md\n", d, f)
+		}
+		fmt.Fprintf(&nested, "./a/top%02d.md\n", d)
+	}
+	cases := []struct {
+		name     string
+		in       string
+		ok       bool
+		wantHead string
+		maxLen   int
+	}{
+		{name: "nested paths fold to one line per directory", in: nested.String(), ok: true, wantHead: findRootMark + "./a/\n", maxLen: findCutBudget + 200},
+		{name: "a short listing is not cut", in: "a/x.md\na/y.md\nb/z.md\n"},
+		{name: "a name with a space is refused", in: "dir/my file.md\ndir/b.md\n"},
+		{name: "empty input", in: ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out, ok := CutFindRaw([]byte(c.in))
+			if ok != c.ok {
+				t.Fatalf("ok=%v want %v: %q", ok, c.ok, out)
+			}
+			if !ok {
+				return
+			}
+			s := string(out)
+			if !strings.HasPrefix(s, c.wantHead) || !strings.Contains(s, "more dirs") {
+				t.Errorf("unexpected cut: %q", s)
+			}
+			if len(s) > c.maxLen {
+				t.Errorf("cut is %d bytes, max %d", len(s), c.maxLen)
+			}
+		})
+	}
+}
