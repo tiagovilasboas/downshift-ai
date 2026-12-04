@@ -48,7 +48,6 @@ export const en = {
   'pane.update': 'Update available: {to}',
   'pane.current': 'current',
   'button.refresh': 'Refresh',
-  'button.report': 'Full report',
   'button.all': 'All agents',
   'button.active': 'Active only',
   'button.details': 'Details',
@@ -83,7 +82,7 @@ export const en = {
   'agents.total': '{n} total',
   'agents.noneRunning': 'No agent running now.',
   'agents.noneYet': 'No agent ran in this session yet.',
-  'agents.more': '+{n} more in the full report',
+  'agents.more': '+{n} more',
   'agents.agentAlt': '{status} agent',
   'agents.orchestrator': 'orchestrator',
   'agents.orchestratorAlt': 'orchestrator {state}',
@@ -158,15 +157,14 @@ export const en = {
   'tile.notMeasured': 'not measured yet',
   'tile.unavailable': 'Downshift unavailable',
 
-  'cmd.description': 'Downshift Agents: open the live dashboard, or summary, report, band, close, help',
+  'cmd.description': 'Downshift Agents: open the live dashboard, or summary, band, close, help',
   'cmd.help':
     '/ds-agents            open the Downshift Agents pane\n' +
     '/ds-agents close      close it\n' +
     '/ds-agents summary    tasks, agents and savings as text\n' +
-    '/ds-agents report     this session in full, then the downshift report\n' +
     '/ds-agents band       hide or show the band above the prompt\n' +
     '/ds-agents help       this list\n' +
-    'In the pane: Full report runs /ds-agents report; Refresh reads Downshift again.',
+    'For the full report, run `downshift report` in a terminal. In the pane, Refresh reads Downshift again.',
   'cmd.closed': 'Downshift Agents closed.',
   'cmd.opened': 'Downshift Agents opened.',
   'cmd.bandHidden': 'Band hidden. Run /ds-agents band to show it again.',
@@ -184,29 +182,11 @@ export const en = {
   'summary.notRead': 'Downshift: not read yet',
   'summary.update': 'Update available: {from} -> {to}. Run: downshift update',
 
-  'report.exited': 'Downshift report unavailable: downshift exited {code}.',
-  'report.empty': 'Downshift report is empty: no events recorded yet.',
-  'report.missing': 'Downshift report unavailable: downshift is not on PATH or did not answer.',
-  'report.title': 'This session',
-  'report.orchestrator': 'Orchestrator: {model} · {state}',
   'report.idle': 'idle',
-  'report.colAgent': 'Agent',
-  'report.colTask': 'Task',
-  'report.colStatus': 'Status',
-  'report.colRequested': 'Requested',
-  'report.colEffective': 'Effective',
-  'report.colMoved': 'Moved by Downshift',
-  'report.colTools': 'Tools',
-  'report.colTokens': 'Tokens',
-  'report.colElapsed': 'Elapsed',
-  'report.colWhy': 'Why',
-  'report.yes': 'yes',
-  'report.no': 'no',
   'report.compactor': 'Compactor · {scope}',
   'report.routing': 'Routing · this session',
   'report.efficiency': 'Efficiency · last 30 days',
   'report.directScope': 'Direct calls, no session · last 30 days',
-  'report.binary': 'Detail of the last 30 days (from the downshift binary, in English):',
   // Details · terminal
   'detail.models': 'Requested {requested} · effective {effective}',
   'detail.tools': 'Tools {n}{last}',

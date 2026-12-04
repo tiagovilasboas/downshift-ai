@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The /ds-agents slash command: opens or closes the dashboard, hides or shows
-// the band, and prints a short summary or the full report. Named apart from
+// the band, and prints a short summary. The full report is the binary's own
+// `downshift report`. Named apart from
 // Downshift's own /downshift commands.
 
 import type { EngineInterface, On } from 'claude-code'
 
 import { reasonText } from '../downshift/panel'
 import { refresh } from '../downshift/refresh'
-import { report } from './report'
 import { agentCounts } from '../metrics/normalize'
 import { savingsOf } from '../metrics/savings'
 import { progressOf } from '../tasks/board'
@@ -55,8 +55,6 @@ async function answer($: EngineInterface, args: string): Promise<{ text: string 
     case 'summary':
       await refresh($, true)
       return { text: await summary($) }
-    case 'report':
-      return { text: await report($) }
     case '':
     case 'open': {
       const opened = await $.ui.open({ id: PANE_ID, title: PANE_TITLE })

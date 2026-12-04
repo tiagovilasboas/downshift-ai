@@ -69,17 +69,6 @@ function scheduleTrailing($: EngineInterface, delayMs: number): void {
   })
 }
 
-/**
- * Reads Downshift now with this caller's own process call, never waiting on a
- * read another hook started: a wait on another dispatch's promise counts
- * against this hook's budget, and that dispatch's read may never settle.
- */
-export async function readNow($: EngineInterface): Promise<void> {
-  const now = await $.clock.now()
-  lastAt = now
-  await readAndKeep($, now)
-}
-
 async function readAndKeep($: EngineInterface, now: number): Promise<void> {
   await setDownshift($, await readPanel($, now))
 }
