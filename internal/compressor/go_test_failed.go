@@ -99,13 +99,8 @@ func compactFailedGoTest(input string) (string, bool) {
 			parts = append(parts, fmt.Sprintf("ok: %d pkgs", okPkgs))
 		}
 	}
-	if passedTests > 0 {
-		if passedTests == 1 {
-			parts = append(parts, "1 passing test cut")
-		} else {
-			parts = append(parts, fmt.Sprintf("%d passing tests cut", passedTests))
-		}
-	}
+	// The passed tests are not counted in the view: the agent acts on the
+	// failures, and CCR keeps every PASS line.
 
 	header := ""
 	if len(parts) > 0 {
