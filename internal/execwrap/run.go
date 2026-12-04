@@ -185,7 +185,7 @@ func Run(argv []string, o Options) (res Result) {
 	// that stored the output goes on the Result and the event.
 	var keptID string
 	g.keep, g.keepFailed = captureKept(o.Keep, &keptID, o.Session), captureKept(o.KeepFailed, &keptID, o.Session)
-	cmd := exec.Command(path, argv[1:]...)
+	cmd := exec.Command(path, programArgs(res.Family, argv)[1:]...)
 	cmd.Args[0] = argv[0]
 	cmd.Env = nonTTYEnv(os.Environ(), interactive)
 	ownProcessGroup(cmd)
