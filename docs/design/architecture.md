@@ -285,12 +285,16 @@ manual (see Known gaps).
 `updatedInput`, `AdviseAdapter` returns rewritten command with `downshift
 compact -- <cmd>` prefix; the harness runs the wrapped command and
 `execwrap` compacts output in real time when the family is recognized. (2)
-**Observe-only (all harnesses):** `PostToolUse` → `sensor` records tool output
-bytes and the hypothetical reduction `safe` mode would reach → `{}` (plus an
-optional status line). The model never sees a shorter result unless the
-wrapping path ran. For manual use, the user pipes output through `downshift
-context compress` or `downshift compact --`. Packages: `internal/shellwrap`,
-`internal/execwrap`, `internal/compressor`, `internal/sensor`.
+**Post-execution (`PostToolUse`):** where a harness declares `ReplacesToolOutput`
+(currently **Claude Code only**), `PostToolUse` compacts tool results after
+execution via `internal/postrun` (`updatedToolOutput` for Bash, Grep/Glob,
+Read above threshold, WebFetch, and `mcp__*`). On every other harness
+(`ReplacesToolOutput: no`), `PostToolUse` is observe-only: `internal/sensor`
+records tool output bytes and the hypothetical reduction `safe` mode would
+reach, and returns `{}` (plus an optional status line). For manual use, the
+user pipes output through `downshift context compress` or `downshift compact --`.
+Packages: `internal/shellwrap`, `internal/execwrap`, `internal/postrun`,
+`internal/compressor`, `internal/sensor`.
 With CCR on (the default; `DOWNSHIFT_CCR=0` turns it off; `"ccr": false` keeps only failed runs), `cmd/downshift` hands execwrap a `Keep` port backed by
 `internal/ccr`: the raw output is stored and the marker names its id for
 `downshift retrieve`. execwrap never imports ccr or contextopt.
@@ -374,7 +378,7 @@ tests, a security review or a production signal.
 |---|---|---|---|
 | Harness session policy | `setup` offers `model: opusplan`, `permissions.defaultMode: plan`, for Claude Code, each written only when the key is unset (`--no-session-policy` skips them); `enabledPlugins["cc-plugin-you-should-know@builtin"]: true` is opt-in (`--you-should-know`) because it is billed. On Claude Code `setup` also, outside `--dry-run`/`--undo`, runs model discovery (`discovery.Run`, 5 s) so session lists do not stay on handwritten values. The main agent's model is otherwise untouched. | D writes once, H enforces | `cmd/downshift/setup*.go`, `internal/discovery` |
 | Subagent routing | The flow above: one decision per spawn, rewrite or allow, fail open. | D decides, H applies | `internal/core`, adapters, `runHookAdapter` |
-| Context optimization | Native provider is **observe-only**: PostToolUse records tool output bytes and the reduction `safe` mode would reach; the hook never replaces the tool result the model sees (Claude Code would accept `updatedToolOutput`; Codex has no such channel). `downshift context compress` compacts piped output in `safe` mode as an explicit CLI step. Headroom is a companion: detected on PATH, recorded with `context enable headroom`, never installed, launched or wrapped. | D observes; X compresses | `internal/contextopt`, `internal/compressor`, `internal/sensor`, `providers/headroom` |
+| Context optimization | Where a harness declares `ReplacesToolOutput` (currently **Claude Code only**), `PostToolUse` compacts tool results after execution via `internal/postrun` (`updatedToolOutput` for Bash, Grep/Glob, Read above threshold, WebFetch, and `mcp__*`). On every other harness (`ReplacesToolOutput: no`), `PostToolUse` is observe-only (`internal/sensor` records tool output bytes and returns `{}`). `downshift context compress` compacts piped output in `safe` mode as an explicit CLI step. Headroom is a companion: detected on PATH, recorded with `context enable headroom`, never installed, launched or wrapped. | D compacts (Claude Code) / observes (other harnesses); X compresses | `internal/contextopt`, `internal/compressor`, `internal/postrun`, `internal/sensor`, `providers/headroom` |
 | Observability | Prompt-free `events.jsonl`; honor, resolved, child_ended and usage records; `stats`, `report`, `session`, `watch`, `probe` (maintainer). Reports expose token counts and no dollar amounts; the product uses no price. | D | `internal/telemetry`, `internal/childend` |
 | Diagnosis and recommendations | `doctor` (binary, state dir, catalog, hooks per harness, model override, quota, policy, context optimization, companion, semantic boost) with a `fix` per failed check; skills `downshift-setup`, `downshift-audit`, `downshift-tune` write nothing without a yes. | D | `cmd/downshift/doctor*.go`, `skills/` |
 | Benchmark and economic evaluation | Outcome evals and the routed-spawn report (tokens per completed task, rework per verdict). Public `benchmark/` holds the published report; datasets stay in downshift-labs. | D | `internal/outcome` |
@@ -392,9 +396,12 @@ tests, a security review or a production signal.
 - **Not an HTTP proxy.** Nothing sits between the harness and the model API.
 - **Not an LLM-in-the-loop router.** Classification is a scored signal table
   and a hash embedder, all local and deterministic.
-- **Does not edit tool results in flight.** The PostToolUse hook returns `{}`
-  (plus an optional status line); context compression is observe-only unless
-  the user pipes output through `downshift context compress` themselves.
+- **Does not edit tool results on harnesses without `ReplacesToolOutput`.** On
+  every harness with `ReplacesToolOutput: no`, `PostToolUse` is observe-only
+  (`internal/sensor` records bytes and returns `{}`). Where `ReplacesToolOutput`
+  is declared (currently **Claude Code only**), `PostToolUse` compacts tool
+  results after execution via `internal/postrun` (`updatedToolOutput` for Bash,
+  Grep/Glob, Read above threshold, WebFetch, and `mcp__*`).
 - **Does not store prompts.** Task text stays in memory for feature extraction;
   the event log, probe and telemetry carry metadata only.
 - **Does not run the subagent or guarantee the rewrite.** The harness executes
@@ -407,7 +414,7 @@ Downshift's codebase and documentation are structured strictly according to Clea
 | Domain Layer | Clean Architecture Role | Responsibilities & Invariants | Core Packages | Key Documents |
 |---|---|---|---|---|
 | **Domain 1: Subagent Model Routing & Guardrails** | Core Domain / Business Logic | Deterministic subagent routing, regex signal scoring, monotonic hash semantic boost, R1-R9 guardrails (holding unconfident moves under doubt), project tier floor (`.downshift/policy.json`), session candidate allowlists, and quota gating. Invariants: bounded reads (1 MiB), fail-open on timeout or error, zero network/LLM on hot path, zero prompt storage. | `internal/core`, `internal/classify`, `internal/fuse`, `internal/session`, `internal/quotamodel`, `internal/catalog`, `internal/semantic`, `internal/policyfile` | [../domains/subagent-routing.md](../domains/subagent-routing.md), [architecture.md](architecture.md), [router-generalization.md](router-generalization.md), [../reference/complexity-weights.md](../reference/complexity-weights.md), [../reference/session-models.md](../reference/session-models.md) |
-| **Domain 2: Output Compaction & Context Optimization** | Supporting Domain / Optimization | Native AST/JSON context compressor (`safe` mode CLI compaction), observe-only tool output sensor (PostToolUse byte measurement and hypothetical token reduction), Headroom companion detection & telemetry (`context enable headroom`), and initial session context policy (`opusplan`, plan mode). Invariants: PostToolUse hook never alters live output seen by the model (observe-only); companion tools are detected and recorded, never installed, wrapped, or launched. | `internal/contextopt`, `internal/compressor`, `internal/sensor`, `providers/headroom` | [../domains/context-optimization.md](../domains/context-optimization.md), [context-optimization.md](context-optimization.md), [../guides/companions.md](../guides/companions.md), [../../skills/downshift-tune/SKILL.md](../../skills/downshift-tune/SKILL.md) |
+| **Domain 2: Output Compaction & Context Optimization** | Supporting Domain / Optimization | Native AST/JSON context compressor (`safe` mode CLI compaction), post-execution compaction via `internal/postrun` where `ReplacesToolOutput` is declared (currently **Claude Code only**; `updatedToolOutput` for Bash, Grep/Glob, Read above threshold, WebFetch, and `mcp__*`), observe-only tool output sensor on all other harnesses (`internal/sensor` records bytes and returns `{}`), Headroom companion detection & telemetry (`context enable headroom`), and initial session context policy (`opusplan`, plan mode). Invariants: `PostToolUse` alters output only where `ReplacesToolOutput` is declared (observe-only elsewhere); companion tools are detected and recorded, never installed, wrapped, or launched. | `internal/contextopt`, `internal/compressor`, `internal/postrun`, `internal/sensor`, `providers/headroom` | [../domains/context-optimization.md](../domains/context-optimization.md), [context-optimization.md](context-optimization.md), [../guides/companions.md](../guides/companions.md), [../../skills/downshift-tune/SKILL.md](../../skills/downshift-tune/SKILL.md) |
 | **Domain 3: Observability, Evidence & Verification** | Telemetry, Auditing & Evaluation | Prompt-free event logging (`events.jsonl`), token savings reports (`stats`, `report`; one definition in `telemetry.Summarize`), verification reports (`verification: passed|failed|none`), capability matrix, and evidence ladder (rungs A-E). Invariants: telemetry persists metadata only; child-end tokens are stored as observed counts, and no dollar is written; unobserved ports remain absent, never inferred. | `internal/telemetry`, `internal/childend`, `internal/hookport`, `internal/accounting`, `internal/mainwork`, `internal/missedsavings`, `internal/operatorexport`, `internal/benchmark`, `internal/outcome` | [../domains/observability-telemetry.md](../domains/observability-telemetry.md), [engineering-loop.md](engineering-loop.md), [../reference/capability-matrix.md](../reference/capability-matrix.md), [../guides/report.md](../guides/report.md), [../guides/verification.md](../guides/verification.md), [../guides/evidence.md](../guides/evidence.md) |
 | **Domain 4: Harness Adapters & Packaging** | Interface Adapters & Delivery | Harness-specific edge I/O (Claude Code, Cursor, Codex, OpenCode, KiroCrew, Antigravity), fail-open hook runner (`runHookAdapter`), 5 packaging layers (Memory, Skills, Hooks, Agents, Plugin), and the Claude Code plugin. Invariants: adapters embed no routing policy; adapters only parse wire format and emit core decisions; panic recovery ensures fail-open allow. | `internal/adapters/*`, `cmd/downshift`, `mods`, `hooks` | [../domains/harness-adapters-packaging.md](../domains/harness-adapters-packaging.md), [../reference/harness-matrix.md](../reference/harness-matrix.md), [../contrib/layering.md](../contrib/layering.md), [mod-router.md](mod-router.md), [../guides/claude-code.md](../guides/claude-code.md) |
 
@@ -485,8 +492,8 @@ bundled: [companions.md](../guides/companions.md).
 
 These were re-measured on 2026-11-15. Nothing here is hidden elsewhere.
 
-1. **`telemetry` split into log/schema vs read-outs.** The `internal/` tree holds 797 non-test `.go`
-   files across 84 packages as of 2026-11-23
+1. **`telemetry` split into log/schema vs read-outs.** The `internal/` tree holds 905 non-test `.go`
+   files across 84 packages as of 2026-12-06
    (`find internal -name '*.go' -not -name '*_test.go' | wc -l`;
    `go list ./internal/... | wc -l`). `internal/telemetry` holds 38 non-test files
    (event schema, sanitization, log I/O, locking, rotation, pause, live state) and
