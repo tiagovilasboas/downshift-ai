@@ -12,26 +12,39 @@ import (
 )
 
 // observeMainWork records one main-session tool call (tool, category code and
-// hashed session) with a single append. Nothing is read: the session model's
-// tier is resolved at report time. A tool the capabilities do not list, or a
-// subagent call, returns first.
-func observeMainWork(payload map[string]any) {
+// hashed session) and returns any one-time frontier delegation nudge. A tool
+// the capabilities do not list, or a subagent call, returns "".
+func observeMainWork(payload map[string]any, r core.Resolver) string {
 	tool := stringFieldAny(payload, "tool_name", "toolName")
 	if tool == "" {
-		return
+		return ""
 	}
 	if _, listed := core.ClaudeCodeCaps.MainToolCategories[tool]; !listed {
-		return
+		return ""
 	}
 	transcript := stringFieldAny(payload, "transcript_path", "transcriptPath")
 	if isSubagentCall(payload, transcript) {
-		return
+		return ""
 	}
 	session := stringFieldAny(payload, "session_id", "sessionId", "sessionID")
 	if session == "" {
 		session = sessionFromTranscript(transcript)
 	}
-	mainwork.Observe(mainwork.Call{Harness: harnessID, Tool: tool, Session: telemetry.HashSessionID(session), ResultBytes: toolResultBytes(payload)}, core.ClaudeCodeCaps)
+	sessionModel := stringFieldAny(payload, "parent_model", "parentModel")
+	if sessionModel == "" {
+		sessionModel = configuredModel(
+			stringFieldAny(payload, "cwd"),
+			stringFieldAny(payload, "permission_mode", "permissionMode"),
+			r,
+		)
+	}
+	return mainwork.ObserveAndNudge(mainwork.Call{
+		Harness:      harnessID,
+		Tool:         tool,
+		Session:      telemetry.HashSessionID(session),
+		SessionModel: sessionModel,
+		ResultBytes:  toolResultBytes(payload),
+	}, core.ClaudeCodeCaps)
 }
 
 // toolResultBytes is the total length of the string values in tool_response,
