@@ -52,8 +52,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.29.7
+## New in v0.30.0
 
+- **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
 - **The full report is `downshift report` (`#351`)**: `/ds-agents report` and the pane's Full report button are gone; run `downshift report` in a terminal, and use Details in the pane for each agent.
 - **Wider compaction (`#346`, `#347`)**: a repo-wide `find` folds its paths by directory (2,521 to 902 bytes; rtk: 1,028), a plain `diff a b` is compacted instead of refused, a big log fetched with `curl` folds repeated lines and counts levels (1,018 to 397 bytes, failure line kept), and a file named like a failure no longer gets its own `git diff --stat` row.
@@ -66,7 +67,7 @@ downshift update
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 - **Real use** ([evidence](docs/evidence/real-usage-2026-12-06.md)): in the author's own use over 30 days, the compactor cut 37% of command output (about 21M tokens, estimated) and the agent read back about 1% of what it cut. One operator, not a controlled study. Run `downshift stats` to see yours.
 
-[v0.29.7 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.7.md)
+[v0.30.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.30.0.md)
 
 ## New in v0.25.0
 
