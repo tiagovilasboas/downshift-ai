@@ -52,8 +52,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.30.0
+## Novo na v0.30.1
 
+- **Mais compactação (`#359`, `#365`, `#366`)**: mais formas seguras de shell são envolvidas (comandos só de leitura, `cd ~/...`, globs seguros em `ls`/`grep`/`rg`/`head`/`tail`, pipes `cat`/`tr` só de stdin); depois da execução, um `Read` repetido do mesmo conteúdo é aparado, recortes de `sed -n`/`grep`/`rg` e `git log`/`diff`/`show`/`status` em pipe viram resumo, e um `git show <sha>` grande imprime um resumo do patch por arquivo.
+- **Falhas de `go test -v` mantêm suas linhas (`#364`)**: o corte balanceado não descarta mais as linhas `file.go:N:` que o `go test -v` imprime acima do `--- FAIL:`. Resultados de MCP só são cortados acima de 64 KiB, onde o agente raramente os relê.
+- **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 - **`go test` com falha fica mais curto (`#350`)**: a saída mantém as falhas byte a byte e deixa de contar os testes aprovados; `go test -v ./...` com uma falha vai de 161 para 131 bytes (tokf: 137, rtk: 186).
 - **O relatório completo é o `downshift report` (`#351`)**: o `/ds-agents report` e o botão Relatório completo do painel saíram; rode `downshift report` num terminal e use Detalhes no painel para cada agente.
@@ -66,7 +69,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.30.0](../releases/v0.30.0.md)
+[Notas da v0.30.1](../releases/v0.30.1.md)
 
 ## Novo na v0.25.0
 

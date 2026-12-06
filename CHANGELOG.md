@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-06
+
 ### Added
 
 - **Main-session frontier mechanical-work nudge.** `internal/mainwork` (`ObserveAndNudge`) emits a rate-limited (once per session, opt-out via `DOWNSHIFT_MAINWORK_NUDGE=0`, threshold via `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD`, default 25) `additionalContext` hint when a frontier main session accumulates repeated mechanical reads/searches/shell calls with zero subagent delegations (#361).
@@ -27,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Fallback to catalog `Lookup` for prefixed non-gateway models.** Models such as `opencode/big-pickle` no longer stay trapped in `GatewayTier` as `unknown` tier (#360).
 - **Treat abandoned quota snapshots as idle in `downshift doctor`.** `checkQuotaSource` no longer emits `doctorWarn` once a snapshot is past `ExpiresAt + StaleGrace` and the quota gate ignores it (#363).
+- **The balanced cut keeps a failed `go test -v` test's `file.go:N:` lines.** `go test -v` prints a test's `t.Error` and `t.Log` lines above its `--- FAIL:` header, so the rule that keeps lines after a failure never reached them; they are now kept for every failing test (#364).
 - **Updated `scripts/bench-proof/run.py` balanced fixture commands** to use `| cat -` so `PostToolUse` evaluates them after `| cat` pre-run wrapping became supported.
 
 ### Documentation
