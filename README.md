@@ -52,8 +52,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.30.0
+## New in v0.30.1
 
+- **Wider compaction (`#359`, `#365`, `#366`)**: more safe shell forms are wrapped (read-only single commands, `cd ~/...`, safe globs on `ls`/`grep`/`rg`/`head`/`tail`, stdin-only `cat`/`tr` pipes); after a run, a repeated `Read` of the same content is trimmed, `sed -n`/`grep`/`rg` slices and piped `git log`/`diff`/`show`/`status` fold, and a large `git show <sha>` prints a per-file patch digest.
+- **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results are cut only above 64 KiB, where the agent rarely reads them back.
+- **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
 - **The full report is `downshift report` (`#351`)**: `/ds-agents report` and the pane's Full report button are gone; run `downshift report` in a terminal, and use Details in the pane for each agent.
@@ -67,7 +70,7 @@ downshift update
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 - **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
 
-[v0.30.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.30.0.md)
+[v0.30.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.30.1.md)
 
 ## New in v0.25.0
 
