@@ -52,25 +52,38 @@ func tagSessions(command, tag string) string {
 }
 
 // insertAfterQuotedCompact replaces the " compact --" that follows each quoted
-// binary with with. The tail flags follow the binary as ` compact
-// --discard-stderr`, which also starts with the mark, so with lands before them.
+// absolute binary ('/<path>') with with. Tracking both single and double
+// quotes ensures a single quote inside a double-quoted kept segment (e.g.
+// `echo "don't" && ...`) never desynchronises tagging, and checking the leading
+// '/' prevents tagging an ordinary quoted word followed by " compact --".
 func insertAfterQuotedCompact(command, with string) string {
 	const mark = " compact --"
 	var b strings.Builder
-	in := false
+	var quote byte
+	singleStart := -1
 	for i := 0; i < len(command); i++ {
 		c := command[i]
 		b.WriteByte(c)
 		switch {
-		case c == '\\' && !in && i+1 < len(command):
+		case quote == 0 && c == '\\' && i+1 < len(command):
 			i++
 			b.WriteByte(command[i])
-		case c == '\'':
-			in = !in
-			if !in && strings.HasPrefix(command[i+1:], mark) {
+		case quote == '"' && c == '\\' && i+1 < len(command):
+			i++
+			b.WriteByte(command[i])
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+			if c == '\'' {
+				singleStart = i + 1
+			}
+		case quote != 0 && c == quote:
+			wasSingle := quote == '\''
+			quote = 0
+			if wasSingle && singleStart < i && command[singleStart] == '/' && strings.HasPrefix(command[i+1:], mark) {
 				b.WriteString(with)
 				i += len(mark)
 			}
+			singleStart = -1
 		}
 	}
 	return b.String()

@@ -14,20 +14,21 @@ type shapeCase struct {
 	reason      string
 	stage       string
 	wantSegment string // a form a deny or ask rule must be matched against
+	readOnly    bool
 }
 
 // w is the wrapper as the rewrite writes it for the test binary.
 const w = "'/bin/ds' compact -- "
 
-// checkShapes runs a table. Every command in it is a compound form, so none
-// is ever read-only: the limit a harness that approves the rewrite relies on.
+// checkShapes runs a table and verifies ReadOnly matches each row's expected
+// read-only status (refused, mutating, and chain forms stay false).
 func checkShapes(t *testing.T, cases []shapeCase) {
 	t.Helper()
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			d := Decide(c.cmd, "/bin/ds")
-			if ReadOnly(c.cmd) {
-				t.Errorf("ReadOnly(%q) = true, want a compound form never read-only", c.cmd)
+			if got := ReadOnly(c.cmd); got != c.readOnly {
+				t.Errorf("ReadOnly(%q) = %v, want %v", c.cmd, got, c.readOnly)
 			}
 			if c.want == "" {
 				if d.Rewrite || d.Reason != c.reason {

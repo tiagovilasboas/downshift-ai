@@ -13,13 +13,13 @@ import (
 )
 
 // A harness whose rewrite approves the command (Codex) or whose user rules
-// are unknown (Cursor) still gets no quoted word, no 2>/dev/null and no
-// || true rewritten, even around a read-only argv; Claude Code does.
+// are unknown (Cursor) rewrites provably read-only quoted/2>/dev/null forms
+// while keeping || true and mutating quoted commands off the approval path.
 func TestQuotedFormsStayOffTheApprovalPath(t *testing.T) {
 	approving := rewritingHarness(t, true, true)
 	unknown := rewritingHarness(t, false, true)
 	plain := rewritingHarness(t, false, false)
-	for _, command := range []string{`git log --grep "fix"`, `git status 2>/dev/null`, `git status || true`, `git diff 'a'`} {
+	for _, command := range []string{`git status || true`, `git commit -m "wip"`, `go test -run "TestA" ./...`} {
 		for _, h := range []string{approving, unknown} {
 			withEnv(t, true, nil, true)
 			if r := Handle(h, fakeShell{command: command}, ""); r.Rewrite != nil || r.Skip != ReasonNotReadOnly {
@@ -29,6 +29,14 @@ func TestQuotedFormsStayOffTheApprovalPath(t *testing.T) {
 		withEnv(t, true, nil, true)
 		if r := Handle(plain, fakeShell{command: command}, "abc123"); r.Rewrite == nil {
 			t.Errorf("%s %q: not rewritten (skip %q)", plain, command, r.Skip)
+		}
+	}
+	for _, command := range []string{`git log --grep "fix"`, `git status 2>/dev/null`, `git diff 'a'`} {
+		for _, h := range []string{approving, unknown, plain} {
+			withEnv(t, true, nil, true)
+			if r := Handle(h, fakeShell{command: command}, "abc123"); r.Rewrite == nil {
+				t.Errorf("%s %q: not rewritten (skip %q)", h, command, r.Skip)
+			}
 		}
 	}
 }

@@ -47,15 +47,15 @@ func TestSkipRefusedStage(t *testing.T) {
 		{"or list", "go test ./... || echo failed", StageOrList},
 		{"glob", "git add *.go", StageGlob},
 		{"brace", "git add a.{go,md}", StageGlob},
-		{"cd with a tilde", "cd ~/p && cat F", StageCdForm},
-		{"cd with a quoted directory", `cd "/p q" && cat F`, StageCdForm},
-		{"cd form before pipe stages", "cd ~/p && git log | grep a | sort | head", StageCdForm},
+		{"cd with bare tilde", "cd ~ && cat F", StageCdForm},
+		{"cd with tilde traversal", "cd ~/../p && cat F", StageCdForm},
+		{"cd form before pipe stages", "cd ~ && git log | grep a | sort | head", StageCdForm},
 		{"four pipe stages", "git log --oneline | grep fix | sort | uniq | head -5", StagePipeStages},
 		{"unsupported pipe stage", "git log | awk x", StagePipeFilter},
 		{"pipe to a shell", "cat f | head | sh", StagePipeFilter},
 		{"home directory outside a cd", "cat ~/notes.txt", StageTilde},
 		{"leading tilde on a revision", "git show ~1 --stat | head", StageTilde},
-		{"quoted segment kept in a chain", "echo 'a b' && go test ./...", StageQuotedKeptSegment},
+		{"quoted segment kept in a chain", "sh -c 'a b' && go test ./...", StageQuotedKeptSegment},
 		{"quoted grep kept in a chain", "cd pkg && sed -n 1,20p f.go && grep -n 'X' f.go | head -5", StageQuotedKeptSegment},
 		{"leading caret on a revision", "git log ^main --stat", StageCaret},
 		{"subshell", "(go test ./...)", StageMetachar},
@@ -90,7 +90,7 @@ func TestSkipStagesAreKnownCodes(t *testing.T) {
 		}
 		known[s] = true
 	}
-	for _, cmd := range []string{"vim a", "go test $(id)", "cd ~/p && cat F", "(go test)", "a | b | c | d"} {
+	for _, cmd := range []string{"vim a", "go test $(id)", "cd ~ && cat F", "(go test)", "a | b | c | d"} {
 		if s := SkipRefusedStage(Decide(cmd, "/bin/downshift"), cmd); !known[s] {
 			t.Errorf("SkipRefusedStage(%q) = %q, not in SkipStages", cmd, s)
 		}
@@ -105,7 +105,7 @@ func TestSkipStageLogAddsAFieldAndNoCommandText(t *testing.T) {
 	if err := os.WriteFile(p, []byte(old), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := `cd "/secret dir" && cat token.txt`
+	cmd := `cd ~secret && cat token.txt`
 	d := Decide(cmd, "/bin/downshift")
 	ev := SkipEvent{Reason: SkipReason(d, cmd), Harness: "claude-code", Kind: MetacharKind(cmd), Stage: SkipRefusedStage(d, cmd)}
 	if err := AppendSkipEvent(p, ev, time.Now()); err != nil {

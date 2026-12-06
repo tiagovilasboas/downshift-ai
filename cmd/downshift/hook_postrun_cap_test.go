@@ -20,7 +20,7 @@ import (
 func TestPostRun_PayloadOverOneMiB(t *testing.T) {
 	postRunEnv(t, true)
 	stdout := verboseGoTest(40000) // about 2.1 MB
-	payload := bashPost(t, "go test -v ./... 2>&1 | cat", stdout, "")
+	payload := bashPost(t, "go test -v ./... 2>&1 | cat -", stdout, "")
 	if int64(len(payload)) <= hookPayloadCap || int64(len(payload)) >= postRunPayloadCap {
 		t.Fatalf("payload %d bytes, want between the two caps", len(payload))
 	}
