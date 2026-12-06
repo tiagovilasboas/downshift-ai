@@ -54,9 +54,9 @@ func TestCompact_VerboseNonBashTools(t *testing.T) {
 		wantFamily  string
 	}{
 		{
-			name:        "mcp large text compacted",
+			name:        "mcp large text compacted with a configured threshold",
 			in:          hookport.ToolOutput{Category: core.CategoryOther, VerboseKind: VerboseKindMCP, Content: largeText, HasContent: true, ExitCode: -1},
-			opts:        Options{Keep: keepOK, Balanced: true},
+			opts:        Options{Keep: keepOK, Balanced: true, BalanceThreshold: PostRunBalanceThreshold},
 			wantConsid:  true,
 			wantReplace: true,
 			wantFamily:  string(FamilyMCPTool),
@@ -238,7 +238,7 @@ func TestCompact_MCPJSONPruningAndFallback(t *testing.T) {
 		res := Compact(caps, hookport.ToolOutput{
 			Category: core.CategoryOther, VerboseKind: VerboseKindMCP,
 			Content: raw, HasContent: true, ExitCode: -1,
-		}, Options{Keep: keep, Balanced: true})
+		}, Options{Keep: keep, Balanced: true, BalanceThreshold: PostRunBalanceThreshold})
 		if !res.Replaced || res.KeptID != "ccrmcpbig001" || string(stored) != raw {
 			t.Fatalf("expected pruned+balanced MCP JSON with full raw in CCR: replaced=%v id=%q", res.Replaced, res.KeptID)
 		}
@@ -351,7 +351,7 @@ func TestCompact_VerboseShortLogBalanceBytesScaledFallback(t *testing.T) {
 				Content:     raw,
 				HasContent:  true,
 				ExitCode:    -1,
-			}, Options{Keep: keep, Balanced: true})
+			}, Options{Keep: keep, Balanced: true, BalanceThreshold: PostRunBalanceThreshold})
 			if !res.Replaced || !res.Compacted || res.KeptID != "ccrscaled001" {
 				t.Fatalf("%s: expected BalanceBytesScaled compaction, got %+v", kind, res)
 			}

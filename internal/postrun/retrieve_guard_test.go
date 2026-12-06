@@ -140,7 +140,7 @@ func TestCompact_NeverRecompactsMCPRetrieve(t *testing.T) {
 		Content:     over16KText,
 		HasContent:  true,
 		ExitCode:    -1,
-	}, Options{Keep: keepOK, Balanced: true})
+	}, Options{Keep: keepOK, Balanced: true, BalanceThreshold: PostRunBalanceThreshold})
 	if !other.Compacted || !other.Replaced {
 		t.Fatalf("non-downshift MCP tool should still compact, got Compacted=%v Replaced=%v", other.Compacted, other.Replaced)
 	}

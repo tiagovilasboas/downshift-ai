@@ -2,6 +2,15 @@
 
 # Real usage, one operator: the last 30 days to 2026-12-06
 
+> **Correction, 2026-12-06.** The first version of this page led with a 37% cut and about 21M tokens as a usage claim.
+> That figure is not clean: about two thirds of the net cut came from 100 `curl` and `wget` runs on a single day that
+> look like compactor development or bench traffic, not everyday work. Two days (2026-12-01 and 2026-12-04, large-fetch development and a head-to-head bench) carry about 77% of the total cut; curl and wget alone are about 65%. The totals below are kept only as "all logged
+> runs, including development and bench traffic". The clean figures, from five follow-up studies on the same 30 days,
+> are in [real-usage-studies-2026-12-06.md](real-usage-studies-2026-12-06.md): on hook-routed Claude Code agent runs
+> the compactor offered the model 50.5% fewer bytes on the runs it cut (95% CI 48.7-54.6%), 16.1% of all hook-routed
+> command output (10.3 of 64.0 MB). These are net of read-back, over 2026-11-06 to 2026-12-06 00:00Z; the gross hook-routed
+> cut is 17.5% (10.9 of 62.5 MB, to 2026-12-05). The agent read back 4.0% of the cut bytes (95% CI 1.1-8.3%).
+
 What this page answers: over 30 days of real work, how much command output did the compactor cut, how much of it did the
 agent ask to read back, and how much of the subagent work ran on a cheaper model than the session?
 Source: `downshift stats --days=30 --detail` and `downshift report --days=30 --text`, run on 2026-12-06 on the
@@ -10,18 +19,20 @@ money figures.
 
 Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 
-## The compactor
+## The compactor (all logged runs, including development and bench traffic)
+
+These totals are not a usage claim; see the correction above.
 
 | Measure | Last 30 days |
 |---|--:|
 | Compacted runs | 3,869 |
 | Command output seen | 215.8 MB |
-| Net cut | 80.6 MB (37%) |
-| Tokens cut (estimate: saved bytes / 4) | about 21.1M |
+| Net cut | 80.6 MB (37% of all logged output) |
+| Tokens cut (estimate: saved bytes / 4) | about 21.1M, of which about two thirds is the one-day curl/wget traffic |
 | Read back with `downshift retrieve` | 1.0 MB |
 
-The agent read back 1.0 MB of the 80.6 MB that was cut, about 1% (1.2% before rounding). Most of what the compactor
-removed was never needed again. Every cut keeps the original in CCR, so a read-back is always possible.
+Across all logged runs the agent read back 1.0 MB of the 80.6 MB that was cut, about 1% (1.2% before rounding); the
+hook-routed agent runs in the studies page read back 4.0%. Most of what the compactor removed was not read back. Every cut keeps the original in CCR, so a read-back is always possible.
 
 ### Concentration in HTTP fetches
 
@@ -48,7 +59,7 @@ fetch benchmarks were built and run. Typical non-benchmark engineering days save
 | Claude Code spawns observed against a session model | 681 |
 | Ran below the session model | 500 of 681 spawns |
 | Billable tokens below the session model | 59.3M of 95.4M (62%) |
-| Of which by a Downshift rewrite | 180 spawns (20.2M tokens) |
+| Of which by a Downshift rewrite | 180 spawns (20.2M tokens), including controlled-study runs on 2026-11-16; see the correction above |
 | Quota estimate, mid-tier units | 1,213.1M of 3,885.8M, 31.2% lower than on the session model |
 
 Billable means input + output + cache write; cache read (2,042.8M tokens, 96.4% cache hit) is counted apart. The quota

@@ -206,8 +206,9 @@ func balanceLog(lines []string, lim BalanceLimits) []string {
 	}
 	mid := lines[lim.LogHead : len(lines)-lim.LogTail]
 	kept, gap, after := 0, 0, 0
-	for _, l := range mid {
-		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l)
+	goLoc := goFailLocations(mid)
+	for i, l := range mid {
+		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l) || goLoc[i]
 		if failure {
 			after = balanceLogAfter
 		} else if after > 0 {
