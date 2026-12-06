@@ -53,9 +53,11 @@ func TiersVs(harness, baseline, ran string) (base, got int, ok bool) {
 	if _, base, ok = DirectionCatalog.Lookup(harness, baseline); !ok {
 		return 0, 0, false
 	}
+	ok = false
 	if IsGatewayModel(ran) {
 		got, ok = DirectionCatalog.GatewayTier(ran)
-	} else {
+	}
+	if !ok {
 		_, got, ok = DirectionCatalog.Lookup(harness, ran)
 	}
 	return base, got, ok
