@@ -75,6 +75,12 @@ one file, two in three for several, against one in a hundred for a cut search), 
 costs more than the cut saved. `cd`, `pwd`, `echo` and `true` segments are ignored; any
 doubt and a failed run keep 4 KiB; a configured `balanced_threshold_kb` replaces all four.
 
+A harness tool result (not a shell command) has its own sizes: `WebFetch` is cut above
+4 KiB and an `mcp__*` result above 64 KiB (`postrun.MCPBalanceThreshold`); a configured
+`balanced_threshold_kb` replaces both. MCP JSON is still pruned from 512 bytes. The agent
+read back 39% to 83% of the MCP results of 4 KiB and more that were cut (one operator, 30
+days), and none of 143 under 4 KiB.
+
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
 off; `downshift doctor` shows the mode, the threshold and the line caps in effect as
 `compactor mode`.

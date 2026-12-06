@@ -137,8 +137,18 @@ func checkQuotaSource(add func(id, status, detail, fix string), env doctorEnv, h
 		if src == "" {
 			src = "unrecognised source"
 		}
-		age := humanAge(env.Now().Sub(snap.ObservedAt))
-		if snap.StaleAfterObserved(env.Now()) {
+		now := env.Now()
+		age := humanAge(now.Sub(snap.ObservedAt))
+		if snap.Abandoned(now) && (env.Getenv == nil || env.Getenv("DOWNSHIFT_QUOTA_MODE") != "required") {
+			refresh := "refreshed by the harness or `downshift quota import`"
+			if src == "claude-statusline" {
+				refresh = "the next interactive `claude` session refreshes it (or `downshift quota import`)"
+			}
+			add("quota source", doctorOK,
+				fmt.Sprintf("%s, observed %s ago; idle and ignored by the quota gate until %s", src, age, refresh), "")
+			break
+		}
+		if snap.StaleAfterObserved(now) {
 			fix := fmt.Sprintf("a snapshot refreshes only when the harness statusline bridge or `downshift quota import` writes a new one; run `downshift quota status --harness %s` to check", h)
 			if src == "claude-statusline" {
 				fix = claudeStatuslineFix

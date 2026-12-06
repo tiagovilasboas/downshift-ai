@@ -36,7 +36,7 @@ func runQuota(args []string, in io.Reader, out, errOut io.Writer) int {
 	h := fs.String("harness", "", "harness whose quota is observed")
 	source := fs.String("source", "", "codex-usage, claude-statusline, cursor-usage, normalized")
 	ttl := fs.Duration("ttl", 5*time.Minute, "observation lifetime (maximum 15m)")
-	transcript := fs.String("transcript", "", "explicit local Codex transcript path")
+	transcript := fs.String("transcript", "", "local Codex transcript path (defaults to latest rollout-*.jsonl)")
 	model := fs.String("model", "", "exact model to inspect (status)")
 	if fs.Parse(args[1:]) != nil {
 		return 2
@@ -73,11 +73,17 @@ func runQuota(args []string, in io.Reader, out, errOut io.Writer) int {
 	var err error
 	switch args[0] {
 	case "collect":
-		if caps, _ := harnessCaps(*h); !caps.TranscriptQuota || *transcript == "" {
-			fmt.Fprintln(errOut, "collect requires --harness codex --transcript PATH")
+		if caps, _ := harnessCaps(*h); !caps.TranscriptQuota {
+			fmt.Fprintln(errOut, "collect requires --harness codex [--transcript PATH]")
 			return 2
 		}
-		s, err = quota.CollectCodex(*transcript, *ttl)
+		path := *transcript
+		if path == "" {
+			path, err = quota.FindLatestCodexTranscript()
+		}
+		if err == nil {
+			s, err = quota.CollectCodex(path, *ttl)
+		}
 	case "import":
 		b, readErr := io.ReadAll(io.LimitReader(in, (1<<20)+1))
 		if readErr != nil || len(b) > 1<<20 {
