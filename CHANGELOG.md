@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- **Corrected the real-usage headline and published the five-study battery.** `docs/evidence/real-usage-studies-2026-12-06.md` replaces the 37% / about 21M tokens claim, which included development and bench traffic, with figures for hook-routed Claude Code agent runs; the summary page, README, release notes and evidence guide are updated.
+
 ## [0.30.0] - 2026-12-06
 
 ### Added

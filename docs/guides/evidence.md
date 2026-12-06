@@ -76,9 +76,11 @@ Source: `internal/telemetry/aggregate.go` (`Aggregate`), `export.go`, [stats-exp
   about 1.0M to 3.5M–4.5M) applies the new compaction rules to one operator's last 30 days of recorded tool output. It
   is below rung B: no saving was observed after the change. Method, inputs and limits:
   [compaction-projection-2026-11-17.md](../evidence/compaction-projection-2026-11-17.md).
-- **One operator's real 30 days, in tokens.** [real-usage-2026-12-06.md](../evidence/real-usage-2026-12-06.md): the
-  compactor cut 37% of 215.8 MB of command output (about 21.1M tokens, estimated as bytes / 4) and 1.0 MB was read back;
-  62% of Claude Code subagent billable tokens ran below the session model. Self-selected use, not a controlled study.
+- **One operator's real 30 days, in tokens.** [real-usage-studies-2026-12-06.md](../evidence/real-usage-studies-2026-12-06.md):
+  on hook-routed Claude Code agent runs the compactor offered the model 50.5% fewer bytes on the runs it cut (95% CI
+  48.7-54.6%), 16.1% of hook-routed command output; 4.0% of cut bytes were read back. Downshift rewrote 183 of 746
+  spawns (24.5%). The earlier [summary page](../evidence/real-usage-2026-12-06.md) carries a correction: its 37% figure
+  included development and bench traffic. Self-selected use, not a controlled study.
 
 ## C. Saving measured in controlled benchmarks
 
