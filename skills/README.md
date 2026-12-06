@@ -1,6 +1,6 @@
 # Skills shipped with Downshift
 
-Seven skills, seven jobs, no overlap. They are plain `SKILL.md` files any
+Eight skills, eight jobs, no overlap. They are plain `SKILL.md` files any
 harness can read; the Claude Code plugin ships them as `/downshift:<name>`.
 
 | Skill | Job | Writes? | When to stop using it |
@@ -10,6 +10,7 @@ harness can read; the Claude Code plugin ships them as `/downshift:<name>`.
 | `harness-engineer` | six steps: restate, split by story points, parallelize, keep small work local, leave mechanical spawns unpinned, check with `session --why` and `report` | never | keep while you delegate work |
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
 | `downshift-squad` | invoke specialized agent squads for coordinated multi-agent work: `squad coder "task"`, `squad core "task"`, `squad downshift "full project"` | never | keep; the orchestration layer |
+| `agent-desktop` | desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep; falls back to computer use when the CLI is missing |
 | `ponytail` | lazy senior dev mode: smallest change that fully solves the task, delete > add, no abstraction for later | never | keep; the default coding philosophy |
 | `web-motion` | playbook for smooth web animation on the compositor, including the agent-swarm build effect; used by `coder-front` | never | keep for frontend motion work; plugin only, see below |
 
