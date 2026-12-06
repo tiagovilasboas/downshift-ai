@@ -69,7 +69,8 @@ func ranTierOf(harness, model string) RanTier {
 	var ok bool
 	if telemetry.IsGatewayModel(model) {
 		rank, ok = telemetry.DirectionCatalog.GatewayTier(model)
-	} else {
+	}
+	if !ok {
 		_, rank, ok = telemetry.DirectionCatalog.Lookup(harness, model)
 	}
 	if !ok {

@@ -76,3 +76,63 @@ func TestHigherRan(t *testing.T) {
 		}
 	}
 }
+
+func TestRanTiers_OpenCodePrefixedModels(t *testing.T) {
+	withAllowlist(t)
+	const ocHarness = "opencode"
+	in, out := int64(1000), int64(500)
+
+	cases := []struct {
+		name           string
+		from           string
+		to             string
+		wantTier       RanTier
+		wantObserved   bool
+		wantUnobserved int
+	}{
+		{
+			name:         "opencode/big-pickle ranks as frontier",
+			from:         "opencode/big-pickle",
+			to:           "opencode/big-pickle",
+			wantTier:     RanFrontier,
+			wantObserved: true,
+		},
+		{
+			name:         "opencode/deepseek-v4.1-flash-free ranks as small",
+			from:         "opencode/big-pickle",
+			to:           "opencode/deepseek-v4.1-flash-free",
+			wantTier:     RanSmall,
+			wantObserved: true,
+		},
+		{
+			name:           "vendor/unlisted-model stays unknown and unobserved",
+			from:           "opencode/big-pickle",
+			to:             "vendor/unlisted-model",
+			wantTier:       RanUnknown,
+			wantObserved:   false,
+			wantUnobserved: 1,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			decision := telemetry.Event{
+				CorrelationID: "d", Harness: ocHarness, SessionID: "s",
+				Outcome: telemetry.OutcomeRewriteEmitted, ParentModel: tc.from, FromModel: tc.from, ToModel: tc.to,
+			}
+			usage := telemetry.Event{
+				CorrelationID: "u", Harness: ocHarness, SessionID: "s",
+				Outcome: telemetry.OutcomeUsage, LinkedDecision: "d",
+				FromModel: tc.from, ToModel: tc.to, InputTokens: &in, OutputTokens: &out,
+			}
+			events := []telemetry.Event{decision, usage}
+			gotTier := RanTiers(events)[SpawnRef{ocHarness, "d"}]
+			if gotTier != tc.wantTier {
+				t.Fatalf("RanTiers = %q, want %q", gotTier, tc.wantTier)
+			}
+			row := RoutingTokens(events).ByHarness[ocHarness]
+			if row.Observed() != tc.wantObserved || row.UnobservedSpawns != tc.wantUnobserved {
+				t.Fatalf("RoutingTokens row = %+v, want observed=%v unobserved=%d", row, tc.wantObserved, tc.wantUnobserved)
+			}
+		})
+	}
+}
