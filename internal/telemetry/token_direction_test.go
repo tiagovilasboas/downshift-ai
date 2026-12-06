@@ -96,3 +96,70 @@ func TestTokenDirection_Placement(t *testing.T) {
 		})
 	}
 }
+
+func TestTiersVs_PrefixedCatalogFallback(t *testing.T) {
+	cat := catalog.Load()
+	prev := telemetry.DirectionCatalog
+	telemetry.DirectionCatalog = catalog.TierViewOf(cat)
+	t.Cleanup(func() { telemetry.DirectionCatalog = prev })
+
+	const harness = "opencode"
+	cases := []struct {
+		name     string
+		baseline string
+		ran      string
+		wantOK   bool
+		wantBase int
+		wantGot  int
+		wantDir  string
+	}{
+		{
+			name:     "frontier baseline downshifted to small zen model",
+			baseline: "opencode/big-pickle",
+			ran:      "opencode/deepseek-v4.1-flash-free",
+			wantOK:   true,
+			wantBase: telemetry.TierRankFrontier,
+			wantGot:  telemetry.TierRankSmall,
+			wantDir:  telemetry.TokenCheaper,
+		},
+		{
+			name:     "small baseline upshifted to frontier zen model",
+			baseline: "opencode/deepseek-v4.1-flash-free",
+			ran:      "opencode/big-pickle",
+			wantOK:   true,
+			wantBase: telemetry.TierRankSmall,
+			wantGot:  telemetry.TierRankFrontier,
+			wantDir:  telemetry.TokenPricier,
+		},
+		{
+			name:     "same frontier zen model is unchanged",
+			baseline: "opencode/big-pickle",
+			ran:      "opencode/big-pickle",
+			wantOK:   true,
+			wantBase: telemetry.TierRankFrontier,
+			wantGot:  telemetry.TierRankFrontier,
+			wantDir:  telemetry.TokenUnchanged,
+		},
+		{
+			name:     "unknown vendor-prefixed model stays unattributed",
+			baseline: "opencode/big-pickle",
+			ran:      "vendor/unlisted-model",
+			wantOK:   false,
+			wantDir:  telemetry.TokenUnattributed,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			base, got, ok := telemetry.TiersVs(harness, tc.baseline, tc.ran)
+			if ok != tc.wantOK {
+				t.Fatalf("TiersVs ok = %v, want %v", ok, tc.wantOK)
+			}
+			if ok && (base != tc.wantBase || got != tc.wantGot) {
+				t.Fatalf("TiersVs tiers = (%d, %d), want (%d, %d)", base, got, tc.wantBase, tc.wantGot)
+			}
+			if dir := telemetry.DirectionVs(harness, tc.baseline, tc.ran); dir != tc.wantDir {
+				t.Fatalf("DirectionVs = %q, want %q", dir, tc.wantDir)
+			}
+		})
+	}
+}

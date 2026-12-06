@@ -113,10 +113,11 @@ Next: open a new harness session, then run "downshift session"
 	"stats": `downshift stats — Decisions and the tiers spawns ran on
 
 Usage:
-  downshift stats [--days=N] [--by-harness] [--detail | --export]
+  downshift stats [--days=N | --since=D] [--by-harness] [--detail | --export]
 
 Flags:
   --days=N        Look back N days (default 30; 0 = all time)
+  --since=D       Look back window: 24h, 7d, 2w (alternative to --days)
   --by-harness    Markdown table: spawns, tier and effort per harness
   --detail        Full report: units, honor, quota, usage, per-session tokens
   --export        Print a pasteable JSON summary without prompts
@@ -130,11 +131,12 @@ Next: downshift report, for the rework and tokens per completed task of routed s
 	"report": `downshift report — Measured: routed spawns, tokens per completed task, rework per verdict
 
 Usage:
-  downshift report [--days=N] [--json|--text]
+  downshift report [--days=N | --since=D] [--json|--text]
   downshift report clear [--dry-run] [--yes]
 
 Flags:
   --days=N   Look back N days (default 30)
+  --since=D  Look back window: 24h, 7d, 2w (alternative to --days)
   --json     Machine-readable output
   --text     Plain columns for a terminal (same figures)
 
