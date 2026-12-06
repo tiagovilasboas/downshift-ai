@@ -25,7 +25,7 @@ const (
 	readDedupMaxFiles = 512
 	readDedupTempAge  = time.Minute
 	readDedupMaxSpans = 16
-	readDedupMaxLines = 4096
+	readDedupMaxLines = 16384
 )
 
 type readToolInput struct {
@@ -90,7 +90,7 @@ func dedupReadAt(sessionID string, toolInput json.RawMessage, rawOutput string, 
 
 	var spans []readSpan
 	recorded := false
-	if prev, prevHit := readDedupSnapshot(keyPath, readDedupTTL, now); prevHit && prev.MTime == mtime && prev.Size == size {
+	if prev, prevHit := readDedupSnapshot(keyPath, readDedupTTL, now); prevHit {
 		var live []readSpan
 		for _, s := range prev.Spans {
 			age := now.Sub(time.Unix(0, s.At))
@@ -102,18 +102,13 @@ func dedupReadAt(sessionID string, toolInput json.RawMessage, rawOutput string, 
 		if hit {
 			if len(rawOutput) >= readDedupMinBytes && ccrID != "" {
 				arg := readRetrieveArg(sessionID, ccrID)
-				ptr := fmt.Sprintf("[downshift: unchanged %s lines %d-%d (%d B) already read in lines %d-%d this session; downshift retrieve %s]\n",
-					filepath.Base(cleanPath), cur.Start, cur.End, len(rawOutput), matched.Start, matched.End, arg)
-				if exact {
-					ptr = fmt.Sprintf("[downshift: unchanged %s (%d lines, %d B) already read in this session; downshift retrieve %s]\n",
-						filepath.Base(cleanPath), countLines(rawOutput), len(rawOutput), arg)
-				}
+				ptr := formatDedupPointer(cleanPath, rawOutput, arg, exact, cur, matched)
 				if len(ptr) < len(rawOutput) {
 					return ptr, true
 				}
 			}
 			spans, recorded = live, true
-		} else if !stale {
+		} else if !stale && prev.MTime == mtime && prev.Size == size {
 			for _, s := range live {
 				if (s.Offset == cur.Offset && s.Limit == cur.Limit) || (len(cur.LineHashes) > 0 && cur.Start <= s.Start && cur.End >= s.End) {
 					continue
@@ -142,7 +137,7 @@ func buildReadSpan(offset, limit int, raw string, now time.Time) readSpan {
 	}
 	span := readSpan{
 		Offset: offset, Limit: limit, Start: start, End: start + len(lineSpans) - 1,
-		At: now.UnixNano(), ContentHash: hex.EncodeToString(sum[:16]),
+		At: now.UnixNano(), ContentHash: hex.EncodeToString(sum[:]),
 	}
 	if len(lineSpans) > 0 && len(lineSpans) <= readDedupMaxLines {
 		hashes := make([]string, len(lineSpans))
