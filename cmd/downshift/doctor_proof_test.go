@@ -72,26 +72,40 @@ func TestDoctor_QuotaSourceStaleness(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		expiredAgo time.Duration // storeQuota observes one minute before expiry
+		required   bool
 		want       string
 		wantFix    bool
-		effect     string // what the gate does, per core.StaleQuotaHold
+		wantSub    string // expected detail substring
 	}{
-		{"fresh", -time.Minute, doctorOK, false, ""},
-		{"exactly at the limit", 14 * time.Minute, doctorOK, false, ""},
-		{"just past the limit", 15 * time.Minute, doctorWarn, true, "holds model rewrites"},
-		{"nine days", 9 * 24 * time.Hour, doctorWarn, true, "ignores it"},
+		{"fresh", -time.Minute, false, doctorOK, false, ""},
+		{"exactly at the limit", 14 * time.Minute, false, doctorOK, false, ""},
+		{"just past the limit", 15 * time.Minute, false, doctorWarn, true, "holds model rewrites"},
+		{"abandoned idle nine days", 9 * 24 * time.Hour, false, doctorOK, false, "idle and ignored by the quota gate"},
+		{"abandoned in required mode", 9 * 24 * time.Hour, true, doctorWarn, true, "holds model rewrites"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newDoctorFixture(t)
 			writeFile(t, filepath.Join(f.home, ".claude", "settings.json"), claudeSettings(f.bin))
 			f.storeQuota(t, tc.expiredAgo)
+			if tc.required {
+				t.Setenv("DOWNSHIFT_QUOTA_MODE", "required")
+				f.env.Getenv = func(k string) string {
+					if k == "DOWNSHIFT_QUOTA_MODE" {
+						return "required"
+					}
+					return ""
+				}
+			}
 			c := f.check(t, buildDoctorReport(f.env), "claude-code", "quota source")
 			wantStatus(t, c, tc.want)
 			if tc.wantFix && (!strings.Contains(c.Detail, "freshness limit") || !strings.Contains(c.Detail, "15m") || !strings.Contains(c.Fix, "interactive terminal") || !strings.Contains(c.Fix, "claude -p")) {
 				t.Errorf("stale detail/fix should state age, limit and why the statusline never refreshed: %q / %q", c.Detail, c.Fix)
 			}
-			if tc.effect != "" && !strings.Contains(c.Detail, tc.effect) {
-				t.Errorf("stale detail must match the gate (%q): %q", tc.effect, c.Detail)
+			if !tc.wantFix && c.Fix != "" {
+				t.Errorf("non-warning quota source must not emit a fix: %q", c.Fix)
+			}
+			if tc.wantSub != "" && !strings.Contains(c.Detail, tc.wantSub) {
+				t.Errorf("detail must contain %q: %q", tc.wantSub, c.Detail)
 			}
 			if strings.Contains(c.Detail, "runs on a stale reading") {
 				t.Errorf("the gate never routes on a stale reading: %q", c.Detail)
