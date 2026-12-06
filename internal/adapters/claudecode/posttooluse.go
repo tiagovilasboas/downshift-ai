@@ -105,7 +105,13 @@ func HandlePostToolUse(raw []byte, binaryVersion string, r core.Resolver) (Outpu
 	if sensor.Observes(core.ClaudeCodeCaps.CategoryOf(stringFieldAny(payload, "tool_name", "toolName"))) {
 		recordSensorToolObservation(payload, telemetry.HashSessionID(stringFieldAny(payload, "session_id", "sessionId", "sessionID")))
 	}
-	observeMainWork(payload)
+	if nudge := observeMainWork(payload, r); nudge != "" {
+		if neutral.HookSpecificOutput == nil {
+			neutral.HookSpecificOutput = &HookSpecificOutput{HookEventName: "PostToolUse", AdditionalContext: nudge}
+		} else {
+			neutral.HookSpecificOutput.AdditionalContext = nudge
+		}
+	}
 	observeSkillUse(payload, binaryVersion)
 
 	ce, ok := parsePostToolUse(payload)

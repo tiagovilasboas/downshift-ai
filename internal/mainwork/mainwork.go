@@ -45,10 +45,11 @@ type Record struct {
 // Call is what an adapter parsed from a tool-event payload. Subagent is true
 // when the payload says the call came from a subagent (an agent id is present).
 type Call struct {
-	Harness  string
-	Tool     string
-	Session  string // hashed session id, may be empty
-	Subagent bool
+	Harness      string
+	Tool         string
+	Session      string // hashed session id, may be empty
+	Subagent     bool
+	SessionModel string // optional session/parent model id or alias
 	// ResultBytes is the byte length of the tool's result as the adapter
 	// measured it; 0 means unknown. Only the length crosses, never the text.
 	ResultBytes int
@@ -100,13 +101,7 @@ func Append(p string, rec Record) error {
 
 // Observe records a call in the default log. Fail-open: errors are dropped.
 func Observe(c Call, caps core.HarnessCapabilities) {
-	rec, ok := Build(c, caps, time.Now())
-	if !ok {
-		return
-	}
-	if p, err := Path(); err == nil {
-		_ = Append(p, rec)
-	}
+	_ = ObserveAndNudge(c, caps)
 }
 
 // Read returns the records at p; a missing file is empty.
