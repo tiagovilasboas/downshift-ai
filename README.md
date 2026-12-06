@@ -64,6 +64,7 @@ downshift update
 - **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
+- **Real use** ([evidence](docs/evidence/real-usage-2026-12-06.md)): in the author's own use over 30 days, the compactor cut 37% of command output (about 21M tokens, estimated) and the agent read back about 1% of what it cut. One operator, not a controlled study. Run `downshift stats` to see yours.
 
 [v0.29.7 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.29.7.md)
 
