@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -76,7 +77,7 @@ func TestQuotaCollectGatedByCapability(t *testing.T) {
 		rc := runQuota([]string{"collect", "--harness", h, "--transcript", filepath.Join(t.TempDir(), "missing")}, strings.NewReader(""), &out, &errOut)
 		return rc, errOut.String()
 	}
-	const want = "collect requires --harness codex --transcript PATH"
+	const want = "collect requires --harness codex [--transcript PATH]"
 	if rc, msg := run("cursor"); rc != 2 || !strings.Contains(msg, want) {
 		t.Fatalf("cursor: %d %q", rc, msg)
 	}
@@ -109,5 +110,60 @@ func TestQuotaStatusCarriesClaudeHeadroom(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), `"headroom":{"harness":"claude-code","strain":"critical","window":"week","used_pct":100}`) {
 		t.Fatalf("status lacks the headroom verdict: %s", out.String())
+	}
+}
+
+func TestQuotaCollectAutoDiscoversLatestCodexTranscript(t *testing.T) {
+	codexHome := t.TempDir()
+	sessionsDir := filepath.Join(codexHome, "sessions")
+	quotaFile := filepath.Join(t.TempDir(), "quota.json")
+	t.Setenv("CODEX_HOME", codexHome)
+	t.Setenv("DOWNSHIFT_QUOTA_FILE", quotaFile)
+
+	now := time.Now().UTC().Truncate(time.Second)
+	resetAt := now.Add(time.Hour).Unix()
+	writeRollout := func(rel string, observedAt, modTime time.Time, primaryUsed float64) {
+		t.Helper()
+		p := filepath.Join(sessionsDir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		line, err := json.Marshal(map[string]any{
+			"timestamp": observedAt,
+			"type":      "event_msg",
+			"payload": map[string]any{
+				"type": "token_count",
+				"rate_limits": map[string]any{
+					"limit_id":  "codex",
+					"primary":   map[string]any{"used_percent": primaryUsed, "resets_at": resetAt},
+					"secondary": map[string]any{"used_percent": 10.0, "resets_at": resetAt},
+				},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, append(line, '\n'), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, modTime, modTime); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writeRollout("2026/12/05/rollout-2026-12-05T10-00-00-old.jsonl", now.Add(-2*time.Minute), now.Add(-2*time.Minute), 80)
+	writeRollout("2026/12/06/rollout-2026-12-06T10-00-00-new.jsonl", now.Add(-20*time.Second), now.Add(-20*time.Second), 25)
+
+	var out, errOut bytes.Buffer
+	rc := runQuota([]string{"collect", "--harness", "codex"}, strings.NewReader(""), &out, &errOut)
+	if rc != 0 {
+		t.Fatalf("collect without --transcript failed: rc=%d stderr=%q", rc, errOut.String())
+	}
+	s, state := quota.LoadDetailed("codex")
+	if state != quota.CachePresent || s == nil {
+		t.Fatalf("expected persisted codex snapshot, got (%+v, %v)", s, state)
+	}
+	if s.Source != "codex-transcript" || len(s.Windows) == 0 || s.Windows[0].UsedPercent == nil || *s.Windows[0].UsedPercent != 25 {
+		t.Fatalf("expected newest rollout snapshot (25%%), got %+v", s)
 	}
 }

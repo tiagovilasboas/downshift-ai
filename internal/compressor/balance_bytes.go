@@ -67,8 +67,9 @@ func balanceBytes(text []byte, budgetHead, budgetTail, budgetKeep int) ([]byte, 
 	}
 	out := append([]string{}, lines[:head]...)
 	gap, keep, after := 0, 0, 0
-	for _, l := range lines[head:tail] {
-		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l)
+	goLoc := goFailLocations(lines[head:tail])
+	for i, l := range lines[head:tail] {
+		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l) || goLoc[i]
 		if failure {
 			after = balanceLogAfter
 		} else if after > 0 {
