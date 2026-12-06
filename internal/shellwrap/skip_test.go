@@ -54,7 +54,7 @@ func TestSkippedCarriesTheRefusalStage(t *testing.T) {
 	cases := []struct{ command, skip, stage string }{
 		{"vim a && vim b", execwrap.SkipMetachar, execwrap.StageNotAllowlisted},
 		{"echo $HOME", execwrap.SkipMetachar, execwrap.StageVariable},
-		{`cd "/p q" && go test ./...`, execwrap.SkipMetachar, execwrap.StageCdForm},
+		{`cd ~ && go test ./...`, execwrap.SkipMetachar, execwrap.StageCdForm},
 		{"vim README.md", execwrap.SkipNotAllowlisted, execwrap.StageNotAllowlisted},
 	}
 	for _, c := range cases {

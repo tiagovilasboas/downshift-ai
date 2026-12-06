@@ -124,7 +124,9 @@ func hasLoopWord(segs []string) bool {
 func shapeStage(segs []string, s stageScan) string {
 	for _, seg := range segs {
 		if w := strings.Fields(seg); len(w) > 0 && w[0] == "cd" && !allSafe(seg) {
-			return StageCdForm
+			if _, _, _, ok := safeCdSegment(seg); !ok {
+				return StageCdForm
+			}
 		}
 	}
 	for _, seg := range segs {
