@@ -95,9 +95,9 @@ Packaging note: the plugin (`.claude-plugin/`, `hooks/hooks.json`, `agents/`)
 loads only on Claude Code. Every other harness gets the same hooks through
 `downshift setup` or the manual sections of
 [install.md](../guides/install.md); the skills under `skills/` are plain
-SKILL.md files any harness can read. `downshift setup` installs the five
+SKILL.md files any harness can read. `downshift setup` installs the six
 embedded skills (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`,
-`downshift-squad`, and `ponytail`) into every harness target that declares
+`downshift-squad`, `ponytail`, and `agent-desktop`) into every harness target that declares
 `SkillsDir`: Claude Code (`~/.claude/skills`), Cursor (`~/.cursor/skills`),
 OpenCode (`~/.config/opencode/skills`), Codex (`~/.codex/skills`), Kiro IDE /
 KiroCrew (`~/.kiro/skills`), and Antigravity (`~/.gemini/config/skills`);

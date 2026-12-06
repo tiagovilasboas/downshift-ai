@@ -23,7 +23,10 @@ const Squad = "downshift-squad"
 // Ponytail is the lazy-senior-dev coding philosophy: the smallest complete change.
 const Ponytail = "ponytail"
 
+// AgentDesktop steers desktop-app work to the agent-desktop CLI over screenshots.
+const AgentDesktop = "agent-desktop"
+
 // FS holds every skill setup installs, one folder each.
 //
-//go:embed downshift-audit downshift-effort downshift-orchestrator downshift-squad ponytail
+//go:embed agent-desktop downshift-audit downshift-effort downshift-orchestrator downshift-squad ponytail
 var FS embed.FS

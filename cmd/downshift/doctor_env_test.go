@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -184,5 +185,44 @@ func TestDoctorNextStepWhenNothingWired(t *testing.T) {
 	rep.writeText(&b, false, false)
 	if strings.Contains(b.String(), "next: downshift setup") {
 		t.Fatal("a checked harness must silence the next step")
+	}
+}
+
+func TestDoctorAgentDesktopRow(t *testing.T) {
+	look := func(found bool) func(string) (string, error) {
+		return func(name string) (string, error) {
+			if found && name == "agent-desktop" {
+				return "/bin/agent-desktop", nil
+			}
+			return "", errors.New("not found")
+		}
+	}
+	cases := []struct {
+		name    string
+		env     doctorEnv
+		want    bool
+		contain string
+		fix     string
+	}{
+		{"found", doctorEnv{LookPath: look(true)}, true, "desktop reads are compacted", ""},
+		{"missing quiet", doctorEnv{LookPath: look(false)}, false, "", ""},
+		{"missing verbose", doctorEnv{LookPath: look(false), Verbose: true}, true, "not on PATH", "docs/guides/agent-desktop.md"},
+		{"no lookup", doctorEnv{Verbose: true}, false, "", ""},
+	}
+	for _, c := range cases {
+		rep := &doctorReport{}
+		checkAgentDesktop(rep, c.env)
+		var got *doctorCheck
+		for i := range rep.Checks {
+			if rep.Checks[i].ID == "agent-desktop" {
+				got = &rep.Checks[i]
+			}
+		}
+		if (got != nil) != c.want {
+			t.Fatalf("%s: row = %+v, want present=%v", c.name, got, c.want)
+		}
+		if got != nil && (got.Status != doctorOK || !strings.Contains(got.Detail, c.contain) || !strings.Contains(got.Fix, c.fix)) {
+			t.Fatalf("%s: row = %+v", c.name, got)
+		}
 	}
 }

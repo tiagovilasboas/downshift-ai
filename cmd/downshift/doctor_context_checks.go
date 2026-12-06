@@ -38,6 +38,7 @@ func checkContext(rep *doctorReport, env doctorEnv) {
 	checkCompactorMode(rep)
 	checkPostRunReplacementFromLog(rep)
 	checkCompanion(rep, env, optCfg)
+	checkAgentDesktop(rep, env)
 	if env.Verbose {
 		if semantic.Enabled() {
 			rep.add(doctorCheck{ID: "semantic boost", Status: doctorOK, Detail: "in-process FNV hash embedder (on by default)"})
@@ -103,4 +104,19 @@ func modelOverrideNotes(caps []core.NamedCaps, getenv func(string) string) []str
 		notes = append(notes, fmt.Sprintf("model_override_env: %s=%s; %s may apply it instead of a Downshift rewrite (not verified here). Check the resolved model with the post-tool-use hook.", name, v, c.Harness))
 	}
 	return notes
+}
+
+// checkAgentDesktop reports the optional agent-desktop CLI: found is ok; absent
+// is informational and prints only in verbose, since Downshift never installs it.
+func checkAgentDesktop(rep *doctorReport, env doctorEnv) {
+	if env.LookPath == nil {
+		return
+	}
+	if _, err := env.LookPath("agent-desktop"); err == nil {
+		rep.add(doctorCheck{ID: "agent-desktop", Status: doctorOK, Detail: "agent-desktop on PATH: desktop reads are compacted"})
+		return
+	}
+	if env.Verbose {
+		rep.add(doctorCheck{ID: "agent-desktop", Status: doctorOK, Detail: "agent-desktop not on PATH (optional companion; Downshift does not install it)", Fix: "see docs/guides/agent-desktop.md"})
+	}
 }
