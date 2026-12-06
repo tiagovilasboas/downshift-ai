@@ -162,3 +162,20 @@ func Store(path string, s Snapshot) error {
 	}
 	return os.Rename(tmp.Name(), path)
 }
+
+// StoreBestEffort persists a valid, non-future snapshot to the default quota
+// cache when it is newer than any cached observation for the same harness.
+// Errors are ignored so hook hot paths stay strictly fail-open.
+func StoreBestEffort(s Snapshot) {
+	if len(s.Windows) == 0 || s.Validate() != nil || s.ObservedAt.After(time.Now()) {
+		return
+	}
+	if existing, state := LoadDetailed(s.Harness); state == CacheMalformed || (state == CachePresent && existing != nil && !s.ObservedAt.After(existing.ObservedAt)) {
+		return
+	}
+	p, err := Path()
+	if err != nil {
+		return
+	}
+	_ = Store(p, s)
+}

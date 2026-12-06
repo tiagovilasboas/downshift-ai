@@ -7,12 +7,69 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
 const transcriptTailBytes = 2 << 20
+
+// FindLatestCodexTranscript returns the newest Codex rollout-*.jsonl file under
+// the default sessions directory (~/.codex/sessions, or $CODEX_HOME/sessions
+// when CODEX_HOME is set).
+func FindLatestCodexTranscript() (string, error) {
+	if codexHome := os.Getenv("CODEX_HOME"); codexHome != "" {
+		return FindLatestCodexTranscriptIn(filepath.Join(codexHome, "sessions"))
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve home directory for Codex sessions: %w", err)
+	}
+	return FindLatestCodexTranscriptIn(filepath.Join(home, ".codex", "sessions"))
+}
+
+// FindLatestCodexTranscriptIn walks sessionsDir for regular rollout-*.jsonl
+// files and returns the one with the latest modification time.
+func FindLatestCodexTranscriptIn(sessionsDir string) (string, error) {
+	var bestPath string
+	var bestMod time.Time
+	err := filepath.WalkDir(sessionsDir, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			if path == sessionsDir {
+				return walkErr
+			}
+			return nil
+		}
+		if d.IsDir() || !d.Type().IsRegular() {
+			return nil
+		}
+		name := d.Name()
+		if !strings.HasPrefix(name, "rollout-") || !strings.HasSuffix(name, ".jsonl") {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			return nil
+		}
+		mod := info.ModTime()
+		if bestPath == "" || mod.After(bestMod) || (mod.Equal(bestMod) && path > bestPath) {
+			bestPath = path
+			bestMod = mod
+		}
+		return nil
+	})
+	if err != nil {
+		return "", fmt.Errorf("walk Codex sessions directory %s: %w", sessionsDir, err)
+	}
+	if bestPath == "" {
+		return "", fmt.Errorf("no Codex rollout-*.jsonl transcript found under %s", sessionsDir)
+	}
+	return bestPath, nil
+}
 
 // CollectCodex reads only the bounded tail of an explicitly supplied local
 // transcript. It preserves the event timestamp; reading an old file cannot

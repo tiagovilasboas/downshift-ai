@@ -25,7 +25,8 @@ func TestCheckQuotaSource_Desktop(t *testing.T) {
 		{"desktop no snapshot", true, 0, doctorWarn, claudeStatuslineFix},
 		{"terminal no snapshot", false, 0, doctorOK, ""},
 		{"fresh", true, -time.Minute, doctorOK, ""},
-		{"stale", false, 2 * time.Hour, doctorWarn, claudeStatuslineFix},
+		{"stale holding", false, 20 * time.Minute, doctorWarn, claudeStatuslineFix},
+		{"abandoned idle", false, 2 * time.Hour, doctorOK, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
