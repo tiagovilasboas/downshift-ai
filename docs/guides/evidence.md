@@ -76,6 +76,9 @@ Source: `internal/telemetry/aggregate.go` (`Aggregate`), `export.go`, [stats-exp
   about 1.0M to 3.5M–4.5M) applies the new compaction rules to one operator's last 30 days of recorded tool output. It
   is below rung B: no saving was observed after the change. Method, inputs and limits:
   [compaction-projection-2026-11-17.md](../evidence/compaction-projection-2026-11-17.md).
+- **One operator's real 30 days, in tokens.** [real-usage-2026-12-06.md](../evidence/real-usage-2026-12-06.md): the
+  compactor cut 37% of 215.8 MB of command output (about 21.1M tokens, estimated as bytes / 4) and 1.0 MB was read back;
+  62% of Claude Code subagent billable tokens ran below the session model. Self-selected use, not a controlled study.
 
 ## C. Saving measured in controlled benchmarks
 
