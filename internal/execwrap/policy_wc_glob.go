@@ -5,62 +5,24 @@ package execwrap
 
 import "strings"
 
-// decideWcGlob wraps `wc -l FILE_GLOB...`, the one command whose unquoted
-// glob the policy accepts: a count of lines over the files a pattern names.
-// The shell expands the pattern before downshift runs, so the program sees a
-// list of plain files and the policy checks that list as for any wc call.
+// decideWcGlob wraps safe last-segment glob forms of read-only file/search
+// commands (`wc`, `du`, `ls`, `grep`, `rg`, `head`, `tail`). The shell expands
+// the pattern before downshift runs, and the runner re-checks the expanded
+// argv against FamilyOf.
 //
 // A glob is safe here only because of where it may sit: the wildcard is in the
 // last path segment, and the word starts with a literal letter, digit, "_" or
-// ".", so no expansion can begin with "-" (a file named --files0-from=x
-// cannot be read as an option) and none can reach /dev, /proc or /sys through
-// a wildcard in a directory name. Brackets, braces, tilde and every other
-// metacharacter keep the command refused.
+// ".", so no expansion can begin with "-" (option injection) and none can
+// reach /dev, /proc or /sys through a wildcard in a directory name or ".."
+// climb. For grep and rg, wildcards are allowed only in path operands (never
+// in flags, flag values, or the positional pattern). Brackets, braces, tilde
+// and every other metacharacter keep the command refused.
 //
-// `du -sh *` is the second command: the sizes of a directory's entries are a
-// common ask, and a bare `*` is its operand. du alone accepts that bare word
-// (no literal first byte): a name the shell expands from it that starts with
-// "-" meets the same re-check as any du argv at run time (duForm), and an
-// option du does not allow keeps the command out of the allowlist, so it runs
-// as typed.
+// `du` alone also accepts a bare `*` operand (when allowBareDuStar is true):
+// any name starting with "-" meets duForm at run time.
 func decideWcGlob(trimmed, exe string) Decision {
-	// Split on the space byte only: strings.Fields would also split on a
-	// newline or tab, and the word check below must see those bytes.
-	words := strings.Split(trimmed, " ")
-	tool, need := words[0], 3
-	if tool == "du" {
-		need = 2
-	}
-	if len(words) < need || (tool != "wc" && tool != "du") || len(trimmed) > maxCommandBytes {
-		return Decision{Reason: ReasonUnsafeChar}
-	}
-	for _, w := range words {
-		if w == "" {
-			return Decision{Reason: ReasonUnsafeChar}
-		}
-	}
-	globs := 0
-	for _, w := range words[1:] {
-		if isWcGlobWord(w) || (tool == "du" && w == "*") {
-			globs++
-			continue
-		}
-		for i := 0; i < len(w); i++ {
-			if !safeByte(w[i]) {
-				return Decision{Reason: ReasonUnsafeChar}
-			}
-		}
-	}
-	if globs == 0 {
-		return Decision{Reason: ReasonUnsafeChar}
-	}
-	// The same argv with each pattern read as a plain name must be a wc call.
-	probe := append([]string{tool}, words[1:]...)
-	for i, w := range probe {
-		probe[i] = strings.NewReplacer("*", "x", "?", "x").Replace(w)
-	}
-	family := FamilyOf(probe)
-	if family != FamilyWc && family != FamilyDu {
+	words, _, family, resolved, ok := parseGlobArgv(trimmed, true)
+	if !ok {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	quoted, ok := QuoteExecutable(exe)
@@ -68,19 +30,195 @@ func decideWcGlob(trimmed, exe string) Decision {
 		return Decision{Family: family, Reason: ReasonBadExecutable}
 	}
 	argv := strings.Join(words, " ")
-	return Decision{
+	d := Decision{
 		Rewrite: true,
 		Command: quoted + execTail + argv,
 		Argv:    argv,
 		Family:  family,
 		Reason:  ReasonAllowlisted,
 	}
+	if resolved {
+		norm, _ := normalizeBinaryPath(words)
+		d.Segments = []string{strings.Join(norm, " ")}
+	}
+	return d
+}
+
+// parseGlobArgv validates a safe last-segment glob command and returns its
+// words, probed argv (wildcards replaced with "x"), family, whether the binary
+// path was normalized, and ok.
+func parseGlobArgv(trimmed string, allowBareDuStar bool) (words, probe []string, family Family, resolved, ok bool) {
+	trimmed = strings.Trim(trimmed, " ")
+	if trimmed == "" || len(trimmed) > maxCommandBytes {
+		return nil, nil, FamilyNone, false, false
+	}
+	// Split on the space byte only: strings.Fields would also split on a
+	// newline or tab, and the word check below must see those bytes.
+	words = strings.Split(trimmed, " ")
+	for _, w := range words {
+		if w == "" {
+			return nil, nil, FamilyNone, false, false
+		}
+	}
+	if !allSafe(words[0]) {
+		return nil, nil, FamilyNone, false, false
+	}
+	norm, resolved := normalizeBinaryPath(words)
+	tool := norm[0]
+	need, allowed := globToolNeeds(tool)
+	if !allowed || len(words) < need {
+		return nil, nil, FamilyNone, false, false
+	}
+	globs := 0
+	for _, w := range words[1:] {
+		if isWcGlobWord(w) || (allowBareDuStar && tool == "du" && w == "*") {
+			globs++
+			continue
+		}
+		if !allSafe(w) {
+			return nil, nil, FamilyNone, false, false
+		}
+	}
+	if globs == 0 || !globArgsValid(tool, norm[1:]) {
+		return nil, nil, FamilyNone, false, false
+	}
+	probe = append([]string{tool}, norm[1:]...)
+	for i, w := range probe {
+		probe[i] = strings.NewReplacer("*", "x", "?", "x").Replace(w)
+	}
+	family = FamilyOf(probe)
+	if !globFamilyMatches(tool, family) {
+		return nil, nil, FamilyNone, false, false
+	}
+	return words, probe, family, resolved, true
+}
+
+func globToolNeeds(tool string) (int, bool) {
+	switch tool {
+	case "wc", "grep", "rg":
+		return 3, true
+	case "du", "ls", "head", "tail":
+		return 2, true
+	default:
+		return 0, false
+	}
+}
+
+func globFamilyMatches(tool string, family Family) bool {
+	switch tool {
+	case "wc":
+		return family == FamilyWc
+	case "du":
+		return family == FamilyDu
+	case "ls":
+		return family == FamilyLs
+	case "grep":
+		return family == FamilyGrep
+	case "rg":
+		return family == FamilyRg || family == FamilyRgFiles
+	case "head", "tail":
+		return family == FamilyFileRead
+	default:
+		return false
+	}
+}
+
+// globArgsValid ensures that for grep and rg, wildcards appear only in path
+// operands — never in flags, flag values, or the positional pattern.
+func globArgsValid(tool string, args []string) bool {
+	switch tool {
+	case "grep":
+		return grepGlobArgsValid(args)
+	case "rg":
+		return rgGlobArgsValid(args)
+	default:
+		return true
+	}
+}
+
+func grepGlobArgsValid(args []string) bool {
+	explicit, seenPattern := false, false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if strings.HasPrefix(a, "-") {
+			if strings.ContainsAny(a, "*?") {
+				return false
+			}
+			if strings.HasSuffix(a[1:], "e") {
+				if i+1 >= len(args) || strings.ContainsAny(args[i+1], "*?") {
+					return false
+				}
+				explicit = true
+				i++
+			}
+			continue
+		}
+		if !explicit && !seenPattern {
+			if strings.ContainsAny(a, "*?") {
+				return false
+			}
+			seenPattern = true
+		}
+	}
+	return true
+}
+
+func rgGlobArgsValid(args []string) bool {
+	explicit, isFiles := false, false
+	for _, a := range args {
+		if a == "--files" {
+			isFiles = true
+		}
+		if a == "-e" || a == "--regexp" || strings.HasPrefix(a, "--regexp=") {
+			explicit = true
+		}
+		if strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.HasSuffix(a[1:], "e") {
+			explicit = true
+		}
+	}
+	seenPattern := explicit || isFiles
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case strings.HasPrefix(a, "--"):
+			if strings.ContainsAny(a, "*?") {
+				return false
+			}
+			name, _, hasVal := strings.Cut(a[2:], "=")
+			if !hasVal && inList(rgMatchFlags.longValue, name) {
+				if i+1 >= len(args) || strings.ContainsAny(args[i+1], "*?") {
+					return false
+				}
+				i++
+			}
+		case strings.HasPrefix(a, "-"):
+			if strings.ContainsAny(a, "*?") {
+				return false
+			}
+			cluster := a[1:]
+			if len(cluster) > 0 && strings.IndexByte(rgMatchFlags.shortValue, cluster[len(cluster)-1]) >= 0 {
+				if i+1 >= len(args) || strings.ContainsAny(args[i+1], "*?") {
+					return false
+				}
+				i++
+			}
+		default:
+			if !seenPattern {
+				if strings.ContainsAny(a, "*?") {
+					return false
+				}
+				seenPattern = true
+			}
+		}
+	}
+	return true
 }
 
 // isWcGlobWord reports whether w is a safe glob operand: safe bytes and * or ?
-// only in the last path segment, a literal first byte, and at least one wildcard.
+// only in the last path segment, a literal first byte, at least one wildcard,
+// and no traversal into /dev, /proc, or /sys.
 func isWcGlobWord(w string) bool {
-	if !strings.ContainsAny(w, "*?") || w == "" {
+	if !strings.ContainsAny(w, "*?") || w == "" || climbsIntoSpecialTree(w) {
 		return false
 	}
 	first := w[0]

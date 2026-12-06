@@ -52,9 +52,9 @@ const (
 // decideCompound wraps the allowlisted core of a compound shape, or returns
 // the plain policy's unsafe_character answer when the command is no shape.
 func decideCompound(trimmed, exe string) Decision {
-	rest, prefix, cdSeg := trimmed, "", ""
-	if dir, after, ok := cdPrefix(rest); ok {
-		cdSeg = "cd " + dir
+	rest, prefix, cdSeg, cdUnq, cdQuoted := trimmed, "", "", "", false
+	if rawSeg, unqSeg, after, quoted, ok := cdPrefixDetail(rest); ok {
+		cdSeg, cdUnq, cdQuoted = rawSeg, unqSeg, quoted
 		prefix = cdSeg + andSep
 		rest = after
 	}
@@ -70,10 +70,13 @@ func decideCompound(trimmed, exe string) Decision {
 	}
 	inner := decideSimple(rest, exe)
 	if inner.Reason == ReasonUnsafeChar {
+		inner = decideWcGlob(rest, exe)
+	}
+	if inner.Reason == ReasonUnsafeChar {
 		inner = decideQuotedPart(rest, exe, strings.HasPrefix(suffix, stderrDup))
 	}
 	if !inner.Rewrite {
-		if pipeKind.quoted {
+		if pipeKind.quoted || cdQuoted {
 			return Decision{Reason: ReasonUnsafeChar}
 		}
 		return inner
@@ -86,13 +89,16 @@ func decideCompound(trimmed, exe string) Decision {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	inner.Command = prefix + inner.Command + suffix
-	if pipeKind.quoted || inner.Reason == ReasonAllowlistedQuoted {
+	if pipeKind.quoted || cdQuoted || inner.Reason == ReasonAllowlistedQuoted {
 		inner.Reason = ReasonAllowlistedQuoted
 	} else {
 		inner.Reason = ReasonAllowlistedCompound
 	}
 	if cdSeg != "" {
 		inner.Segments = append(inner.Segments, cdSeg)
+		if cdUnq != "" && cdUnq != cdSeg {
+			inner.Segments = append(inner.Segments, cdUnq)
+		}
 	}
 	inner.Segments = append(inner.Segments, pipeSegs...)
 	return inner
@@ -111,20 +117,6 @@ func decideQuotedPart(part, exe string, mergesStderr bool) Decision {
 		return d
 	}
 	return Decision{Reason: ReasonUnsafeChar}
-}
-
-// cdPrefix splits `cd <dir> && rest`. dir is one safe word that is not an
-// option.
-func cdPrefix(command string) (dir, rest string, ok bool) {
-	head, rest, found := strings.Cut(command, andSep)
-	if !found {
-		return "", "", false
-	}
-	words := strings.Fields(head)
-	if len(words) != 2 || words[0] != "cd" || strings.HasPrefix(words[1], "-") || !allSafe(words[1]) {
-		return "", "", false
-	}
-	return words[1], strings.TrimLeft(rest, " "), true
 }
 
 type pipeKindFlags struct {

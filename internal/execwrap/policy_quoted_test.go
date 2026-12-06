@@ -57,7 +57,7 @@ func TestDecideQuotedAccepts(t *testing.T) {
 func TestDecideQuotedRefuses(t *testing.T) {
 	for _, command := range []string{
 		`grep -rn "$HOME" .`, "grep -rn \"`id`\" .", `grep -rn "a\b" .`, `grep -rn "hi!" .`,
-		`grep -rn "x .`, `grep -rn 'x .`, `grep -rn "x" . ; rm -rf /`, `grep -rn "x" . && echo "x"`,
+		`grep -rn "x .`, `grep -rn 'x .`, `grep -rn "x" . ; rm -rf /`, `grep -rn "x" . && echo "$HOME"`,
 		`grep -rn "x" . | sed 's/x/y/'`, `grep -rn "x" . &`, `grep -rn "x" $(pwd)`, "grep -rn \"x\" `pwd`",
 		`grep -rn "x" . > out`, `grep -rn "x" . 2> err`, `grep -rn "x" . 2>/dev/null2`,
 		`grep -rn "x" . 1>/dev/null`, `grep -rn "x" . &>/dev/null`, `grep -rn "x" * `,
@@ -68,7 +68,7 @@ func TestDecideQuotedRefuses(t *testing.T) {
 		`grep -rn "a 2>/dev/null`, `'FOO=1' go test ./...`, `FOO="a b" go test ./...`,
 		`PATH=/x go test -run 'X'`, `MYSQL_PWD=x mysql -e "SELECT 1"`, `git -c "core.pager=x" log`,
 		`find . -name "x" "-delete"`, `downshift compact -- go test -run 'X'`,
-		`echo "x"`, `cd "x" && go test`,
+		`echo "x"`, `cd "$HOME" && go test`, `grep -rn "x" . && sh -c "echo hi"`,
 	} {
 		if d := Decide(command, "/opt/ds/downshift"); d.Rewrite {
 			t.Errorf("Decide(%q) rewrote: %+v", command, d)
@@ -79,7 +79,7 @@ func TestDecideQuotedRefuses(t *testing.T) {
 // Every byte outside quotes stays in the safe set, so a metacharacter the
 // quoted path does not name keeps its unsafe_character answer.
 func TestDecideQuotedKeepsUnsafeReason(t *testing.T) {
-	for _, command := range []string{`grep -rn "x" . | sed 's/x/y/'`, `go test -run 'X' ; echo 'y'`, `grep "$X" .`} {
+	for _, command := range []string{`grep -rn "x" . | sed 's/x/y/'`, `go test -run 'X' ; sh -c 'y'`, `grep "$X" .`} {
 		if d := Decide(command, "/opt/ds/downshift"); d.Reason != ReasonUnsafeChar {
 			t.Errorf("Decide(%q).Reason = %q, want %q", command, d.Reason, ReasonUnsafeChar)
 		}
@@ -96,18 +96,26 @@ func TestDecideQuotedPermissionTexts(t *testing.T) {
 	}
 }
 
-// The approval path of Codex and Cursor stays exactly as strict: no quote,
-// no 2>/dev/null and no || true is read-only, even around a read-only argv.
+// Safe quoted read-only forms and 2>/dev/null are read-only; || true,
+// mutating commands, and unsafe quotes stay strictly non-read-only.
 func TestReadOnlyStaysStrictForQuotedForms(t *testing.T) {
 	for _, command := range []string{
-		`git log --grep "fix"`, `git log --grep 'fix'`, `git status 2>/dev/null`, `git status || true`,
-		`git diff 2>/dev/null || true`, `gh pr view "12"`, `ls 'dir'`, `git "status"`,
+		`git log --grep "fix"`, `git log --grep 'fix'`, `git status 2>/dev/null`,
+		`gh pr view "12"`, `ls 'dir'`, `git "status"`,
+	} {
+		if !ReadOnly(command) {
+			t.Errorf("ReadOnly(%q) = false, want true", command)
+		}
+		if d := Decide(command, "/opt/ds/downshift"); !d.Rewrite {
+			t.Errorf("Decide(%q) should wrap it for the compact rewrite: %+v", command, d)
+		}
+	}
+	for _, command := range []string{
+		`git status || true`, `git diff 2>/dev/null || true`, `git commit -m "wip"`,
+		`'git' status`, `grep -rn '$HOME' .`, `grep -rn '$(id)' .`,
 	} {
 		if ReadOnly(command) {
 			t.Errorf("ReadOnly(%q) = true, want false", command)
-		}
-		if d := Decide(command, "/opt/ds/downshift"); !d.Rewrite {
-			t.Errorf("Decide(%q) should still wrap it for the compact rewrite: %+v", command, d)
 		}
 	}
 	if !ReadOnly("git status") {

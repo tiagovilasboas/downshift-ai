@@ -5,29 +5,24 @@ package execwrap
 
 import "strings"
 
-// ReadOnly reports whether command is one read-only command a harness may
-// approve on Downshift's behalf: the rewrite answer of some harnesses (Codex)
-// also approves the command, so the user is never asked. It is true only for
-// a single command with no shell metacharacter (no list, pipe, background,
-// substitution, redirection, quote or newline), no leading NAME=value
-// assignment, and an argv in the read-only set below. Every runner, build,
-// test and install family executes project code and is never read-only;
+// ReadOnly reports whether command is one provably read-only command a harness
+// may approve on Downshift's behalf: the rewrite answer of some harnesses
+// (Codex) also approves the command, so the user is never asked. It accepts a
+// single read-only command, optionally wrapped in provably read-only forms
+// (`cd <safe-dir> &&`, `2>&1`, `2>/dev/null`, safe stdin-only pipes, safe
+// quotes without `$`/backtick/newline, git revision suffixes, or safe
+// last-segment globs), with no leading NAME=value assignment. Every runner,
+// build, test and install family executes project code and is never read-only;
 // neither is a subcommand or flag that writes local or remote state.
 func ReadOnly(command string) bool {
 	trimmed := strings.Trim(command, " ")
-	if trimmed == "" || len(trimmed) > maxCommandBytes || !allSafe(trimmed) {
+	if trimmed == "" || len(trimmed) > maxCommandBytes {
 		return false
 	}
-	assigns, argv := splitEnvAssignments(strings.Fields(trimmed))
-	if len(assigns) > 0 || len(argv) == 0 {
-		return false
+	if allSafe(trimmed) {
+		return readOnlyPlain(trimmed)
 	}
-	norm, _ := normalizeBinaryPath(argv)
-	if _, isExec := containerExecWords(norm); isExec {
-		return false
-	}
-	check, ok := readOnlyFamilies[FamilyOf(norm)]
-	return ok && check(norm)
+	return readOnlyShaped(trimmed)
 }
 
 // readOnlyFamilies maps each family that has a read-only form to the check
