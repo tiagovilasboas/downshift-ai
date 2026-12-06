@@ -44,7 +44,9 @@ func TestDecide_ChainShapesRefused(t *testing.T) {
 	cases := []struct{ name, command, reason string }{
 		{"pipe inside a segment", "cd d && go test ./... | tee out", ReasonUnsafeChar},
 		{"substitution", "cd $(pwd) && go test ./...", ReasonUnsafeChar},
-		{"quote with metachar", "cd d && echo 'a; b' && go test", ReasonUnsafeChar},
+		{"quote with variable", `cd d && echo "$HOME" && go test`, ReasonUnsafeChar},
+		{"quote with single-quoted subst", "cd d && echo '$(id)' && go test", ReasonUnsafeChar},
+		{"printf -v refused", `cd d && printf -v X "1" && go test`, ReasonUnsafeChar},
 		{"redirect", "cd d && go test ./... > out.txt", ReasonUnsafeChar},
 		{"or list", "cd d && go test ./... || echo fail", ReasonUnsafeChar},
 		{"only builtins and unknown programs", "cd d && export A=1 && foo --bar", ReasonNotAllowlisted},

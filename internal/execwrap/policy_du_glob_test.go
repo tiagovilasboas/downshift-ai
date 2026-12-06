@@ -27,7 +27,7 @@ func TestDecideDuGlob(t *testing.T) {
 		{"du -sh ~/*", false},         // tilde
 		{"du -sh * | sort -h", false}, // pipe
 		{"du -sh * > out", false},     // redirect
-		{"du -sh *; rm x", false},     // list
+		{"du -sh *; rm -rf x", false}, // guarded recursive rm in list
 		{"du -sh $(echo *)", false},   // substitution
 		{"du -a *", false},            // option the policy refuses
 		{"du --exclude=x *", false},   // long option

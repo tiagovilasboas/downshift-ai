@@ -43,8 +43,20 @@ func TestHandle_RedirectsAndGrepPipes(t *testing.T) {
 		})
 	}
 
-	// Approving / unknown-rules harnesses still refuse non-read-only & metachar shapes.
-	for _, cmd := range []string{"git status 2>&1", "git status 2>/dev/null", "git status | grep clean", "go test ./... | rg FAIL", "git status | sort -u", "git log | wc -l", "git diff | cut -f1"} {
+	// Approving / unknown-rules harnesses allow provably read-only redirects/pipes
+	// while still refusing runners, mutating commands, and chains.
+	for _, cmd := range []string{"git status 2>&1", "git status 2>/dev/null", "git status | grep clean", "git status | sort -u", "git log | wc -l", "git diff | cut -f1", "git diff | cat", "git status | tr 'a-z' 'A-Z'"} {
+		for _, h := range []string{approving, unknown} {
+			withEnv(t, true, nil, true)
+			if r := Handle(h, fakeShell{command: cmd}, ""); r.Rewrite == nil {
+				t.Fatalf("%s Handle(%q): rewrite=nil skip=%q, want rewrite", h, cmd, r.Skip)
+			}
+			if !WouldRewrite(h, cmd) {
+				t.Fatalf("%s WouldRewrite(%q) = false, want true", h, cmd)
+			}
+		}
+	}
+	for _, cmd := range []string{"go test ./... | rg FAIL", "go test ./... 2>&1", "git commit -m 'x' 2>&1", "git status && git diff"} {
 		for _, h := range []string{approving, unknown} {
 			withEnv(t, true, nil, true)
 			if r := Handle(h, fakeShell{command: cmd}, ""); r.Rewrite != nil || r.Skip != ReasonNotReadOnly {

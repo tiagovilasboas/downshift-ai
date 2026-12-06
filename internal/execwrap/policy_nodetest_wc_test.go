@@ -57,13 +57,13 @@ func TestDecideWcGlob(t *testing.T) {
 		{"wc --files0-from=x f*", false}, // long option
 		{"wc -L f*", false},              // not a counting flag
 		{"wc f*", false},                 // no flag
-		{"wc -l f*; rm x", false},        // metacharacter
+		{"wc -l f*; rm -rf x", false},    // guarded recursive rm in list
 		{"wc -l f* | sort", false},       // pipe
 		{"wc -l f* > out", false},        // redirect
 		{"wc -l $(echo f)*", false},      // substitution
 		{"wc -l f*`id`", false},          // backtick
 		{"wc -l f*\nrm x", false},        // newline
-		{"wc -l f* && rm x", false},      // list
+		{"wc -l f* && rm -rf x", false},  // guarded recursive rm in list
 		{"cat f*", false},                // other program
 		{"wc -l a.txt b.txt", true},      // plain, unchanged path
 	}

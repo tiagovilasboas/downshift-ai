@@ -71,6 +71,18 @@ func decideChain(trimmed, exe string) Decision {
 			return Decision{Family: d.Family, Reason: d.Reason}
 		}
 		if !d.Rewrite {
+			if rawSeg, unqSeg, segQuoted, ok := safeQuotedKeptSegment(seg); ok {
+				if mentionsGuarded(strings.Fields(unqSeg)) {
+					return Decision{Reason: ReasonGuardedSegment}
+				}
+				out.WriteString(seg)
+				quoted = quoted || segQuoted
+				others = append(others, rawSeg)
+				if unqSeg != rawSeg {
+					others = append(others, unqSeg)
+				}
+				continue
+			}
 			if mentionsGuarded(strings.Fields(seg)) {
 				return Decision{Reason: ReasonGuardedSegment}
 			}
@@ -112,18 +124,25 @@ func chainReason(quoted bool) string {
 
 // decideSegment decides one chain segment. keep is true when a segment that
 // is not wrapped is still provably safe to leave as written: only safe bytes,
-// a compound shape around a safe command, or a safe command with a trailing
-// /dev/null discard redirect. A segment with quoted words is wrapped or
-// refused, never kept (decideQuotedPart).
+// a compound shape around a safe command, a safe command with a trailing
+// /dev/null discard redirect, or a provably safe kept `cd`/`echo`/`printf`
+// segment (policy_cd_kept.go).
 func decideSegment(seg, exe string) (d Decision, keep bool) {
 	d = decideSimple(seg, exe)
+	if d.Reason == ReasonUnsafeChar {
+		d = decideWcGlob(seg, exe)
+	}
 	if d.Reason == ReasonUnsafeChar {
 		d = decideCompound(seg, exe)
 	}
 	if d.Reason == ReasonUnsafeChar {
 		d = decideQuotedPart(seg, exe, false)
 	}
-	return d, d.Rewrite || d.Reason == ReasonNotAllowlisted || safeKeptDiscardSegment(seg)
+	if d.Rewrite || d.Reason == ReasonNotAllowlisted || safeKeptDiscardSegment(seg) {
+		return d, true
+	}
+	_, _, _, ok := safeQuotedKeptSegment(seg)
+	return d, ok
 }
 
 // safeKeptDiscardSegment reports whether seg is a plain safe-byte command with

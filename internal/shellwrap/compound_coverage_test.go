@@ -11,19 +11,33 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
 
-// The read-only limit is unchanged: where a rewrite approves the command or
-// the user's rules cannot be read, a revision suffix or a third pipe stage is
-// not rewritten, even around a read-only git command. Where the harness still
-// asks, it is.
+// Mutating or unsafe revision/pipe forms stay off the approval path; provably
+// read-only revision and pipe forms now rewrite on approving/unknown-rules
+// harnesses too.
 func TestRevisionAndPipeFormsStayOffTheApprovalPath(t *testing.T) {
 	checkOffTheApprovalPath(t, []string{
-		"git show HEAD~1 --stat",
-		"git diff main^ --stat | head",
-		"git log --oneline | grep fix | sort | head -5",
 		"git show HEAD~1 --output=f",
 		"git grep -O x HEAD~1",
 		"git diff HEAD~1 --ext-diff",
+		"go test ./... | grep FAIL | sort | head -5",
 	})
+	approving := rewritingHarness(t, true, true)
+	unknown := rewritingHarness(t, false, true)
+	for _, cmd := range []string{
+		"git show HEAD~1 --stat",
+		"git diff main^ --stat | head",
+		"git log --oneline | grep fix | sort | head -5",
+	} {
+		if !execwrap.ReadOnly(cmd) {
+			t.Errorf("ReadOnly(%q) = false, want true", cmd)
+		}
+		for _, h := range []string{approving, unknown} {
+			withEnv(t, true, nil, true)
+			if r := Handle(h, fakeShell{command: cmd}, ""); r.Rewrite == nil {
+				t.Errorf("%s %q: not rewritten (skip %q)", h, cmd, r.Skip)
+			}
+		}
+	}
 }
 
 // checkOffTheApprovalPath asserts each command is refused under the read-only

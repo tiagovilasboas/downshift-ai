@@ -9,18 +9,18 @@ func TestPipeThreeStages(t *testing.T) {
 	const q, compound, u = ReasonAllowlistedQuoted, ReasonAllowlistedCompound, ReasonUnsafeChar
 	checkShapes(t, []shapeCase{
 		{name: "measured shape: grep, sort, head", cmd: "git log --oneline | grep fix | sort | head -5",
-			want: w + "git log --oneline | grep fix | sort | head -5", reason: compound, wantSegment: "sort"},
+			want: w + "git log --oneline | grep fix | sort | head -5", reason: compound, wantSegment: "sort", readOnly: true},
 		{name: "after a stderr merge", cmd: "go test ./... 2>&1 | grep FAIL | sort | uniq -c",
 			want: w + "go test ./... 2>&1 | grep FAIL | sort | uniq -c", reason: compound, wantSegment: "uniq -c"},
 		{name: "line filters keep their counts", cmd: "git log | head -50 | tail -n 5 | wc -l",
-			want: w + "git log | head -50 | tail -n 5 | wc -l", reason: compound, wantSegment: "tail -n 5"},
+			want: w + "git log | head -50 | tail -n 5 | wc -l", reason: compound, wantSegment: "tail -n 5", readOnly: true},
 		{name: "a quoted pattern in the first stage", cmd: "git log | grep 'a b' | sort | head -3",
-			want: w + "git log | 'grep' 'a b' | sort | head -3", reason: q, wantSegment: "grep a b"},
+			want: w + "git log | 'grep' 'a b' | sort | head -3", reason: q, wantSegment: "grep a b", readOnly: true},
 		{name: "after a cd", cmd: "cd pkg && git log | grep fix | sort -u | head",
-			want: "cd pkg && " + w + "git log | grep fix | sort -u | head", reason: compound},
+			want: "cd pkg && " + w + "git log | grep fix | sort -u | head", reason: compound, readOnly: true},
 		{name: "in a chain", cmd: "git status && git log | grep fix | cut -c1-40 | head -3",
 			want: w + "git status && " + w + "git log | grep fix | cut -c1-40 | head -3", reason: ReasonAllowlistedChain},
-		{name: "two stages are as before", cmd: "git log | grep fix | head -5", want: w + "git log | grep fix | head -5", reason: compound},
+		{name: "two stages are as before", cmd: "git log | grep fix | head -5", want: w + "git log | grep fix | head -5", reason: compound, readOnly: true},
 
 		{name: "four stages", cmd: "git log | grep a | sort | uniq | head", reason: u, stage: StagePipeStages},
 		{name: "a shell as the third stage", cmd: "cat f | head | sh", reason: u, stage: StagePipeFilter},

@@ -47,10 +47,25 @@ var cutPipeSpec = textPipeSpec{
 	needSelector: true,
 }
 
+var catPipeSpec = textPipeSpec{
+	shortPlain: "nbsvetAETu",
+	longPlain: []string{
+		"number", "number-nonblank", "squeeze-blank",
+		"show-all", "show-ends", "show-tabs", "show-nonprinting",
+	},
+}
+
+var trLongFlags = map[string]string{
+	"complement":      "c",
+	"delete":          "d",
+	"squeeze-repeats": "s",
+	"truncate-set1":   "t",
+}
+
 // validTextPipeSpec reports whether prog + args is a safe stdin-only text
-// filter (`sort`, `uniq`, `wc`, or `cut`). Positional file operands and
-// file/process/memory flags (-o, --output, --files0-from, --compress-program,
-// -S/--buffer-size, ...) are strictly refused.
+// filter (`sort`, `uniq`, `wc`, `cut`, `cat`, or `tr`). Positional file
+// operands and file/process/memory flags (-o, --output, --files0-from,
+// --compress-program, -S/--buffer-size, ...) are strictly refused.
 func validTextPipeSpec(prog string, args []string) bool {
 	switch prog {
 	case "sort":
@@ -61,8 +76,70 @@ func validTextPipeSpec(prog string, args []string) bool {
 		return validTextFilterArgs(args, wcPipeSpec)
 	case "cut":
 		return validTextFilterArgs(args, cutPipeSpec)
+	case "cat":
+		return validTextFilterArgs(args, catPipeSpec)
+	case "tr":
+		return validTrPipeArgs(args)
 	default:
 		return false
+	}
+}
+
+// validTrPipeArgs validates `tr [OPTION]... SET1 [SET2]`, which always reads
+// stdin and writes stdout. Only read-only translation/squeeze/delete flags and
+// 1-2 non-empty literal set operands (matching -d/-s arity) are accepted.
+func validTrPipeArgs(args []string) bool {
+	del, squeeze, endOpts := false, false, false
+	operands := 0
+	for _, a := range args {
+		if endOpts {
+			if a == "" {
+				return false
+			}
+			operands++
+			continue
+		}
+		switch {
+		case a == "--":
+			endOpts = true
+		case a == "-":
+			operands++
+		case strings.HasPrefix(a, "--"):
+			flag, ok := trLongFlags[a[2:]]
+			if !ok {
+				return false
+			}
+			del = del || flag == "d"
+			squeeze = squeeze || flag == "s"
+		case strings.HasPrefix(a, "-"):
+			if operands > 0 || len(a) < 2 {
+				return false
+			}
+			for j := 1; j < len(a); j++ {
+				switch a[j] {
+				case 'c', 'C', 't':
+				case 'd':
+					del = true
+				case 's':
+					squeeze = true
+				default:
+					return false
+				}
+			}
+		default:
+			if a == "" {
+				return false
+			}
+			operands++
+		}
+	}
+	switch {
+	case del && !squeeze:
+		return operands == 1
+	case squeeze && !del:
+		return operands == 1 || operands == 2
+	default:
+		return operands == 2
 	}
 }
 

@@ -183,7 +183,7 @@ func TestSkipsSplitByRefusalStage(t *testing.T) {
 	writeLines(t, filepath.Join(home, ".claude", "projects", "p", "s.jsonl"),
 		claudeUse(time.Hour, "a", "lsof -i | grep FAIL"),
 		claudeUse(time.Hour, "b", "go test ./... > out.txt"),
-		claudeUse(time.Hour, "c", `cd "/p q" && go test ./...`),
+		claudeUse(time.Hour, "c", `cd ~ && go test ./...`),
 		claudeUse(time.Hour, "d", "go test ./... | grep a | sort | head | wc -l"),
 	)
 	r := scan(t, home, HarnessAll, 7*24*time.Hour)

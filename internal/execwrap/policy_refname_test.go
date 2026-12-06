@@ -8,17 +8,17 @@ import "testing"
 func TestGitRefTildeCaret(t *testing.T) {
 	const q, u = ReasonAllowlistedQuoted, ReasonUnsafeChar
 	checkShapes(t, []shapeCase{
-		{name: "ancestor by count", cmd: "git show HEAD~2", want: w + "'git' 'show' 'HEAD~2'", reason: q, wantSegment: "git show HEAD~2"},
-		{name: "measured shape: ancestor into head", cmd: "git show HEAD~1 --stat | head", want: w + "'git' 'show' 'HEAD~1' '--stat' | head", reason: q},
-		{name: "first parent", cmd: "git diff main^ --stat", want: w + "'git' 'diff' 'main^' '--stat'", reason: q},
-		{name: "repeated parents", cmd: "git diff HEAD^^ HEAD", want: w + "'git' 'diff' 'HEAD^^' 'HEAD'", reason: q},
-		{name: "numbered parent", cmd: "git show HEAD^2~3", want: w + "'git' 'show' 'HEAD^2~3'", reason: q},
-		{name: "a range", cmd: "git log main~3..HEAD^ --oneline", want: w + "'git' 'log' 'main~3..HEAD^' '--oneline'", reason: q},
-		{name: "a path at a revision", cmd: "git show HEAD~1:internal/x.go", want: w + "'git' 'show' 'HEAD~1:internal/x.go'", reason: q},
-		{name: "the @ shorthand", cmd: "git show @~1", want: w + "'git' 'show' '@~1'", reason: q},
-		{name: "after a cd", cmd: "cd pkg && git diff HEAD~1", want: "cd pkg && " + w + "'git' 'diff' 'HEAD~1'", reason: q},
+		{name: "ancestor by count", cmd: "git show HEAD~2", want: w + "'git' 'show' 'HEAD~2'", reason: q, wantSegment: "git show HEAD~2", readOnly: true},
+		{name: "measured shape: ancestor into head", cmd: "git show HEAD~1 --stat | head", want: w + "'git' 'show' 'HEAD~1' '--stat' | head", reason: q, readOnly: true},
+		{name: "first parent", cmd: "git diff main^ --stat", want: w + "'git' 'diff' 'main^' '--stat'", reason: q, readOnly: true},
+		{name: "repeated parents", cmd: "git diff HEAD^^ HEAD", want: w + "'git' 'diff' 'HEAD^^' 'HEAD'", reason: q, readOnly: true},
+		{name: "numbered parent", cmd: "git show HEAD^2~3", want: w + "'git' 'show' 'HEAD^2~3'", reason: q, readOnly: true},
+		{name: "a range", cmd: "git log main~3..HEAD^ --oneline", want: w + "'git' 'log' 'main~3..HEAD^' '--oneline'", reason: q, readOnly: true},
+		{name: "a path at a revision", cmd: "git show HEAD~1:internal/x.go", want: w + "'git' 'show' 'HEAD~1:internal/x.go'", reason: q, readOnly: true},
+		{name: "the @ shorthand", cmd: "git show @~1", want: w + "'git' 'show' '@~1'", reason: q, readOnly: true},
+		{name: "after a cd", cmd: "cd pkg && git diff HEAD~1", want: "cd pkg && " + w + "'git' 'diff' 'HEAD~1'", reason: q, readOnly: true},
 		{name: "in a chain", cmd: "git show HEAD~1 --stat && go test ./...", want: w + "'git' 'show' 'HEAD~1' '--stat' && " + w + "go test ./...", reason: q},
-		{name: "a quoted revision stays one literal word", cmd: "git show 'HEAD~1;id'", want: w + "'git' 'show' 'HEAD~1;id'", reason: q},
+		{name: "a quoted revision stays one literal word", cmd: "git show 'HEAD~1;id'", want: w + "'git' 'show' 'HEAD~1;id'", reason: q, readOnly: true},
 		{name: "a semicolon ends the revision word", cmd: "git show HEAD~1;id", want: w + "'git' 'show' 'HEAD~1';id", reason: q, wantSegment: "id"},
 
 		{name: "leading tilde", cmd: "git show ~1", reason: u, stage: StageTilde},
