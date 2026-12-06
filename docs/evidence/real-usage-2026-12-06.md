@@ -23,6 +23,23 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 The agent read back 1.0 MB of the 80.6 MB that was cut, about 1% (1.2% before rounding). Most of what the compactor
 removed was never needed again. Every cut keeps the original in CCR, so a read-back is always possible.
 
+### Concentration in HTTP fetches
+
+From `downshift report --days=30 --json` and `downshift report --history --by=day` (run on 2026-12-06), `claude-code`
+recorded 28,925 commands in `compaction_detail` (51.88M raw output tokens, 19.98M avoided tokens, 38.5%). Most of that
+volume came from a small number of HTTP fetch runs:
+
+| Subset (`claude-code`) | Commands | Raw output tokens | Avoided tokens | Cut rate |
+|---|--:|--:|--:|--:|
+| `curl` | 94 | 20.55M | 9.62M | 46.8% |
+| `wget` | 50 | 10.57M | 4.57M | 43.2% |
+| All HTTP fetches (`curl` + `wget`) | 144 (0.50%) | 31.12M (60.0%) | 14.18M (71.0%) | 45.6% |
+| Remaining commands (excluding `curl` and `wget`) | 28,781 | 20.76M | 5.79M | 27.9% |
+
+In the daily history (`downshift report --history --by=day`), two days accounted for about 80% of the 30-day compactor
+total: 2026-12-01 (13.6M tokens saved) and 2026-12-04 (3.5M tokens saved), when large-fetch compaction and head-to-head
+fetch benchmarks were built and run. Typical non-benchmark engineering days saved roughly 200k–500k tokens/day.
+
 ## Routing in Claude Code
 
 | Measure | Last 30 days |
@@ -46,6 +63,8 @@ The 500 spawns that ran below the session model include those where the orchestr
 
 - One operator: the author, on his own machine and projects.
 - Self-selected use: the author installed Downshift and works in the way that suits it.
+- Maintainer dogfooding skew: working on Downshift itself includes running large-output fixtures and benchmark commands,
+  which skews aggregate HTTP fetch volume upward.
 - Estimated tokens: the compactor figure is bytes / 4, not a tokenizer count and not an invoice.
 - No counterfactual: it does not say what the agent would have done without the compactor, for example whether it would
   have trimmed the output itself.
