@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-06
+
+### Added
+
+- **An `agent-desktop` skill for desktop apps.** `downshift setup` installs it with the other skills: read a native app with `downshift compact -- agent-desktop snapshot` or `find`, act with plain `agent-desktop click`, `type` or `set-value`, and fall back to the harness's own computer use only when the CLI is missing or the app has no accessibility tree. It never drives browsers. `downshift doctor` shows whether `agent-desktop` is on PATH; Downshift does not install it (#354).
+
+### Documentation
+
+- **Real-usage evidence from one operator, 30 days.** `docs/evidence/real-usage-2026-12-06.md`: the compactor cut 37% of command output (about 21M tokens, estimated) and the agent read back about 1% of it. One operator, not a controlled study (#355).
+- Site links point at downshift-ai.app (#353).
+
 ## [0.29.7] - 2026-12-04
 
 ### Changed
