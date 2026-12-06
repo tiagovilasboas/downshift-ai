@@ -44,10 +44,10 @@ RETRIEVE_RE = re.compile(r"downshift retrieve(?:\s+--session=([0-9a-f]{12}))?\s+
 CCR_REDACTED_LINE = b"[downshift ccr: line withheld, it looked like a secret]"
 
 BALANCED_FIXTURES = (
-    ("diff_git_log_p.txt", "git log -p | cat"),
-    ("diff_git_show.txt", "git show HEAD | cat"),
-    ("log_go_test_v.txt", "go test -v ./... | cat"),
-    ("matches_grep_rn.txt", "grep -rn x . | cat"),
+    ("diff_git_log_p.txt", "git log -p | cat -"),
+    ("diff_git_show.txt", "git show HEAD | cat -"),
+    ("log_go_test_v.txt", "go test -v ./... | cat -"),
+    ("matches_grep_rn.txt", "grep -rn x . | cat -"),
 )
 
 
