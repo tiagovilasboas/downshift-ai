@@ -8,6 +8,18 @@ import (
 	"strings"
 )
 
+// QuotaUnknownNote explains why the quota gate had no reading to act on.
+const QuotaUnknownNote = "no fresh quota snapshot observed (claude-statusline only updates in an interactive `claude` terminal session, not Claude Desktop Code tab or `claude -p`); run `downshift doctor` or `downshift quota import`"
+
+// quotaUnknownDiagnostic returns QuotaUnknownNote when all quota decisions in
+// the window are unknown (zero available and zero held).
+func quotaUnknownDiagnostic(available, held, unknown int) string {
+	if available == 0 && held == 0 && unknown > 0 {
+		return QuotaUnknownNote
+	}
+	return ""
+}
+
 // tallyEventSurface counts observed honor and usage from linked port records,
 // and quota from one decision's own status. It does not treat a later spawn
 // or rewrite_emitted as honor.
