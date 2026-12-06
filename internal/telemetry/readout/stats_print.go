@@ -80,6 +80,9 @@ func PrintStats(events []telemetry.Event, opts StatsOptions, w io.Writer) {
 	if s.Total > 0 {
 		fmt.Fprintf(w, "Honor                 observed %d  refuted %d  unobserved %d  (applied rewrites only)\n", s.HonorObserved, s.HonorRefuted, s.HonorUnobserved)
 		fmt.Fprintf(w, "Quota                 available %d  held %d  unknown %d\n", s.QuotaAvailable, s.QuotaHeld, s.QuotaUnknown)
+		if note := quotaUnknownDiagnostic(s.QuotaAvailable, s.QuotaHeld, s.QuotaUnknown); note != "" {
+			fmt.Fprintf(w, "  Note: %s\n", note)
+		}
 		fmt.Fprintf(w, "Usage                 observed %d  unobserved %d\n", s.UsageObserved, s.UsageUnobserved)
 		fmt.Fprintf(w, "Frontier decisions    %d  (rewritten on doubt, no deterministic lift: %d)\n", s.FrontierDecisions, s.FrontierOnDoubt)
 		printGatewayLine(w, s)
