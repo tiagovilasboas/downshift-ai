@@ -9,13 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Main-session frontier mechanical-work nudge.** `internal/mainwork` (`ObserveAndNudge`) emits a rate-limited (once per session, opt-out via `DOWNSHIFT_MAINWORK_NUDGE=0`, threshold via `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD`, default 25) `additionalContext` hint when a frontier main session accumulates repeated mechanical reads/searches/shell calls with zero subagent delegations (#361).
+- **Codex transcript quota persistence and auto-discovery.** `codex.Handle` best-effort persists valid `CollectCodex` transcript readings to `quota.json`, and `downshift quota collect --harness codex` auto-discovers the newest `rollout-*.jsonl` when `--transcript` is omitted (#363).
+- **`git-show` stored digest and piped-git `postrun` compaction.** Large `git show <sha>` runs stored in CCR now print a per-file patch digest, `internal/postrun` folds piped `git-log`/`git-diff`/`git-show`/`git-status` outputs and safe read-only git chains, and `scripts/bench-ab` wires full v0.30+ `PostToolUse` matchers plus stratified bootstrap 95% CIs (#365).
+- **Diagnostic note when quota is 100% unknown.** `downshift stats --detail` surfaces why `claude-statusline` stays unknown outside interactive terminal sessions and points to `downshift doctor` / `downshift quota import` (#362).
+
 ### Changed
 
+- **Unified `--since` and `--days` window flags across `report`, `stats`, and `discover`.** Passing both flags together or combining `--since` with `--history` exits 2 (#358).
+- **Content-verified `Read` dedup and compound slice compaction in `internal/postrun`.** Duplicate session `Read` payloads above threshold are verified by full SHA-256 hash and trimmed with head/tail context lines; exit-0 compound `sed -n`/`cat -n`/`nl` and `grep`/`rg` outputs compact safely (#359).
+- **Unlocked safe shell wrapping coverage in `internal/execwrap`.** Safe shaped `ReadOnly` single commands, `cd ~/...` and quoted `cd` forms, safe last-segment globs on `ls`/`grep`/`rg`/`head`/`tail`, safe quoted `echo`/`printf`/`cd` chain segments, and stdin-only `cat`/`tr` pipe filters are now wrapped without relaxing fail-closed security guards (#366).
 - **MCP tool results are cut by the balanced cut only above 64 KiB.** In a 30-day log from one operator, the agent read back (`downshift retrieve`) 39% to 83% of the cut `mcp__*` results of 4 KiB and more, while none of 143 results under 4 KiB were read back. MCP JSON pruning still runs from 512 bytes; a configured `balanced_threshold_kb` still replaces the size.
+
+### Fixed
+
+- **Fallback to catalog `Lookup` for prefixed non-gateway models.** Models such as `opencode/big-pickle` no longer stay trapped in `GatewayTier` as `unknown` tier (#360).
+- **Treat abandoned quota snapshots as idle in `downshift doctor`.** `checkQuotaSource` no longer emits `doctorWarn` once a snapshot is past `ExpiresAt + StaleGrace` and the quota gate ignores it (#363).
+- **Updated `scripts/bench-proof/run.py` balanced fixture commands** to use `| cat -` so `PostToolUse` evaluates them after `| cat` pre-run wrapping became supported.
 
 ### Documentation
 
 - **Corrected the real-usage headline and published the five-study battery.** `docs/evidence/real-usage-studies-2026-12-06.md` replaces the 37% / about 21M tokens claim, which included development and bench traffic, with figures for hook-routed Claude Code agent runs; the summary page, README, release notes and evidence guide are updated.
+- **Added HTTP fetch concentration breakdown and aligned `architecture.md`.** `docs/evidence/real-usage-2026-12-06.md` breaks down `curl`/`wget` share vs non-fetch runs, and `docs/design/architecture.md` aligns `PostToolUse` / `postrun` descriptions and refreshes internal package/file counts (#357).
 
 ## [0.30.0] - 2026-12-06
 
