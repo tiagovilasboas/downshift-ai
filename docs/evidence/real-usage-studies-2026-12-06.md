@@ -38,6 +38,21 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
   fewer quota units than on the session model. Downshift rewrites account for about 10 points of that; the rest is the
   orchestrator's own choice.
 
+## Definitions used for every figure
+
+- **Window:** 2026-11-06T00:00Z to 2026-12-06T00:00Z, 30 full UTC days, so the study-day runs are excluded.
+- **Hook-routed:** exec events whose entry is the Claude Code post-run hook (`post_tool_use`) or `hook`. In the window
+  that is 64.0 MB of command output seen, of which 2,715 compacted runs saw 20.4 MB.
+- **Net cut:** raw bytes minus the bytes the model was offered, minus the bytes the agent later read back with
+  `downshift retrieve`. Net is therefore slightly below the gross cut: hook-routed gross is about 10.9 MB of 62.5 MB
+  (17.5%) to 2026-12-05 and 54.2% on the 2,677 runs it compacted, against net 10.3 MB (16.1%) and 50.5% here.
+- **All logged runs:** 233.8 MB seen and 86.8 MB cut gross (37.1%) from 2026-11-06 to 2026-12-05, every entry type.
+- **Direct runs are not all tests.** Runs with entry `direct` and no session id carry most of the cut: 3,576 runs,
+  164.5 MB seen, 74.1 MB cut, and two days hold 67.1 MB of that (2026-12-01, large-fetch compaction development; and
+  2026-12-04, a head-to-head bench day). curl and wget alone are 56.7 MB (65%) of the total cut. Direct runs on other
+  days include ordinary agent traffic (801 from a Codex harness, 1,008 from the Claude Desktop client), which is real
+  use and is not set apart.
+
 ## Data and window
 
 | Item | Value |

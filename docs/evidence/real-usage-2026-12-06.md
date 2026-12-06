@@ -4,11 +4,12 @@
 
 > **Correction, 2026-12-06.** The first version of this page led with a 37% cut and about 21M tokens as a usage claim.
 > That figure is not clean: about two thirds of the net cut came from 100 `curl` and `wget` runs on a single day that
-> look like compactor development or bench traffic, not everyday work. The totals below are kept only as "all logged
+> look like compactor development or bench traffic, not everyday work. Two days (2026-12-01 and 2026-12-04, large-fetch development and a head-to-head bench) carry about 77% of the total cut; curl and wget alone are about 65%. The totals below are kept only as "all logged
 > runs, including development and bench traffic". The clean figures, from five follow-up studies on the same 30 days,
 > are in [real-usage-studies-2026-12-06.md](real-usage-studies-2026-12-06.md): on hook-routed Claude Code agent runs
 > the compactor offered the model 50.5% fewer bytes on the runs it cut (95% CI 48.7-54.6%), 16.1% of all hook-routed
-> command output (10.3 of 64.0 MB); the agent read back 4.0% of the cut bytes (95% CI 1.1-8.3%).
+> command output (10.3 of 64.0 MB). These are net of read-back, over 2026-11-06 to 2026-12-06 00:00Z; the gross hook-routed
+> cut is 17.5% (10.9 of 62.5 MB, to 2026-12-05). The agent read back 4.0% of the cut bytes (95% CI 1.1-8.3%).
 
 What this page answers: over 30 days of real work, how much command output did the compactor cut, how much of it did the
 agent ask to read back, and how much of the subagent work ran on a cheaper model than the session?
