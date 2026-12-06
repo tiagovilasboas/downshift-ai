@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/missedsavings"
 )
@@ -22,25 +23,54 @@ func runDiscover(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("discover", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	since := fs.String("since", "7d", "")
+	days := fs.Int("days", 0, "")
 	harness := fs.String("harness", missedsavings.HarnessAll, "")
 	top := fs.Int("top", 10, "")
 	dedup := fs.Bool("dedup", false, "")
 	asJSON := fs.Bool("json", false, "")
 	if err := fs.Parse(args); err != nil || fs.NArg() > 0 || *top < 0 {
-		fmt.Fprintln(stderr, "usage: downshift discover [--since 7d] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]")
+		fmt.Fprintln(stderr, "usage: downshift discover [--since 7d | --days 7] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]")
 		return 2
 	}
-	window, err := missedsavings.ParseSince(*since)
-	if err != nil {
-		fmt.Fprintf(stderr, "discover: %v\n", err)
+	var sinceSet, daysSet bool
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "since":
+			sinceSet = true
+		case "days":
+			daysSet = true
+		}
+	})
+	if sinceSet && daysSet {
+		fmt.Fprintln(stderr, "discover: --days and --since cannot be combined")
 		return 2
+	}
+	var (
+		window time.Duration
+		label  string
+		err    error
+	)
+	if daysSet {
+		if *days <= 0 {
+			fmt.Fprintf(stderr, "discover: invalid --days value: %d\n", *days)
+			return 2
+		}
+		window = time.Duration(*days) * 24 * time.Hour
+		label = fmt.Sprintf("%dd", *days)
+	} else {
+		window, err = parseSinceDuration(*since)
+		if err != nil {
+			fmt.Fprintf(stderr, "discover: %v\n", err)
+			return 2
+		}
+		label = *since
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		fmt.Fprintf(stderr, "discover: cannot resolve the home directory: %v\n", err)
 		return 1
 	}
-	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, Harness: *harness, Since: window, Label: *since, Top: *top, Dedup: *dedup})
+	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, Harness: *harness, Since: window, Label: label, Top: *top, Dedup: *dedup})
 	if err != nil {
 		fmt.Fprintf(stderr, "discover: %v\n", err)
 		return 2

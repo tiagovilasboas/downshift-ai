@@ -8,10 +8,11 @@ var discoverHelp = map[string]string{
 	"discover": `downshift discover — Find commands the compactor would have changed but that ran bare
 
 Usage:
-  downshift discover [--since 7d] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]
+  downshift discover [--since 7d | --days 7] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]
 
 Flags:
-  --since D      Window to scan: 7d, 36h, 90m (default 7d)
+  --since D      Window to scan: 7d, 2w, 36h, 90m (default 7d)
+  --days N       Look back N days (alternative to --since)
   --harness H    claude-code, codex or all (default all)
   --top N        How many missed command groups to list (default 10)
   --dedup        Deduplicate tool_use and tool_result records by tool_use_id

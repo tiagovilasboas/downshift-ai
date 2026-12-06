@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -17,15 +16,17 @@ import (
 )
 
 // runStats reads the local event log and prints a savings summary.
-// Usage: downshift stats [--days=N] [--export]
+// Usage: downshift stats [--days=N | --since=D] [--export]
 //
 // --days=N           time window in days (default 30; 0 = all time)
+// --since=D          look back window: 24h, 7d, 2w (alternative to --days)
 // --export           print a pasteable JSON summary for multi-user evidence
 // --by-harness       Markdown review table: spawns, tier, effort and linked tokens per harness
 func runStats(args []string) int {
 	opts := readout.StatsOptions{Days: 30}
 	export := false
 	byHarness := false
+	daysSet, sinceSet := false, false
 	for _, arg := range args {
 		switch {
 		case arg == "--export":
@@ -35,16 +36,28 @@ func runStats(args []string) int {
 		case arg == "--detail":
 			opts.Detail = true
 		case strings.HasPrefix(arg, "--days=") && len(arg) > len("--days="):
-			n, err := strconv.ParseFloat(strings.TrimPrefix(arg, "--days="), 64)
-			if err != nil || n < 0 {
-				fmt.Fprintf(os.Stderr, "invalid --days value: %s\n", strings.TrimPrefix(arg, "--days="))
+			n, err := parseDaysFlag(strings.TrimPrefix(arg, "--days="))
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "%v\n", err)
 				return 2
 			}
-			opts.Days = int(n)
+			opts.Days, daysSet = n, true
+		case strings.HasPrefix(arg, "--since="):
+			val := strings.TrimPrefix(arg, "--since=")
+			d, err := parseSinceDays(val)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "invalid --since value: %s\n", val)
+				return 2
+			}
+			opts.Days, sinceSet = d, true
 		default:
 			fmt.Fprintf(os.Stderr, "unknown flag: %s\n", arg)
 			return 2
 		}
+	}
+	if daysSet && sinceSet {
+		fmt.Fprintln(os.Stderr, "stats: --days and --since cannot be combined")
+		return 2
 	}
 
 	events, err := telemetry.ReadEvents()

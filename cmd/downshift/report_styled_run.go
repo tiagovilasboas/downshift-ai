@@ -24,7 +24,7 @@ func wantsStyledReport(args []string) bool {
 		return false
 	}
 	for _, a := range args[1:] {
-		if !strings.HasPrefix(a, "--days=") && a != "--plain" {
+		if !strings.HasPrefix(a, "--days=") && !strings.HasPrefix(a, "--since=") && a != "--plain" {
 			return false
 		}
 	}

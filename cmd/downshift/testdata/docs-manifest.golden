@@ -173,6 +173,9 @@
           "name": "--since"
         },
         {
+          "name": "--days"
+        },
+        {
           "name": "--harness"
         },
         {
@@ -479,6 +482,9 @@
           "name": "--days"
         },
         {
+          "name": "--since"
+        },
+        {
           "name": "--json"
         },
         {
@@ -663,6 +669,9 @@
       "flags": [
         {
           "name": "--days"
+        },
+        {
+          "name": "--since"
         },
         {
           "name": "--by-harness"
