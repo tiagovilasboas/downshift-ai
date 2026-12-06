@@ -824,6 +824,8 @@ Maintainer tool: `downshift probe <event>` records a hook payload's field names 
 | `DOWNSHIFT_WORKER_TOKEN_BUDGET` | Tokens each worker CLI may spend in one MCP session; once spent, `delegate`, `send` and `steer` refuse for that CLI. `0` or unset means no budget | unset |
 | `DOWNSHIFT_COMPACTOR_ACTIVE` | Set by the shell helper while it runs `downshift compactor`, so a nested command is not wrapped twice. Not for you to set | unset |
 | `DOWNSHIFT_NO_NETWORK` | Set to `1` to disable background `latest_release.json` cache refreshes from `downshift session --panel` | unset |
+| `DOWNSHIFT_MAINWORK_NUDGE` | `0` disables the one-time `additionalContext` nudge when a frontier main session runs mechanical read/search/shell calls without delegating | `1` |
+| `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD` | Mechanical tool-call count threshold before a frontier main session with zero subagent delegations is nudged | `25` |
 
 ---
 

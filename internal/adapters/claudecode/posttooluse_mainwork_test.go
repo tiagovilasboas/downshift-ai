@@ -11,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/mainwork"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 func mainWorkRecords(t *testing.T, dir string) []mainwork.Record {
@@ -68,5 +70,55 @@ func TestPostToolUse_SubagentTranscriptPathIsNotMainWork(t *testing.T) {
 	claudecode.HandlePostToolUse(payload, "test", cat)
 	if recs := mainWorkRecords(t, dir); len(recs) != 0 {
 		t.Fatalf("a subagent transcript call was recorded: %+v", recs)
+	}
+}
+
+func TestPostToolUse_FrontierMainWorkNudgesOnce(t *testing.T) {
+	isolateDownshiftState(t)
+	t.Setenv("DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD", "3")
+	t.Setenv("ANTHROPIC_MODEL", "opus")
+	prev := telemetry.DirectionCatalog
+	telemetry.DirectionCatalog = catalog.TierViewOf(cat)
+	t.Cleanup(func() { telemetry.DirectionCatalog = prev })
+
+	payload, _ := json.Marshal(map[string]any{
+		"session_id": "sess-frontier-nudge",
+		"tool_name":  "Read",
+		"tool_input": map[string]any{"file_path": "a.go"},
+	})
+	for i := 1; i <= 2; i++ {
+		out, _, _ := claudecode.HandlePostToolUse(payload, "test", cat)
+		if out.HookSpecificOutput != nil {
+			t.Fatalf("call %d returned unexpected HookSpecificOutput: %+v", i, out.HookSpecificOutput)
+		}
+	}
+	out, _, _ := claudecode.HandlePostToolUse(payload, "test", cat)
+	if out.HookSpecificOutput == nil || out.HookSpecificOutput.HookEventName != "PostToolUse" || !strings.Contains(out.HookSpecificOutput.AdditionalContext, "[tier=small]") {
+		t.Fatalf("call 3 HookSpecificOutput = %+v, want PostToolUse AdditionalContext with [tier=small]", out.HookSpecificOutput)
+	}
+	out4, _, _ := claudecode.HandlePostToolUse(payload, "test", cat)
+	if out4.HookSpecificOutput != nil {
+		t.Fatalf("call 4 returned unexpected HookSpecificOutput: %+v", out4.HookSpecificOutput)
+	}
+}
+
+func TestPostToolUse_NonFrontierMainWorkDoesNotNudge(t *testing.T) {
+	isolateDownshiftState(t)
+	t.Setenv("DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD", "2")
+	t.Setenv("ANTHROPIC_MODEL", "sonnet")
+	prev := telemetry.DirectionCatalog
+	telemetry.DirectionCatalog = catalog.TierViewOf(cat)
+	t.Cleanup(func() { telemetry.DirectionCatalog = prev })
+
+	payload, _ := json.Marshal(map[string]any{
+		"session_id": "sess-mid-no-nudge",
+		"tool_name":  "Read",
+		"tool_input": map[string]any{"file_path": "a.go"},
+	})
+	for i := 1; i <= 3; i++ {
+		out, _, _ := claudecode.HandlePostToolUse(payload, "test", cat)
+		if out.HookSpecificOutput != nil {
+			t.Fatalf("call %d returned unexpected HookSpecificOutput: %+v", i, out.HookSpecificOutput)
+		}
 	}
 }
