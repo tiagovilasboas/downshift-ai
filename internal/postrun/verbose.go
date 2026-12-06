@@ -32,6 +32,14 @@ func verboseFamily(kind string) (execwrap.Family, bool) {
 	}
 }
 
+// MCPBalanceThreshold is the size (64 KiB) above which post-run compaction
+// applies the balanced cut to an MCP tool result when Options.BalanceThreshold
+// <= 0. Structured pruning of the result still runs from JSONPruneMinBytes.
+// In one 30-day operator log (2026-11-06..12-05) MCP results of 4 KiB and more
+// were read back through `downshift retrieve` in 39% to 83% of the cut runs;
+// results under 4 KiB, which the cut never touched, were read back 0 times in 143.
+const MCPBalanceThreshold = 64 << 10
+
 // compactVerboseText applies semantic JSON pruning (for mcp__* JSON payloads
 // >= JSONPruneMinBytes) followed by safe balanced compaction (BalanceLog)
 // when outputs still exceed balanceThreshold(o) and CCR storage succeeds.
@@ -73,7 +81,11 @@ func compactVerboseText(in hookport.ToolOutput, o Options) Result {
 		res.Passthrough = ""
 		return settle(res, in)
 	}
-	cut, applied := compactVerboseBody(in.VerboseKind, in.ToolName, []byte(in.Content), balanceThreshold(o), o.Balanced)
+	threshold := balanceThreshold(o)
+	if in.VerboseKind == VerboseKindMCP && o.BalanceThreshold <= 0 {
+		threshold = MCPBalanceThreshold
+	}
+	cut, applied := compactVerboseBody(in.VerboseKind, in.ToolName, []byte(in.Content), threshold, o.Balanced)
 	if !applied {
 		return settle(res, in)
 	}
