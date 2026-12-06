@@ -87,6 +87,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 		usage = &quota.Snapshot{Harness: harnessID}
 		if observed, err := quota.CollectCodex(ev.TranscriptPath, 5*time.Minute); err == nil {
 			usage = &observed
+			quota.StoreBestEffort(observed)
 		}
 	}
 	session = session.WithUsageQuota(harnessID, usage)
