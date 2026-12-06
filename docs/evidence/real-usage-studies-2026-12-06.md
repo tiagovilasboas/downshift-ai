@@ -28,12 +28,14 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
   (95% CI 1.1–8.3%). This is a lower bound on need. MCP tool results stand out: 49% of their cut bytes were read back.
 - **Residency:** a compacted Bash result stayed in context for a median of 61 later API turns in main sessions and 27
   in subagents. Against what Claude Code really does with large output, the bytes Downshift cut would have been
-  re-read as **at most about 0.6%** of main-session input-side tokens and **at most about 2.3%** in subagents. One
-  session supplies most of each figure.
+  re-read as **at most about 0.6%** of main-session input-side tokens and **at most about 2.3%** in subagents. An
+  independent replication with its own matching and a different counterfactual found 0.37% (95% CI 0.18–0.72%) and
+  1.47% (0.51–3.08%). Both say the same thing: under 1% of main-session input, about 1.5–2.3% in subagents.
 - **Fidelity:** the exit code survived `downshift compact` in 10 of 10 synthetic cases. The study found one real
   defect: on `go test -v ./...` over several packages, the balanced cut can drop a failing test's assertion line, so the
   next test's assertion reads as if it were the first one's. The raw output stays in CCR.
-- **Routing:** Downshift rewrote 183 of 746 main-thread spawns (24.5%), and all 183 ran on their target tier. If the
+- **Routing:** Downshift rewrote 183 of 746 main-thread spawns (24.5%), and all 183 ran on their target tier. With the
+  controlled-study day (2026-11-16) removed: 157 of 682 decisions (23.0%), 120 to mid and 37 to small. If the
   session model had spent the same tokens (the controlled study did not confirm this), subagent work used about 30%
   fewer quota units than on the session model. Downshift rewrites account for about 10 points of that; the rest is the
   orchestrator's own choice.
@@ -62,7 +64,7 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 | Harnesses | Study 1 reads all harnesses in the Downshift logs. Studies 2 to 5 use Claude Code only, the one harness with usage transcripts on this machine |
 | Sources, read only | `~/.downshift` (exec events, retrievals, skips, events, CCR store) and `~/.claude/projects` transcripts |
 | Compactor events | 30,535 exec events; 3,791 compacted runs; 228.58 MB of output seen |
-| Claude Code transcripts | 108 main sessions, 21,381 main API turns; 24,306 subagent API turns; 765 main-thread spawns |
+| Claude Code transcripts | 108 main sessions, 21,381 main API turns; 24,306 subagent API turns; 765 main-thread spawns in the window, 746 of them with a subagent transcript and a known applied model |
 | Tokens | Cut bytes are converted with bytes / 4 (an estimate). Denominators from `message.usage` are real tokens |
 | Intervals | 95% percentile bootstrap, resampling by session. Classes or groups with fewer than 5 sessions get no interval |
 
@@ -229,6 +231,22 @@ context. The workload is heavy on subagents and on cat, sed and grep reads.
 
 **Reproduce.** Study scripts `residency.py` and `summarize.py`; they only read `~/.downshift` and `~/.claude`.
 
+**Independent replication.** A second analysis, run without access to this study's scripts or numbers, matched 254
+compacted results in main conversations and 615 in subagents (marker text in the transcripts, joined to exec events by
+emitted length and time), deduplicated API calls across transcript copies, and stopped each result at the next compact
+boundary or `/clear`. Its counterfactual is Claude Code's documented Bash output limit (`BASH_MAX_OUTPUT_LENGTH`, default
+30,000 characters, https://code.claude.com/docs/en/env-vars, read 2026-12-06), applied as bytes. With this analysis'
+own session excluded (it alone would dominate the total):
+
+| Scope | Share of input-side tokens | 95% CI (session bootstrap) | Leave one session out |
+|---|--:|--:|--:|
+| Main | 0.37% | 0.18–0.72% | 0.29–0.49% |
+| Subagents | 1.47% | 0.51–3.08% | 0.96–1.86% |
+| All | 0.75% | 0.33–1.49% | 0.52–0.95% |
+
+Without the 30,000-character limit (an upper bound) the figures are 0.39%, 1.91% and 0.92%. Read-backs are not netted.
+The two analyses use different counterfactuals and agree on the order of magnitude, not on the decimal.
+
 ## Study 4: does compaction cause rework?
 
 **Question.** After a compacted shell output, does the agent more often, within its next 3 tool calls, call
@@ -294,6 +312,12 @@ ends for a similar re-spawn, an escalation, or the orchestrator editing a file t
 joined main-thread spawns. 34 further class rewrites on 2026-11-16 carry no tool-use hash (one session, Explore
 agents, binary 0.17.1) and are excluded; they were probably the controlled routing study.
 
+**Sensitivity check, controlled-study day removed.** 2026-11-16 also ran the controlled routing and compaction studies
+(6 Claude Code sessions, 121 routing decisions, 63 rewrites). Recounted from the routing decision log with that whole day
+removed: 157 rewrites in 682 decisions (23.0%), 120 of them to mid and 37 to small. The quota estimate below moves from
+about 30.9% to 29.9%, and the share from Downshift rewrites from 10.6 to 10.2 points; weighting cache reads at 0.1 of an
+input token instead of the protocol's per-class ratio gives 31.4% and 11.0 points. The conclusion does not change.
+
 **Result, quota units.** Assuming the session model would have spent the same tokens:
 
 | Measure | Value |
@@ -334,7 +358,7 @@ the summary page (681 spawns and 180 rewrites there, because it reads Downshift 
 
 - [Compaction study, 2026-11-16](compaction-token-study-2026-11-16.md): 48 controlled Claude Code runs found
   **+0.9% billable-token savings, 95% interval [−2.9%, +4.4%]**: no measurable saving per session. The residency figures
-  here (at most about 0.6% of main input-side tokens) are consistent with that null: the cut is real, but it is small
+  here (at most about 0.6% of main input-side tokens; 0.37% in the replication) are consistent with that null: the cut is real, but it is small
   next to the rest of the context.
 - [Routing study, 2026-11-16](routing-quota-study-2026-11-16.md) and the
   [post-O8 mechanical study](post-o8-mechanical-study-2026-11-16.md): routing moved spawns to small and kept acceptance,

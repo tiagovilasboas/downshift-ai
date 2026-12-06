@@ -78,8 +78,8 @@ Source: `internal/telemetry/aggregate.go` (`Aggregate`), `export.go`, [stats-exp
   [compaction-projection-2026-11-17.md](../evidence/compaction-projection-2026-11-17.md).
 - **One operator's real 30 days, in tokens.** [real-usage-studies-2026-12-06.md](../evidence/real-usage-studies-2026-12-06.md):
   on hook-routed Claude Code agent runs the compactor offered the model 50.5% fewer bytes on the runs it cut (95% CI
-  48.7-54.6%), 16.1% of hook-routed command output; 4.0% of cut bytes were read back. Downshift rewrote 183 of 746
-  spawns (24.5%). The earlier [summary page](../evidence/real-usage-2026-12-06.md) carries a correction: its 37% figure
+  48.7-54.6%), 16.1% of hook-routed command output; 4.0% of cut bytes were read back. Downshift rewrote 157 of 682
+  subagent spawns (23%, controlled-study day removed). The earlier [summary page](../evidence/real-usage-2026-12-06.md) carries a correction: its 37% figure
   included development and bench traffic. Self-selected use, not a controlled study.
 
 ## C. Saving measured in controlled benchmarks

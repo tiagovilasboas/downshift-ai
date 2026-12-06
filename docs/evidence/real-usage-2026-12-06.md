@@ -59,7 +59,7 @@ fetch benchmarks were built and run. Typical non-benchmark engineering days save
 | Claude Code spawns observed against a session model | 681 |
 | Ran below the session model | 500 of 681 spawns |
 | Billable tokens below the session model | 59.3M of 95.4M (62%) |
-| Of which by a Downshift rewrite | 180 spawns (20.2M tokens) |
+| Of which by a Downshift rewrite | 180 spawns (20.2M tokens), including controlled-study runs on 2026-11-16; see the correction above |
 | Quota estimate, mid-tier units | 1,213.1M of 3,885.8M, 31.2% lower than on the session model |
 
 Billable means input + output + cache write; cache read (2,042.8M tokens, 96.4% cache hit) is counted apart. The quota
