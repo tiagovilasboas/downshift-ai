@@ -22,6 +22,8 @@ import tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TASKS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tasks.json")
 SCRUBBED_ENV_PREFIXES = ("DOWNSHIFT_", "CLAUDECODE", "CLAUDE_CODE_", "CODEX_")
+DEFAULT_PERMISSION_MODE = "acceptEdits"
+CLAUDE_POST_TOOL_MATCHERS = ("Bash", "Read", "Grep", "Glob", "WebFetch", "Agent|Task")
 
 
 def load_tasks(task_filter: str) -> list[dict]:
@@ -58,8 +60,8 @@ def write_claude_hooks_settings(path: str, bin_path: str) -> None:
                 {"matcher": "Bash", "hooks": [{"type": "command", "command": f"{bin_path} claude-code"}]},
             ],
             "PostToolUse": [
-                {"matcher": "Bash", "hooks": [{"type": "command", "command": f"{bin_path} claude-code-post-tool-use"}]},
-                {"matcher": "Agent|Task", "hooks": [{"type": "command", "command": f"{bin_path} claude-code-post-tool-use"}]},
+                {"matcher": matcher, "hooks": [{"type": "command", "command": f"{bin_path} claude-code-post-tool-use"}]}
+                for matcher in CLAUDE_POST_TOOL_MATCHERS
             ],
             "SubagentStop": [
                 {"hooks": [{"type": "command", "command": f"{bin_path} claude-code-subagent-stop"}]}
@@ -70,9 +72,18 @@ def write_claude_hooks_settings(path: str, bin_path: str) -> None:
         json.dump(cfg, fh, indent=2)
 
 
-def build_cli_command(harness: str, arm: str, prompt: str, settings_path: str, model: str) -> list[str]:
+def build_cli_command(
+    harness: str,
+    arm: str,
+    prompt: str,
+    settings_path: str,
+    model: str,
+    permission_mode: str = DEFAULT_PERMISSION_MODE,
+) -> list[str]:
     if harness == "claude":
-        cmd = ["claude", "-p", prompt, "--output-format", "json", "--permission-mode", "bypassPermissions"]
+        cmd = ["claude", "-p", prompt, "--output-format", "json"]
+        if permission_mode and permission_mode.lower() != "none":
+            cmd += ["--permission-mode", permission_mode]
         if model:
             cmd += ["--model", model]
         if arm == "off":
@@ -130,6 +141,7 @@ def run_pair(
     bin_path: str,
     model: str,
     dry_run: bool,
+    permission_mode: str = DEFAULT_PERMISSION_MODE,
 ) -> list[dict]:
     records = []
     for rep in range(1, reps + 1):
@@ -145,7 +157,14 @@ def run_pair(
                     os.makedirs(state_dir, exist_ok=True)
                     settings_path = os.path.join(tmp, "claude-hooks.json")
                     write_claude_hooks_settings(settings_path, bin_path)
-                    cmd = build_cli_command(harness, arm, task["prompt"], settings_path, model)
+                    cmd = build_cli_command(
+                        harness,
+                        arm,
+                        task["prompt"],
+                        settings_path,
+                        model,
+                        permission_mode=permission_mode,
+                    )
 
                     if dry_run:
                         records.append(
@@ -159,6 +178,7 @@ def run_pair(
                                 "command": cmd,
                                 "usage": {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0},
                                 "accepted": None,
+                                "compacted_runs": 0,
                                 "compactor_cut_bytes": 0,
                                 "retrieved_bytes": 0,
                             }
@@ -170,7 +190,7 @@ def run_pair(
                     p = subprocess.run(cmd, cwd=ws, capture_output=True, text=True, env=env, timeout=300)
                     accepted = run_judge(ws, task)
                     usage = extract_usage(p.stdout)
-                    cut_bytes, retrieved_bytes = 0, 0
+                    cut_bytes, retrieved_bytes, compacted_runs = 0, 0, 0
                     if arm == "on" and os.path.isfile(bin_path):
                         rp = subprocess.run(
                             [bin_path, "report", "--days=0", "--json"],
@@ -183,6 +203,9 @@ def run_pair(
                             comp = (json.loads(rp.stdout).get("numbers") or {}).get("compactor") or {}
                             cut_bytes = int(comp.get("saved_bytes", 0))
                             retrieved_bytes = int(comp.get("retrieved_bytes", 0))
+                            compacted_runs = int(comp.get("compacted_runs", comp.get("compacted", 0)))
+                            if compacted_runs == 0 and cut_bytes > 0:
+                                compacted_runs = 1
 
                     records.append(
                         {
@@ -194,6 +217,7 @@ def run_pair(
                             "dry_run": False,
                             "accepted": accepted,
                             "usage": usage,
+                            "compacted_runs": compacted_runs,
                             "compactor_cut_bytes": cut_bytes,
                             "retrieved_bytes": retrieved_bytes,
                         }
@@ -210,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--model", default="", help="Optional model override")
     ap.add_argument("--bin", default=os.path.join(REPO, "downshift"))
+    ap.add_argument(
+        "--permission-mode",
+        default=DEFAULT_PERMISSION_MODE,
+        help="Claude CLI --permission-mode value (use 'none' to omit; default: acceptEdits)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="Prepare workspaces and verify baseline fails without calling CLI")
     ap.add_argument("--out", default="", help="Write JSON records to file")
     args = ap.parse_args(argv)
@@ -221,6 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         bin_path=os.path.abspath(args.bin),
         model=args.model,
         dry_run=args.dry_run,
+        permission_mode=args.permission_mode,
     )
     payload = json.dumps(records, indent=2)
     if args.out:

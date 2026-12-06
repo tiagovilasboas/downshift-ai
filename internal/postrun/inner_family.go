@@ -45,6 +45,7 @@ func extractFamily(command string, exit int, allowPipes bool) (execwrap.Family, 
 	}
 	var firstFam execwrap.Family
 	var firstArgv []string
+	mixed := false
 	for _, seg := range segs {
 		fam, argv, valid := extractSegmentFamily(seg)
 		if !valid {
@@ -53,8 +54,16 @@ func extractFamily(command string, exit int, allowPipes bool) (execwrap.Family, 
 		if firstFam == execwrap.FamilyNone {
 			firstFam, firstArgv = fam, argv
 		} else if fam != firstFam {
+			mixed = true
+			break
+		}
+	}
+	if mixed {
+		fam, argv, ok := readonlyGitChainFamily(segs)
+		if !ok {
 			return execwrap.FamilyNone, nil
 		}
+		firstFam, firstArgv = fam, argv
 	}
 	if piped && !pipeStagesHarmless(stages, firstFam) {
 		return execwrap.FamilyNone, nil

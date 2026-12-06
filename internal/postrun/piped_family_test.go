@@ -32,8 +32,29 @@ func TestExtractPostRunFamily_Piped(t *testing.T) {
 		{"git log | xargs echo", 0, execwrap.FamilyNone},
 		{"git log | head -5 | xargs echo", 0, execwrap.FamilyNone},
 		{"git status | head -20", 1, execwrap.FamilyNone},
-		{"git status | grep modified", 0, execwrap.FamilyNone}, // multi-line records
+		{"git status | grep modified", 0, execwrap.FamilyGitStatus},
+		{"git status | grep modified", 1, execwrap.FamilyNone},
+		{"git log --oneline -50 | grep feat", 0, execwrap.FamilyGitLog},
+		{"git log --oneline -50 | grep -i feat | head -10", 0, execwrap.FamilyGitLog},
+		{"git diff | grep -E '^\\+'", 0, execwrap.FamilyGitDiff},
+		{"git diff | grep -i token | tail -20", 0, execwrap.FamilyGitDiff},
+		{"git show HEAD | grep -n func", 0, execwrap.FamilyGitShow},
+		{"git show HEAD | grep -v test | head -50", 0, execwrap.FamilyGitShow},
+		{"git status && git diff", 0, execwrap.FamilyGitDiff},
+		{"git status && git diff | head -100", 0, execwrap.FamilyGitDiff},
+		{"git status && git log --oneline -20 | grep feat", 0, execwrap.FamilyGitLog},
+		{"git branch --show-current && git status", 0, execwrap.FamilyGitStatus},
+		{"git rev-parse --short HEAD && git show HEAD | tail -50", 0, execwrap.FamilyGitShow},
+		{"cd repo && git status && git diff --stat", 0, execwrap.FamilyGitDiff},
+		{"git status && git diff", 1, execwrap.FamilyNone},
+		{"git status && git add .", 0, execwrap.FamilyNone},
+		{"git status && git branch -D old", 0, execwrap.FamilyNone},
+		{"git diff --output=/tmp/out && git status", 0, execwrap.FamilyNone},
+		{"git status && go test ./...", 0, execwrap.FamilyNone},
 		{"git log | sort", 0, execwrap.FamilyNone},
+		{"git diff | sort", 0, execwrap.FamilyNone},
+		{"git show HEAD | uniq", 0, execwrap.FamilyNone},
+		{"git status | sort", 0, execwrap.FamilyNone},
 		{"git log | head -5 > out.txt", 0, execwrap.FamilyNone},
 		{"git log | head DOLLAR(echo 5)", 0, execwrap.FamilyNone},
 		{"git log | head -c 100", 0, execwrap.FamilyNone},
@@ -124,6 +145,14 @@ func TestCompact_PipedFormatAcceptedGuardsDetector(t *testing.T) {
 	res := Compact(allCaps, in, Options{Keep: keepOK, Balanced: true})
 	if res.Family != execwrap.FamilyKubectlGet || res.Replaced || res.Output.Stdout != raw {
 		t.Fatalf("expected uncompacted passthrough when header absent: %+v", res)
+	}
+
+	// Header-stripped git status | grep stays raw when small instead of corrupting output.
+	gitGrepRaw := "\tmodified:   internal/pkg/a.go\n\tmodified:   internal/pkg/b.go\n"
+	gitIn := hookport.ToolOutput{Category: core.CategoryShell, Command: "git status | grep modified", Stdout: gitGrepRaw, HasStdout: true, ExitCode: 0}
+	gitRes := Compact(allCaps, gitIn, Options{Keep: keepOK, Balanced: true})
+	if gitRes.Family != execwrap.FamilyGitStatus || gitRes.Replaced || gitRes.Output.Stdout != gitGrepRaw {
+		t.Fatalf("expected uncompacted passthrough for header-stripped git status | grep: %+v", gitRes)
 	}
 
 	// Nonzero exit never strips error output via piped family extraction.

@@ -33,8 +33,11 @@ type gitPatchFile struct {
 }
 
 type gitPatchCommit struct {
-	entry gitLogEntry
-	files []*gitPatchFile
+	commitLine string
+	authorLine string
+	dateLine   string
+	entry      gitLogEntry
+	files      []*gitPatchFile
 }
 
 // gitLogPatchDigest renders a `git log -p` run; false when input is not one.
@@ -103,7 +106,10 @@ func parseGitLogPatch(s string) ([]gitPatchCommit, bool) {
 			if file != nil && !file.done() {
 				return nil, false
 			}
-			commits = append(commits, gitPatchCommit{entry: gitLogEntry{hash: m[1][:gitLogShortHash], decor: m[2]}})
+			commits = append(commits, gitPatchCommit{
+				commitLine: line,
+				entry:      gitLogEntry{hash: m[1][:gitLogShortHash], decor: m[2]},
+			})
 			file, inMessage = nil, false
 			continue
 		}
@@ -129,7 +135,10 @@ func parseGitLogPatch(s string) ([]gitPatchCommit, bool) {
 		switch {
 		case !inMessage && strings.HasPrefix(line, "Author: "):
 			cur.entry.author = true
-		case !inMessage && (strings.HasPrefix(line, "Merge: ") || strings.HasPrefix(line, "Date:   ")):
+			cur.authorLine = line
+		case !inMessage && strings.HasPrefix(line, "Date:   "):
+			cur.dateLine = line
+		case !inMessage && strings.HasPrefix(line, "Merge: "):
 		case line == "":
 			inMessage = true
 		case inMessage && strings.HasPrefix(line, "    "):

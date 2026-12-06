@@ -50,6 +50,8 @@ func StoredDigest(input []byte, f Format, cwd string) ([]byte, bool) {
 		return kubectlPodsDigest(input)
 	case FormatGitDiff:
 		return gitStatStoredDigest(input)
+	case FormatGitShow:
+		return gitShowStoredDigest(input)
 	case FormatGrep:
 		return grepStoredDigest(input)
 	}
