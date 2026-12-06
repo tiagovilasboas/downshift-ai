@@ -9,7 +9,6 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 	"io"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -33,7 +32,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	days := defaultReportDays
 	asJSON, asText := false, false
 	var periods periodsRequest
-	daily, history, daysSet := false, false, false
+	daily, history, daysSet, sinceSet := false, false, false, false
 	for _, arg := range args {
 		switch {
 		case arg == "--daily":
@@ -49,19 +48,31 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		case arg == "--markdown":
 			// The default since the report became markdown; kept so old calls work.
 		case strings.HasPrefix(arg, "--days="):
-			n, err := strconv.ParseFloat(strings.TrimPrefix(arg, "--days="), 64)
-			if err != nil || n < 0 {
-				fmt.Fprintf(stderr, "invalid --days value: %s\n", strings.TrimPrefix(arg, "--days="))
+			n, err := parseDaysFlag(strings.TrimPrefix(arg, "--days="))
+			if err != nil {
+				fmt.Fprintf(stderr, "%v\n", err)
 				return 2
 			}
-			days, daysSet = int(n), true
+			days, daysSet = n, true
+		case strings.HasPrefix(arg, "--since="):
+			val := strings.TrimPrefix(arg, "--since=")
+			d, err := parseSinceDays(val)
+			if err != nil {
+				fmt.Fprintf(stderr, "invalid --since value: %s\n", val)
+				return 2
+			}
+			days, sinceSet = d, true
 		default:
-			fmt.Fprintf(stderr, "unknown flag: %s\nusage: downshift report [--days=N] [--json|--text] [--daily | --history [--by=day|week]]\n", arg)
+			fmt.Fprintf(stderr, "unknown flag: %s\nusage: downshift report [--days=N | --since=D] [--json|--text] [--daily | --history [--by=day|week]]\n", arg)
 			return 2
 		}
 	}
+	if daysSet && sinceSet {
+		fmt.Fprintln(stderr, "report: --days and --since cannot be combined")
+		return 2
+	}
 	if daily || history || periods.per != "" {
-		req, msg := resolvePeriods(daily, history, periods.per, days, daysSet)
+		req, msg := resolvePeriods(daily, history, periods.per, days, daysSet || sinceSet)
 		if msg != "" {
 			fmt.Fprintln(stderr, msg)
 			return 2
