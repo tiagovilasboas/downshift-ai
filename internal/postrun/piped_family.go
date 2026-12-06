@@ -10,12 +10,14 @@ import (
 )
 
 // A piped family command is one family producer plus harmless trailing
-// stages: `2>&1`, `| cat [-u|-]`, `| head -N`, `| tail -N`, and, only when the
-// family prints one record per line, `| grep [-v|-i|-E|-F|-n|-w|-c] pat`,
-// `| sort [-r|-u|-n|-f|-h|-V|-b|-s]`, `| uniq [-c|-d|-u|-i]`. Anything else
-// (xargs, tee, awk, a redirect, a substitution) keeps the command unclassified.
-// A command led by a search program stays with execwrap.CutSearch, which
-// already honours the agent's head/tail limit.
+// stages: `2>&1`, `| cat [-u|-]`, `| head -N`, `| tail -N`, and, when the
+// family prints one record per line or is a git inspection family
+// (git-log, git-diff, git-show, git-status), `| grep [-v|-i|-E|-F|-n|-w|-c] pat`.
+// `| sort [-r|-u|-n|-f|-h|-V|-b|-s]` and `| uniq [-c|-d|-u|-i]` stay limited
+// to line-record families so multi-line git blocks are never reordered. Anything
+// else (xargs, tee, awk, a redirect, a substitution) keeps the command
+// unclassified. A command led by a search program stays with
+// execwrap.CutSearch, which already honours the agent's head/tail limit.
 
 // lineRecordFamilies print one record per line, so grep/sort/uniq keep the
 // shape the family compressor reads (or formatAccepted guards the detector).
@@ -29,6 +31,16 @@ var lineRecordFamilies = map[execwrap.Family]bool{
 	execwrap.FamilyDockerPS:     true,
 	execwrap.FamilyDockerImages: true,
 	execwrap.FamilyKubectlGet:   true,
+}
+
+// grepFilterGitFamilies are multi-line git inspection families whose `| grep`
+// output still maps to the git family (formatAccepted guards the detector when
+// headers are stripped, and large outputs use the family's balanced cut).
+var grepFilterGitFamilies = map[execwrap.Family]bool{
+	execwrap.FamilyGitLog:    true,
+	execwrap.FamilyGitDiff:   true,
+	execwrap.FamilyGitShow:   true,
+	execwrap.FamilyGitStatus: true,
 }
 
 // extractPipedPostRunFamily is extractPostRunFamily that also accepts one
@@ -107,7 +119,7 @@ func pipeStagesHarmless(stages []string, family execwrap.Family) bool {
 				return false
 			}
 		case "grep":
-			if !lineRecordFamilies[family] || !simpleGrepStage(words[1:]) {
+			if !(lineRecordFamilies[family] || grepFilterGitFamilies[family]) || !simpleGrepStage(words[1:]) {
 				return false
 			}
 		default:
