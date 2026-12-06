@@ -49,6 +49,10 @@ Only `snapshot` and `find` are wrapped, with the subcommand first. A global flag
 Actions (`click`, `type`, `set-value`, ...) are never wrapped. A failed read (`"ok": false`, exit 1) prints
 byte for byte.
 
+## The skill
+
+`downshift setup` installs the `agent-desktop` skill. It tells the agent to use this CLI, read through `downshift compact`, instead of screenshot computer use for desktop apps, to fall back to computer use when the CLI or an accessibility tree is missing, and to leave browsers to the harness's browser tools.
+
 ## The compact view
 
 ```text

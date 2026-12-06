@@ -51,7 +51,7 @@ change this repository), read **[docs/guides/install.md](docs/guides/install.md)
   `downshift setup --dry-run` and show the diff to the user; only after a clear yes, `downshift setup --yes`;
   then `downshift doctor --json` and handle each failed check with its `fix` (ask before any config write);
   finally ask the user to open a **new** harness session and check `downshift session`, or in Claude Code `/downshift:status` (plugin) or `/downshift` (manual alias).
-- Before the yes, name what the diff adds besides hooks: MCP server (`--no-mcp`), skills incl. `ponytail`, the `downshift-agents` mod (`--no-mods`). Procedure: [skills/downshift-setup](skills/downshift-setup/SKILL.md).
+- Before the yes, name what the diff adds besides hooks: MCP server (`--no-mcp`), skills incl. `ponytail` and `agent-desktop`, the `downshift-agents` mod (`--no-mods`). Procedure: [skills/downshift-setup](skills/downshift-setup/SKILL.md).
 - State dir: `~/.downshift` (legacy `~/.harness-downshift/`). See [docs/guides/config.md](docs/guides/config.md).
 - Session models: [docs/reference/session-models.md](docs/reference/session-models.md). Claude Code infers them from the current
   model; other harnesses need a hook list, `downshift models discover` or `session-models.json`.
