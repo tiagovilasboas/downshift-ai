@@ -18,11 +18,25 @@ class BenchABUnitTest(unittest.TestCase):
     def test_dry_run_verifies_baseline_fails(self):
         tasks = run_ab.load_tasks("all")
         recs = run_ab.run_pair(tasks, harness="claude", reps=1, bin_path="/usr/local/bin/downshift", model="", dry_run=True)
-        self.assertEqual(len(recs), 4)
+        self.assertEqual(len(recs), 2 * len(tasks))
         self.assertTrue(all(r["dry_run"] and r["baseline_fails"] for r in recs))
         off_cmds = [r["command"] for r in recs if r["arm"] == "off"]
-        self.assertTrue(all("--disable-all-hooks" in c for c in off_cmds))
+        self.assertTrue(all("--disable-all-hooks" not in c and "--settings" in c for c in off_cmds))
         self.assertTrue(all("--permission-mode" in c and "acceptEdits" in c for c in off_cmds))
+
+    def test_off_arm_settings_disable_every_hook(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "off.json")
+            run_ab.write_claude_off_settings(path)
+            with open(path, encoding="utf-8") as fh:
+                cfg = json.load(fh)
+        self.assertTrue(cfg["disableAllHooks"])
+        self.assertEqual(cfg["hooks"], {})
+        self.assertEqual(cfg["permissions"], {"allow": ["Bash"]})
+
+    def test_verbose_task_present(self):
+        ids = [t["id"] for t in run_ab.load_tasks("all")]
+        self.assertIn("debug-verbose-suite", ids)
 
     def test_permission_mode_configurable(self):
         cmd_default = run_ab.build_cli_command("claude", "on", "hi", "/tmp/s.json", "")

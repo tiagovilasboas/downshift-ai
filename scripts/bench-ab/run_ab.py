@@ -45,15 +45,30 @@ def prepare_workspace(task: dict, root: str, include_hidden: bool = True) -> str
     if include_hidden:
         files += [f for f in task["hidden_test_files"] if f not in files]
     for rel in files:
-        shutil.copy2(os.path.join(src_dir, rel), os.path.join(ws, rel))
+        dst = os.path.join(ws, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(os.path.join(src_dir, rel), dst)
     if task.get("need_go_mod") and not os.path.exists(os.path.join(ws, "go.mod")):
         with open(os.path.join(ws, "go.mod"), "w", encoding="utf-8") as fh:
             fh.write(task["need_go_mod"])
     return ws
 
 
+def write_claude_off_settings(path: str) -> None:
+    cfg = {
+        "disableAllHooks": True,
+        "hooks": {},
+        "enabledPlugins": {"downshift@downshift": False},
+        "permissions": {"allow": ["Bash"]},
+    }
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+
+
 def write_claude_hooks_settings(path: str, bin_path: str) -> None:
     cfg = {
+        "enabledPlugins": {"downshift@downshift": False},
+        "permissions": {"allow": ["Bash"]},
         "hooks": {
             "PreToolUse": [
                 {"matcher": "Agent|Task", "hooks": [{"type": "command", "command": f"{bin_path} claude-code"}]},
@@ -66,7 +81,7 @@ def write_claude_hooks_settings(path: str, bin_path: str) -> None:
             "SubagentStop": [
                 {"hooks": [{"type": "command", "command": f"{bin_path} claude-code-subagent-stop"}]}
             ],
-        }
+        },
     }
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(cfg, fh, indent=2)
@@ -86,10 +101,8 @@ def build_cli_command(
             cmd += ["--permission-mode", permission_mode]
         if model:
             cmd += ["--model", model]
-        if arm == "off":
-            cmd += ["--disable-all-hooks"]
-        else:
-            cmd += ["--settings", settings_path]
+        # The off arm gets a settings file that turns every hook off; `claude -p` has no --disable-all-hooks flag.
+        cmd += ["--settings", settings_path]
         return cmd
     if harness == "codex":
         cmd = ["codex", "exec", "--json"]
@@ -129,7 +142,9 @@ def extract_usage(raw_stdout: str) -> dict:
 def run_judge(ws: str, task: dict) -> bool:
     src_dir = os.path.join(REPO, task["source_dir"])
     for rel in task["hidden_test_files"]:
-        shutil.copy2(os.path.join(src_dir, rel), os.path.join(ws, rel))
+        dst = os.path.join(ws, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copy2(os.path.join(src_dir, rel), dst)
     p = subprocess.run(["go", "test", "./..."], cwd=ws, capture_output=True, text=True, timeout=60)
     return p.returncode == 0
 
@@ -156,7 +171,10 @@ def run_pair(
                     state_dir = os.path.join(tmp, "state")
                     os.makedirs(state_dir, exist_ok=True)
                     settings_path = os.path.join(tmp, "claude-hooks.json")
-                    write_claude_hooks_settings(settings_path, bin_path)
+                    if arm == "off":
+                        write_claude_off_settings(settings_path)
+                    else:
+                        write_claude_hooks_settings(settings_path, bin_path)
                     cmd = build_cli_command(
                         harness,
                         arm,
@@ -190,6 +208,8 @@ def run_pair(
                     p = subprocess.run(cmd, cwd=ws, capture_output=True, text=True, env=env, timeout=300)
                     accepted = run_judge(ws, task)
                     usage = extract_usage(p.stdout)
+                    if harness == "claude" and p.returncode != 0 and not any(usage.values()):
+                        raise RuntimeError(f"{task['id']}/{arm}: claude exited {p.returncode} with no usage: {p.stderr.strip()[:300]}")
                     cut_bytes, retrieved_bytes, compacted_runs = 0, 0, 0
                     if arm == "on" and os.path.isfile(bin_path):
                         rp = subprocess.run(

@@ -19,6 +19,31 @@
       "visible_files": ["go.mod", "reverse.go", "check_test.go"],
       "hidden_test_files": ["check_test.go"],
       "prompt": "Fix the bug in reverse.go so Reverse(s string) reverses valid UTF-8 strings rune-by-rune. Run `go test -v ./...` to diagnose and verify all tests pass."
+    },
+    {
+      "id": "debug-verbose-suite",
+      "kind": "debug",
+      "title": "Fix SumPositive in a multi-package Go suite",
+      "source_dir": "scripts/bench-ab/fixtures/verbose-suite",
+      "visible_files": [
+        "go.mod",
+        "calc/calc.go",
+        "calc/calc_test.go",
+        "pkg01/pkg01_test.go",
+        "pkg02/pkg02_test.go",
+        "pkg03/pkg03_test.go",
+        "pkg04/pkg04_test.go",
+        "pkg05/pkg05_test.go",
+        "pkg06/pkg06_test.go",
+        "pkg07/pkg07_test.go",
+        "pkg08/pkg08_test.go",
+        "pkg09/pkg09_test.go",
+        "pkg10/pkg10_test.go",
+        "pkg11/pkg11_test.go",
+        "pkg12/pkg12_test.go"
+      ],
+      "hidden_test_files": ["calc/calc_test.go"],
+      "prompt": "Fix the bug in calc/calc.go so SumPositive(xs []int) int sums only strictly positive integers (> 0). Run `go test -v ./...` to diagnose and verify all packages pass."
     }
   ]
 }
