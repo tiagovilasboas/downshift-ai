@@ -1,0 +1,66 @@
+<!-- Copyright (c) 2026 Tiago Vilas Boas. SPDX-License-Identifier: Apache-2.0 -->
+
+# Real usage, one operator: the last 30 days to 2026-12-06
+
+What this page answers: over 30 days of real work, how much command output did the compactor cut, how much of it did the
+agent ask to read back, and how much of the subagent work ran on a cheaper model than the session?
+Source: `downshift stats --days=30 --detail` and `downshift report --days=30 --text`, run on 2026-12-06 on the
+maintainer's machine, Downshift 0.29.7. Aggregates only: no prompts, task text, paths or session ids. Tokens only, no
+money figures.
+
+Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
+
+## The compactor
+
+| Measure | Last 30 days |
+|---|--:|
+| Compacted runs | 3,869 |
+| Command output seen | 215.8 MB |
+| Net cut | 80.6 MB (37%) |
+| Tokens cut (estimate: saved bytes / 4) | about 21.1M |
+| Read back with `downshift retrieve` | 1.0 MB |
+
+The agent read back 1.0 MB of the 80.6 MB that was cut, about 1% (1.2% before rounding). Most of what the compactor
+removed was never needed again. Every cut keeps the original in CCR, so a read-back is always possible.
+
+## Routing in Claude Code
+
+| Measure | Last 30 days |
+|---|--:|
+| Subagent decisions (all harnesses) | 762 |
+| Claude Code spawns observed against a session model | 681 |
+| Ran below the session model | 500 of 681 spawns |
+| Billable tokens below the session model | 59.3M of 95.4M (62%) |
+| Of which by a Downshift rewrite | 180 spawns (20.2M tokens) |
+| Quota estimate, mid-tier units | 1,213.1M of 3,885.8M, 31.2% lower than on the session model |
+
+Billable means input + output + cache write; cache read (2,042.8M tokens, 96.4% cache hit) is counted apart. The quota
+estimate weighs tokens by tier: small 0.05 (cache read 0.1), mid 1, frontier 2, Claude API list rates 2026-11-16. It
+assumes the same tokens on either model, so it prices where the work ran and does not measure the rework or extra turns a
+cheaper model can cause.
+
+The 500 spawns that ran below the session model include those where the orchestrator itself chose a cheaper model. Only
+180 of them, 20.2M tokens, were moved by a Downshift rewrite.
+
+## What this does not show
+
+- One operator: the author, on his own machine and projects.
+- Self-selected use: the author installed Downshift and works in the way that suits it.
+- Estimated tokens: the compactor figure is bytes / 4, not a tokenizer count and not an invoice.
+- No counterfactual: it does not say what the agent would have done without the compactor, for example whether it would
+  have trimmed the output itself.
+- Not a controlled study: no control arm, no randomisation, no acceptance check per task.
+- No session-level billable saving. Tokens cut from command output are not the same as billable tokens saved in a
+  session, and the quota estimate for routing assumes the same tokens.
+
+## How this relates to the controlled study
+
+The [compaction study of 2026-11-16](compaction-token-study-2026-11-16.md) found no session-level drop in billable
+tokens. In its 4 tasks the agent already trimmed output with `tail` and `grep`, so the compactor had about 1% left to cut.
+Real use looks different: here the compactor cut 37% of 215.8 MB, so long outputs do reach the agent in everyday work.
+The two results do not contradict each other. The study measured sessions where little output was left to cut; this page
+measures how much output there was to cut over a month of unconstrained work. Neither shows a billable saving per session.
+
+## Reproduce on your machine
+
+`downshift stats --days=30`
