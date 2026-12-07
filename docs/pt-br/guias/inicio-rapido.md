@@ -136,7 +136,7 @@ downshift retrieve 4a12b8c9d0e1 --lines 1:50
 
 ## Passo 6: Monitorando o Roteamento de Subagentes
 
-Quando você utilizar seu agente habitual (por exemplo, no Claude Code ou Codex) e ele disparar um subagente, o Downshift interceptará a chamada e aplicará o modelo ideal para a complexidade da demanda.
+Quando você utilizar seu agente habitual (por exemplo, no Claude Code ou Codex) e ele disparar um subagente, o Downshift interceptará a chamada e aplicará o modelo e o esforço que o orquestrador escolheu, dentro da sua política; por padrão, só uma tarefa claramente `TRIVIAL` ou `SIMPLE` desce para um modelo menor.
 
 Para inspecionar em tempo real o que o Downshift decidiu na sua sessão atual:
 
@@ -181,5 +181,5 @@ Agora que seu ambiente está configurado e validado, aprofunde-se nos recursos a
 
 - 📦 [Guia de Compactação e CCR](compactacao-e-ccr.md) — Saiba como customizar regras de compactação e retenção de logs.
 - 🔀 [Guia de Roteamento de Modelos](roteamento-de-modelos.md) — Aprenda a criar regras personalizadas em `policy.json`.
-- 📊 [Referência de Benchmarks](../referencia/benchmarks.md) — Veja os dados oficiais de performance e economia em 121 fixtures.
+- 📊 [Referência de Benchmarks](../referencia/benchmarks.md) — Veja os dados oficiais de performance e economia em 202 fixtures.
 - 📖 [Hub Principal PT-BR](../README.md) — Voltar à página principal de documentação.

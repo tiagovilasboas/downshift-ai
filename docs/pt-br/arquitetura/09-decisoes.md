@@ -8,11 +8,11 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 
 | Decisão de Arquitetura | O que o Produto Ganha | Qual é a Contrapartida de Engenharia |
 |---|---|---|
-| **Binário único em Go puro** | Execução ultraveloz do hook em sub-2ms; instalação simples sem dependências de runtime. | Não se utiliza o ecossistema padrão de bibliotecas pesadas de ML em Python no caminho crítico. |
+| **Binário único em Go puro** | Hook local, sem rede nem subprocesso; instalação simples sem dependências de runtime. | Não se utiliza o ecossistema padrão de bibliotecas pesadas de ML em Python no caminho crítico. |
 | **Heurísticas de Regex como 1ª camada** | Decisões determinísticas, explicáveis e facilmente auditáveis. | O classificador depende de correspondência de vocabulário e padrões explícitos. |
 | **Desempate prioriza capacidade superior** | Segurança contra subdimensionamento: tarefas no limiar nunca caem em modelos fracos demais. | Um empate duvidoso pode manter um custo ligeiramente mais alto. |
 | **Tarefas `SIMPLE` no tier Small** | Economia máxima: ajustes pontuais e componentes isolados rodam no modelo econômico (Haiku/Luna). | Um ajuste `SIMPLE` incomumente complexo pode exigir que o modelo gaste mais turnos. |
-| **Exigência de margem de confiança** | Evita oscilações de roteamento em tarefas ambíguas ou vagas. | Uma tarefa `MEDIUM` sem sinais fortes permanece no modelo atual (mesmo em `UPSHIFT`). |
+| **Exigência de margem de confiança** | Evita oscilações de roteamento em tarefas ambíguas ou vagas. | Uma tarefa `TRIVIAL` ou `SIMPLE` sem classe decisiva permanece no modelo que o orquestrador pediu. |
 | **Boost semântico por hash** | Em processo, sem rede e sem subprocesso. Só sobe classe hesitante. | Não é um modelo de linguagem; vocabulário fora de EN/PT continua no regex e no guarda de idioma. |
 | **Sem chamadas a serviços remotos (Jev/APIs)** | Zero latência de rede, custo marginal zero na classificação e privacidade absoluta. | Não se utiliza modelos de raciocínio de ponta apenas para triagem. |
 | **Separação entre Catálogo e Permissões** | Impossibilita erros onde o subagente falharia por tentar usar um modelo não contratado pela conta. | Exige manutenção do arquivo de permissões da sessão (`session-models.json`). |
@@ -20,13 +20,12 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 | **Honor inferido na mesma sessão** | Codex já conta o follow-up sem reescrever o log. | Claude sem `session_id` não entra nessa conta. |
 | **Graphify** | Removido em 2026-10-17. | Fora do produto. |
 | **Zero-Leakage no log de eventos** | Logs seguros para compartilhamento público e relatórios de auditoria. | Não é possível recuperar o texto original do prompt a partir dos arquivos de telemetria. |
-| **Candidato softmax só em shadow** | Dá para comparar um candidato com rótulos revisados antes de qualquer promoção. | O candidato não altera o hook. Sucesso sem `--required-tier` não vira treino. |
 
 ---
 
 ## O Caminho até a Versão 1.0 (Saída do Beta)
 
 Para consolidar a graduação formal para a versão 1.0 (conforme mapeado em [`docs/reference/beta-exit.md`](../../reference/beta-exit.md)), os passos finais são puramente empíricos:
-1. **Acúmulo de Eventos com Custo Real (P3.4 e P3.5):** Atingir pelo menos 50 eventos com telemetria de tokens via `PostToolUse` no Claude Code para reportar a economia real em dólares.
+1. **Comparação em tokens (P3):** desde 31/10/2026 o pilar mede só tokens, sem dólar nem fatura. Os eventos de uso vinculados às decisões (P3.4 e P3.5) já foram atingidos; o grupo de controle foi removido em 02/11/2026, então a comparação roteado versus controle desenhada no pilar não pode mais ser medida.
 2. **Confirmação em Produção (P1.3):** Registrar a confirmação visual na interface do Claude Code demonstrando o executor filho rodando no modelo econômico reescrito. O Codex (P1.5) já tem evidência em 2026-10-02.
 3. **Evidência Multi-Ambiente (P2.3):** Incorporar dados consolidados anônimos de 2 ou mais desenvolvedores utilizando o roteador em suas rotinas diárias.

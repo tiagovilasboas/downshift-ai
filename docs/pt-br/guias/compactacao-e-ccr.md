@@ -31,7 +31,7 @@ O Compactor do Downshift atua como um wrapper transparente em torno de ferrament
 downshift compact -- <comando> [argumentos...]
 ```
 
-*(Nota: `compactor` é o nome oficial do produto e comando; `compact` e `exec` são mantidos como aliases canônicos).*
+*(Nota: o comando é `compact`; `exec` é o nome antigo e `compactor`, o nome do produto, e os dois rodam o mesmo wrapper).*
 
 ### Fluxo de Execução Passo a Passo:
 
@@ -89,7 +89,7 @@ O Compactor suporta dezenas de utilitários populares do ecossistema de software
 
 Qualquer comando fora das famílias permitidas é recusado pelo compactor (código de saída 126), garantindo que comandos arbitrários ou scripts desconhecidos não sejam alterados.
 
-Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número, com limite de até 2.048 bytes por comando (antes 512). No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell, busca, `WebFetch` e `mcp__*` acima de **4 KB** (antes 16 KB) e `Read` acima de **64 KB** (mantendo início e fim literais; leituras até 64 KB permanecem intactas).
+Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número, com limite de até 4.096 bytes por comando. No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell e `WebFetch` acima de **4 KB** (buscas e listagens a partir de 2 KB, o trecho de um arquivo a partir de 8 KB e vários arquivos a partir de 16 KB), `mcp__*` só acima de **64 KB** (a poda de JSON começa em 512 B) e `Read` acima de **64 KB** (mantendo início e fim literais). Arquivos só de leitura (`*.lock`, `go.sum`, `*.log` e afins) são cortados a partir de 8 KB, e um `Read` repetido de 512 B ou mais pode virar um ponteiro para o CCR.
 
 ---
 
@@ -107,8 +107,7 @@ Uma premissa primordial do Downshift é: **a compactação nunca deve esconder p
    - *Stack traces* completos e exceções não tratadas
    - Diffs estruturados de dados
 3. **O que é cortado em caso de falha?**  
-   Apenas os testes que **passaram com sucesso** na mesma rodada! Em vez de poluir o log com centenas de linhas de testes verdes e obrigar o agente a caçar a falha no meio do scrollback, o Downshift corta as linhas de sucesso e insere um aviso claro no topo:
-   `Go test: FAIL (failures kept verbatim; 48 passing package lines cut)`
+   Apenas os testes que **passaram com sucesso** na mesma rodada! Em vez de poluir o log com centenas de linhas de testes verdes e obrigar o agente a caçar a falha no meio do scrollback, o Downshift corta as linhas de sucesso e mantém as falhas byte a byte, sem contar os testes aprovados.
 4. **Comportamento Fail-Open:** Se a saída do teste com falha contiver caracteres estranhos, encoding inválido, streams de erro desconhecidos ou se o formato não puder ser compreendido com 100% de certeza, o Downshift aborta a compactação e entrega a saída bruta completa sem modificação.
 
 ---
@@ -185,7 +184,7 @@ Você pode ajustar o comportamento do CCR conforme a necessidade do seu ambiente
 | Padrão (sem variáveis) | Armazena todas as execuções compactadas (sucesso e falha) |
 | `"ccr": false` em `context-optimization.json` | Armazena apenas saídas de comandos que **falharam** |
 | `"ccr": false` e `"ccr_failures": false` | Desativa totalmente o armazenamento do CCR |
-| `DOWNSHIFT_CCR=0` | Desativa o CCR forçadamente em qualquer situação |
+| `DOWNSHIFT_CCR=0` | Desativa o CCR (o modo só de falhas continua ligado se `DOWNSHIFT_CCR_FAILURES=1`) |
 | `DOWNSHIFT_CCR=1` | Força a ativação do CCR para todas as execuções |
 | `DOWNSHIFT_CCR_FAILURES=0` ou `1` | Liga/desliga o modo exclusivo para falhas |
 | `DOWNSHIFT_EXEC=0` | Desativa a compactação por completo (tudo passa raw) |
