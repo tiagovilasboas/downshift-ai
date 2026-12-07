@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Hand back to the planner.** When the same delegated task text fails or times out twice in one server session, the `collect` delivery carries a `next` line that advises re-planning it. Advice only: no model, tier or spawn changes, and the count lives in memory.
 - **Plan part roles.** `downshift plan` and the MCP `plan` tool take an optional `role` per part (`planner`, `executor`, `verifier`) that sets the suggested tier, and warn when a wave with 2 or more executors lacks verifiers. Advice only: the spawn guard is unchanged.
 
 ### Fixed
