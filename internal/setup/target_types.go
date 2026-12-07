@@ -80,8 +80,12 @@ type Target struct {
 	// lists. Empty means the top level of the file.
 	HooksPath []string
 	// Nested selects the entry shape. True: {"matcher","hooks":[{"type":"command","command"}]}
-	// (Claude Code, Codex). False: {"matcher","command"} (Cursor, Antigravity).
-	Nested     bool
+	// (Claude Code, Codex, Antigravity). False: {"matcher","command"} (Cursor).
+	Nested bool
+	// Group is set for a file that maps hook names to their events,
+	// {"<name>":{"<event>":[...]}} (hook_group.go): new entries go under this
+	// name, and an entry of ours outside that shape is moved into it.
+	Group      string
 	Defaults   []Default
 	Hooks      []Hook
 	StatusLine *StatusLine

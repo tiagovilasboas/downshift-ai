@@ -33,6 +33,7 @@ type doctorHook struct {
 type doctorWiring struct {
 	File   string // relative to HOME
 	Nested bool   // entry shape, see setup.Target.Nested
+	Group  string // named-hook file, see setup.Target.Group
 	Setup  bool   // `downshift setup <harness>` can write the file
 	Plugin string // plugin id that can carry the same hooks (setup.Target.Plugin)
 	// Registry is an informational hook list (setup.Target.Registry). A Downshift
@@ -50,7 +51,7 @@ func doctorWiringFor(harness string) (doctorWiring, bool) {
 		if t.Name != harness || t.File == "" {
 			continue
 		}
-		w := doctorWiring{File: t.File, Nested: t.Nested, Setup: true, Plugin: t.Plugin, Registry: t.Registry,
+		w := doctorWiring{File: t.File, Nested: t.Nested, Group: t.Group, Setup: true, Plugin: t.Plugin, Registry: t.Registry,
 			FeatureFlags: t.FeatureFlags, Activate: t.Activate}
 		for i, h := range t.Hooks {
 			w.Hooks = append(w.Hooks, doctorHook{Event: h.Event, Matcher: h.Matcher, Args: h.Args, Wrapper: h.Wrapper, Rewrites: h.Rewrites, Required: i == 0})
@@ -98,6 +99,18 @@ func underEvent(path []string, event string) bool {
 		}
 	}
 	return false
+}
+
+// namedHookCommands keeps the commands sitting at <name>.<event>[].hooks[],
+// the only place a harness with named hooks reads them from.
+func namedHookCommands(cmds []foundCommand) []foundCommand {
+	var out []foundCommand
+	for _, c := range cmds {
+		if len(c.Path) == 3 && c.Path[2] == "hooks" {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // matchHook reports whether command is the expected hook, and the binary token
@@ -155,6 +168,9 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	}
 	var cmds []foundCommand
 	collectCommands(raw, nil, &cmds)
+	if w.Group != "" {
+		cmds = namedHookCommands(cmds)
+	}
 	checkMainPolicy(add, h, raw)
 	checkModelForce(add, nc.Caps, raw, file, env.Getenv)
 	execOn := env.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()

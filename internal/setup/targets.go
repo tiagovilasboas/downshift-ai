@@ -221,6 +221,9 @@ var Targets = []Target{
 		ConfigDir: ".gemini",
 		SkillsDir: ".gemini/config/skills",
 		File:      ".gemini/config/hooks.json",
+		// https://antigravity.google/docs/hooks: hook name, event, nested entries.
+		Group:  "downshift-model-router",
+		Nested: true,
 		Hooks: []Hook{
 			{Event: "PreToolUse", Matcher: "invoke_subagent", Args: "antigravity", Rewrites: RewritesModel},
 			{Event: "PreToolUse", Matcher: "run_command", Args: "antigravity", Rewrites: RewritesShell},
