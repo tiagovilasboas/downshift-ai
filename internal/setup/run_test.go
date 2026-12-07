@@ -5,6 +5,7 @@ package setup
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"os"
@@ -24,6 +25,7 @@ type setupEnv struct {
 	t    *testing.T
 	home string
 	tick int
+	bin  string // the running binary; empty means testBin
 }
 
 func newSetupEnv(t *testing.T, dirs ...string) *setupEnv {
@@ -63,7 +65,7 @@ func (e *setupEnv) read(rel string) string {
 func (e *setupEnv) run(args ...string) (code int, out, errOut string) {
 	e.t.Helper()
 	var o, er bytes.Buffer
-	opts := Options{Home: e.home, Binary: testBin, SkipDiscovery: true, In: strings.NewReader(""), Out: &o, Err: &er}
+	opts := Options{Home: e.home, Binary: cmp.Or(e.bin, testBin), SkipDiscovery: true, In: strings.NewReader(""), Out: &o, Err: &er}
 	opts.Now = func() time.Time {
 		e.tick++
 		return time.Date(2026, 10, 13, 12, 0, 0, e.tick*1000, time.UTC)

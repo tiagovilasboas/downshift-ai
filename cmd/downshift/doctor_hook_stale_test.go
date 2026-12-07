@@ -13,14 +13,17 @@ import (
 // A hook block left by an older setup is flagged: a wrong matcher, or a
 // declared hook that shares event and command with another one.
 func TestDoctor_StaleHookBlock(t *testing.T) {
-	for _, tc := range []struct{ name, matcher, status, missing string }{
-		{"shell hook missing", "invoke_subagent", doctorWarn, `matcher "run_command"`},
-		{"wrong routing matcher", "run_command", doctorFail, `matcher "invoke_subagent"`},
+	const named = `{"downshift-model-router":{"PreToolUse":[{"matcher":%q,"hooks":[{"type":"command","command":%q}]}]}}`
+	const flat = `{"PreToolUse":[{"matcher":%q,"command":%q}]}`
+	for _, tc := range []struct{ name, file, matcher, status, missing string }{
+		{"shell hook missing", named, "invoke_subagent", doctorWarn, `matcher "run_command"`},
+		{"wrong routing matcher", named, "run_command", doctorFail, `matcher "invoke_subagent"`},
+		{"old flat shape is not wired", flat, "*", doctorFail, "0 of 2 expected"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newDoctorFixture(t)
 			writeFile(t, filepath.Join(f.home, ".gemini", "config", "hooks.json"),
-				fmt.Sprintf(`{"PreToolUse":[{"matcher":%q,"command":%q}]}`, tc.matcher, filepath.ToSlash(f.bin)+" antigravity"))
+				fmt.Sprintf(tc.file, tc.matcher, filepath.ToSlash(f.bin)+" antigravity"))
 			f.env.Harness = "antigravity"
 			c := f.check(t, buildDoctorReport(f.env), "antigravity", "hooks wired")
 			wantStatus(t, c, tc.status)
