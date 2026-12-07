@@ -26,7 +26,7 @@ O Downshift opera com uma distinção estrita entre duas fontes de informação:
    5. Se nenhuma lista for localizada, a sessão é declarada como desconhecida (`Known = false`) e o Downshift falha aberto sem realizar reescritas.
 3. **Seleção agnóstica de alvos:**
    * Cada lista deve estar ordenada por capacidade crescente (menos potente → mais potente).
-   * O Downshift usa apenas IDs listados: pequenas tarefas partem do primeiro, tarefas médias do ponto central, tarefas de fronteira do último. O Downshift nunca sobe um tier por conta própria: a única subida é o piso de tier declarado pelo operador.
+   * O Downshift usa apenas IDs listados: pequenas tarefas partem do primeiro, tarefas médias do ponto central, tarefas de fronteira do último. O Downshift nunca sobe um tier por conta própria: as únicas subidas são o piso de tier declarado pelo operador e o opt-in `routing.raise_complex` (uma tarefa `COMPLEX` decisiva sobe de small para mid).
    * Preços, nomes, famílias e IDs do catálogo não escolhem nem substituem candidatos. O catálogo pode enriquecer metadados e manter compatibilidade com `explicit_only` conhecido.
    * O `session-models.json` ainda contém IDs, por necessidade: se o hook não fornece a lista do picker, é impossível saber quais modelos a sessão aceita sem uma integração nativa do harness. Lista ausente ou vazia continua sem rewrite.
 

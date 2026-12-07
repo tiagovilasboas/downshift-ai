@@ -31,7 +31,7 @@ O Compactor do Downshift atua como um wrapper transparente em torno de ferrament
 downshift compact -- <comando> [argumentos...]
 ```
 
-*(Nota: o comando é `compact`; `exec` é o nome antigo e `compactor`, o nome do produto, e os dois rodam o mesmo wrapper).*
+*(Nota: o comando é `compact`; `exec` e `compactor` são nomes antigos do mesmo comando e rodam o mesmo wrapper).*
 
 ### Fluxo de Execução Passo a Passo:
 
@@ -89,7 +89,7 @@ O Compactor suporta dezenas de utilitários populares do ecossistema de software
 
 Qualquer comando fora das famílias permitidas é recusado pelo compactor (código de saída 126), garantindo que comandos arbitrários ou scripts desconhecidos não sejam alterados.
 
-Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número, com limite de até 4.096 bytes por comando. No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell e `WebFetch` acima de **4 KB** (buscas e listagens a partir de 2 KB, o trecho de um arquivo a partir de 8 KB e vários arquivos a partir de 16 KB), `mcp__*` só acima de **64 KB** (a poda de JSON começa em 512 B) e `Read` acima de **64 KB** (mantendo início e fim literais). Arquivos só de leitura (`*.lock`, `go.sum`, `*.log` e afins) são cortados a partir de 8 KB, e um `Read` repetido de 512 B ou mais pode virar um ponteiro para o CCR.
+Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número. Hoje o comando envolvido pode ter até 4.096 bytes (na v0.18.0 o limite era 2.048). No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell e `WebFetch` acima de **4 KB** (saída de busca e listagens do shell a partir de 2 KB, as ferramentas Grep/Glob acima de 2 KiB ou 40 linhas, o trecho de um arquivo a partir de 8 KB e vários arquivos a partir de 16 KB), `mcp__*` com corte balanceado só acima de **64 KiB** (a poda de JSON começa em 512 B e resultados de documentação repetidos são deduplicados) e `Read` acima de **64 KiB** (mantendo início e fim literais). Arquivos só de leitura (`*.lock`, `go.sum`, `*.log` e afins) são cortados a partir de 8 KB, e um `Read` repetido de 512 B ou mais pode virar um ponteiro para o CCR.
 
 ---
 

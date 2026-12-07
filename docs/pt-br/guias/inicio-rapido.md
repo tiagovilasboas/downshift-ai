@@ -136,7 +136,7 @@ downshift retrieve 4a12b8c9d0e1 --lines 1:50
 
 ## Passo 6: Monitorando o Roteamento de Subagentes
 
-Quando você utilizar seu agente habitual (por exemplo, no Claude Code ou Codex) e ele disparar um subagente, o Downshift interceptará a chamada e aplicará o modelo e o esforço que o orquestrador escolheu, dentro da sua política; por padrão, só uma tarefa claramente `TRIVIAL` ou `SIMPLE` desce para um modelo menor.
+Quando você utilizar seu agente habitual (por exemplo, no Claude Code ou Codex) e ele disparar um subagente, o Downshift interceptará a chamada e aplicará o modelo e o esforço que o orquestrador escolheu, dentro da sua política; por padrão, um spawn desce para um modelo menor quando o orquestrador manda a dica `[tier=...]` abaixo do modelo pedido, quando o agente chamado declara um tier padrão menor e o spawn herda o modelo, ou quando a tarefa é claramente `TRIVIAL` ou `SIMPLE`.
 
 Para inspecionar em tempo real o que o Downshift decidiu na sua sessão atual:
 

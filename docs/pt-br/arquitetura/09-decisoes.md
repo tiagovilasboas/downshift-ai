@@ -8,7 +8,7 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 
 | Decisão de Arquitetura | O que o Produto Ganha | Qual é a Contrapartida de Engenharia |
 |---|---|---|
-| **Binário único em Go puro** | Hook local, sem rede nem subprocesso; instalação simples sem dependências de runtime. | Não se utiliza o ecossistema padrão de bibliotecas pesadas de ML em Python no caminho crítico. |
+| **Binário único em Go puro** | A decisão de roteamento é local, sem rede; depois de responder, o hook pode iniciar em segundo plano um `downshift models discover` destacado (que pode usar a rede) quando o cache de modelos falta ou expirou. Instalação simples sem dependências de runtime. | Não se utiliza o ecossistema padrão de bibliotecas pesadas de ML em Python no caminho crítico. |
 | **Heurísticas de Regex como 1ª camada** | Decisões determinísticas, explicáveis e facilmente auditáveis. | O classificador depende de correspondência de vocabulário e padrões explícitos. |
 | **Desempate prioriza capacidade superior** | Segurança contra subdimensionamento: tarefas no limiar nunca caem em modelos fracos demais. | Um empate duvidoso pode manter um custo ligeiramente mais alto. |
 | **Tarefas `SIMPLE` no tier Small** | Economia máxima: ajustes pontuais e componentes isolados rodam no modelo econômico (Haiku/Luna). | Um ajuste `SIMPLE` incomumente complexo pode exigir que o modelo gaste mais turnos. |

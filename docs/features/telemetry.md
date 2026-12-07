@@ -38,6 +38,8 @@ Each routing event captures:
 | `baseline` | Spawn left unrouted by a session pause (older versions also wrote it for their control group) |
 | `blocked` | Routing disabled or policy prevented |
 | `fail_open` | The hook failed and the spawn went through unchanged |
+| `error` | A hook failure record (error code only, no input); counted in no decision aggregate |
+| `dci` | Legacy decision-intelligence record (DCI was removed 2026-11-01); the reader still recognises it as a non-decision row |
 
 Other rows share the same log: `usage`, `resolved`, `child_ended`, `worker_ended`, `skill_used`, `mcp_tool` and `acceptance`.
 
@@ -123,11 +125,21 @@ DOWNSHIFT_LOG_MAX_MB=50 DOWNSHIFT_LOG_MAX_BACKUPS=5
 downshift stats --by-harness
 ```
 
+It prints a Markdown table, one row per harness, tier and effort. Real output from one
+operator's machine (2026-12-07, `--days=7`, rows cut):
+
 ```
-Harness        Spawns  Routed  Saved
-claude-code    1,234   89%     42%
-cursor         567     85%     38%
-kirocrew       234     91%     45%
+# Spawns by harness, tier and effort
+
+| Harness | Tier | Effort | Spawns | Applied | Held | Up | Down | Usage | In tok | Out tok | Cached tok |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| claude-code | mid | medium | 24 | 20 | 4 | 0 | 20 | 24 | 960 | 318577 | 22380796 |
+| claude-code | small | low | 9 | 9 | 0 | 0 | 9 | 9 | 424 | 274668 | 16240902 |
+| opencode | frontier | unobserved | 6 | 0 | 6 | 0 | 0 | 3 | 57851 | 199 | 55974 |
+
+Held = the spawn ran unchanged (allow, blocked or a guardrail). Tier is the recommendation;
+effort is applied only where the harness can (Codex today). Usage rows with tier (unlinked)
+could not be tied to a decision. Figures are the tokens the harness reported, not a bill.
 ```
 
 ## Live Dashboard

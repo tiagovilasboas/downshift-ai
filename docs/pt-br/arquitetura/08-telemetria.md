@@ -26,7 +26,7 @@ Cada entrada registrada no arquivo `events.jsonl` obedece a um esquema estrito:
 | `final_model` | Modelo final atribuído para a execução do subagente |
 | `verdict` | Decisão de roteamento (`DOWNSHIFT`, `OK`, `UPSHIFT` ou `UNKNOWN`) |
 | `tier` | Tier selecionado (`small`, `mid`, `frontier`) |
-| `outcome` | Estado do ciclo: `rewrite_emitted`, `allow`, `blocked`, `fail_open`, `baseline`, `usage`, `resolved`, `child_ended`, `acceptance`, `skill_used`, `mcp_tool`, `worker_ended` ou `dci` (`error` só é lido em logs antigos) |
+| `outcome` | Estado do ciclo: `rewrite_emitted`, `allow`, `blocked`, `fail_open`, `baseline`, `usage`, `resolved`, `child_ended`, `acceptance`, `skill_used`, `mcp_tool`, `worker_ended`, `error` (falha do hook, gravada com só o código do erro e sem contar como decisão) ou `dci` (legado: o DCI saiu em 2026-11-01, o leitor ainda o reconhece) |
 | `session_id` | Hash criptográfico anônimo da sessão (o ID bruto nunca é persistido) |
 | `input_tokens` / `output_tokens` | Métricas reais de consumo populadas caso o `PostToolUse` seja capturado |
 
