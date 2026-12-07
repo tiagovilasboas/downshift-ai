@@ -29,15 +29,15 @@ func TestSetupCompletesStaleHookBlock(t *testing.T) {
 	const old = `{"matcher":"invoke_subagent|spawn_agent","command":"/old/downshift antigravity"}`
 	for _, tc := range []struct {
 		name, file string
-		group      string // key holding the event list; "" is the top level
+		group      string // hook name holding the event list afterwards
 		matchers   []string
 	}{
 		{"named group", `{"mine":{"PreToolUse":[` + old + `]}}`, "mine", []string{"invoke_subagent|spawn_agent", "run_command"}},
-		{"top level", `{"PreToolUse":[` + old + `]}`, "", []string{"invoke_subagent|spawn_agent", "run_command"}},
+		{"top level", `{"PreToolUse":[` + old + `]}`, "downshift-model-router", []string{"invoke_subagent|spawn_agent", "run_command"}},
 		{"named group, exact matcher", `{"mine":{"PreToolUse":[{"matcher":"invoke_subagent","command":"/old/downshift antigravity"}]}}`,
 			"mine", []string{"invoke_subagent", "run_command"}},
 		{"only the shell hook covered", `{"PreToolUse":[{"matcher":"run_command|x","command":"/old/downshift antigravity"}]}`,
-			"", []string{"run_command|x", "invoke_subagent"}},
+			"downshift-model-router", []string{"run_command|x", "invoke_subagent"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := newSetupEnv(t, ".gemini")
@@ -48,16 +48,14 @@ func TestSetupCompletesStaleHookBlock(t *testing.T) {
 				}
 			}
 			doc := parseDoc(t, e.read(".gemini/config/hooks.json"))
-			if tc.group != "" {
-				if len(doc) != 1 {
-					t.Fatalf("an entry landed outside the group: %v", doc)
-				}
-				doc = doc[tc.group].(map[string]any)
+			if len(doc) != 1 {
+				t.Fatalf("an entry landed outside the group: %v", doc)
 			}
 			var got []string
-			for _, item := range doc["PreToolUse"].([]any) {
-				h := item.(map[string]any)
-				got = append(got, h["matcher"].(string))
+			for _, item := range doc[tc.group].(map[string]any)["PreToolUse"].([]any) {
+				entry := item.(map[string]any)
+				got = append(got, entry["matcher"].(string))
+				h := entry["hooks"].([]any)[0].(map[string]any)
 				if h["command"] != testBin+" antigravity" {
 					t.Errorf("command %v", h["command"])
 				}

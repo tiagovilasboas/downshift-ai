@@ -102,25 +102,18 @@ func MergeTarget(doc *configfile.Object, t Target, binary, stateDir string, skip
 	}
 	holder := doc
 	for _, key := range t.HooksPath {
-		v, ok := holder.Get(key)
-		if !ok || v == nil {
-			next := configfile.NewObject()
-			holder.Set(key, next)
-			holder = next
-			continue
-		}
-		next, isObj := configfile.AsObject(v)
-		if !isObj {
-			return nil, fmt.Errorf("%q is not a JSON object, left untouched", key)
+		next, err := childObject(holder, key)
+		if err != nil {
+			return nil, err
 		}
 		holder = next
 	}
-	for _, h := range t.Hooks {
-		if v, ok := holder.Get(h.Event); ok && v != nil {
-			if _, isArr := v.([]any); !isArr {
-				return nil, fmt.Errorf("%q is not a JSON array, left untouched", h.Event)
-			}
+	if t.Group != "" {
+		if err := adoptFlatHooks(holder, t); err != nil {
+			return nil, err
 		}
+	}
+	for _, h := range t.Hooks {
 		cmd := QuoteCommand(binary, h.Args)
 		if h.Wrapper != "" {
 			cmd = WrapperPath(stateDir, h)
@@ -129,7 +122,17 @@ func MergeTarget(doc *configfile.Object, t Target, binary, stateDir string, skip
 		if wired {
 			continue
 		}
-		list, _ := home.Value(h.Event).([]any)
+		if t.Group != "" && home == holder {
+			group, err := childObject(holder, t.Group)
+			if err != nil {
+				return nil, err
+			}
+			home = group
+		}
+		list, err := eventList(home, h.Event)
+		if err != nil {
+			return nil, err
+		}
 		if t.Nested {
 			list = ensureNestedHook(list, h, cmd, ownedMatchers(t.Hooks, h.Event))
 		} else {
@@ -138,6 +141,31 @@ func MergeTarget(doc *configfile.Object, t Target, binary, stateDir string, skip
 		home.Set(h.Event, list)
 	}
 	return mergeStatusLine(doc, t, binary, notes)
+}
+
+// childObject returns the object under key, creating it when absent.
+func childObject(parent *configfile.Object, key string) (*configfile.Object, error) {
+	v, ok := parent.Get(key)
+	if !ok || v == nil {
+		next := configfile.NewObject()
+		parent.Set(key, next)
+		return next, nil
+	}
+	next, isObj := configfile.AsObject(v)
+	if !isObj {
+		return nil, fmt.Errorf("%q is not a JSON object, left untouched", key)
+	}
+	return next, nil
+}
+
+// eventList returns the hook list under event; nil when absent.
+func eventList(o *configfile.Object, event string) ([]any, error) {
+	v := o.Value(event)
+	list, isArr := v.([]any)
+	if v != nil && !isArr {
+		return nil, fmt.Errorf("%q is not a JSON array, left untouched", event)
+	}
+	return list, nil
 }
 
 // mergeStatusLine applies the optional statusline default and returns the notes.
