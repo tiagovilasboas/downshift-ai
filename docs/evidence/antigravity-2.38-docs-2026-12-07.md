@@ -4,7 +4,7 @@ Downshift by Tiago Vilas Boas
 https://github.com/tiagovilasboas/downshift-ai
 
 What the vendor's own pages said on 2026-12-07. This is a documentation read, not
-a live run: nothing here shows what a 2.38 build actually sends or honors. The
+a live run, except the one observation at the end. The
 [2.21.1 observation](antigravity-executor-ack.md) is a separate, older record.
 
 The latest App version in the changelog is **v2.38.0** (December 3, 2026). The
@@ -47,3 +47,12 @@ pages read here describe no "Antigravity 3.0".
   payload and a child's executed model show it.
 - What Downshift can and cannot honor:
   [harness matrix](../reference/harness-matrix.md#antigravity-app-238-documented-surface-2026-12-07).
+
+## One live observation (App 2.38.0, 2026-12-07)
+
+Not part of the vendor read above. A workspace `.agents/hooks.json` with a `Stop`
+hook fired in a new project. The payload carried `terminationReason: "ERROR"`
+(the plan quota was exhausted, HTTP 429), `modelName` with the thinking level in
+the name (`claude-sonnet-5-5-medium`), and `rootConversationId`, a field the
+hooks page does not list. No subagent ran, so the `invoke_subagent` arguments on
+2.38 are still unobserved.
