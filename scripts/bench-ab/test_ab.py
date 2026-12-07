@@ -70,8 +70,6 @@ class BenchABUnitTest(unittest.TestCase):
         u = {"input": 1000, "output": 500, "cache_read": 98000, "cache_write": 1000}
         self.assertAlmostEqual(score_ab.cache_hit_pct(u), 98.0, places=2)
         self.assertEqual(score_ab.billable_tokens(u), 2500)
-        usd = score_ab.list_rate_usd(u, "sonnet")
-        self.assertAlmostEqual(usd, 0.0193, places=4)
         md = score_ab.render_table(
             [
                 {
@@ -102,6 +100,9 @@ class BenchABUnitTest(unittest.TestCase):
         self.assertIn("**overall**", md)
         self.assertIn("Stratified Bootstrap (95% CI, 10,000 resamples, seed `20261029`)", md)
         self.assertIn("+32.0%", md)
+        self.assertNotIn("USD", md)
+        header, sep = md.splitlines()[:2]
+        self.assertEqual(header.count("|"), sep.count("|"))
 
     def test_stratified_bootstrap_ci_deterministic_and_accurate(self):
         records = []

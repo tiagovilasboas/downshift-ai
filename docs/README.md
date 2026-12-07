@@ -143,6 +143,7 @@ The observability and verification domain delivers empirical proof of routing be
 | [evidence/claude-execution-workflow-reconciliation-2026-11-07.md](evidence/claude-execution-workflow-reconciliation-2026-11-07.md) | Evidence | Claude Code execution, model honor, and workflow reconciliation |
 | [evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md](evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md) | Evidence | Reconciliation of Anthropic references, benchmark claims, and Downshift evidence |
 | [evidence/effort-retries-cache-analysis-2026-11-07.md](evidence/effort-retries-cache-analysis-2026-11-07.md) | Evidence | Evaluation of reasoning effort, retry strategies, quality, and prompt caching |
+| [evidence/antigravity-2.38-docs-2026-12-07.md](evidence/antigravity-2.38-docs-2026-12-07.md) | Evidence | Antigravity App 2.38 capabilities from vendor docs, with sources and gaps |
 | [evidence/](evidence/) | Evidence | Dated runtime evidence directory (rewrite honored, audits) |
 | [benchmark/README.md](benchmark/README.md) | Benchmark | Benchmark dataset splits and evaluation harness |
 

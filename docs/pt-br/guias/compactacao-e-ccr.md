@@ -89,7 +89,7 @@ O Compactor suporta dezenas de utilitários populares do ecossistema de software
 
 Qualquer comando fora das famílias permitidas é recusado pelo compactor (código de saída 126), garantindo que comandos arbitrários ou scripts desconhecidos não sejam alterados.
 
-Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número. Hoje o comando envolvido pode ter até 4.096 bytes (na v0.18.0 o limite era 2.048). No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell e `WebFetch` acima de **4 KB** (saída de busca e listagens do shell a partir de 2 KB, as ferramentas Grep/Glob acima de 2 KiB ou 40 linhas, o trecho de um arquivo a partir de 8 KB e vários arquivos a partir de 16 KB), `mcp__*` com corte balanceado só acima de **64 KiB** (a poda de JSON começa em 512 B e resultados de documentação repetidos são deduplicados) e `Read` acima de **64 KiB** (mantendo início e fim literais). Arquivos só de leitura (`*.lock`, `go.sum`, `*.log` e afins) são cortados a partir de 8 KB, e um `Read` repetido de 512 B ou mais pode virar um ponteiro para o CCR.
+Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&`, globs entre aspas, binários em diretórios padrão (como `/opt/homebrew/bin/gh`) e `| head` / `| tail` sem número. Hoje o comando envolvido pode ter até 4.096 bytes (na v0.18.0 o limite era 2.048). No Claude Code, o corte pós-execução (`PostToolUse`, inclusive em modos de permissão suprimidos e execuções em background desde a v0.18.1) compacta saídas de shell e `WebFetch` acima de **4 KB** (saída de busca e listagens do shell a partir de 2 KB, as ferramentas Grep/Glob acima de 2 KiB ou 40 linhas, o trecho de um arquivo a partir de 8 KB e vários arquivos a partir de 16 KB), `mcp__*` com corte balanceado só acima de **64 KiB** (a poda de JSON começa em 512 B e resultados de documentação repetidos são deduplicados) e `Read` acima de **64 KiB** (mantendo início e fim literais). Para um arquivo de lock, gerado ou de log o limite do `Read` cai para 8 KiB (mantendo 2 KiB do início e 2 KiB do fim): lockfiles pelo nome exato (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb`), não qualquer `*.lock`, e os arquivos terminados em `.jsonl`, `.log`, `.min.js`, `.min.css` ou `.map`, e um `Read` repetido de 512 B ou mais pode virar um ponteiro para o CCR. Todos esses cortes pós-execução só acontecem depois que o CCR guardou o texto bruto; sem CCR, só o resumo da família de um comando permitido e a passada sem perda rodam.
 
 ---
 
@@ -97,24 +97,26 @@ Desde a v0.18.0, a reescrita pré-execução também cobre cadeias com `;` e `&&
 
 Uma premissa primordial do Downshift é: **a compactação nunca deve esconder problemas ou induzir o agente ao erro**.
 
-### Garantias Absolutas:
+### Garantias:
 
 1. **Códigos de Saída Idênticos:** Se um comando falha com código 1, 2 ou qualquer outro valor, o Downshift retorna **exatamente o mesmo código de saída**. Se o teste falhou, o teste continua vermelho.
-2. **Preservação Byte a Byte de Falhas:** Em test runners que falham (como `go test`, `vitest`, `playwright`, `jest`, `pytest` e `cargo test`), **nenhuma linha de falha é removida**. São preservados intactos:
+2. **Preservação Byte a Byte de Falhas:** Em test runners que falham (como `go test`, `vitest`, `playwright`, `jest` e `cargo test`), **nenhuma linha de falha é removida**. São preservados intactos:
    - Blocos de `FAIL` e mensagens de erro do compilador
    - Asserções completas, valores esperados (*expected*) vs valores recebidos (*actual*)
    - *Code frames* (trechos de código com indicador de linha do erro)
    - *Stack traces* completos e exceções não tratadas
    - Diffs estruturados de dados
+
+   O `pytest` é a exceção: em cada falha ele corta as réguas, o código do teste em volta da linha que falhou, o código dos frames externos (o arquivo:linha deles fica), as linhas `E` em branco, as dicas `Use -v`/`Use -vv to get more diff` e as linhas `where X = X` e `and X = X` sem explicação mais funda abaixo. As demais linhas `E` ficam, sem um `, use -vv to show` no fim; cada arquivo:linha fica, sem o espaço no fim e sem o tipo da exceção depois dele quando a primeira linha `E` do frame já o nomeia; a linha `>` que falhou fica sem a indentação; as linhas `FAILED <nodeid> - ...` do resumo ficam como estão. Detalhes em [docs/features/compaction.md](../../features/compaction.md).
 3. **O que é cortado em caso de falha?**  
-   Apenas os testes que **passaram com sucesso** na mesma rodada! Em vez de poluir o log com centenas de linhas de testes verdes e obrigar o agente a caçar a falha no meio do scrollback, o Downshift corta as linhas de sucesso e mantém as falhas byte a byte, sem contar os testes aprovados.
+   Nos runners da garantia 2, apenas os testes que **passaram com sucesso** na mesma rodada! Em vez de poluir o log com centenas de linhas de testes verdes e obrigar o agente a caçar a falha no meio do scrollback, o Downshift corta as linhas de sucesso e mantém as falhas byte a byte, sem contar os testes aprovados. No `pytest`, além das linhas de sucesso, saem as linhas da exceção descrita acima.
 4. **Comportamento Fail-Open:** Se a saída do teste com falha contiver caracteres estranhos, encoding inválido, streams de erro desconhecidos ou se o formato não puder ser compreendido com 100% de certeza, o Downshift aborta a compactação e entrega a saída bruta completa sem modificação.
 
 ---
 
 ## 5. Funcionamento do CCR (Command Context Recovery)
 
-O **CCR** (*Command Context Recovery*) é a salvaguarda local que permite ao Downshift compactar agressivamente saídas de terminal com a tranquilidade de que **100% do dado original pode ser recuperado a qualquer instante**.
+O **CCR** (*Command Context Recovery*) é a salvaguarda local que permite ao Downshift compactar agressivamente saídas de terminal com a tranquilidade de que o dado original de um corte guardado pode ser recuperado enquanto não expira. A saída de `curl`, `wget`, `glab`, `ps` e `env` nunca é guardada, e o resumo da família de um comando permitido também corta com o CCR desligado; nesses casos o corte é final, e o marcador, quando há um, termina em `original not kept`.
 
 Desde 6 de novembro de 2026, o CCR vem **ativado por padrão**.
 
@@ -181,7 +183,7 @@ Você pode ajustar o comportamento do CCR conforme a necessidade do seu ambiente
 
 | Configuração | Descrição |
 |---|---|
-| Padrão (sem variáveis) | Armazena todas as execuções compactadas (sucesso e falha) |
+| Padrão (sem variáveis) | Armazena todas as execuções compactadas (sucesso e falha), menos a saída de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada |
 | `"ccr": false` em `context-optimization.json` | Armazena apenas saídas de comandos que **falharam** |
 | `"ccr": false` e `"ccr_failures": false` | Desativa totalmente o armazenamento do CCR |
 | `DOWNSHIFT_CCR=0` | Desativa o CCR (o modo só de falhas continua ligado se `DOWNSHIFT_CCR_FAILURES=1`) |
