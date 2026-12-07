@@ -165,7 +165,7 @@ twice. `setup` skips the hooks when `enabledPlugins["downshift@downshift"]` is t
 settings file (policy and statusline still apply); `doctor` warns `plugin … every spawn is routed
 twice` when it finds both, and suggests `downshift setup --undo`. Detection reads the user file only.
 
-Mods (plugins with a hooks module that run inside Claude Code, 2.1.287+) are a third channel. Downshift bundles none (the vendored ones were removed on 2026-10-29). Two are recommended, not bundled: Anthropic's
+Mods (plugins with a hooks module that run inside Claude Code, 2.1.287+) are a third channel. Downshift ships one, the downshift-agents mod (a band and a `/ds-agents` pane that only observe; `downshift setup` installs it, `--no-mods` skips it, see [mods/downshift-agents](../../mods/downshift-agents/README.md)); the vendored third-party ones were removed on 2026-10-29. Two are recommended, not bundled: Anthropic's
 built-in You should know and the Token Weather sample
 ([companions](companions.md#claude-code-mods-downshift-recommends)).
 

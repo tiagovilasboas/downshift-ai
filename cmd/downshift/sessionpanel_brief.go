@@ -7,11 +7,13 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 )
 
-// panelBrief is `session --panel --brief`: exactly what the agents band draws.
+// panelBrief is `session --panel --brief`: a smaller panel, the routing fields
+// and the saving line.
 // The session counts, the summary and the spawn rows are the PanelView's
 // values (a test holds them equal); the token text, by_agent_type and the
 // per-spawn tokens are left out. The report figure is there only when the
-// report was built (tokens_saved_estimate, tokens_saved_short).
+// report was built (tokens_saved_estimate, tokens_saved_short, and
+// working_memory_line when the report has one).
 type panelBrief struct {
 	Session           string       `json:"session"`
 	Summary           string       `json:"summary"`
@@ -30,7 +32,7 @@ type panelBrief struct {
 	WorkingMemoryLine   string `json:"working_memory_line,omitempty"`
 }
 
-// briefSpawn is one spawn row of the band.
+// briefSpawn is one spawn row of the brief panel.
 type briefSpawn struct {
 	ToolUse       string `json:"tool_use,omitempty"`
 	State         string `json:"state"`
@@ -46,7 +48,7 @@ type briefSpawn struct {
 	Baseline      string `json:"baseline"`
 }
 
-// briefOf is the band's view without a report.
+// briefOf is the brief panel without a report.
 func briefOf(v readout.PanelView) panelBrief {
 	b := panelBrief{
 		Session: v.Session, Summary: v.Summary,

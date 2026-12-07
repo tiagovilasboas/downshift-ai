@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Downshift's Compactor and Routing figures as label/value rows, in one place:
-// the report draws them as markdown, the pane's Details view as cards. A
+// the pane's Details view draws them as cards. A
 // figure Downshift did not observe is left out, never a zero.
 
 import type { CompactorFamily, CompactorFigures, DownshiftSnapshot } from '../../../types'
@@ -74,7 +74,7 @@ export function routingBlock(s: Ok, delegated: number): RoutingBlock {
   }
 }
 
-/** How many Compactor families a card lists; the report lists them all. */
+/** How many Compactor families a card lists; `downshift report --json` carries them all. */
 export const TOP_FAMILIES = 5
 
 /** The share (0-100) of a family's raw tokens the Compactor cut. */
