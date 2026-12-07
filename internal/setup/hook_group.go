@@ -17,7 +17,7 @@ import (
 // top-level event list goes under t.Group, a flat entry inside a named hook is
 // rewritten there. One whose tools a well-formed entry of ours already takes is
 // dropped. Entries that are not ours stay as they are.
-func adoptFlatHooks(holder *configfile.Object, t Target) error {
+func adoptFlatHooks(holder *configfile.Object, t Target, binary string) error {
 	for _, name := range slices.Clone(holder.Keys()) {
 		for _, h := range t.Hooks {
 			// name is either an event (the old top level) or a hook name.
@@ -28,8 +28,9 @@ func adoptFlatHooks(holder *configfile.Object, t Target) error {
 					continue
 				}
 			}
+			cmd := QuoteCommand(binary, h.Args)
 			list, _ := in.Value(h.Event).([]any)
-			kept, moved := splitOwnHooks(list, h, top)
+			kept, moved := splitOwnHooks(list, h, cmd, top)
 			if len(moved) == 0 {
 				continue
 			}
@@ -40,7 +41,7 @@ func adoptFlatHooks(holder *configfile.Object, t Target) error {
 			}
 			for _, entry := range moved {
 				matcher, _ := entry.Value("matcher").(string)
-				if namedHookTakes(holder, h, matcher) {
+				if namedHookTakes(holder, h, cmd, matcher) {
 					continue
 				}
 				dest := in
@@ -66,7 +67,7 @@ func adoptFlatHooks(holder *configfile.Object, t Target) error {
 
 // splitOwnHooks separates our flat entries (and, with nested, our commands in
 // well-formed entries) from list. moved holds them in the well-formed shape.
-func splitOwnHooks(list []any, h Hook, nested bool) (kept []any, moved []*configfile.Object) {
+func splitOwnHooks(list []any, h Hook, cmd string, nested bool) (kept []any, moved []*configfile.Object) {
 	for _, item := range list {
 		entry, ok := configfile.AsObject(item)
 		if !ok {
@@ -74,14 +75,14 @@ func splitOwnHooks(list []any, h Hook, nested bool) (kept []any, moved []*config
 			continue
 		}
 		matcher, _ := entry.Value("matcher").(string)
-		if ownsCommand(HookCommand(entry), h) {
+		if runsHook(HookCommand(entry), h, cmd) {
 			moved = append(moved, wellFormed(matcher, entry))
 			continue
 		}
 		inner, _ := entry.Value("hooks").([]any)
 		var rest []any
 		for _, hk := range inner {
-			if ho, ok := configfile.AsObject(hk); nested && ok && ownsCommand(HookCommand(ho), h) {
+			if ho, ok := configfile.AsObject(hk); nested && ok && runsHook(HookCommand(ho), h, cmd) {
 				moved = append(moved, wellFormed(matcher, ho))
 				continue
 			}
@@ -117,7 +118,7 @@ func wellFormed(matcher string, hook *configfile.Object) *configfile.Object {
 
 // namedHookTakes reports whether some named hook already runs h, well-formed,
 // on a tool that matcher selects: adding another would run it twice.
-func namedHookTakes(holder *configfile.Object, h Hook, matcher string) bool {
+func namedHookTakes(holder *configfile.Object, h Hook, cmd, matcher string) bool {
 	for _, name := range holder.Keys() {
 		group, ok := configfile.AsObject(holder.Value(name))
 		if !ok {
@@ -132,7 +133,7 @@ func namedHookTakes(holder *configfile.Object, h Hook, matcher string) bool {
 			have, _ := entry.Value("matcher").(string)
 			inner, _ := entry.Value("hooks").([]any)
 			for _, hk := range inner {
-				if ho, ok := configfile.AsObject(hk); ok && ownsCommand(HookCommand(ho), h) && MatchersOverlap(have, matcher) {
+				if ho, ok := configfile.AsObject(hk); ok && runsHook(HookCommand(ho), h, cmd) && MatchersOverlap(have, matcher) {
 					return true
 				}
 			}

@@ -109,7 +109,7 @@ func MergeTarget(doc *configfile.Object, t Target, binary, stateDir string, skip
 		holder = next
 	}
 	if t.Group != "" {
-		if err := adoptFlatHooks(holder, t); err != nil {
+		if err := adoptFlatHooks(holder, t, binary); err != nil {
 			return nil, err
 		}
 	}
@@ -195,7 +195,7 @@ func locateHook(holder *configfile.Object, h Hook, cmd string) (home *configfile
 			if m, ok := x.Value("matcher").(string); ok {
 				matcher = m
 			}
-			if c := HookCommand(x); under && ownsCommand(c, h) {
+			if c := HookCommand(x); under && runsHook(c, h, cmd) {
 				if c != cmd {
 					x.Set("command", cmd)
 				}

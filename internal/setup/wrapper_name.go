@@ -45,6 +45,12 @@ func ownsCommand(command string, h Hook) bool {
 	return IsDownshiftCommand(command, h.Args)
 }
 
+// runsHook is ownsCommand that also knows cmd, the command this run writes: a
+// binary not named downshift (a release asset) must still see its own entries.
+func runsHook(command string, h Hook, cmd string) bool {
+	return command == cmd || ownsCommand(command, h)
+}
+
 // WrapperPath is where setup keeps the wrapper for h.
 func WrapperPath(stateDir string, h Hook) string {
 	return filepath.Join(stateDir, wrapperDirName, WrapperFile(h.Wrapper, runtime.GOOS))
