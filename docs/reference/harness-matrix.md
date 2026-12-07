@@ -1002,7 +1002,7 @@ From vendor pages, not a live run. Facts and source URLs:
 | Surface | Documented | Downshift |
 |---|---|---|
 | Subagent model | `invoke_subagent` specs list `Prompt`, `Role`, `TypeName`, `Workspace`; no `Model` | Writes `Subagents[i].Model`: **unverified** on 2.38 |
-| Custom agent model | Frontmatter `model: inherit`, `flash` or `pro` (the plugin authoring page adds `flash_lite`) | Does not read or write agent files, so the adapter does not see a tier pinned there |
+| Custom agent model | Frontmatter `model: inherit`, `flash` or `pro` (the plugin authoring page adds `flash_lite`) | Setup writes two global agents (`downshift-economy`: `flash`, `downshift-strong`: `pro`), not verified live; the adapter does not read agent files, so it does not see a tier pinned there |
 | Effort | No per-agent field; thinking level goes with the model choice, and `/effort` does not apply to Orchestrator | Cannot set effort (`CanApplyEffort` false) |
 | Hooks | `.agents/hooks.json`, `~/.gemini/config/hooks.json`, plugin `hooks.json`; `timeout` in seconds, default 30 | Setup writes the global file with no `timeout`, so 30 s applies |
 | `allow` | Delegates to the next hook or default policy; `auto_approve` is separate | Answers `allow`; the effect on user rules is not verified live |
