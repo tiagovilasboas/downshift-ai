@@ -76,7 +76,7 @@ downshift update
 
 ## New in v0.25.0
 
-- **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only lock/log/minified files with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
+- **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only files (the lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` by exact name, not every `*.lock`, and files ending in `.jsonl`, `.log`, `.min.js`, `.min.css` or `.map`) with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
 - **Stale plugin detection & cleaner attribution (`#244`)**: `doctor` warns when an installed plugin's commit lags behind the binary, and `downshift compact` infers the harness via `core.AllHarnessCaps()` when unambiguous.
 
 [v0.25.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.25.0.md)
@@ -239,7 +239,7 @@ Models available to one harness or session are not assumed to be available to an
 | Measurement | Result | Scope |
 | --- | --- | --- |
 | Lossless output compaction | **57.5% fewer bytes** | 131 lossless fixtures in a synthetic corpus. |
-| Output compaction with CCR | **72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable. |
+| Output compaction with CCR | **72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. |
 | Balanced compaction, large outputs | **80.9% fewer bytes** | 4 real outputs of this repository over 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45.2% with the lossless compressor alone. Cut lines stay retrievable with `downshift retrieve`. |
 | Subagent routing | **24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
 
@@ -255,7 +255,7 @@ Verify compaction, lossless CCR retrieval, failing-test signal retention, active
 make bench-proof
 ```
 
-For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens, cache hit %, and reference API list-rate estimates), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
+For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens and cache hit %), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
 
 Downshift also publishes negative studies alongside positive ones: two pre-v0.20 controlled Claude Code batches found no billable-token drop when verbose outputs were already piped or small ([compaction study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/compaction-token-study-2026-11-16.md), [post-O8 routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/post-o8-mechanical-study-2026-11-16.md)), which is why `v0.18`–`v0.20` added post-run 4 KiB cuts, piped/chained extraction, and unclassified passes.
 

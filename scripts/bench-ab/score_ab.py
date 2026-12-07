@@ -20,24 +20,6 @@ from typing import Callable
 BOOTSTRAP_RESAMPLES = 10_000
 BOOTSTRAP_SEED = 20261029
 
-# List-rate reference (USD / 1M tokens, Anthropic API catalog rates in docs/guides/evidence.md).
-# Used ONLY for reproducible reference comparison; never a subscription plan invoice.
-LIST_RATES_PER_M = {
-    "haiku": {"input": 1.00, "output": 5.00, "cache_read": 0.10, "cache_write": 1.25},
-    "sonnet": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},
-    "opus": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
-}
-
-
-def tier_rates(model: str) -> dict[str, float]:
-    m = (model or "").lower()
-    if "haiku" in m:
-        return LIST_RATES_PER_M["haiku"]
-    if "opus" in m:
-        return LIST_RATES_PER_M["opus"]
-    return LIST_RATES_PER_M["sonnet"]
-
-
 def cache_hit_pct(usage: dict) -> float:
     cr = int(usage.get("cache_read", 0))
     cw = int(usage.get("cache_write", 0))
@@ -60,16 +42,6 @@ def is_compacted_run(rec: dict) -> bool:
     return int(rec.get("compacted_runs", 0)) > 0 or int(rec.get("compactor_cut_bytes", 0)) > 0
 
 
-def list_rate_usd(usage: dict, model: str = "sonnet") -> float:
-    r = tier_rates(model)
-    return (
-        int(usage.get("input", 0)) * r["input"]
-        + int(usage.get("output", 0)) * r["output"]
-        + int(usage.get("cache_read", 0)) * r["cache_read"]
-        + int(usage.get("cache_write", 0)) * r["cache_write"]
-    ) / 1_000_000.0
-
-
 def _aggregate_group(items: list[dict]) -> dict:
     evaluated = [x for x in items if x.get("accepted") is not None]
     accepted = sum(1 for x in evaluated if x["accepted"])
@@ -78,7 +50,6 @@ def _aggregate_group(items: list[dict]) -> dict:
     cw = sum(int((x.get("usage") or {}).get("cache_write", 0)) for x in items)
     inp = sum(int((x.get("usage") or {}).get("input", 0)) for x in items)
     hit = cache_hit_pct({"input": inp, "cache_read": cr, "cache_write": cw})
-    usd = sum(list_rate_usd(x.get("usage") or {}, x.get("model", "sonnet")) for x in items)
     bytes_saved = sum(int(x.get("compactor_cut_bytes", 0)) for x in items)
     ret = sum(int(x.get("retrieved_bytes", 0)) for x in items)
     compacted_runs = sum(1 for x in items if is_compacted_run(x))
@@ -90,7 +61,6 @@ def _aggregate_group(items: list[dict]) -> dict:
         "billable_tokens": bill,
         "cache_reads": cr,
         "cache_hit_pct": hit,
-        "list_rate_usd": usd,
         "compacted_runs": compacted_runs,
         "bytes_saved": bytes_saved,
         "retrieved_bytes": ret,
@@ -208,7 +178,7 @@ def _format_row(label: str, arm: str, agg: dict) -> str:
     comp_str = f"{agg['compacted_runs']}/{agg['runs']}"
     return (
         f"| {label} | {arm} | {acc_str} | {agg['billable_tokens']:,} | {agg['cache_reads']:,} | "
-        f"{agg['cache_hit_pct']:.1f}% | ${agg['list_rate_usd']:.4f} | {comp_str} | "
+        f"{agg['cache_hit_pct']:.1f}% | {comp_str} | "
         f"{agg['bytes_saved']:,} B | {agg['retrieved_bytes']:,} B |"
     )
 
@@ -227,8 +197,8 @@ def render_table(
 ) -> str:
     summary = summarize(records, resamples=resamples, seed=seed)
     lines = [
-        "| Task | Arm | Acceptance | Billable Tokens | Cache Reads | Cache Hit % | List-Rate Est. (USD) | Compacted Runs | Bytes Saved | CCR Retrieved |",
-        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|",
+        "| Task | Arm | Acceptance | Billable Tokens | Cache Reads | Cache Hit % | Compacted Runs | Bytes Saved | CCR Retrieved |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|",
     ]
     for task, arms in summary["per_task"].items():
         for arm, agg in arms.items():
@@ -243,8 +213,6 @@ def render_table(
             f"- **Billable-token savings (all runs):** {_format_ci_pct(summary['billable_savings_ci'])}",
             f"- **Cache-read delta (all runs):** {_format_ci_pct(summary['cache_read_delta_ci'])}",
             f"- **Billable-token savings (accepted only):** {_format_ci_pct(summary['accepted_billable_savings_ci'])}",
-            "",
-            "_Note: List-Rate Est. (USD) applies reference API list rates from `docs/guides/evidence.md` for comparison; it is not a subscription plan invoice._",
         ]
     )
     return "\n".join(lines) + "\n"

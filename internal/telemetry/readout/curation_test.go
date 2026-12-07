@@ -66,3 +66,28 @@ func TestPrintCuration_MarkdownAndEmpty(t *testing.T) {
 		}
 	}
 }
+
+// The Markdown rule under the header has one cell per header, and so does each row.
+func TestPrintCuration_SeparatorMatchesHeaders(t *testing.T) {
+	var b bytes.Buffer
+	PrintCuration(&b, BuildCuration([]telemetry.Event{{CorrelationID: "d", Harness: "cursor", Tier: "mid", FinalEffort: "medium", Outcome: telemetry.OutcomeAllow}}))
+	var table []string
+	for _, l := range strings.Split(b.String(), "\n") {
+		if strings.HasPrefix(l, "|") {
+			table = append(table, l)
+		}
+	}
+	if len(table) < 3 {
+		t.Fatalf("want header, separator and a row, got:\n%s", b.String())
+	}
+	cells := func(l string) int { return strings.Count(l, "|") - 1 }
+	header := cells(table[0])
+	if header != len(curationHeaders) {
+		t.Errorf("header has %d cells, want %d", header, len(curationHeaders))
+	}
+	for _, l := range table[1:] {
+		if got := cells(l); got != header {
+			t.Errorf("line %q has %d cells, want %d", l, got, header)
+		}
+	}
+}

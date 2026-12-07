@@ -78,7 +78,9 @@ carry the same keys.
 
 ## Install
 
-Requires Claude Code 2.1.309 or later (the mod API this was built against).
+Needs a Claude Code build with the mod API. No minimum version is pinned:
+the tests run against the mod API declarations, and the only live check
+recorded in them was on Claude Code 2.1.328 (`hooks/shared/i18n/speak.test.tsx`).
 The `downshift` binary on `PATH` is optional: without it, the pane says
 Downshift is unavailable and why, draws no savings, and everything else still
 works.

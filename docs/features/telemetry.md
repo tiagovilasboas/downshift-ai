@@ -132,7 +132,7 @@ operator's machine (2026-12-07, `--days=7`, rows cut):
 # Spawns by harness, tier and effort
 
 | Harness | Tier | Effort | Spawns | Applied | Held | Up | Down | Usage | In tok | Out tok | Cached tok |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | claude-code | mid | medium | 24 | 20 | 4 | 0 | 20 | 24 | 960 | 318577 | 22380796 |
 | claude-code | small | low | 9 | 9 | 0 | 0 | 9 | 9 | 424 | 274668 | 16240902 |
 | opencode | frontier | unobserved | 6 | 0 | 6 | 0 | 0 | 3 | 57851 | 199 | 55974 |

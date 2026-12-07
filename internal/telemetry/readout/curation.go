@@ -131,8 +131,26 @@ func BuildCuration(events []telemetry.Event) []CurationRow {
 	return out
 }
 
+// curationHeaders are the review table's columns; the first
+// curationTextColumns are text, the rest are right-aligned counts.
+var curationHeaders = []string{"Harness", "Tier", "Effort", "Spawns", "Applied", "Held", "Up", "Down", "Usage", "In tok", "Out tok", "Cached tok"}
+
+const curationTextColumns = 3
+
+// curationSeparator is the Markdown rule under the header: one cell per header.
+func curationSeparator() string {
+	cells := make([]string, len(curationHeaders))
+	for i := range cells {
+		cells[i] = "---:"
+		if i < curationTextColumns {
+			cells[i] = "---"
+		}
+	}
+	return "|" + strings.Join(cells, "|") + "|"
+}
+
 // PrintCuration writes the review table as Markdown, so it can be pasted into
-// a note or an issue. Cost is a catalog-priced estimate from recorded usage.
+// a note or an issue. Token counts are summed from recorded usage.
 func PrintCuration(w io.Writer, rows []CurationRow) {
 	fmt.Fprintln(w, "# Spawns by harness, tier and effort")
 	fmt.Fprintln(w)
@@ -140,8 +158,8 @@ func PrintCuration(w io.Writer, rows []CurationRow) {
 		fmt.Fprintln(w, "No decisions recorded yet.")
 		return
 	}
-	fmt.Fprintln(w, "| Harness | Tier | Effort | Spawns | Applied | Held | Up | Down | Usage | In tok | Out tok | Cached tok |")
-	fmt.Fprintln(w, "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+	fmt.Fprintln(w, "| "+strings.Join(curationHeaders, " | ")+" |")
+	fmt.Fprintln(w, curationSeparator())
 	held := map[string]map[string]int{}
 	for _, r := range rows {
 		fmt.Fprintf(w, "| %s | %s | %s | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n",
