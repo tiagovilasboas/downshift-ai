@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "x0-example",
+  "title": "Fix mean() in a tiny stats module (contract example, not scored)",
+  "stratum": "example",
+  "prompt_file": "prompt.md",
+  "generator": {
+    "entry": "generate.py",
+    "seed": 20261207,
+    "params": {"n": 40, "range": [-500, 500]},
+    "workspace_sha256": "ee3f96477ea0e1bc2652637aaabfb6d97f22a41821a7bd8e5be57a7be7675555"
+  },
+  "visible_test": {"argv": ["{python}", "-m", "unittest", "-v"], "cwd": "."},
+  "judge": {"entry": "judge.py", "timeout_s": 60},
+  "solve": {"entry": "solve.py"},
+  "restore": ["test_stats.py", "samples.json"],
+  "timeout_s": 600,
+  "target_levers": ["compactor"],
+  "tool_output_profile": {"families": ["bash:test", "read"], "calls": [2, 20], "tool_bytes": [200, 20000]},
+  "toolchain": {"python": ">=3.10"},
+  "licence": {"generated": "Apache-2.0", "vendored": []}
+}

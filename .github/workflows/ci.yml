@@ -433,6 +433,9 @@ jobs:
       - name: Test DS-04 observer privacy contract
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/ds04_observer_contract -v
 
+      - name: Test bench-ab token-study kit
+        run: make test-bench-study
+
   # Cross-compiles on tags only. Main and PRs skip it: the linux build is already
   # covered by `test`, which builds ./cmd/downshift.
   build-cross-platform:

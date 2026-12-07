@@ -69,5 +69,20 @@ check_os not-os-other-script 0 "$PR" scripts/ci-test-packages.sh
 check_os main-push-docs-only 1 refs/heads/main docs/some-page.md
 check_os tag-push-docs-only 1 refs/tags/v1.2.3 docs/some-page.md
 
+# check_py name want-python files...: asserts the python flag only.
+check_py() {
+  local name="$1" want="$2" got
+  shift 2
+  got="$(CI_CHANGED_FILES="$(printf '%s\n' "$@")" GITHUB_REF=refs/heads/x bash scripts/ci-classify-changes.sh | grep -E '^python=')"
+  if [ "$got" != "python=$want" ]; then
+    echo "FAIL $name: got [$got] want [python=$want]"
+    fail=1
+  fi
+}
+
+check_py py-ds04 1 tests/ds04_observer_contract/test_x.py
+check_py py-bench-study 1 scripts/bench-ab/studylib/manifest.py
+check_py not-py-go 0 internal/core/route.go
+
 [ "$fail" -eq 0 ] && echo "ci-classify-changes: all cases passed"
 exit "$fail"

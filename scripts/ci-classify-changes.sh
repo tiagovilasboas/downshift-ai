@@ -52,7 +52,7 @@ while IFS= read -r f; do
     os_sensitive=1
   fi
   case "$f" in
-    tests/ds04_observer_contract/*)
+    tests/ds04_observer_contract/* | scripts/bench-ab/*)
       python=1
       ;;
   esac
