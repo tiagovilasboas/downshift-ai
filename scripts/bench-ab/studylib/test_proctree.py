@@ -84,6 +84,20 @@ class RunCappedTreeTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(survivors(read_pids(self.pidfile)), [])
 
+    @unittest.skipIf(os.name == "nt", "Windows cannot find the tree of an exited process")
+    def test_a_left_grandchild_is_killed_without_waitid(self):
+        saved = getattr(os, "waitid", None)
+        if saved is not None:  # take the reaping path macOS Python 3.12 takes
+            del os.waitid
+        try:
+            code, _, _ = run_capped([sys.executable, "-I", self.script, self.pidfile, "exit"], cwd=self.tmp,
+                                    timeout_s=30)
+        finally:
+            if saved is not None:
+                os.waitid = saved
+        self.assertEqual(code, 0)
+        self.assertEqual(survivors(read_pids(self.pidfile)), [])
+
     def test_command_check_rejects_on_timeout_and_leaves_nothing(self):
         start = time.monotonic()
         v = command_check([sys.executable, "-I", self.script, self.pidfile, "wait"], cwd=self.tmp, timeout_s=3,

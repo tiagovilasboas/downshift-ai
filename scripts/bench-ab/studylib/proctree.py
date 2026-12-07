@@ -6,8 +6,9 @@
 The child starts in its own process group (POSIX: a new session; Windows: a new
 process group). On timeout the whole tree is killed (POSIX killpg, Windows
 taskkill /T /F, then Popen.kill). On POSIX the group is also killed after a
-normal exit, while the leader is still an unreaped zombie, so its pid cannot be
-reused under us. Output goes to temp files, not pipes: a grandchild that keeps
+normal exit, while the leader is still an unreaped zombie where os.waitid
+exists; without it (macOS before Python 3.13) the leader is reaped first, and a
+pgid that still has a live member cannot be reused. Output goes to temp files, not pipes: a grandchild that keeps
 a handle open can never block the judge, and every wait is bounded.
 """
 
@@ -32,7 +33,10 @@ def run_tree(argv: list, *, cwd: str, timeout_s: float, env: dict, stdin: bytes 
             if os.name == "nt":
                 if p.poll() is None:
                     _kill_windows_tree(p)
-            elif p.returncode is None:  # unreaped, so the pgid is still ours
+            else:
+                # Unreaped (waitid peek), the pgid is still ours. Already reaped (no
+                # waitid, as on macOS before Python 3.13), a pgid with a live member
+                # cannot be reused, and an empty one gives ESRCH.
                 _killpg(p.pid)
             try:
                 p.wait(timeout=_REAP_S)
