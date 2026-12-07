@@ -42,10 +42,41 @@ lidos de volta com `downshift retrieve` são descontados, como em qualquer famí
 | --- | --- |
 | Claude Code (e harnesses com reescrita pré-execução somente leitura) | Nada. Desde a v0.18.1, `agent-desktop snapshot` e `agent-desktop find` pertencem às famílias somente leitura e são reescritos para `downshift compact` com a sessão. |
 | Qualquer outro harness, ou um script | Rode `downshift compact -- agent-desktop snapshot --app Files -i`. Os dois passos valem; o delta usa o diretório de trabalho como escopo. |
-| `agent-desktop mcp` (ferramentas MCP) | Não recebe a compactação por esquema nem o delta do `agent-desktop` (no Claude Code, saídas `mcp__*` acima de 4 KB passam apenas pelo corte balanceado pós-execução). Use a forma de linha de comando. |
+| `agent-desktop mcp` (ferramentas MCP) | Não recebe a compactação por esquema nem o delta do `agent-desktop` (no Claude Code, saídas `mcp__*` passam só pela poda de JSON a partir de 512 B, pela deduplicação de resultados de documentação repetidos e pelo corte balanceado pós-execução acima de 64 KiB). Use a forma de linha de comando. |
 
 Só `snapshot` e `find` são reescritos, com o subcomando primeiro. Ações (`click`, `type`, ...) nunca. Uma
 leitura que falhou (`"ok": false`, saída 1) passa byte a byte.
+
+## A skill
+
+O `downshift setup` instala a skill `agent-desktop`. Ela orienta o agente a usar essa CLI, lendo pelo
+`downshift compact`, em vez de computer use por print nos apps de desktop; a voltar ao computer use quando a CLI
+ou a árvore de acessibilidade faltar; e a deixar os navegadores com as ferramentas de navegador do harness.
+
+## A visão compacta
+
+```text
+agent-desktop snapshot (envelope 2.6) app="Files" complete=true ref_count=219 snapshot_id="s3kq9x2m7a" window={"id":"w-31337","title":"Downloads"}
+refs: eN means @s3kq9x2m7a:eN
+actions: an eN line without actions= has Click; actions=- means none
+window "Downloads"
+  toolbar
+    e1 button "Back" id=ax_identifier:"back"
+    e2 button "Forward" [disabled]
+    e5 searchfield "Search" actions=Click,SetFocus ph="Search"
+```
+
+- A primeira linha traz, em JSON, todos os campos de `data` menos a árvore.
+- Dois espaços de recuo por nível representam os `children` aninhados.
+- Um ref da leitura é escrito `eN`; use-o como `@<snapshot_id>:eN`, conforme a legenda.
+- `[a,b]` são estados, `box=x,y,w,h` são os limites (com `--include-bounds`), `id=tipo:"valor"` é o id nativo,
+  `.a.b` são classes do DOM, `more=N` conta filhos não lidos e `cut` marca uma subárvore truncada.
+- `value=`, `desc=`, `ph=` (placeholder), `rdesc=`, `sub=` e `hint=` são JSON.
+- Campo sem forma curta é escrito `chave=<json>`, então um campo que o `agent-desktop` acrescentar depois também é mantido.
+- Uma visão de `find` omite `value=null`, estados vazios e `interactive=true`, e escreve `path=^` quando o caminho
+  é o mesmo da linha de cima.
+
+Um teste decodifica a visão de volta e a compara com o JSON de entrada (`internal/compressor/agent_desktop_roundtrip_test.go`).
 
 ## O delta
 
@@ -57,11 +88,16 @@ O delta só vai quando tudo isto vale; senão, a visão inteira vai:
 
 - Mesma linha de comando, no mesmo escopo (sessão do hook ou diretório de trabalho), em até 10 minutos.
 - As duas leituras completas (nada de `complete=false`, `truncated=true` ou `identity_unproven=true`).
+- As legendas batem.
 - A leitura bruta foi guardada pelo [CCR](compactacao-e-ccr.md), então `downshift retrieve <id>` sempre traz tudo.
 - O delta tem menos de 60% da visão.
 
+Um elemento novo no começo da árvore renumera todos os refs depois dele; o delta passa de 60% e a visão
+inteira vai.
+
 A visão anterior fica em `~/.downshift/desktopview/`, um arquivo privado (0600) por janela e escopo, com linhas
-que parecem segredo retidas. `DOWNSHIFT_DESKTOP_DELTA=0` manda toda leitura inteira.
+que parecem segredo retidas. `DOWNSHIFT_DESKTOP_DELTA=0` manda toda leitura inteira. A visão compacta segue ligada com o compactor
+(`DOWNSHIFT_EXEC=0` desliga as duas).
 
 ## Limites
 

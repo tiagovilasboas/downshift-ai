@@ -49,7 +49,7 @@ Rules:
   `grep -l` lists and `uniq -c` counts stay whole), never past an explicit
   `head -n N` or `tail -n N` the output fits, and it skips a leading `cd`. stdout is compacted; stderr is cut only
   when it alone is over 16 KB.
-- **Search (M2).** A Grep or Glob result over 16 KB is cut once CCR stored it:
+- **Search (M2).** A Grep or Glob result over 16 KB (since `v0.30.1`: over 2 KiB or 40 lines) is cut once CCR stored it:
   matches keep the first 20 of each file and a count per file of the rest
   (`compressor.BalanceMatches`), held to 12 KB; a file list keeps its head
   within 12 KB. The last line, or the last list entry, names the retrieve id.
@@ -58,7 +58,11 @@ Rules:
   included, is sent back as received. An interrupted run, an image, a
   `filenames` that is not a list of strings, or a `tool_response` that is not
   an object is never replaced.
-- **Read is never touched** (M3 is a later task: an edit needs the exact text).
+- **Read is never touched** in this spike (M3 is a later task: an edit needs the exact text).
+  Since then (current code, `v0.30.1`): a Read over 64 KiB (`ReadThreshold`), or over
+  8 KiB for lock, generated and log files (`ReadOnlyFileThreshold`), keeps its head and
+  tail and cuts middle line ranges, and a repeated Read of the same content from 512 B is
+  checked by SHA-256 and trimmed (`internal/postrun/read*.go`).
 - **Switches.** On by default where the capability is declared.
   `DOWNSHIFT_POST_COMPACT=0` turns it off; `DOWNSHIFT_EXEC=0` and
   `"exec": false` turn it off with the rest of the Compactor. Without CCR
