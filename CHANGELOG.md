@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Plan part roles.** `downshift plan` and the MCP `plan` tool take an optional `role` per part (`planner`, `executor`, `verifier`) that sets the suggested tier, and warn when a wave with 2 or more executors lacks verifiers. Advice only: the spawn guard is unchanged.
+
 ### Fixed
 
 - **`scripts/bench-ab` off arm, loud failures and a verbose task.** On Claude Code the `off` arm passes `--settings` with `disableAllHooks: true`, empty `hooks` and the `downshift@downshift` plugin disabled, and both arms allow `Bash`; a `claude` run that exits non-zero with no usage raises `RuntimeError` instead of scoring zero tokens; `prepare_workspace` and `run_judge` handle subdirectories; and the new `debug-verbose-suite` task joins `refactor-clamp` and `debug-reverse` in `scripts/bench-ab/tasks.json`. In one operator run (n=3 per task, `claude-sonnet-5-5`, no evidence file) acceptance was 9/9 in both arms and cache reads fell 5.6% (95% CI [-13.9%, -0.4%]); the billable-token CI [-0.3%, +2.1%] includes zero, so that difference is not significant (#369).

@@ -12,7 +12,7 @@ was opt-in and only the output of failed runs was kept; both settings below stil
 
 | Setting | Effect |
 |---------|--------|
-| nothing set | Every compacted run is kept, failures included |
+| nothing set | Every compacted run is kept, failures included, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored |
 | `"ccr": false` in `context-optimization.json` (state dir) | Only the output of a **failed** compacted command is kept |
 | `"ccr": false` and `"ccr_failures": false` | Nothing is kept |
 | `DOWNSHIFT_CCR=0` | Nothing is kept, failures included, even if the file says otherwise |

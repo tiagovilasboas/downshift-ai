@@ -76,7 +76,7 @@ downshift update
 
 ## Novo na v0.25.0
 
-- **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (`*.lock`, `go.sum`, `*.jsonl`, `*.log`, `*.min.*`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
+- **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (os lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` pelo nome exato, não qualquer `*.lock`, e os arquivos terminados em `.jsonl`, `.log`, `.min.js`, `.min.css` ou `.map`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
 - **Aviso de plugin defasado e atribuição fiel (`#244`)**: `doctor` alerta quando o commit do plugin instalado está atrás do binário e `downshift compact` infere o harness via `core.AllHarnessCaps()` apenas quando há correspondência única.
 
 [Notas da v0.25.0](../releases/v0.25.0.md)
@@ -227,7 +227,7 @@ O Downshift foi criado com Claude Code e oferece suporte a outros harnesses em d
 | KiroCrew | Beta | Bloqueio por política e nova tentativa observados; sem reescrita de modelo no lugar. |
 | Kiro IDE | Beta | Payload do hook capturado ao vivo; só observação, sem reescrita. |
 | Cursor | Experimental | Reescrita emitida; aplicação pelo executor não confirmada. |
-| Antigravity | Experimental | Um subagente observado em uma versão. |
+| Antigravity | Experimental | Um subagente observado em uma versão (2.21.1); troca de modelo não verificada no 2.38. |
 
 Os modelos disponíveis para um harness ou sessão não são considerados disponíveis automaticamente em outro. Consulte a [matriz completa de harnesses](../reference/harness-matrix.md) para detalhes de integração, evidências e limites.
 
@@ -236,7 +236,7 @@ Os modelos disponíveis para um harness ou sessão não são considerados dispon
 | Medição | Resultado | Escopo |
 | --- | --- | --- |
 | Compactação de saída sem perda | **57,5% menos bytes** | 131 fixtures sem perda em um corpus sintético. |
-| Compactação de saída com CCR | **72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada. |
+| Compactação de saída com CCR | **72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada, menos a de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada. |
 | Compactação balanced, saídas grandes | **80,9% menos bytes** | 4 saídas reais deste repositório acima de 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45,2% só com o compressor sem perda. As linhas cortadas voltam com `downshift retrieve`. |
 | Roteamento de subagentes | **24,1% menos tokens por execução aceita** | Estudo controlado com 46 execuções no Claude Code para tarefas mecânicas, realizado antes da decisão O8. |
 
@@ -252,7 +252,7 @@ Valide compactação, recuperação sem perdas no CCR, preservação de falhas e
 make bench-proof
 ```
 
-Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis, `cache hit %` e estimativa em preço de lista de API), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
+Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis e `cache hit %`), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
 
 O projeto também publica estudos com resultado negativo ao lado dos positivos: dois lotes controlados pré-v0.20 no Claude Code não mostraram queda nos tokens faturáveis quando os comandos já vinham curtos ou encadeados ([estudo de compactação](../evidence/compaction-token-study-2026-11-16.md), [estudo pós-O8](../evidence/post-o8-mechanical-study-2026-11-16.md)) — o que motivou as expansões de corte pós-execução (4 KiB), pipes/cadeias e saída não classificada na `v0.18`–`v0.20`.
 
