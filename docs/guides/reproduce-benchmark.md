@@ -45,7 +45,7 @@ Verify workspaces and baseline failures first without spending any tokens:
 python3 -I scripts/bench-ab/run_ab.py --harness claude --dry-run
 ```
 
-Run a live paired comparison and generate a Markdown scorecard (`Billable Tokens`, `Cache Reads`, `Cache Hit %`, `List-Rate Est. (USD)` reference, `Compacted Runs`, `Bytes Saved`, `CCR Retrieved`) with stratified bootstrap 95% CIs (10,000 resamples, seed `20261029`):
+Run a live paired comparison and generate a Markdown scorecard (`Billable Tokens`, `Cache Reads`, `Cache Hit %`, `Compacted Runs`, `Bytes Saved`, `CCR Retrieved`) with stratified bootstrap 95% CIs (10,000 resamples, seed `20261029`):
 
 ```bash
 make build
@@ -53,6 +53,6 @@ python3 -I scripts/bench-ab/run_ab.py --harness claude --task all --reps 3 --out
 python3 -I scripts/bench-ab/score_ab.py /tmp/ab-results.json
 ```
 
-> **Note:** Switch `--harness codex` to benchmark Codex CLI (`-c features.hooks=false` vs wired hooks). List-rate USD uses Anthropic API catalog rates from [docs/guides/evidence.md](evidence.md) strictly as a normalized reference; subscription plans convert usage into 5h/weekly quota windows rather than API dollars.
+> **Note:** Switch `--harness codex` to benchmark Codex CLI (`-c features.hooks=false` vs wired hooks). The scorecard reports tokens only, no money figure.
 
 One operator run after `#369` (Claude Code, `claude-sonnet-5-5`, 3 tasks x 3 reps x 2 arms; one operator run, n=3 per task, no evidence file): acceptance 9/9 in both arms; cache reads -5.6% (95% CI [-13.9%, -0.4%]); billable tokens overall saved +0.9% (point estimate), but the 95% CI [-0.3%, +2.1%] includes zero, so the billable difference is not significant. On `debug-verbose-suite` billable tokens went from 227,038 to 220,658 (-2.8%; n=3, no per-task CI). The compactor ran on 6 of 9 `on` runs and cut 88,399 bytes; 0 bytes were read back through CCR.
