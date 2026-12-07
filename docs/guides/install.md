@@ -520,7 +520,7 @@ Register the hook in `~/.gemini/config/hooks.json`:
 }
 ```
 
-`downshift setup` writes both entries. `downshift doctor` reports a hook as missing when its entry is absent or its matcher no longer covers the expected tool (in every harness).
+`downshift setup` writes both entries; on a rerun it keeps a matcher that already covers a tool and adds only what is missing, inside the named hook group that holds the Downshift hook if there is one. `downshift doctor` reports a hook as missing when its entry is absent or its matcher no longer covers the expected tool (in every harness).
 
 Setup also writes two custom subagents to `~/.gemini/config/agents/`: `downshift-economy.md` (`model: flash`) for mechanical work and `downshift-strong.md` (`model: pro`) for ambiguous or high-risk work. Neither sets `tools:`. A file with the same name that setup did not write is skipped, `--dry-run` shows both, and `--undo` removes them. Whether your Antigravity build invokes them has not been observed by this project.
 

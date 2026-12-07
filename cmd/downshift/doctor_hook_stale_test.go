@@ -30,18 +30,3 @@ func TestDoctor_StaleHookBlock(t *testing.T) {
 		})
 	}
 }
-
-func TestMatcherCovers(t *testing.T) {
-	for _, c := range []struct {
-		have, want string
-		ok         bool
-	}{
-		{"", "Bash", true}, {"*", "Bash", true}, {"Agent|Task|Other", "Agent|Task", true},
-		{"Task", "Agent|Task", false}, {"WebFetch", "WebFetch|mcp__.*", false},
-		{"*spawn_run*", "*spawn_run*", true}, {"x", "", true},
-	} {
-		if got := matcherCovers(c.have, c.want); got != c.ok {
-			t.Errorf("matcherCovers(%q, %q) = %v", c.have, c.want, got)
-		}
-	}
-}

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -35,7 +36,7 @@ func matchWiredHooks(cmds []foundCommand, specs []doctorHook) (found []wiredHook
 	for _, spec := range specs {
 		hit := false
 		for _, c := range cmds {
-			if !underEvent(c.Path, spec.Event) || !matcherCovers(c.Matcher, spec.Matcher) {
+			if !underEvent(c.Path, spec.Event) || !setup.MatcherCovers(c.Matcher, spec.Matcher) {
 				continue
 			}
 			if bin, ok := matchHook(c.Command, spec); ok {

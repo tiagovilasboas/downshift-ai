@@ -11,7 +11,7 @@ import (
 )
 
 // ownedMatchers lists the non-empty matchers this setup writes for event.
-// A group under one of them is another hook of ours, never a stale one to move.
+// A group covering one of them serves another hook of ours: never one to move.
 func ownedMatchers(hooks []Hook, event string) []string {
 	var out []string
 	for _, h := range hooks {
@@ -20,6 +20,10 @@ func ownedMatchers(hooks []Hook, event string) []string {
 		}
 	}
 	return out
+}
+
+func coversAny(have string, owned []string) bool {
+	return slices.ContainsFunc(owned, func(want string) bool { return MatcherCovers(have, want) })
 }
 
 func ensureNestedHook(list []any, h Hook, cmd string, owned []string) []any {
@@ -35,7 +39,7 @@ func ensureNestedHook(list []any, h Hook, cmd string, owned []string) []any {
 				continue
 			}
 			cur, _ := group.Value("matcher").(string)
-			if h.Matcher != "" && cur != h.Matcher && slices.Contains(owned, cur) {
+			if h.Matcher != "" && cur != h.Matcher && coversAny(cur, owned) {
 				// Another of our hooks (say Bash beside Agent|Task): not ours to move.
 				break
 			}
@@ -76,7 +80,7 @@ func ensureFlatHook(list []any, h Hook, cmd string, owned []string) []any {
 		if !ok || !ownsCommand(HookCommand(e), h) {
 			continue
 		}
-		if cur, _ := e.Value("matcher").(string); h.Matcher != "" && cur != h.Matcher && slices.Contains(owned, cur) {
+		if cur, _ := e.Value("matcher").(string); h.Matcher != "" && cur != h.Matcher && coversAny(cur, owned) {
 			// Another of our hooks (say Shell beside Task): not ours to move.
 			continue
 		}
