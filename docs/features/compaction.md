@@ -16,7 +16,7 @@ downshift compact -- go test ./...
 Downshift:
 
 1. **Runs the command** with no shell, capturing stdout/stderr
-2. **Checks the exit code and stderr** — compacts a clean run (exit 0) and a failed `go test`, `vitest`, `playwright test`, `jest`, `pytest`, `cargo test`, `cargo build`, `cargo check` or `cargo clippy` run, which keep every failure line (see [Failing runs](#failing-runs)). Stderr is held with stdout, in write order. For the families whose report or notes are on stderr (Jest, Vitest, go test, git commit, git push) it is read with the report, and a line the compressor does not know still keeps the run raw; for every other family the compressor reads stdout only and the stderr lines follow the compacted stdout whole, on stderr (with a terminal on stdin, the first stderr byte releases the output raw). A failed run that wrote to stderr is raw, except a failed Vitest run, whose failure report is on stderr
+2. **Checks the exit code and stderr** — compacts a clean run (exit 0) and a failed `go test`, `vitest`, `playwright test`, `jest`, `pytest`, `cargo test`, `cargo build`, `cargo check` or `cargo clippy` run, which keep every failure line (pytest is the exception: it trims and drops some lines inside each failure; see [Failing runs](#failing-runs)). Stderr is held with stdout, in write order. For the families whose report or notes are on stderr (Jest, Vitest, go test, git commit, git push) it is read with the report, and a line the compressor does not know still keeps the run raw; for every other family the compressor reads stdout only and the stderr lines follow the compacted stdout whole, on stderr (with a terminal on stdin, the first stderr byte releases the output raw). A failed run that wrote to stderr is raw, except a failed Vitest run, whose failure report is on stderr
 3. **Identifies the format** — matches output against known compressor patterns
 4. **Compacts if recognized** — reduces to PASS/FAIL summary
 5. **Preserves if not** — unknown formats pass through unchanged
@@ -38,15 +38,18 @@ Compaction **never hides problems**:
 - ❌ Failures → full output preserved
 - ❌ Warnings → full output preserved  
 - ❌ Stack traces → full output preserved
-- ❌ Non-zero exit codes → output preserved, except a failed `go test`, `vitest`, `playwright test`, `jest`, `pytest` or `cargo test` run, which loses only the lines of tests that passed, and a failed `cargo build`, `check` or `clippy` run, which keeps every error frame and digests its warnings
+- ❌ Non-zero exit codes → output preserved, except a failed `go test`, `vitest`, `playwright test`, `jest` or `cargo test` run, which loses only the lines of tests that passed, a failed `pytest` run, which also trims and drops some lines inside each failure (see [Failing runs](#failing-runs)), and a failed `cargo build`, `check` or `clippy` run, which keeps every error frame and digests its warnings
 - ✅ Clean success → compacted summary
 
 ## Failing runs
 
-A run that exits non-zero is compacted for these tools. In each, every failure
-line is kept byte for byte and in order: the FAIL blocks, assertions, expected
-and received values, diffs, code frames, stack frames and the summary. Only
-the lines of tests that passed are cut, and one line at the top says how many:
+A run that exits non-zero is compacted for these tools. In each except
+`pytest`, every failure line is kept byte for byte and in order: the FAIL
+blocks, assertions, expected and received values, diffs, code frames, stack
+frames and the summary. Only the lines of tests that passed are cut, and one
+line at the top says how many. `pytest` is the exception: inside each failure
+it also drops and trims lines, as its row below lists. For `cargo build`,
+`check` and `clippy`, error frames stay as written and warnings become a digest:
 
 | Tool | What is cut | Summary line |
 |------|-------------|--------------|
@@ -54,7 +57,7 @@ the lines of tests that passed are cut, and one line at the top says how many:
 | `vitest` 3, 4 and 5 | files marked `✓`, and passed tests and suites in the test tree of a file that failed | `Vitest: N passing files, M passing test lines cut (failures kept verbatim)` |
 | `playwright test` (list reporter) | `✓` lines of tests that passed at their first attempt | `Playwright: N passing tests cut (failures kept verbatim)` |
 | `jest` (also direct `jest`, whose report is on stderr) | passing files and passing test lines | `Jest: N passing files, M passing test lines cut (failures kept verbatim)` |
-| `pytest` | lines of tests that passed; in each failure, the rulers, the test's source around the failing line, the source of outer frames (their file:line stays), blank `E` lines, pytest's `Use -v`/`Use -vv to get more diff` hints and `where X = X` lines with no deeper explanation under them. Every other `E` line stays, less a trailing `, use -vv to show`; every file:line stays, less its trailing space and the exception type after it when the frame's first `E` line already names that type; the failing `>` source line stays without its indent; every `FAILED <nodeid> - ...` summary line stays as written | one line at the top with the count cut |
+| `pytest` | lines of tests that passed; in each failure, the rulers, the test's source around the failing line, the source of outer frames (their file:line stays), blank `E` lines, pytest's `Use -v`/`Use -vv to get more diff` hints, and `where X = X` and `and X = X` lines with no deeper explanation under them. Every other `E` line stays, less a trailing `, use -vv to show`; every file:line stays, less its trailing space and the exception type after it when the frame's first `E` line already names that type; the failing `>` source line stays without its indent; every `FAILED <nodeid> - ...` summary line stays as written | one line at the top with the count cut |
 | `cargo test` | the whole block of a crate that passed, and the passing `test ... ok` lines of a crate that failed (each `test x ... FAILED` line stays) | one line at the top with the count cut |
 | `cargo build`, `cargo check`, `cargo clippy` | `Compiling`/`Checking`/`Downloaded` progress, the `generated N warnings`, `Some errors have detailed explanations` and `For more information` roll-ups, a clippy lint link or `-D warnings` note already printed, and each warning frame, which becomes a digest entry (warnings that differ only in their `quoted` names collapse into one with a count and up to three locations, each with its names; the raw output is in CCR). Every error frame stays as written, carets and source lines included | `cargo build: N errors, M warnings` |
 

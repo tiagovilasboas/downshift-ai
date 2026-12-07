@@ -84,7 +84,7 @@ Every other module in `go.mod` is marked `// indirect`: transitive dependencies 
 go mod graph
 ```
 
-The Python tests and benchmark scripts under `tests/` and `scripts/` use only the standard library (CI runs `python3 -m unittest` on Python 3.12, with no install step). Two optional scripts import third-party packages: `docs/design/architecture-diagram.py` (matplotlib, numpy) and `scripts/bench-proof/headroom_compare.py` (headroom, run with that tool's own Python). There is no `requirements.txt`.
+The Python tests and benchmark scripts under `tests/` and `scripts/` use only the standard library, except the optional `scripts/bench-proof/headroom_compare.py` named below. CI runs one Python suite, `python3 -m unittest discover -s tests/ds04_observer_contract`, on Python 3.12 with no install step; the other Python tests are not run in CI. The two optional scripts import third-party packages: `docs/design/architecture-diagram.py` (matplotlib, numpy) and `scripts/bench-proof/headroom_compare.py` (headroom, run with that tool's own Python). There is no `requirements.txt`.
 
 ## License implications
 

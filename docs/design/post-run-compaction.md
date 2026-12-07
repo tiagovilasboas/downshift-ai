@@ -66,7 +66,8 @@ Rules:
 - **Switches.** On by default where the capability is declared.
   `DOWNSHIFT_POST_COMPACT=0` turns it off; `DOWNSHIFT_EXEC=0` and
   `"exec": false` turn it off with the rest of the Compactor. Without CCR
-  nothing is cut with loss.
+  only an allowlisted command's family summary and the lossless pass run;
+  no other cut is made.
 - **Fail open.** A payload over the post-run cap (16 MiB; every other hook
   keeps 1 MiB), a parse error, a store
   error or a panic leaves the hook's usual answer (`{}`).
@@ -132,9 +133,9 @@ redirected forms of the same `go test` run reach the model at 12 KB instead of
 592 KB, within 2 KB of the wrapper's own figure, and a 2,000-match Grep at under
 13 KB. It does **not** replace the wrapper on Claude Code yet:
 
-- the wrapper sees output before the harness caps it, and its family
-  compressors are lossless without CCR; the post-run path cuts with loss and
-  only with CCR on;
+- the wrapper sees output before the harness caps it; past the family
+  summary, which runs on both paths with or without CCR, the post-run path
+  cuts only with CCR on;
 - the post-run hook reads up to 16 MiB, while the wrapper holds up to 2 MB and
   spools the rest;
 - whether Claude Code puts the whole output in `tool_response` for a result it

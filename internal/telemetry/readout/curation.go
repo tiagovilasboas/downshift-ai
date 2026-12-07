@@ -150,7 +150,7 @@ func curationSeparator() string {
 }
 
 // PrintCuration writes the review table as Markdown, so it can be pasted into
-// a note or an issue. Cost is a catalog-priced estimate from recorded usage.
+// a note or an issue. Token counts are summed from recorded usage.
 func PrintCuration(w io.Writer, rows []CurationRow) {
 	fmt.Fprintln(w, "# Spawns by harness, tier and effort")
 	fmt.Fprintln(w)
