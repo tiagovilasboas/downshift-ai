@@ -1008,7 +1008,7 @@ From vendor pages, not a live run. Facts and source URLs:
 | `allow` | Delegates to the next hook or default policy; `auto_approve` is separate | Answers `allow`; the effect on user rules is not verified live |
 | Orchestrator | Planner and executor pair inside one agent | Cannot choose either model or see the hand-offs |
 | `/swarm` | Coordinator, named workers, verifier; workers use the conversation's model unless asked | Not verified that workers pass through `invoke_subagent`; do not assume routing |
-| Plugins | `plugin.json` or `.antigravity-plugin/plugin.json` plus `skills/`, `rules/`, `agents/`, `mcp_config.json`, `hooks.json`; `.agents/plugins/` or `~/.gemini/config/plugins/` | Ships no Antigravity plugin; setup writes the hooks, MCP and skills files directly |
+| Plugins | `plugin.json` or `.antigravity-plugin/plugin.json` plus `skills/`, `rules/`, `agents/`, `mcp_config.json`, `hooks.json`; `.agents/plugins/` or `~/.gemini/config/plugins/` | Ships no Antigravity plugin; setup writes the hooks, MCP and skills files directly. A plugin rooted at this repository would also load the Claude `agents/*.md`, whose `tools` names are Claude's; the vendor [subagents page](https://antigravity.google/docs/subagents) says an unmapped name may hang the subagent, and the manifest has no field to move or exclude that folder. A plugin in a subfolder would need copies of `skills/` (docs read 2026-12-07; `agy` not run) |
 | Skills | `.agents/skills/`, `~/.gemini/config/skills/`, plugin `skills/` | Setup installs into the global folder only |
 
 ## Revalidation
