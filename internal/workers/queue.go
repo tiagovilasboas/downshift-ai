@@ -39,6 +39,8 @@ type Queue struct {
 	waves waves
 	// reports is the per-worker report that outlives release (report.go).
 	reports reports
+	// handBack counts failed runs per task (handback.go).
+	handBack handBack
 }
 
 // New returns a queue that runs at most limit workers at once (at least one).
@@ -172,6 +174,7 @@ func (q *Queue) finishLocked(j *job, s State, text string) {
 	if j.state.Finished() {
 		return
 	}
+	next := q.handBack.settle(j, s)
 	if j.state == Running {
 		q.running--
 	}
@@ -199,6 +202,7 @@ func (q *Queue) finishLocked(j *job, s State, text string) {
 	q.waves.spend(j.wave, tokens)
 	q.reports.settle(j, len(capText(text)))
 	q.deliv.add(j.id, string(s), text, tokens, j.sessionID)
+	q.deliv.advise(next)
 	// A worker that ended on its own with queued turns resumes its next turn
 	// here, so the inbox is served one turn at a time in arrival order. A
 	// cancelled or failed worker does not resume: drainInboxLocked checks

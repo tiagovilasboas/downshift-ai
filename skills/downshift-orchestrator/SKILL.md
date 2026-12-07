@@ -238,6 +238,8 @@ decomposition and the design. A worker does not split work or choose the archite
 ## 5. Work with a running worker
 
 - `collect` reads results; pass the `ack` back. A worker that ran several turns delivers one result per turn.
+- A result with `next` means the same task text failed twice: hand it back to the planner and re-plan it instead
+  of sending it again. It is advice; nothing changes a model or blocks a spawn.
 - `diff` shows what a write worker changed in its worktree. Review that instead of asking it to paste code.
 - `send` gives the same worker a related follow-up, reusing its context. Unrelated work goes to a new `delegate`.
 - `steer` corrects a worker that is going the wrong way, without losing its context. It stops the live turn and

@@ -25,6 +25,8 @@ type Delivery struct {
 	// CLI, an error, or a recipe that does not persist a session): the job
 	// works as before, it is simply not resumable.
 	SessionID string `json:"session_id,omitempty"`
+	// Next is advice for the orchestrator (handback.go); absent most times.
+	Next string `json:"next,omitempty"`
 }
 
 // Collection is what Collect hands back.
@@ -60,6 +62,9 @@ func (x *deliveries) add(job, outcome, text string, tokens *Tokens, sessionID st
 	x.seq++
 	x.pending = append(x.pending, entry{d: Delivery{Seq: x.seq, Job: job, Outcome: outcome, Text: capText(text), Tokens: tokens, SessionID: sessionID}})
 }
+
+// advise sets the advice of the delivery add just queued.
+func (x *deliveries) advise(next string) { x.pending[len(x.pending)-1].d.Next = next }
 
 // ack drops every delivery with a sequence at or below upTo.
 func (x *deliveries) ack(upTo uint64) {
