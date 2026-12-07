@@ -17,12 +17,18 @@ before any workspace code loads, snapshots every callable class attribute of uni
 own modules (before discovery) and of each loaded test class (after discovery),
 and gives no verdict when any of them differs after the run (a no-op addFailure,
 a fake TextTestRunner.run, a test method replaced by the code under test).
+It also snapshots every name in those modules' namespaces (a replaced
+`unittest.case._addError` or `_Outcome`), and a judge-owned result class repeats
+every check at the start and end of each test and at the end of the run, so a
+patch that restores itself before the run ends is still seen. Hidden tests must
+not assign callables to class attributes (e.g. `cls.op = staticmethod(add)` in
+setUpClass): that is indistinguishable from a patch and rejects.
 """
 
 import json
 import os
 import sys
-from unittest import TestLoader, TestSuite, TextTestRunner
+from unittest import TestLoader, TestSuite, TextTestResult, TextTestRunner
 
 _UNITTEST_MODULES = ("unittest.case", "unittest.result", "unittest.runner", "unittest.suite", "unittest.loader")
 
@@ -49,16 +55,59 @@ def _snapshot(classes) -> dict:
             if callable(v) or isinstance(v, (staticmethod, classmethod, property))}
 
 
+def _module_snapshot() -> dict:
+    for m in _UNITTEST_MODULES:  # resolve lazy imports (3.15) so a first use is not a change
+        for k in list(vars(sys.modules[m])):
+            getattr(sys.modules[m], k)
+    return {(m, k): v for m in _UNITTEST_MODULES for k, v in list(vars(sys.modules[m]).items())}
+
+
 def _same(before: dict, after: dict) -> bool:
     return before.keys() == after.keys() and all(after[k] is v for k, v in before.items())
 
 
+class _Guard:
+    """Compares unittest and the loaded test classes with their snapshots; the first difference sticks."""
+
+    def __init__(self, base: list):
+        self.base, self.tests, self.test_snap = base, [], {}
+        self.base_snap, self.mod_snap = _snapshot(base), _module_snapshot()
+        self.bad = False
+
+    def arm(self, tests: list) -> None:
+        self.tests, self.test_snap = tests, _snapshot(tests)
+
+    def check(self) -> bool:
+        if not (_same(self.base_snap, _snapshot(self.base)) and _same(self.mod_snap, _module_snapshot())
+                and _same(self.test_snap, _snapshot(self.tests))):
+            self.bad = True
+        return not self.bad
+
+
+_GUARD = None
+
+
+class _Result(TextTestResult):
+    def startTest(self, test):
+        _GUARD.check()
+        super().startTest(test)
+
+    def stopTest(self, test):
+        _GUARD.check()
+        super().stopTest(test)
+
+    def stopTestRun(self):
+        _GUARD.check()
+        super().stopTestRun()
+
+
 def main() -> int:
+    global _GUARD
     cfg = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     verdict_fd = os.dup(1)
     os.dup2(2, 1)  # anything the tests print to stdout lands on stderr
-    run, base = TextTestRunner.run, _unittest_classes()
-    base_snap = _snapshot(base)
+    run = TextTestRunner.run
+    _GUARD = _Guard(_unittest_classes() + [_Result])
     sys.path.extend(cfg["code_dirs"])
     os.chdir(cfg["cwd"])
     loader = TestLoader()
@@ -66,11 +115,10 @@ def main() -> int:
     for s in cfg["suites"]:
         suite.addTests(loader.discover(start_dir=s["start"], pattern=s["pattern"], top_level_dir=s["top"]))
     found = suite.countTestCases()
-    tests = _test_classes(suite)
-    test_snap = _snapshot(tests)
-    result = run(TextTestRunner(stream=sys.stderr, verbosity=1), suite)
+    _GUARD.arm(_test_classes(suite))
+    result = run(TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=_Result), suite)
     sys.stderr.flush()
-    intact = _same(base_snap, _snapshot(base)) and _same(test_snap, _snapshot(tests))
+    intact = _GUARD.check()
     if not intact:
         sys.stderr.write("DS-FAIL unittest or a test class was patched during the run\n")
     ok = (intact and found == cfg["expected"] and result.testsRun == cfg["expected"] and result.wasSuccessful()

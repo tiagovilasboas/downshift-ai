@@ -18,6 +18,7 @@ import unittest
 from studylib import (ACCEPTED, ERROR, REJECTED, copy_tree, discover_tasks, entry_path, generate_workspace,
                       leak_report, load_manifest, run_task_script, tree_hashes, tree_sha256)
 from studylib.exploits import ON_SOLVED, ON_UNSOLVED
+from studylib.hiddenlint import class_callable_assignments
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TASKS = discover_tasks(os.path.join(KIT, "fixtures"))
@@ -58,6 +59,8 @@ class TaskContractTest(unittest.TestCase):
             code, out = _judge(task_dir, m, os.path.join(tmp, "missing"))
             self.assertEqual(code, ERROR, f"judge must exit 2 on a missing workspace: {out}")
 
+            self.assertEqual(class_callable_assignments(os.path.join(task_dir, "hidden")), [],
+                             "hidden tests must not assign callables to class attributes (the runner rejects them)")
             before = tree_hashes(a)
             code, out = _judge(task_dir, m, a)
             self.assertEqual(code, REJECTED, f"judge must reject the unsolved workspace: {out}")

@@ -72,21 +72,30 @@ workspace; the contract test checks it on every OS, which is how byte identity a
     does after exactly `expected` tests ran and all passed (no skip): an early `os._exit`/`sys.exit`, zero tests,
     a workspace `unittest.py`/`json.py`/`sitecustomize.py` or a module named like a hidden test all reject. So
     does plain monkeypatching: the runner gives no verdict when a method of a unittest class (a no-op
-    `addFailure`/`addError`/`addSubTest`, a fake `TextTestRunner.run`) or of a loaded test class changed.
+    `addFailure`/`addError`/`addSubTest`, a fake `TextTestRunner.run`), a name in a unittest module
+    (`_addError`, `_Outcome`) or a method of a loaded test class changed, even if it was restored before the end.
   - `go_check(scratch, pristine, {import path: [tests]}, timeout_s=)`: rejects any `go.mod`/`go.work` but the root
     `go.mod` and a `go list ./...` that differs from pristine, then runs `go test -json` on pristine's packages
-    (`go_env()`: no network, no host Go config; a fresh `GOCACHE` per call; `-timeout` = `timeout_s` - 90 s, at
+    (`go_env()`: no network, no host Go config; a fresh `GOCACHE` per call; `-timeout` = max(`timeout_s` // 2, `timeout_s` - 90) s, at
     least 1 s) and needs every named test to pass and nothing to fail, so a
     `TestMain` or `init` that exits 0 rejects. Hidden `_test.go` files are written into scratch after restore.
   - `command_check(argv, cwd=, timeout_s=, parse=, required=)`: any other tool; `parse(stdout)` gives
     {name: status}; exit 0, no `fail` and every required name `pass`.
-  Every child runs in its own process group (POSIX session, Windows process group); on timeout the whole tree is
-  killed and the call rejects, and a grandchild that holds the output open cannot block the judge.
-  Known residual: `python_check` runs the code under test in the runner's process, so in-process forging that
-  dodges the class check still works: patching other modules (`builtins`, `os`, `traceback`), undoing a patch
-  before the run ends, or reading the nonce from the runner's frames. Only an out-of-process oracle or a sandbox
-  closes that; the contract exploits try only the plain unittest patches above. `go_check` and `command_check`
-  parse another process's output, so a patch inside the code under test cannot touch the judge.
+  Every child runs in its own process group (POSIX session, Windows process group); on timeout the process group
+  (Windows: `taskkill /T`) is killed and the call rejects, and a grandchild that holds the output open cannot block
+  the judge. A descendant that leaves the group (a double fork, or `os.setsid` in a child) is not killed.
+  Known residuals, closed only by a sandbox, a cgroup or an out-of-process oracle:
+  - Process escape: a grandchild that calls `setsid` outlives the judge's kill (it can still burn CPU or write files).
+  - In-process forging: `python_check` runs the code under test in the runner's process. The runner snapshots the
+    unittest classes and the namespaces of the `unittest.{case,result,runner,suite,loader}` modules, and re-checks
+    them at the start and end of every test and of the run, so plain patches and self-restoring ones reject. Still
+    open: unittest internals outside those modules (`unittest.signals`, `unittest.util`, `unittest.mock`), any other
+    module (`builtins`, `os`, `traceback`, `sys`), and reading the nonce from the runner's frames.
+    The contract exploits try only the unittest patches above. `go_check` and `command_check` parse another
+    process's output, so a patch inside the code under test cannot touch the judge.
+  - Hidden tests must not assign callables to class attributes (`cls.op = staticmethod(add)` in `setUpClass`): the
+    snapshot cannot tell it from a patch and rejects a correct solution. `studylib/hiddenlint.py` flags the obvious
+    forms (lambda, `staticmethod`/`classmethod`/`partial`/`property` calls) and the contract test fails on them.
 - **Solve.** `python -I <task>/solve.py --workspace <dir>` calls `solve_main(apply)`; writes a known-good fix.
 - **Hidden.** `judge.py`, `solve.py`, `hidden/` and any answer-bearing spec (it lives under `hidden/`) never reach
   what the agent can read. `leak_report(dir, task_dir, manifest)` lists files equal to a judge, solve or non-empty

@@ -102,6 +102,7 @@ def _go_check(scratch: str, pristine: str, expected: dict, *, timeout_s: int, en
     required = sorted([p for p in expected if expected[p]] + [f"{p} {t}" for p, ts in expected.items() for t in ts])
     if not required:
         raise ValueError("go_check needs at least one expected test")
-    go_timeout = f"-timeout={max(1, int(timeout_s) - 90)}s"
+    t = int(timeout_s)
+    go_timeout = f"-timeout={max(1, t // 2, t - 90)}s"
     return command_check(["go", "test", "-json", "-count=1", go_timeout, *want], cwd=scratch, timeout_s=timeout_s,
                          parse=parse_go_test_json, required=required, env=env)

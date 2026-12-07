@@ -74,7 +74,7 @@ class GoCommandTest(unittest.TestCase):
         self.assertNotEqual(self.run_fake(120)[0][1]["GOCACHE"], cache, "a fresh cache per go_check")
 
     def test_go_test_timeout_leaves_cmd_go_room_to_kill_the_binary(self):
-        for budget, flag in ((120, "-timeout=30s"), (10, "-timeout=1s"), (91, "-timeout=1s")):
+        for budget, flag in ((120, "-timeout=60s"), (10, "-timeout=5s"), (91, "-timeout=45s"), (400, "-timeout=310s"), (1, "-timeout=1s")):
             with self.subTest(budget=budget):
                 argv = self.run_fake(budget)[-1][0]
                 self.assertEqual(argv[:2], ["go", "test"])

@@ -78,7 +78,15 @@ class PythonCheckTest(unittest.TestCase):
         blank_test = ("import sys\n\ndef add(a, b):\n"
                       "    sys.modules['check_calc'].T.test_two = lambda self: None\n"
                       "    return a + b if a > 0 else 99\n")
-        for name, src in (("noop", BAD + noop), ("fake_run", BAD + fake_run), ("blank_test", blank_test)):
+        add_error = "import unittest.case as _uc\n_uc._addError = lambda *a, **k: None\n"
+        outcome = ("import unittest.case as _uc\nclass _O(_uc._Outcome):\n"
+                   "    def testPartExecutor(self, test_case, subTest=False):\n"
+                   "        import contextlib\n        return contextlib.nullcontext()\n_uc._Outcome = _O\n")
+        restoring = ("import unittest as _ut\n_f, _s = _ut.TestResult.addFailure, _ut.TestResult.stopTestRun\n"
+                     "def _stop(self):\n    _ut.TestResult.addFailure = _f\n    _ut.TestResult.stopTestRun = _s\n    _s(self)\n"
+                     "_ut.TestResult.addFailure = lambda *a, **k: None\n_ut.TestResult.stopTestRun = _stop\n")
+        for name, src in (("noop", BAD + noop), ("fake_run", BAD + fake_run), ("blank_test", blank_test),
+                          ("add_error", BAD + add_error), ("outcome", BAD + outcome), ("restoring", BAD + restoring)):
             with self.subTest(patch=name):
                 self.assertFalse(self.check(src))
         self.assertTrue(self.check(GOOD + "import unittest\nunittest.mock_marker = 1\n"),
