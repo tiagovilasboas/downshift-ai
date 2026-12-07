@@ -1186,7 +1186,7 @@ First public beta, tagged but not published (its release job failed at signing).
   in exec-events is populated via `InferKiroCrewModel()`, which reads the session model from
   `~/.kiro/crew/sessions/<id>/state.json`. PRs #559, #560, #561.
 - **REA curation:** reverse engineering analysis content moved to
-  [downshift-labs](https://github.com/tiagovilasboas/downshift-labs); integration evidence
+  `downshift-labs` (private); integration evidence
   (rewrite-honored, executor-ack, benchmarks) stays in Downshift. Added a curation script
   (since removed). PR #562.
 - **Cursor adapter:** composer baseline cache (`downshift cursor-touch` on

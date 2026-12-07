@@ -140,7 +140,7 @@ const summaryNote = "Per harness, never summed. Tokens saved are the Compactor's
 	"net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
 
 func printSummaryMarkdown(w io.Writer, rows []paneRow) {
-	fmt.Fprint(w, "## Compaction savings per harness\n\nTokens kept out of the context by the Compactor, with the rest of what the agents pane shows, per harness.\n\n")
+	fmt.Fprint(w, "## Compaction savings per harness\n\nTokens kept out of the context by the Compactor, with the run, read-back and subagent figures, per harness.\n\n")
 	if len(rows) == 0 {
 		fmt.Fprintf(w, "No compaction events in this window.\n\n%s\n", noEventsLine(nil))
 		return

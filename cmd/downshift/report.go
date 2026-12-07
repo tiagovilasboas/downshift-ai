@@ -146,7 +146,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 // plus the Numbers every surface shares.
 type reportOut struct {
 	readout.Report
-	// Summary is the head of the report: what the agents pane shows, for the window.
+	// Summary is the head of the report: the per-harness compaction table for the window.
 	Summary        []paneRow               `json:"summary_by_harness"`
 	Numbers        accounting.Numbers      `json:"numbers"`
 	CurrentHarness string                  `json:"current_harness,omitempty"`
