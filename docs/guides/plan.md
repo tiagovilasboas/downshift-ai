@@ -27,8 +27,26 @@ JSON
 
 Fields per part: `id` (unique), `title`, `agent` (a shipped agent), `points`
 (1, 2, 3 or 5; 8 and 13 are refused: split the part), `depends_on`, `files`,
-`worker` (`native` by default, `claude` or `codex`), and an optional `playbook`
-override.
+`worker` (`native` by default, `claude` or `codex`), an optional `playbook`
+override and an optional `role`.
+
+## Roles
+
+| `role` | Suggested tier |
+|---|---|
+| `planner` | frontier |
+| `executor` | the agent's `default_tier`, capped at mid |
+| `verifier` | frontier |
+| none | the agent's `default_tier` |
+
+In a wave with 2 or more executors, each one needs a `verifier` part that
+depends on it directly, one verifier per 2 to 4 executors. Otherwise the plan
+stays valid and gets a warning; Downshift adds no part.
+
+The tier is advice. The plan is not stored and the spawn hook never reads it, so
+the usual guard applies: nothing is raised. For a planner or verifier, name a
+frontier model on the spawn call; without one the agent's `default_tier` may
+move the spawn down. A `delegate` step takes no tier.
 
 ## Output
 
@@ -44,7 +62,7 @@ override.
 Total: 6 points in 2 waves.
 ```
 
-Defaults: tier is the agent's `default_tier`; playbook is the agent's
+Defaults: tier is the agent's `default_tier` (see [Roles](#roles)); playbook is the agent's
 `playbook:` unless overridden; wave is the dependency level (1-based). Route is
 `native` for native workers; `claude` and `codex` workers show `direct` until the
 gateway switch is enabled, then the gateway name. Parts of one wave that name the same
@@ -77,7 +95,7 @@ Wave 2 (run its parts in parallel):
 ```
 
 `--json` adds a `next` array of `{wave, part, kind, subagent_type?, agent?, tier,
-playbook, route, prompt}` where `kind` is `spawn` or `delegate`.
+playbook, route, role?, prompt}` where `kind` is `spawn` or `delegate`.
 
 Save playbook text with `downshift playbook save <name>` (text on stdin).
 
@@ -85,7 +103,7 @@ Save playbook text with `downshift playbook save <name>` (text on stdin).
 
 The MCP server exposes the same planner as the read-only tool `plan`. It takes
 the stdin JSON of `downshift plan` as its arguments (`goal`, `parts[]` with
-`id`, `title`, `agent`, `points`, `depends_on`, `files`, `worker`, `playbook`) and
+`id`, `title`, `agent`, `points`, `depends_on`, `files`, `worker`, `playbook`, `role`) and
 runs the same code (`plan.Resolve`), including the gateway switch for the route.
 
 The result is the usual envelope (with the `strain` block) whose `data` is:

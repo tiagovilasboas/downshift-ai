@@ -47,8 +47,9 @@ Flags:
   --json   Print the filled plan as JSON
 
 Reads {"goal", "parts":[{id, title, agent, points, depends_on, files, worker,
-playbook}]} on stdin. Checks ids, agents, points (1, 2, 3 or 5; split larger
+playbook, role}]} on stdin. Checks ids, agents, points (1, 2, 3 or 5; split larger
 parts), dependencies and cycles, then fills tier, playbook, wave and route.
+role (planner, executor or verifier) is optional and sets the suggested tier.
 Exits 1 and lists every problem on invalid input. It calls no model.
 
 Examples:

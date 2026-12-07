@@ -28,8 +28,12 @@ func (p Plan) Markdown() string {
 		if title == "" {
 			title = q.ID
 		}
+		agent := q.Agent
+		if q.Role != "" {
+			agent += " (" + q.Role + ")"
+		}
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %d | %s | %d | %s |\n",
-			cell(q.ID), cell(title), q.Agent, q.Tier, q.Playbook, q.Points, cell(deps), q.Wave, q.Route)
+			cell(q.ID), cell(title), agent, q.Tier, q.Playbook, q.Points, cell(deps), q.Wave, q.Route)
 	}
 	fmt.Fprintf(&b, "\nTotal: %d points in %d waves.\n", p.Points, p.Waves)
 	if len(p.Warnings) > 0 {

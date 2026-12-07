@@ -13,7 +13,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/playbook"
 )
 
-const planSchema = `{"type":"object","properties":{"goal":{"type":"string","description":"One sentence: what the plan achieves."},"parts":{"type":"array","description":"The slices of work, as for downshift plan on stdin.","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"agent":{"type":"string"},"points":{"type":"integer"},"depends_on":{"type":"array","items":{"type":"string"}},"files":{"type":"array","items":{"type":"string"}},"worker":{"type":"string","description":"native (default), claude or codex."},"playbook":{"type":"string"}},"required":["id","title","agent","points"],"additionalProperties":false}}},"required":["goal","parts"],"additionalProperties":false}`
+const planSchema = `{"type":"object","properties":{"goal":{"type":"string","description":"One sentence: what the plan achieves."},"parts":{"type":"array","description":"The slices of work, as for downshift plan on stdin.","items":{"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"agent":{"type":"string"},"points":{"type":"integer"},"depends_on":{"type":"array","items":{"type":"string"}},"files":{"type":"array","items":{"type":"string"}},"worker":{"type":"string","description":"native (default), claude or codex."},"playbook":{"type":"string"},"role":{"type":"string","enum":["planner","executor","verifier"]}},"required":["id","title","agent","points"],"additionalProperties":false}}},"required":["goal","parts"],"additionalProperties":false}`
 
 // planResult is the data of the plan tool. An invalid plan sets Valid false and
 // lists every problem; the plan fields are then empty.
@@ -30,7 +30,7 @@ type planResult struct {
 func (d Deps) planTool() Tool {
 	return Tool{
 		Name:        "plan",
-		Description: "Validates a delegation plan you wrote (goal and parts with id, title, agent, points, depends_on, files) and fills tier, wave and route for each part, with warnings and next steps wave by wave. Invalid plans return every problem. Calls no model and stores nothing.",
+		Description: "Validates a delegation plan you wrote (goal and parts with id, title, agent, points, depends_on, files, optional role) and fills tier, wave and route for each part, with warnings and next steps wave by wave. Invalid plans return every problem. Calls no model and stores nothing.",
 		InputSchema: json.RawMessage(planSchema),
 		Handler: func(ctx context.Context, raw json.RawMessage) (Result, error) {
 			raw = bytes.TrimSpace(raw)

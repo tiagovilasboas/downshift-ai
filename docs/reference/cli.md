@@ -599,7 +599,8 @@ removed until `restore`. A playbook file that is a symbolic link is refused. `ch
 
 Reads a delegation plan (JSON on stdin) written by the lead LLM, checks ids,
 agents, points (1, 2, 3, 5), dependencies and cycles, fills tier, playbook, wave
-and route, and prints a markdown table (`--json` for JSON). See [plan](../guides/plan.md).
+and route, and prints a markdown table (`--json` for JSON). A part may name a
+`role` (`planner`, `executor`, `verifier`). See [plan](../guides/plan.md).
 
 ### `downshift gateway`
 

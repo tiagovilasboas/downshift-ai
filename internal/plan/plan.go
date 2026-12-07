@@ -33,6 +33,7 @@ type Part struct {
 	Files     []string `json:"files,omitempty"`
 	Worker    string   `json:"worker,omitempty"`
 	Playbook  string   `json:"playbook,omitempty"`
+	Role      string   `json:"role,omitempty"`
 }
 
 // Input is the plan JSON read from stdin.
@@ -109,6 +110,7 @@ func Build(in Input, gw Gateway, w Workers, playbooks []string) (Plan, []string)
 		p.Parts = append(p.Parts, fp)
 	}
 	p.Warnings = append(p.Warnings, sharedFiles(p.Parts)...)
+	p.Warnings = append(p.Warnings, verifierCoverage(p.Parts)...)
 	p.Next = nextSteps(p.Parts)
 	return p, nil
 }
