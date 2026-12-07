@@ -7,7 +7,7 @@ debug issues, and validate changes — all without sending data anywhere.
 
 All telemetry is:
 
-- **Local only** — stored in `~/.downshift/telemetry/`
+- **Local only** — stored in `~/.downshift/events.jsonl` (`DOWNSHIFT_EVENT_LOG` overrides the path)
 - **No network** — nothing sent to external services
 - **No prompts** — task content is never logged
 
@@ -21,8 +21,8 @@ Each routing event captures:
   "harness": "claude-code",
   "complexity": "SIMPLE",
   "tier": "SMALL",
-  "from_model": "claude-sonnet-4",
-  "to_model": "claude-haiku-4",
+  "requested_model": "claude-sonnet-4",
+  "final_model": "claude-haiku-4",
   "outcome": "rewrite_emitted",
   "input_tokens": 1200,
   "output_tokens": 450
@@ -37,6 +37,9 @@ Each routing event captures:
 | `allow` | No change needed (already optimal) |
 | `baseline` | Spawn left unrouted by a session pause (older versions also wrote it for their control group) |
 | `blocked` | Routing disabled or policy prevented |
+| `fail_open` | The hook failed and the spawn went through unchanged |
+
+Other rows share the same log: `usage`, `resolved`, `child_ended`, `worker_ended`, `skill_used`, `mcp_tool` and `acceptance`.
 
 ## Viewing Telemetry
 
@@ -71,18 +74,15 @@ downshift stats --days=7
 ### Export for Analysis
 
 ```bash
-downshift report --period=30d --format=json > monthly.json
+downshift report --days=30 --json > monthly.json
 ```
 
 ## Telemetry Schema
 
-Events are stored as newline-delimited JSON (JSONL):
+Events are stored as newline-delimited JSON (JSONL) in one file:
 
 ```
-~/.downshift/telemetry/
-├── events-2026-10-21.jsonl
-├── events-2026-10-20.jsonl
-└── events-2026-10-19.jsonl
+~/.downshift/events.jsonl
 ```
 
 ### Schema Version
@@ -103,16 +103,16 @@ Version 2 added:
 
 ## Rotation Policy
 
-Old telemetry is automatically rotated:
+The log rotates by size, not by age:
 
-- **Daily files** — one file per day
-- **Retention** — 90 days by default
-- **Compression** — files older than 7 days are gzipped
+- **Size** — rotates when it passes 100 MB
+- **Backups** — keeps 10 rotated files
+- **Compression** — none
 
-Configure retention:
+Change the limits with environment variables (`DOWNSHIFT_LOG_MAX_MB=0` turns rotation off):
 
 ```bash
-downshift config set telemetry.retention_days 30
+DOWNSHIFT_LOG_MAX_MB=50 DOWNSHIFT_LOG_MAX_BACKUPS=5
 ```
 
 ## Aggregation
@@ -120,7 +120,7 @@ downshift config set telemetry.retention_days 30
 ### By Harness
 
 ```bash
-downshift stats --by=harness
+downshift stats --by-harness
 ```
 
 ```
@@ -128,26 +128,6 @@ Harness        Spawns  Routed  Saved
 claude-code    1,234   89%     42%
 cursor         567     85%     38%
 kirocrew       234     91%     45%
-```
-
-### By Complexity
-
-```bash
-downshift stats --by=complexity
-```
-
-```
-Complexity  Spawns  Avg Tokens  Savings
-TRIVIAL     456     800         65%
-SIMPLE      389     1,500       55%
-MEDIUM      234     4,200       25%
-COMPLEX     155     12,000      0%
-```
-
-### By Model
-
-```bash
-downshift stats --by=model
 ```
 
 ## Live Dashboard
@@ -179,24 +159,12 @@ Shows classification signals, tier selection, and model mapping.
 
 ## Integration
 
-### Prometheus/Grafana
-
-Export metrics in Prometheus format:
-
-```bash
-downshift stats --format=prometheus
-```
-
-```
-downshift_spawns_total{harness="claude-code"} 1234
-downshift_tokens_saved_total{harness="claude-code"} 56000
-downshift_savings_ratio{harness="claude-code"} 0.42
-```
+There is no Prometheus export.
 
 ### JSON Export
 
 ```bash
-downshift stats --format=json
+downshift stats --export
 ```
 
 For custom dashboards and analysis.
