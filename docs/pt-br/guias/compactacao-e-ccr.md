@@ -116,7 +116,7 @@ Uma premissa primordial do Downshift é: **a compactação nunca deve esconder p
 
 ## 5. Funcionamento do CCR (Command Context Recovery)
 
-O **CCR** (*Command Context Recovery*) é a salvaguarda local que permite ao Downshift compactar agressivamente saídas de terminal com a tranquilidade de que o dado original de um corte guardado pode ser recuperado enquanto não expira. A saída de `curl`, `wget`, `glab`, `ps` e `env` nunca é guardada, e o resumo da família de um comando permitido também corta com o CCR desligado; nesses casos o marcador termina em `original not kept` e o corte é final.
+O **CCR** (*Command Context Recovery*) é a salvaguarda local que permite ao Downshift compactar agressivamente saídas de terminal com a tranquilidade de que o dado original de um corte guardado pode ser recuperado enquanto não expira. A saída de `curl`, `wget`, `glab`, `ps` e `env` nunca é guardada, e o resumo da família de um comando permitido também corta com o CCR desligado; nesses casos o corte é final, e o marcador, quando há um, termina em `original not kept`.
 
 Desde 6 de novembro de 2026, o CCR vem **ativado por padrão**.
 

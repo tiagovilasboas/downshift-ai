@@ -43,8 +43,7 @@ Compaction **never hides problems**:
 
 ## Failing runs
 
-A run that exits non-zero is compacted for these tools. In each except
-`pytest`, every failure line is kept byte for byte and in order: the FAIL
+A run that exits non-zero is compacted for these tools. In each test runner except `pytest`, every failure line is kept byte for byte and in order: the FAIL
 blocks, assertions, expected and received values, diffs, code frames, stack
 frames and the summary. Only the lines of tests that passed are cut, and one
 line at the top says how many. `pytest` is the exception: inside each failure

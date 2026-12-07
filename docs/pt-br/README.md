@@ -252,7 +252,7 @@ Valide compactação, recuperação sem perdas no CCR, preservação de falhas e
 make bench-proof
 ```
 
-Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis, `cache hit %` e estimativa em preço de lista de API), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
+Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis e `cache hit %`), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
 
 O projeto também publica estudos com resultado negativo ao lado dos positivos: dois lotes controlados pré-v0.20 no Claude Code não mostraram queda nos tokens faturáveis quando os comandos já vinham curtos ou encadeados ([estudo de compactação](../evidence/compaction-token-study-2026-11-16.md), [estudo pós-O8](../evidence/post-o8-mechanical-study-2026-11-16.md)) — o que motivou as expansões de corte pós-execução (4 KiB), pipes/cadeias e saída não classificada na `v0.18`–`v0.20`.
 
