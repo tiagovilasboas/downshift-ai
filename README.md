@@ -255,7 +255,7 @@ Verify compaction, lossless CCR retrieval, failing-test signal retention, active
 make bench-proof
 ```
 
-For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens, cache hit %, and reference API list-rate estimates), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
+For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens and cache hit %), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
 
 Downshift also publishes negative studies alongside positive ones: two pre-v0.20 controlled Claude Code batches found no billable-token drop when verbose outputs were already piped or small ([compaction study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/compaction-token-study-2026-11-16.md), [post-O8 routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/post-o8-mechanical-study-2026-11-16.md)), which is why `v0.18`–`v0.20` added post-run 4 KiB cuts, piped/chained extraction, and unclassified passes.
 
