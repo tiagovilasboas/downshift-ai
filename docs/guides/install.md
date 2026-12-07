@@ -507,16 +507,18 @@ Register the hook in `~/.gemini/config/hooks.json`:
 
 ```json
 {
-  "PreToolUse": [
-    {
-      "matcher": "invoke_subagent",
-      "command": "downshift antigravity"
-    },
-    {
-      "matcher": "run_command",
-      "command": "downshift antigravity"
-    }
-  ]
+  "downshift-model-router": {
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent",
+        "hooks": [{ "type": "command", "command": "downshift antigravity" }]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [{ "type": "command", "command": "downshift antigravity" }]
+      }
+    ]
+  }
 }
 ```
 
