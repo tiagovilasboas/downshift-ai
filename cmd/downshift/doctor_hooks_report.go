@@ -29,12 +29,13 @@ func readHookFile(add func(id, status, detail, fix string), file string) (raw an
 }
 
 // matchWiredHooks pairs each expected hook with the first command under its
-// event that runs it. Specs with no match are returned as missing.
+// event that runs it on a matcher covering the expected tools. Specs with no
+// match (a stale matcher included) are returned as missing.
 func matchWiredHooks(cmds []foundCommand, specs []doctorHook) (found []wiredHook, missing []doctorHook) {
 	for _, spec := range specs {
 		hit := false
 		for _, c := range cmds {
-			if !underEvent(c.Path, spec.Event) {
+			if !underEvent(c.Path, spec.Event) || !matcherCovers(c.Matcher, spec.Matcher) {
 				continue
 			}
 			if bin, ok := matchHook(c.Command, spec); ok {
@@ -48,6 +49,15 @@ func matchWiredHooks(cmds []foundCommand, specs []doctorHook) (found []wiredHook
 		}
 	}
 	return found, missing
+}
+
+// anyMatcher copies specs without their matchers.
+func anyMatcher(specs []doctorHook) []doctorHook {
+	out := append([]doctorHook(nil), specs...)
+	for i := range out {
+		out[i].Matcher = ""
+	}
+	return out
 }
 
 // reportWiring adds the plugin rows (when the plugin is enabled) and the
@@ -100,7 +110,11 @@ func reportWiring(add func(id, status, detail, fix string), h string, w doctorWi
 	if len(missing) > 0 {
 		var names []string
 		for _, m := range missing {
-			names = append(names, m.Event+" "+m.Args)
+			name := m.Event + " " + m.Args
+			if m.Matcher != "" {
+				name += fmt.Sprintf(" (matcher %q)", m.Matcher)
+			}
+			names = append(names, name)
 		}
 		detail += "; missing: " + strings.Join(names, ", ")
 	}

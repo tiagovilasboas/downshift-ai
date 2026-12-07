@@ -511,10 +511,18 @@ Register the hook in `~/.gemini/config/hooks.json`:
     {
       "matcher": "invoke_subagent",
       "command": "downshift antigravity"
+    },
+    {
+      "matcher": "run_command",
+      "command": "downshift antigravity"
     }
   ]
 }
 ```
+
+`downshift setup` writes both entries. `downshift doctor` reports a hook as missing when its entry is absent or its matcher no longer covers the expected tool (in every harness).
+
+Setup also writes two custom subagents to `~/.gemini/config/agents/`: `downshift-economy.md` (`model: flash`) for mechanical work and `downshift-strong.md` (`model: pro`) for ambiguous or high-risk work. Neither sets `tools:`. A file with the same name that setup did not write is skipped, `--dry-run` shows both, and `--undo` removes them. Whether your Antigravity build invokes them has not been observed by this project.
 
 When Antigravity attempts to spawn a subagent (e.g. inheriting the parent model or requesting `pro`), `downshift antigravity` intercepts the tool call, evaluates the **last** entry in `Subagents` that has a non-empty `Prompt` (not necessarily `Subagents[0]`; trailing rows without `Prompt` are skipped), and rewrites **that** subagent's `Model` (`flash_lite` for mechanical tasks, `flash` for the mid tier) through an `overwrite` envelope that is not a documented vendor field, logging the routing event to `~/.downshift/events.jsonl`.
 

@@ -64,21 +64,29 @@ func doctorWiringFor(harness string) (doctorWiring, bool) {
 type foundCommand struct {
 	Path    []string
 	Command string
+	Matcher string // of the entry or group that holds the command
 }
 
 func collectCommands(v any, path []string, out *[]foundCommand) {
+	collectMatched(v, path, "", out)
+}
+
+func collectMatched(v any, path []string, matcher string, out *[]foundCommand) {
 	switch t := v.(type) {
 	case map[string]any:
+		if m, ok := t["matcher"].(string); ok {
+			matcher = m
+		}
 		for k, child := range t {
 			if s, ok := child.(string); ok && k == "command" {
-				*out = append(*out, foundCommand{Path: path, Command: s})
+				*out = append(*out, foundCommand{Path: path, Command: s, Matcher: matcher})
 				continue
 			}
-			collectCommands(child, append(append([]string(nil), path...), k), out)
+			collectMatched(child, append(append([]string(nil), path...), k), matcher, out)
 		}
 	case []any:
 		for _, child := range t {
-			collectCommands(child, path, out)
+			collectMatched(child, path, matcher, out)
 		}
 	}
 }
@@ -152,7 +160,11 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	execOn := env.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()
 	viaPlugin := w.Plugin != "" && setup.PluginEnabled(raw, w.Plugin)
 
-	found, missing := matchWiredHooks(cmds, w.Hooks)
+	specs := w.Hooks
+	if viaPlugin { // any settings entry doubles the plugin, whatever its matcher
+		specs = anyMatcher(specs)
+	}
+	found, missing := matchWiredHooks(cmds, specs)
 	reportWiring(add, h, w, file, pathBin, viaPlugin, found, missing)
 	checkInstalledPluginHooks(add, env.Home, h, viaPlugin) // reads the plugin's own hooks.json
 	checkHookOverlap(add, env.Verbose, w, file, raw, viaPlugin, execOn)

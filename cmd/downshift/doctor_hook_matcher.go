@@ -52,6 +52,22 @@ func matchesName(m, name string) bool {
 	return re.MatchString(name)
 }
 
+// matcherCovers reports whether matcher have selects every tool the expected
+// matcher want does. An empty want accepts any. A want that holds a pattern
+// is covered only by the same text or a wildcard.
+func matcherCovers(have, want string) bool {
+	if want == "" || have == want || matcherWildcard(have) {
+		return true
+	}
+	names := matcherNames(want)
+	for _, n := range names {
+		if !matchesName(have, n) {
+			return false
+		}
+	}
+	return len(names) == len(strings.Split(want, "|"))
+}
+
 // matchersOverlap reports whether some tool is selected by both matchers. It
 // tests the plain names each matcher spells out against the other; two
 // patterns with no plain name in common are treated as disjoint.
