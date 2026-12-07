@@ -1002,13 +1002,13 @@ From vendor pages, not a live run. Facts and source URLs:
 | Surface | Documented | Downshift |
 |---|---|---|
 | Subagent model | `invoke_subagent` specs list `Prompt`, `Role`, `TypeName`, `Workspace`; no `Model` | Writes `Subagents[i].Model`: **unverified** on 2.38 |
-| Custom agent model | Frontmatter `model: inherit`, `flash` or `pro` (the plugin authoring page adds `flash_lite`) | Does not read or write agent files, so the adapter does not see a tier pinned there |
+| Custom agent model | Frontmatter `model: inherit`, `flash` or `pro` (the plugin authoring page adds `flash_lite`) | Setup writes two global agents (`downshift-economy`: `flash`, `downshift-strong`: `pro`), not verified live; the adapter does not read agent files, so it does not see a tier pinned there |
 | Effort | No per-agent field; thinking level goes with the model choice, and `/effort` does not apply to Orchestrator | Cannot set effort (`CanApplyEffort` false) |
 | Hooks | `.agents/hooks.json`, `~/.gemini/config/hooks.json`, plugin `hooks.json`; `timeout` in seconds, default 30 | Setup writes the global file with no `timeout`, so 30 s applies |
 | `allow` | Delegates to the next hook or default policy; `auto_approve` is separate | Answers `allow`; the effect on user rules is not verified live |
 | Orchestrator | Planner and executor pair inside one agent | Cannot choose either model or see the hand-offs |
 | `/swarm` | Coordinator, named workers, verifier; workers use the conversation's model unless asked | Not verified that workers pass through `invoke_subagent`; do not assume routing |
-| Plugins | `plugin.json` or `.antigravity-plugin/plugin.json` plus `skills/`, `rules/`, `agents/`, `mcp_config.json`, `hooks.json`; `.agents/plugins/` or `~/.gemini/config/plugins/` | Ships no Antigravity plugin; setup writes the hooks, MCP and skills files directly |
+| Plugins | `plugin.json` or `.antigravity-plugin/plugin.json` plus `skills/`, `rules/`, `agents/`, `mcp_config.json`, `hooks.json`; `.agents/plugins/` or `~/.gemini/config/plugins/` | Ships no Antigravity plugin; setup writes the hooks, MCP and skills files directly. A plugin rooted at this repository would also load the Claude `agents/*.md`, whose `tools` names are Claude's; the vendor [subagents page](https://antigravity.google/docs/subagents) says an unmapped name may hang the subagent, and the manifest has no field to move or exclude that folder. A plugin in a subfolder would need copies of `skills/` (docs read 2026-12-07; `agy` not run) |
 | Skills | `.agents/skills/`, `~/.gemini/config/skills/`, plugin `skills/` | Setup installs into the global folder only |
 
 ## Revalidation

@@ -116,6 +116,9 @@ type Target struct {
 	// bridge the harness loads from a folder instead of a JSON hook list.
 	// Empty when the harness has no such glue.
 	Files []HarnessFile
+	// Agents are the tier subagents setup writes (agent_files.go). Nil when
+	// setup writes none for this harness.
+	Agents *Agents
 	// Mcp says how setup --mcp registers `downshift mcp serve` in this harness.
 	// Nil means setup does not register it (stage 5 adds the other harnesses).
 	Mcp *Mcp

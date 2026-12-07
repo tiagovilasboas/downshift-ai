@@ -48,6 +48,9 @@ func planTargets(o *Options, targets []Target) []Plan {
 			}
 		}
 		plans = append(plans, files...)
+		if targetErr == nil {
+			plans = append(plans, planAgents(*o, t)...)
+		}
 		// A hook file setup cannot read stops the target: the error says
 		// nothing was written for it, so its instructions file stays too.
 		if sp, ok := planSteering(*o, t); ok && targetErr == nil && !o.NoSteering {
