@@ -4,7 +4,7 @@ exit: 0
 
 ## Compaction savings per harness
 
-Tokens kept out of the context by the Compactor, with the rest of what the agents pane shows, per harness.
+Tokens kept out of the context by the Compactor, with the run, read-back and subagent figures, per harness.
 
 No compaction events in this window.
 
