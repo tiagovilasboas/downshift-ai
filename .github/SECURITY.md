@@ -77,7 +77,7 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the contribution workflow.
 - `github.com/modelcontextprotocol/go-sdk`
 - `github.com/pelletier/go-toml/v2`
 
-Their transitive modules are marked `// indirect` in `go.mod`, and `go.sum` pins every version. `github.com/evilmartians/lefthook/v2` is a development tool (`tool` directive), not part of the binary. Release builds use `CGO_ENABLED=0`, so the binary is statically linked.
+Every other module in `go.mod` is marked `// indirect`: transitive dependencies of these, or modules only the lefthook tool directive pulls in. The module graph selects each version and `go.sum` records its checksum. `github.com/evilmartians/lefthook/v2` is a development tool (`tool` directive), not part of the binary. Release builds use `CGO_ENABLED=0`, so the binary is statically linked.
 
 ```bash
 # View dependency graph
