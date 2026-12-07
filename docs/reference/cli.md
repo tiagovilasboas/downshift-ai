@@ -155,7 +155,7 @@ downshift session [flags]
 - `--json` — Output as JSON
 - `--panel` — Per-spawn state and session savings as JSON, for a panel mod
 - `--no-report` — With `--panel`: skip the 30-day report
-- `--brief` — With `--panel`: only the routing fields (counts, `summary`, spawn rows); the downshift-agents mod reads the full panel
+- `--brief` — With `--panel`: a smaller panel, the routing fields (counts, `summary`, spawn rows) plus `tokens_saved_estimate`, `tokens_saved_short` and `working_memory_line` when present; the downshift-agents mod reads the full panel
 
 ### `downshift stats`
 

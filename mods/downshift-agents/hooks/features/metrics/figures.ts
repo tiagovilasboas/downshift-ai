@@ -74,7 +74,7 @@ export function routingBlock(s: Ok, delegated: number): RoutingBlock {
   }
 }
 
-/** How many Compactor families a card lists; `downshift report` lists them all. */
+/** How many Compactor families a card lists; `downshift report --json` carries them all. */
 export const TOP_FAMILIES = 5
 
 /** The share (0-100) of a family's raw tokens the Compactor cut. */

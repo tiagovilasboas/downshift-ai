@@ -14,7 +14,7 @@ changes a model, prompt, tool result or routing decision.
   newer release when there is one), the task meter, the agents running and
   failed, the task in progress, blocked tasks (only when there are some), and
   the Compactor's estimated tokens saved this session (before any saving, the
-  compacted of run count or a dash; `Downshift n/a` when Downshift cannot be
+  compacted runs out of all runs, such as `Compact 3/10`, or `Compact —`; `Downshift n/a` when Downshift cannot be
   read). Segments drop as the terminal narrows. The band yields to a
   survey and keeps any other mod's band beneath its own row.
   `/ds-agents band` hides it and shows it again.

@@ -114,9 +114,9 @@ whole panel above and is unchanged.
   `{tool_use, state, from_model, to_model, observed_model, label, below_billable,
   below_short, baseline}` (`baseline` is `session`, `requested_fallback` or `""`). It drops `tokens`, `tokens_line`, `by_agent_type` and each
   spawn's `tokens` and `tokens_label`. Without `--no-report` it adds
-  `tokens_saved_estimate` (the report's figure, a number) and
-  `tokens_saved_short` (`74k`, `1.2M`, `""` when 0). With `--no-report` neither
-  appears.
+  `tokens_saved_estimate` (the report's figure, a number),
+  `tokens_saved_short` (`74k`, `1.2M`, `""` when 0) and `working_memory_line`
+  when the report has one. With `--no-report` none of them appears.
 
 The counts, `summary` and spawn rows of `--brief` equal the full panel's
 (`TestPanelBrief_FieldsMatchFullPanel`).

@@ -68,12 +68,20 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the contribution workflow.
 
 ## Dependencies
 
-`downshift` has **zero external Go dependencies**. The binary is statically linked and safe to download and run offline.
+`downshift` has a small set of direct Go dependencies, listed in `go.mod`:
+
+- `charm.land/bubbletea/v2`
+- `charm.land/lipgloss/v2`
+- `github.com/charmbracelet/x/term`
+- `github.com/mattn/go-isatty`
+- `github.com/modelcontextprotocol/go-sdk`
+- `github.com/pelletier/go-toml/v2`
+
+Their transitive modules are marked `// indirect` in `go.mod`, and `go.sum` pins every version. `github.com/evilmartians/lefthook/v2` is a development tool (`tool` directive), not part of the binary. Release builds use `CGO_ENABLED=0`, so the binary is statically linked.
 
 ```bash
 # View dependency graph
 go mod graph
-# Output: empty (no external modules)
 ```
 
 Python test helpers may have dependencies—see `tests/requirements.txt`.

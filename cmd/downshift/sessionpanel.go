@@ -21,7 +21,7 @@ type panelOptions struct {
 	// NoReport skips the 30-day report: no report, compactor or
 	// tokens_saved_estimate, and the full logs are not read (the tail only).
 	NoReport bool
-	// Brief prints only what the agents band draws (panelBrief).
+	// Brief prints a smaller panel: routing fields and the saving line (panelBrief).
 	Brief bool
 }
 
