@@ -176,7 +176,10 @@ Evaluate whether delegation saves tokens or adds overhead before splitting.
 2. Estimate each part in story points (1, 2, 3, 5, 8, 13). Split any part of 8 or more.
 3. Parts are independent when they share no file, generated artifact or pending decision. Fan out
    one wave of min(ready independent parts, cap). Dependent parts go in a later wave.
-4. Write the parts as plan JSON (`goal`, `parts[]` with `id`, `title`, `agent`, `points`, `depends_on`, `files`) and call the MCP `plan` tool (fallback: pipe it to `downshift plan` in the shell). It returns every problem if the plan is invalid; otherwise it fills tier, wave and route. Follow its Next steps wave by wave.
+4. Write the parts as plan JSON (`goal`, `parts[]` with `id`, `title`, `agent`, `points`, `depends_on`, `files`, optional `role`) and call the MCP `plan` tool (fallback: pipe it to `downshift plan` in the shell). It returns every problem if the plan is invalid; otherwise it fills tier, wave and route. Follow its Next steps wave by wave.
+   Roles: a `planner` goes first (read-only, writes the replan conditions), then the `executor`
+   parts, then a `verifier` (one per 2–4 executors, `depends_on` them) before delivery. Name a
+   frontier model when you spawn a planner or verifier: a hint never raises a spawn.
 5. Do 1–2 point parts yourself: a spawn pays for its own context.
 6. Read the cap before fanning out: `playbook` (no name) returns `max_parallel[<your harness>]`
    (default 6). Call `status`: if a provider is `rate_limited` or its headroom is not `ok`, use
