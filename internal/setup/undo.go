@@ -86,6 +86,13 @@ func Undo(o Options, targets []Target) int {
 				todo[n].prune = f.Depth
 			}
 		}
+		for _, a := range agentPathsFor(o, t) {
+			n := len(todo)
+			addRestore(t, a.Path, true)
+			if len(todo) > n {
+				todo[n].prune = a.Depth
+			}
+		}
 		for _, p := range modProfilePathsFor(o, t) {
 			addRestore(t, p, false)
 		}

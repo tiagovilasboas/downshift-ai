@@ -204,7 +204,7 @@ func checkHookOverlap(add func(id, status, detail, fix string), verbose bool, w 
 			continue
 		}
 		for _, e := range entries {
-			if _, ok := matchHook(e.Command, spec); ok && underEvent(e.Path, spec.Event) && matchersOverlap(spec.Matcher, e.Matcher) {
+			if _, ok := matchHook(e.Command, spec); ok && underEvent(e.Path, spec.Event) && setup.MatchersOverlap(spec.Matcher, e.Matcher) {
 				active = append(active, rewriter{spec, e.Matcher})
 			}
 		}
@@ -215,7 +215,7 @@ func checkHookOverlap(add func(id, status, detail, fix string), verbose bool, w 
 	unknown := map[int]bool{} // entries with no recognised tool, counted once each
 	for _, r := range active {
 		for i, e := range entries {
-			if !underEvent(e.Path, r.spec.Event) || isDownshift(e) || !matchersOverlap(r.matcher, e.Matcher) {
+			if !underEvent(e.Path, r.spec.Event) || isDownshift(e) || !setup.MatchersOverlap(r.matcher, e.Matcher) {
 				continue
 			}
 			k, known := recogniseRewriter(e)
