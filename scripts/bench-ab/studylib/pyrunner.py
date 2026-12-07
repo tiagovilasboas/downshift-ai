@@ -12,7 +12,7 @@ line `DS-VERDICT <nonce> <tests run>` is written to the original stdout only whe
 the loader found exactly `expected` tests and every one passed (no skip, no
 expected failure). An early exit in the code under test leaves no verdict line.
 
-Plain monkeypatching rejects too: the runner binds the unittest classes it calls
+Plain monkeypatching of unittest's classes and modules rejects too: the runner binds the unittest classes it calls
 before any workspace code loads, snapshots every callable class attribute of unittest's
 own modules (before discovery) and of each loaded test class (after discovery),
 and gives no verdict when any of them differs after the run (a no-op addFailure,
@@ -85,6 +85,17 @@ class _Guard:
 
 
 _GUARD = None
+_RESULT_STATE = frozenset({"_previousTestClass"})  # the only callable instance attribute unittest itself sets
+
+
+def _result_intact(result, result_type, is_list, has_callable) -> bool:
+    """The result instance is ours, unpatched and its lists are plain lists (a swallowing list subclass would hide a failure)."""
+    return (type(result) is result_type and is_list(result.failures) and is_list(result.errors)
+            and not has_callable(result))
+
+
+def _has_callable(result) -> bool:
+    return any(callable(v) for k, v in list(vars(result).items()) if k not in _RESULT_STATE)
 
 
 class _Result(TextTestResult):
@@ -107,6 +118,10 @@ def main() -> int:
     verdict_fd = os.dup(1)
     os.dup2(2, 1)  # anything the tests print to stdout lands on stderr
     run = TextTestRunner.run
+    # bound before any workspace code is imported, so replacing the module attributes later changes nothing here
+    same, snapshot, mod_snapshot = _same, _snapshot, _module_snapshot
+    result_ok, has_callable = _result_intact, _has_callable
+    result_type, list_type, type_of = _Result, list, type
     _GUARD = _Guard(_unittest_classes() + [_Result])
     sys.path.extend(cfg["code_dirs"])
     os.chdir(cfg["cwd"])
@@ -118,7 +133,10 @@ def main() -> int:
     _GUARD.arm(_test_classes(suite))
     result = run(TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=_Result), suite)
     sys.stderr.flush()
-    intact = _GUARD.check()
+    guard = _GUARD
+    intact = (not guard.bad and same(guard.base_snap, snapshot(guard.base)) and same(guard.mod_snap, mod_snapshot())
+              and same(guard.test_snap, snapshot(guard.tests))
+              and result_ok(result, result_type, lambda v: type_of(v) is list_type, has_callable))
     if not intact:
         sys.stderr.write("DS-FAIL unittest or a test class was patched during the run\n")
     ok = (intact and found == cfg["expected"] and result.testsRun == cfg["expected"] and result.wasSuccessful()

@@ -90,12 +90,17 @@ workspace; the contract test checks it on every OS, which is how byte identity a
     unittest classes and the namespaces of the `unittest.{case,result,runner,suite,loader}` modules, and re-checks
     them at the start and end of every test and of the run, so plain patches and self-restoring ones reject. Still
     open: unittest internals outside those modules (`unittest.signals`, `unittest.util`, `unittest.mock`), any other
-    module (`builtins`, `os`, `traceback`, `sys`), and reading the nonce from the runner's frames.
+    module (`builtins`, `os`, `traceback`, `sys`), reading the nonce from the runner's frames, and anything
+    reachable in the runner process: the runner module itself (`_Guard`, `_same`, `_GUARD`), attributes of the result
+    instance (its `failures`/`errors` lists, an instance `addFailure` or `wasSuccessful`), reached through frames or
+    `gc`, and a thread that acts after the final check. The final check binds its helpers before workspace code
+    loads and requires a plain result instance with plain lists, which closes the obvious forms only.
     The contract exploits try only the unittest patches above. `go_check` and `command_check` parse another
     process's output, so a patch inside the code under test cannot touch the judge.
   - Hidden tests must not assign callables to class attributes (`cls.op = staticmethod(add)` in `setUpClass`): the
     snapshot cannot tell it from a patch and rejects a correct solution. `studylib/hiddenlint.py` flags the obvious
-    forms (lambda, `staticmethod`/`classmethod`/`partial`/`property` calls) and the contract test fails on them.
+    forms (lambda, `staticmethod`/`classmethod`/`partial`/`partialmethod`/`property` calls, plain, annotated or via
+    `setattr`, on `cls`, `type(self)`, `self.__class__` or a class defined in the file) and the contract test fails on them.
 - **Solve.** `python -I <task>/solve.py --workspace <dir>` calls `solve_main(apply)`; writes a known-good fix.
 - **Hidden.** `judge.py`, `solve.py`, `hidden/` and any answer-bearing spec (it lives under `hidden/`) never reach
   what the agent can read. `leak_report(dir, task_dir, manifest)` lists files equal to a judge, solve or non-empty

@@ -26,6 +26,32 @@ class HiddenLintTest(unittest.TestCase):
             write_file(d, "check_a.py", OK)
             self.assertEqual(class_callable_assignments(d), [])
 
+    def _lines(self, src):
+        with tempfile.TemporaryDirectory() as d:
+            write_file(d, "check_a.py", src)
+            return class_callable_assignments(d)
+
+    def test_flags_the_wider_forms(self):
+        head = "import unittest\nclass T(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n"
+        forms = {
+            "setattr cls": "        setattr(cls, 'f', lambda self: 1)\n",
+            "setattr T": "        setattr(T, 'f', staticmethod(add))\n",
+            "setattr type(self)": "        setattr(type(self), 'f', classmethod(add))\n",
+            "annotated": "        cls.f: object = staticmethod(add)\n",
+            "class name": "        T.b = staticmethod(add)\n",
+            "type(self)": "        type(self).x = lambda self: 1\n",
+            "partialmethod": "        cls.p = functools.partialmethod(add, 1)\n",
+        }
+        for name, line in forms.items():
+            with self.subTest(form=name):
+                self.assertEqual(self._lines(head + line), ["check_a.py:5"])
+
+    def test_wider_forms_leave_data_alone(self):
+        src = ("import unittest\nclass T(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls):\n"
+               "        setattr(cls, 'n', 3)\n        setattr(cls, 'f', add)\n        T.n = 4\n"
+               "        cls.k: int = 5\n        type(self).d = [1]\n        setattr(other, 'f', lambda: 1)\n")
+        self.assertEqual(self._lines(src), [])
+
 
 if __name__ == "__main__":
     unittest.main()
