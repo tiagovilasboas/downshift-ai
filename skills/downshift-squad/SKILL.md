@@ -70,7 +70,7 @@ native memory (Claude Code, Cursor, Codex) route consistently.
    - Single domain → star (coordinator + workers)
    - Multi-domain → mesh (parallel with shared state)
 6. **Pick tier**: Use `[tiers]` to assign small/mid/frontier per agent
-7. **Spawn workers**: Use `downshift delegate` with agent prompts
+7. **Spawn workers**: Use the `delegate` MCP tool of `downshift mcp serve` (`mcp__downshift__delegate`) with agent prompts
 8. **Coordinate**: Poll results, integrate outputs
 
 ## Examples
@@ -192,7 +192,7 @@ The `[tiers]` table recommends a model tier per agent:
 - `frontier` → architect, security, platform, ai (complex decisions)
 
 An explicit `[tier=...]` in the task overrides the config default.
-Call `downshift providers` before spawning to see available models.
+Call the `providers` MCP tool (`mcp__downshift__providers`) before spawning to see available models.
 
 ---
 

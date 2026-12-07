@@ -6,7 +6,7 @@ O motor de decisão do Downshift é único e agnóstico a provedores. No entanto
 
 ## Perspectiva de Produto
 
-O Downshift atua como uma ponte universal: a lógica que decide que "renomear uma variável é uma tarefa mecânica de tier Small" é rigorosamente idêntica no Claude Code, Cursor, Codex ou Antigravity. O que muda é a sintaxe do canal de entrada e o envelope de resposta que cada ferramenta exige.
+O Downshift atua como uma ponte universal: a lógica que decide que "renomear uma variável é uma tarefa mecânica de tier Small" é rigorosamente idêntica no Claude Code, Codex, OpenCode, Cursor, Antigravity, KiroCrew ou Kiro IDE. O que muda é a sintaxe do canal de entrada e o envelope de resposta que cada ferramenta exige.
 
 ---
 
@@ -19,6 +19,8 @@ O Downshift atua como uma ponte universal: a lógica que decide que "renomear um
 | **Cursor** | Hook de interceptação da ferramenta `Task` | `downshift cursor` | Reescrita de `updated_input.model` em planos Pro/Ultra. |
 | **Antigravity** | Interceptação de `invoke_subagent` | `downshift antigravity` | Modificação de argumentos via envelope `overwrite` em `Subagents[0].Model`. |
 | **KiroCrew** | Hook binário em `preToolUse` | `downshift kirocrew` | **Modo Política:** Retorna `exit 0` para liberar ou `exit 2` para bloquear e instruir o agente a recriar o subagente no tier adequado. |
+| **OpenCode** (Beta) | Intenção de spawn do subagente encaminhada pelo plugin ponte | `downshift opencode` | O plugin ponte que o `downshift setup` instala em `~/.config/opencode/plugins/downshift/` encaminha o spawn ao hook e aplica a rota devolvida. |
+| **Kiro IDE** (Beta) | Hook de `invoke_sub_agent` | `downshift kiro` | **Só observação:** o payload não traz campo `model` e o Kiro IDE não aceita reescrita; o hook libera o spawn e registra a decisão. |
 
 ### Validação de Reescrita (`rewrite_emitted` vs Honrado)
 * O status `rewrite_emitted` no log de eventos comprova que o Downshift interceptou a requisição e devolveu o payload reescrito para o harness.

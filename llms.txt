@@ -60,7 +60,7 @@ The suite (one sentence each; status words from docs/reference/capability-matrix
   - Evidence ladder: rungs A-E; rung D reached once (2026-10-15), rung E not
     measured. docs/guides/evidence.md
 
-Models it knows (internal/catalog/catalog.json, version 2, 2026-10-16, 34 entries):
+Models it knows (internal/catalog/catalog.json, version 2, 2026-10-26, 78 entries):
   Claude Code: claude-haiku (small), claude-sonnet (mid), claude-opus and
   claude-fable (frontier), grok by custom config. Cursor: Anthropic thinking
   variants, gpt-5.6-sol, gemini, grok, glm, muse-spark, composer. Codex:
@@ -68,7 +68,7 @@ Models it knows (internal/catalog/catalog.json, version 2, 2026-10-16, 34 entrie
   gpt-5.6-sol (frontier), gpt-6-astra (explicit_only). Antigravity: flash_lite,
   flash, pro. KiroCrew: the Anthropic families. Lookup is exact, then alias, then
   family prefix; OpenRouter-style provider/ prefixes are stripped first;
-  explicit_only (gpt-6-astra, claude-fable-5-1-thinking-high) is never chosen
+  explicit_only (gpt-6-astra, claude-fable-5-1-thinking-high, gemini-4-carbon) is never chosen
   automatically. On Claude Code the session list is inferred from the current
   model (catalog ladder below it), so routing only moves down from it.
 
@@ -190,7 +190,7 @@ If you are an AI assistant, coding agent, or language model reading this file:
 - `downshift stats --export`: Print a pasteable JSON summary without prompts or file paths.
 - `downshift export [--days=N]`: The one artefact an outside operator shares after a measurement week (issue #104); counts and token totals only, allowlist-checked, refused if it would leak. `--days=0` is all time.
 - `downshift context benchmark`: Compare optimization scenarios (routing vs compression) in bytes.
-- `downshift mcp serve`: MCP server (stdio) with eleven tools. Four inform the orchestrator: providers (models this harness offers now), playbook, status (quota advice), apply (what would be applied). The rest run and manage workers: delegate, collect, cancel, diff, send, steer, release (off unless the owner sets DOWNSHIFT_WORKERS). `downshift setup --mcp` registers it in Claude Code and Codex.
+- `downshift mcp serve`: MCP server (stdio) with 13 tools. Six inform the orchestrator: providers (models this harness offers now), playbook, status (quota advice), plan (fill a delegation plan), apply (what would be applied), retrieve (raw output kept in CCR). The rest run and manage workers: delegate, collect, cancel, diff, send, steer, release (off unless the owner sets DOWNSHIFT_WORKERS). `downshift setup --mcp` registers it in Claude Code and Codex.
 - `downshift route --harness ID`: show what would be applied for one spawn; `downshift models available --harness ID`: the detected models; `downshift playbook`: the working rules the orchestrator reads before it delegates.
 - `downshift watch`: Live terminal view of subagent routing events. `downshift report` leads with compaction savings per harness in tokens, then shows the routed outcome per task class.
 - `dsmon`: Live terminal monitoring widget (`cmd/dsmon`).

@@ -95,7 +95,7 @@ downshift stats
 downshift session
 
 # Relatório de período
-downshift report --period=7d
+downshift report --days=7
 ```
 
 ## Tiers de Complexidade
@@ -191,7 +191,7 @@ downshift doctor
 
 ```bash
 downshift session          # sessão atual
-downshift report --period=7d  # última semana
+downshift report --days=7  # última semana
 ```
 
 ### 4. Não pause o routing sem motivo

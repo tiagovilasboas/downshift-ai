@@ -4,7 +4,7 @@
 > Repositório oficial: https://github.com/tiagovilasboas/downshift-ai  
 > Licença: Apache 2.0
 
-O **Downshift** atua como uma camada determinística de infraestrutura para delegação e roteamento de modelos em agentes de codificação. Ele garante que cada subagente dispare no modelo e esforço ideais para a sua responsabilidade, respeitando rigorosamente as políticas declaradas pelo desenvolvedor.
+O **Downshift** atua como uma camada determinística de infraestrutura para delegação e roteamento de modelos em agentes de codificação. Ele aplica a cada subagente o modelo e o esforço que o orquestrador escolheu, respeitando rigorosamente as políticas declaradas pelo desenvolvedor.
 
 ---
 
@@ -15,7 +15,7 @@ O princípio fundamental do roteamento no Downshift é:
 
 Ao contrário de abordagens frágeis que colocam outro LLM para rotear chamadas (gerando latência, custos e incertezas), o Downshift segue premissas sólidas de engenharia:
 
-- **Zero Chamadas a LLMs no Caminho Crítico:** O código do Downshift é 100% Go nativo e determinístico. Uma decisão de roteamento leva menos de 2 milissegundos na CPU local.
+- **Zero Chamadas a LLMs no Caminho Crítico:** O código do Downshift é 100% Go nativo e determinístico.
 - **Fail-Open por Padrão:** Qualquer dúvida na interpretação da tarefa, ausência de metadados ou falha no payload mantém inalterado o modelo original solicitado pelo orquestrador.
 - **Preservação do Cache de Prompt:** A sessão principal de chat do desenvolvedor nunca é alterada no meio de um turno. O roteamento atua exclusivamente ao instanciar novos subagentes, garantindo que o cache de prompt da conversa principal permaneça 100% íntegro.
 
@@ -98,47 +98,22 @@ downshift policy check
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/schemas/policy.schema.json",
+  "version": 1,
+  "min_tier_by_risk": {
+    "payment": "frontier"
+  },
   "routing": {
     "by_class": true,
-    "raise_complex": false
-  },
-  "tier_floors": {
-    "security": "frontier",
-    "payment": "frontier",
-    "database_migration": "mid"
-  },
-  "profiles": {
-    "fast-tests": {
-      "model": "small",
-      "reasoning_effort": "low"
-    },
-    "architecture-review": {
-      "model": "frontier",
-      "reasoning_effort": "high"
-    }
-  },
-  "rules": [
-    {
-      "name": "Mechanical research to small",
-      "match": {
-        "agent": "researcher",
-        "task_class": ["TRIVIAL", "SIMPLE"]
-      },
-      "action": {
-        "tier": "small"
-      }
-    },
-    {
-      "name": "Keep security audits on frontier",
-      "match": {
-        "agent": "security"
-      },
-      "action": {
-        "tier": "frontier"
-      }
-    }
-  ]
+    "raise_complex": false,
+    "profiles": [
+      { "name": "fast-tests", "tier": "small", "harness": "claude-code" },
+      { "name": "architecture-review", "tier": "frontier", "harness": "claude-code" }
+    ],
+    "rules": [
+      { "id": "research-to-small", "kinds": ["research"], "tier": "small" },
+      { "id": "review-on-frontier", "kinds": ["review"], "tier": "frontier" }
+    ]
+  }
 }
 ```
 
@@ -149,19 +124,10 @@ downshift policy check
 O Downshift oferece transparência total sobre o que acontece nos bastidores.
 
 ### Explicando Decisões com `downshift session --why`
-Execute a qualquer momento para ver em linguagem natural clara o motivo de cada spawn ter sido alterado ou mantido:
+Execute a qualquer momento para ver, em palavras simples, por que a decisão mais recente foi tomada (spawn alterado ou mantido):
 
 ```bash
 downshift session --why
-```
-
-Exemplo de saída:
-```text
-Spawn #3 (agent: tester):
-  - Solicitado: claude-3-7-sonnet (mid)
-  - Decisão: alterado para claude-3-5-haiku (small)
-  - Motivo: Tarefa classificada como TRIVIAL ("rodar testes unitários em internal/calc") sem riscos detectados.
-  - Regra aplicada: Task Class (verdict: "class").
 ```
 
 ### Estatísticas e Relatórios de Economia

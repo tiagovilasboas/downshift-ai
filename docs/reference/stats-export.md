@@ -157,7 +157,7 @@ observed.
 
 `UNSUPPORTED_LANGUAGE` means the language guard detected text outside the English
 and Portuguese rule coverage and withheld confidence. It appears in decision
-`reason_codes`, their aggregate counts and `downshift why`; `stats` also shows the
+`reason_codes`, their aggregate counts and `downshift session --why`; `stats` also shows the
 language-guard count. It records no detected words, prompt text or language name.
 The code reports a heuristic guard hit, not a complete language census. A
 no-signal abstention can instead carry `NO_SIGNAL` without this code. See

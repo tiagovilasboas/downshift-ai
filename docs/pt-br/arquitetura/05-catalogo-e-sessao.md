@@ -7,7 +7,7 @@ O Downshift opera com uma distinção estrita entre duas fontes de informação:
 ## Perspectiva de Produto
 
 * **O Catálogo (`catalog.json`):** Uma tabela de metadados de referência. Ele define quanto cada modelo custa por 1M de tokens, a qual família pertence e qual é o seu tier de capacidade (Small, Mid ou Frontier).
-* **A Sessão Ativa (`session-models.json`):** O inventário dos IDs que aquela sessão pode selecionar. Quando o harness envia uma lista no payload, ela prevalece; caso contrário, o arquivo local é um snapshot mantido pelo operador, não uma descoberta automática.
+* **A Sessão Ativa (`session-models.json`):** O inventário dos IDs que aquela sessão pode selecionar. Quando o harness envia uma lista no payload, ela prevalece; caso contrário, valem os modelos que o próprio harness informa, recuperados por `downshift models discover`, e, por último, o arquivo local mantido pelo operador.
 * **Regra de Ouro:** O Downshift **nunca** injeta um modelo que não esteja no inventário da sessão. Os IDs aparecem no inventário porque são as escolhas reais do picker, mas nenhum nome de modelo é embutido na lógica de seleção.
 
 ---
@@ -20,12 +20,13 @@ O Downshift opera com uma distinção estrita entre duas fontes de informação:
 2. **Resolução da Lista de Sessão:**
    A descoberta dos modelos autorizados segue uma ordem estrita de precedência:
    1. Campos `session_models` ou `available_models` fornecidos diretamente no payload do hook pelo harness (se presente, essa lista é soberana).
-   2. Configuração local por ID de sessão em `~/.downshift/session-models.json` (`sessions.<harness>.<session_id>`).
-   3. Configuração geral por harness em `~/.downshift/session-models.json` (ex: chaves `"claude-code"`, `"cursor"`, `"codex"`, `"antigravity"`).
-   4. Se nenhuma lista for localizada, a sessão é declarada como desconhecida (`Known = false`) e o Downshift falha aberto sem realizar reescritas.
+   2. No Cursor, uma exportação nativa configurada com disponibilidade completa e recente. Uma exportação configurada vencida ou inválida segura o roteamento.
+   3. Os modelos recuperados para aquele harness por `downshift models discover` (`discovered.json`); uma lista recuperada vence a lista escrita à mão ([session-discovery](../../reference/session-discovery.md), em inglês).
+   4. O `~/.downshift/session-models.json`: a lista exata em `sessions.<harness>.<session_id>`, quando existe; senão, a chave geral do harness (ex: `"claude-code"`, `"cursor"`, `"codex"`, `"antigravity"`).
+   5. Se nenhuma lista for localizada, a sessão é declarada como desconhecida (`Known = false`) e o Downshift falha aberto sem realizar reescritas.
 3. **Seleção agnóstica de alvos:**
    * Cada lista deve estar ordenada por capacidade crescente (menos potente → mais potente).
-   * O Downshift usa apenas IDs listados: pequenas tarefas partem do primeiro, tarefas médias do ponto central, tarefas de fronteira do último; upshift seleciona o mais potente elegível.
+   * O Downshift usa apenas IDs listados: pequenas tarefas partem do primeiro, tarefas médias do ponto central, tarefas de fronteira do último. O Downshift nunca sobe um tier por conta própria: as únicas subidas são o piso de tier declarado pelo operador e o opt-in `routing.raise_complex` (uma tarefa `COMPLEX` decisiva sobe de small para mid).
    * Preços, nomes, famílias e IDs do catálogo não escolhem nem substituem candidatos. O catálogo pode enriquecer metadados e manter compatibilidade com `explicit_only` conhecido.
    * O `session-models.json` ainda contém IDs, por necessidade: se o hook não fornece a lista do picker, é impossível saber quais modelos a sessão aceita sem uma integração nativa do harness. Lista ausente ou vazia continua sem rewrite.
 

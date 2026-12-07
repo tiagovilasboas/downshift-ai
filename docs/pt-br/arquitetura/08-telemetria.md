@@ -8,7 +8,7 @@ O subsistema de telemetria do Downshift foi projetado para registrar o **comport
 
 * **Armazenamento Seguro:** Todos os eventos são gravados exclusivamente no diretório local do usuário em `~/.downshift/events.jsonl` (herdado de `~/.harness-downshift/` se existir), com arquivo `0600` e diretório `0700`. Os appends não fazem fsync: uma queda de energia pode perder os últimos eventos, uma queda do processo não.
 * **Compartilhamento Seguro de Métricas:** O comando `downshift stats --export` gera um resumo consolidado das métricas de economia e distribuição de tiers sem expor nenhum caminho de arquivo, nome de projeto ou texto de prompt.
-* **Métricas em tokens:** Os tokens que o harness informa no pós-execução (`SubagentStop`, no Claude Code) são contados por classe e vinculados à decisão. As visões ao vivo (`stats`, `session` e `dsmon`) mostram tokens economizados em relação ao modelo pedido (`telemetry.TokenSavings`, trabalho e cache separados). `downshift report` compara tokens por tarefa concluída entre o grupo roteado e o grupo de controle. Nenhuma dessas saídas mostra dólar; `downshift session --why` diz só se os tokens de uma decisão rodariam num modelo de tier mais baixo ou mais alto que o pedido. O produto não usa preço.
+* **Métricas em tokens:** Os tokens que o harness informa no pós-execução (`SubagentStop`, no Claude Code) são contados por classe e vinculados à decisão. As visões ao vivo (`stats`, `session` e `dsmon`) mostram tokens economizados em relação ao modelo pedido (`telemetry.TokenSavings`, trabalho e cache separados). `downshift report` compara tokens por tarefa concluída entre o grupo roteado (`routed`) e o não roteado (`unrouted`: uma pausa de sessão ou uma linha do grupo de controle gravada por um binário antigo; o grupo de controle foi removido em 02/11/2026). Nenhuma dessas saídas mostra dólar; `downshift session --why` diz só se os tokens de uma decisão rodariam num modelo de tier mais baixo ou mais alto que o pedido. O produto não usa preço.
 * **Honor inferido:** `rewrite_honored_inferred` no export conta quando o spawn seguinte da mesma sessão chega no modelo que o hook tinha pedido (ou quando `rewrite_honored` veio preenchido). O JSONL original não é alterado.
 
 ---
@@ -26,7 +26,7 @@ Cada entrada registrada no arquivo `events.jsonl` obedece a um esquema estrito:
 | `final_model` | Modelo final atribuído para a execução do subagente |
 | `verdict` | Decisão de roteamento (`DOWNSHIFT`, `OK`, `UPSHIFT` ou `UNKNOWN`) |
 | `tier` | Tier selecionado (`small`, `mid`, `frontier`) |
-| `outcome` | Estado do ciclo: `rewrite_emitted`, `baseline`, `usage` ou `error` |
+| `outcome` | Estado do ciclo: `rewrite_emitted`, `allow`, `blocked`, `fail_open`, `baseline`, `usage`, `resolved`, `child_ended`, `acceptance`, `skill_used`, `mcp_tool`, `worker_ended`, `error` (falha do hook, gravada com só o código do erro e sem contar como decisão) ou `dci` (legado: o DCI saiu em 2026-11-01, o leitor ainda o reconhece) |
 | `session_id` | Hash criptográfico anônimo da sessão (o ID bruto nunca é persistido) |
 | `input_tokens` / `output_tokens` | Métricas reais de consumo populadas caso o `PostToolUse` seja capturado |
 

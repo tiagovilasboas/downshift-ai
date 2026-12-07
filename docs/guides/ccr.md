@@ -130,8 +130,10 @@ wrap (a pipe, a redirect, a long command) and a large Grep or Glob result are
 cut after the run, and only when CCR stored the raw text first: a log to its
 head, tail and failure lines, a search to the first matches of each file and a
 count of the rest, a file list to its head. The last line names the
-`downshift retrieve` id, as for a wrapped run. Read results are never changed.
-With CCR off nothing is cut this way; `DOWNSHIFT_POST_COMPACT=0` turns the path
+`downshift retrieve` id, as for a wrapped run. A Read result over 64 KiB (8 KiB
+for a lock, generated or log file) keeps its head and tail and loses whole
+middle line ranges, and a repeated Read of the same content from 512 B up is
+checked by SHA-256 and trimmed to a pointer. With CCR off nothing is cut this way; `DOWNSHIFT_POST_COMPACT=0` turns the path
 off on its own. Design and measurements:
 [post-run compaction](../design/post-run-compaction.md).
 

@@ -55,7 +55,9 @@ downshift update
 ## New in v0.30.1
 
 - **Wider compaction (`#359`, `#365`, `#366`)**: more safe shell forms are wrapped (read-only single commands, `cd ~/...`, safe globs on `ls`/`grep`/`rg`/`head`/`tail`, stdin-only `cat`/`tr` pipes); after a run, a repeated `Read` of the same content is trimmed, `sed -n`/`grep`/`rg` slices and piped `git log`/`diff`/`show`/`status` fold, and a large `git show <sha>` prints a per-file patch digest.
-- **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results are cut only above 64 KiB, where the agent rarely reads them back.
+- **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results still get the JSON prune from 512 B and repeated doc results are deduplicated, but the balanced cut waits for 64 KiB, where the agent rarely reads them back.
+- **One time window for `report`, `stats` and `discover` (`#358`)**: all three take `--days=N` or `--since=D` (`24h`, `7d`, `2w`); both together exit 2.
+- **Main-session nudge, quota note and catalog fallback (`#361`, `#362`, `#360`)**: a frontier main session doing repeated mechanical work with no subagent gets one hint per session (`DOWNSHIFT_MAINWORK_NUDGE=0` turns it off); `downshift stats --detail` says why quota stays unknown; prefixed non-gateway models such as `opencode/big-pickle` resolve through the catalog instead of staying `unknown`.
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
@@ -136,7 +138,7 @@ Downshift also applies model choices and reasoning effort for delegated work wit
 Even when teams already separate planning from execution or delegate work to subagents, daily agent sessions burn quota and context in predictable ways. Downshift targets four practical gaps directly in the harness flow:
 
 - **Keep frontier quota for hard decisions:** mechanical searches and checks delegated to subagents run on lighter, proportional tiers while keeping your main session's prompt cache intact; `downshift stats`, `downshift report`, and the `downshift-agents` pane also show relative quota-unit estimates (assuming equal tokens, per harness — not a billing invoice).
-- **Cut noisy bloat without losing the raw trace:** noisy test runs, `git` lists, `WebFetch`/`mcp__*` (> 4 KB on Claude Code), and large `Read` (> 64 KB) outputs stay compact so the model keeps earlier system rules in view, while exit codes stay intact and CCR retains eligible raw output locally for 24 h via `downshift retrieve <id>`.
+- **Cut noisy bloat without losing the raw trace:** noisy test runs, `git` lists, `WebFetch` (> 4 KiB on Claude Code), `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut > 64 KiB), and large `Read` (> 64 KiB, or > 8 KiB for lock/generated/log files; repeated reads trimmed) outputs stay compact so the model keeps earlier system rules in view, while exit codes stay intact and CCR retains eligible raw output locally for 24 h via `downshift retrieve <id>`.
 - **Spot missed delegation and uncompacted volume:** `downshift report` highlights mechanical tool calls still running directly inside the main frontier session, and `downshift discover --dedup` surfaces shell and non-shell volume per harness.
 - **Zero extra LLM latency plus lightweight skills:** routing and compaction execute in local deterministic Go code (fail-open, prompt-free `events.jsonl`), while `downshift setup --yes` installs concise workflow skills such as `ponytail` across supported harnesses (`SkillsDir`) and tracks 30-day adoption locally.
 
@@ -241,7 +243,7 @@ Models available to one harness or session are not assumed to be available to an
 | Balanced compaction, large outputs | **80.9% fewer bytes** | 4 real outputs of this repository over 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45.2% with the lossless compressor alone. Cut lines stay retrievable with `downshift retrieve`. |
 | Subagent routing | **24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
 
-These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits. The v0.18.0 figure above (3.5x to 4.5x) is a projection from recorded transcripts, not one of these measurements.
+These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
 
 [Compaction benchmark](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/bench.md) · [Routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/four-arm-mechanical-2026-10-21.md) · [Evidence guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/evidence.md)
 
@@ -284,7 +286,7 @@ How each finding maps to a design principle, and what it does not show: [True no
 | Command | What it does |
 |---|---|
 | `downshift setup [--dry-run]` | Configure hooks for detected harnesses with preview |
-| `downshift doctor` | Diagnostic health check and automated repair |
+| `downshift doctor` | Diagnostic health check; each failed check carries a suggested `fix` |
 | `downshift compact -- <cmd>` | Run allowlisted command with compacted clean output |
 | `downshift retrieve <id>` | Retrieve raw output from local CCR storage |
 | `downshift session [--why]` | Show session subagent tree and decision reasons |

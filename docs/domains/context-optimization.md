@@ -9,7 +9,7 @@ Context bloat degrades agent reasoning quality and accelerates token exhaustion.
 ## 1. Architectural Principles
 
 1. **Zero External Runtime**: The native compressor (`internal/compressor`) and sensor (`internal/sensor`) are written in pure Go, requiring no Python, Rust, Node, external daemons, or remote LLM calls.
-2. **Fail-Open & Diagnostic Preservation**: Never modifies or squelches error outputs, stack traces, compiler failures, non-zero exit codes, git commit logs, grep search matches, or directory trees.
+2. **Fail-Open & Diagnostic Preservation**: Always keeps the exit code, and keeps failure lines byte for byte. It does shorten some diagnostic shapes: git logs to one line per commit, grep/rg results grouped and capped per file (raw kept in CCR), `find` listings folded by directory, and a failed `go test` view without the passed-test count.
 3. **Observability vs. Transformation**: Which harnesses let a hook replace tool output after the tool ran is listed in the [harness matrix](../reference/harness-matrix.md#tool-output-replacement-posttooluse): Claude Code does (PostToolUse `updatedToolOutput`, built-in tools; `updatedMCPToolOutput` for MCP tools), Codex does not. Downshift's native PostToolUse hook does not use that channel today: it operates in **observe mode**, recording real tool exit codes and byte volumes without fabricating token reductions. The one transforming path is native and on by default on Claude Code (`"exec": false` or `DOWNSHIFT_EXEC=0` turns it off): the plugin's PreToolUse hook rewrites an allowlisted shell command (one of the families in the harness matrix, no shell metacharacters) to `downshift compact -- <command>`, which runs it, keeps the exit code and compacts only clean output (exit 0, empty stderr, the command's own format). No allow rule is needed; a deny or ask rule that matches the command stops the rewrite. Policy: `internal/execwrap`; per-harness status and the family list: [harness matrix](../reference/harness-matrix.md#shell-command-rewrite-downshift-compact-on-by-default-2026-10-19). Its metrics are measured bytes; the token figure is labelled estimated (bytes / 4).
 4. **Epistemic Honesty**: Downshift measures context reduction in **bytes**. It does not claim synthetic token counts or hypothetical dollar savings for context compaction unless backed by provider-level token accounting.
 5. **Prompt Privacy**: Sensor records store format classifications, byte counters, and session hashes only. Prompts, source code, and tool stdout are never persisted.
@@ -22,12 +22,12 @@ The native compressor evaluates tool stdout line-by-line and applies safe squelc
 
 | Format | Detection Heuristic | Safe Action | Fail-Open Guarantee |
 |---|---|---|---|
-| `go test` | Non-empty lines match `ok <pkg>` | Collapses verbose passing packages into a concise summary | Any `FAIL`, compilation error, panic, or non-zero exit preserves the entire output verbatim |
+| `go test` | Non-empty lines match `ok <pkg>` | Collapses verbose passing packages into a concise summary | A failed run keeps every failure line byte for byte and drops the passed-test count |
 | `git status` | `On branch`, `nothing to commit` | Compacts clean branch status | Preserves untracked files, modified paths, merge conflicts, and uncommitted diffs |
 | `git log` | `commit [0-9a-f]{40}` | One line per commit | 7-char hash, decorations and subject verbatim; author, date and bodies dropped; other shapes stay raw |
-| `search` (grep/rg) | `path:line: content` | Preserved verbatim | Never truncated; search results remain fully intact |
-| `file_listing` | `find`, `ls -R`, tree output | Preserved verbatim | Directory and file paths remain fully intact |
-| `logs` | Repeating log line prefixes | Collapses consecutive identical lines (`[Repeated N times]`) | Preserves timestamps, error levels, and unique warning lines |
+| `search` (grep/rg) | `path:line: content` | Grouped by file and capped when the command is known; preserved verbatim on the hint-less stream path | Every cut is counted; the raw result stays in CCR |
+| `file_listing` | `find`, `ls -R`, tree output | A repo-wide `find` folds its paths by directory; other listings preserved verbatim | The raw listing stays in CCR |
+| `logs` | Repeating log line prefixes | Collapses consecutive identical lines (`↳ [repeated N times]`) | Preserves timestamps, error levels, and unique warning lines |
 
 ---
 

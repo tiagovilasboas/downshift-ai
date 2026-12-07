@@ -52,17 +52,20 @@ a guarantee that the next call incurs no charge.
 ## Codex native collection
 
 ```bash
+downshift quota collect --harness codex                      # newest rollout-*.jsonl
 downshift quota collect --harness codex --transcript /path/to/session.jsonl
 downshift quota status --harness codex --model exact-model-id
 ```
 
 The collector reads a bounded tail of a regular transcript file, extracts native
 `event_msg` / `token_count` subscription windows, and preserves the original event
-timestamp. Re-reading an old transcript does not refresh its quota. It persists
+timestamp. Without `--transcript` it reads the newest `rollout-*.jsonl` under the
+Codex sessions directory. Re-reading an old transcript does not refresh its quota. It persists
 no prompts, responses, credentials or purchased-credit balance.
 
 When Codex supplies `transcript_path` in the hook event, the adapter collects this
-evidence locally for that call. A supplied path that cannot produce valid usage
+evidence locally for that call and, best effort, stores a valid reading in
+`quota.json`. A supplied path that cannot produce valid usage
 holds the rewrite. Confirm that the actual consumer supplies this field before
 claiming automatic integration; the standalone collector and a simulated hook
 are separate evidence.

@@ -42,7 +42,7 @@ back with `downshift retrieve` are subtracted, as for every family.
 | --- | --- |
 | Claude Code with the Downshift hook | Nothing. `agent-desktop snapshot ...` and `agent-desktop find ...` are rewritten to `downshift compact` with the session. |
 | Any other harness, or a script | Run `downshift compact -- agent-desktop snapshot --app Files -i`. Both steps apply; the delta is scoped to the working directory instead of a session. |
-| `agent-desktop mcp` (MCP tools) | Not compacted: Downshift does not see MCP tool results. Use the CLI form to get the view and the delta. |
+| `agent-desktop mcp` (MCP tools) | No `agent-desktop` view or delta (on Claude Code, `mcp__*` results only get the JSON prune from 512 B, repeated doc results are deduplicated, and the post-run balanced cut applies over 64 KiB). Use the CLI form to get the view and the delta. |
 
 Only `snapshot` and `find` are wrapped, with the subcommand first. A global flag before it
 (`agent-desktop --session s snapshot`), `--debug`, `--screenshot`, `--help` and `--version` run as typed.

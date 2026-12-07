@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`scripts/bench-ab` off arm, loud failures and a verbose task.** On Claude Code the `off` arm passes `--settings` with `disableAllHooks: true`, empty `hooks` and the `downshift@downshift` plugin disabled, and both arms allow `Bash`; a `claude` run that exits non-zero with no usage raises `RuntimeError` instead of scoring zero tokens; `prepare_workspace` and `run_judge` handle subdirectories; and the new `debug-verbose-suite` task joins `refactor-clamp` and `debug-reverse` in `scripts/bench-ab/tasks.json`. In one operator run (n=3 per task, `claude-sonnet-5-5`, no evidence file) acceptance was 9/9 in both arms and cache reads fell 5.6% (95% CI [-13.9%, -0.4%]); the billable-token CI [-0.3%, +2.1%] includes zero, so that difference is not significant (#369).
+
+### Documentation
+
+- **Synced English docs with `v0.30.1`.** `mcp__*` post-run cut at 64 KiB, `Read` read-only threshold and repeat-`Read` dedup, `--since`/`--days` on `report`, `stats` and `discover`, optional `--transcript` for `quota collect --harness codex`, the single size-rotated `events.jsonl`, and removed command names (`try`, `why`, `--period`).
+
 ## [0.30.1] - 2026-12-06
 
 ### Added
