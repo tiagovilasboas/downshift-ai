@@ -9,10 +9,16 @@ on pristine's package list and requires every expected test to report pass, no
 test or package to fail, and exit 0. A TestMain that forces exit 0 still leaves
 the failing test's "fail" event; an init or TestMain that exits before the tests
 leaves no "pass" event; both reject.
+
+Every go command go_check runs uses a fresh GOCACHE in a judge temp dir, so a
+build cache the agent could write never feeds the judge. go test gets
+-timeout=max(1, timeout_s - 90)s, so cmd/go kills a hung test binary itself;
+run_capped kills the whole tree at timeout_s anyway.
 """
 
 import json
 import os
+import tempfile
 
 from .judging import Verdict, command_check, run_capped
 from .workspace import clean_env
@@ -71,9 +77,16 @@ def go_check(scratch: str, pristine: str, expected: dict, *, timeout_s: int, env
     """expected: {import path: [test names]}; every name must pass (subtests as 'TestX/case').
 
     Runs on scratch (the judge's copy, hidden _test.go files already written in);
-    pristine fixes the package list.
+    pristine fixes the package list. env's GOCACHE is always replaced by a
+    private temp dir.
     """
-    env = env or go_env()
+    with tempfile.TemporaryDirectory(prefix="ds-gocache-") as cache:
+        env = dict(env or go_env())
+        env["GOCACHE"] = cache
+        return _go_check(scratch, pristine, expected, timeout_s=timeout_s, env=env)
+
+
+def _go_check(scratch: str, pristine: str, expected: dict, *, timeout_s: int, env: dict) -> Verdict:
     stray = stray_modules(scratch)
     if stray:
         return Verdict(False, "extra module files: " + ", ".join(stray[:5]))
@@ -89,5 +102,6 @@ def go_check(scratch: str, pristine: str, expected: dict, *, timeout_s: int, env
     required = sorted([p for p in expected if expected[p]] + [f"{p} {t}" for p, ts in expected.items() for t in ts])
     if not required:
         raise ValueError("go_check needs at least one expected test")
-    return command_check(["go", "test", "-json", "-count=1", *want], cwd=scratch, timeout_s=timeout_s,
+    go_timeout = f"-timeout={max(1, int(timeout_s) - 90)}s"
+    return command_check(["go", "test", "-json", "-count=1", go_timeout, *want], cwd=scratch, timeout_s=timeout_s,
                          parse=parse_go_test_json, required=required, env=env)

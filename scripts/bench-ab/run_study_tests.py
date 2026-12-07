@@ -17,15 +17,18 @@ import unittest
 KIT = os.path.dirname(os.path.abspath(__file__))
 
 
-def build_suite() -> unittest.TestSuite:
-    sys.path.insert(0, KIT)
+def build_suite(kit: str = KIT) -> unittest.TestSuite:
+    """Loads the tests; no module it loads writes a __pycache__ (task dirs must stay as generated)."""
+    sys.dont_write_bytecode = True
+    if kit not in sys.path:
+        sys.path.insert(0, kit)
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    for name in sorted(os.listdir(KIT)):
-        pkg = os.path.join(KIT, name)
+    for name in sorted(os.listdir(kit)):
+        pkg = os.path.join(kit, name)
         if os.path.isfile(os.path.join(pkg, "__init__.py")):
-            suite.addTests(loader.discover(start_dir=pkg, pattern="test_*.py", top_level_dir=KIT))
-    fixtures = os.path.join(KIT, "fixtures")
+            suite.addTests(loader.discover(start_dir=pkg, pattern="test_*.py", top_level_dir=kit))
+    fixtures = os.path.join(kit, "fixtures")
     for task in sorted(os.listdir(fixtures)):
         tdir = os.path.join(fixtures, task)
         if not os.path.isfile(os.path.join(tdir, "task.json")):

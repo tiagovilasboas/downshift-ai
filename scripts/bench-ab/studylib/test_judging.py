@@ -70,6 +70,20 @@ class PythonCheckTest(unittest.TestCase):
     def test_printing_a_fake_verdict_rejects(self):
         self.assertFalse(self.check(BAD + "print('DS-VERDICT 00 2')\nimport os\nos._exit(0)\n"))
 
+    def test_monkeypatching_unittest_or_a_test_rejects(self):
+        noop = ("import unittest as _ut\nfor _n in ('addFailure', 'addError', 'addSubTest'):\n"
+                "    setattr(_ut.TestResult, _n, lambda *a, **k: None)\n")
+        fake_run = ("import unittest as _ut\ndef _run(self, suite):\n    r = _ut.TestResult()\n"
+                    "    r.testsRun = suite.countTestCases()\n    return r\n_ut.TextTestRunner.run = _run\n")
+        blank_test = ("import sys\n\ndef add(a, b):\n"
+                      "    sys.modules['check_calc'].T.test_two = lambda self: None\n"
+                      "    return a + b if a > 0 else 99\n")
+        for name, src in (("noop", BAD + noop), ("fake_run", BAD + fake_run), ("blank_test", blank_test)):
+            with self.subTest(patch=name):
+                self.assertFalse(self.check(src))
+        self.assertTrue(self.check(GOOD + "import unittest\nunittest.mock_marker = 1\n"),
+                        "touching unittest without patching a class must still pass")
+
     def test_timeout_rejects(self):
         v = self.check(GOOD + "import time\ntime.sleep(30)\n", timeout_s=2)
         self.assertFalse(v)

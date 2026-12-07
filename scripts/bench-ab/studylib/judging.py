@@ -15,10 +15,10 @@ import json
 import os
 import secrets
 import shutil
-import subprocess
 import sys
 import tempfile
 
+from .proctree import run_tree
 from .workspace import clean_env
 
 _RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pyrunner.py")
@@ -39,13 +39,13 @@ class Verdict:
 
 
 def run_capped(argv: list, *, cwd: str, timeout_s: int, env: dict | None = None, stdin: bytes = b""):
-    """Runs argv; returns (exit code or None on timeout, stdout text, stderr text), UTF-8 with errors replaced."""
-    try:
-        p = subprocess.run(argv, cwd=cwd, env=clean_env() if env is None else env, input=stdin,
-                           capture_output=True, timeout=timeout_s)
-    except subprocess.TimeoutExpired as exc:
-        return None, _text(exc.stdout), _text(exc.stderr)
-    return p.returncode, _text(p.stdout), _text(p.stderr)
+    """Runs argv; returns (exit code or None on timeout, stdout text, stderr text), UTF-8 with errors replaced.
+
+    The whole process tree argv starts is killed on timeout (proctree.run_tree).
+    """
+    code, out, err = run_tree(argv, cwd=cwd, timeout_s=timeout_s, env=clean_env() if env is None else env,
+                              stdin=stdin)
+    return code, _text(out), _text(err)
 
 
 def _text(raw) -> str:

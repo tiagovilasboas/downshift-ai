@@ -25,6 +25,7 @@ from .taskcli import ACCEPTED, ERROR, REJECTED, generator_main, judge_main, solv
 from .workspace import (
     clean_env,
     copy_tree,
+    find_special_files,
     find_symlinks,
     generate_workspace,
     purge_bytecode,
@@ -40,7 +41,8 @@ __all__ = [
     "ManifestError", "discover_tasks", "entry_path", "expand_argv", "load_manifest", "validate_manifest",
     "Rng",
     "ACCEPTED", "REJECTED", "ERROR", "generator_main", "judge_main", "solve_main",
-    "clean_env", "copy_tree", "find_symlinks", "generate_workspace", "purge_bytecode", "restore_match",
+    "clean_env", "copy_tree", "find_special_files", "find_symlinks", "generate_workspace", "purge_bytecode",
+    "restore_match",
     "restore_paths", "run_task_script", "write_file",
     "Verdict", "command_check", "python_check", "run_capped",
     "go_check", "go_env", "go_packages", "parse_go_test_json", "stray_modules",

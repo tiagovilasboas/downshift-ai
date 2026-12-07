@@ -11,28 +11,69 @@ module of the same name cannot stand in. Test output goes to stderr. The verdict
 line `DS-VERDICT <nonce> <tests run>` is written to the original stdout only when
 the loader found exactly `expected` tests and every one passed (no skip, no
 expected failure). An early exit in the code under test leaves no verdict line.
+
+Plain monkeypatching rejects too: the runner binds the unittest classes it calls
+before any workspace code loads, snapshots every callable class attribute of unittest's
+own modules (before discovery) and of each loaded test class (after discovery),
+and gives no verdict when any of them differs after the run (a no-op addFailure,
+a fake TextTestRunner.run, a test method replaced by the code under test).
 """
 
 import json
 import os
 import sys
-import unittest
+from unittest import TestLoader, TestSuite, TextTestRunner
+
+_UNITTEST_MODULES = ("unittest.case", "unittest.result", "unittest.runner", "unittest.suite", "unittest.loader")
+
+
+def _unittest_classes() -> list:
+    return [v for m in _UNITTEST_MODULES for v in vars(sys.modules[m]).values()
+            if isinstance(v, type) and v.__module__ == m]
+
+
+def _test_classes(suite) -> list:
+    out, stack = [], [suite]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, TestSuite):
+            stack.extend(item)
+        else:
+            out.extend(c for c in type(item).__mro__ if c is not object)
+    return out
+
+
+def _snapshot(classes) -> dict:
+    """Every callable class attribute (methods, descriptors); unittest itself sets data ones such as _classSetupFailed."""
+    return {(id(c), k): v for c in classes for k, v in list(vars(c).items())
+            if callable(v) or isinstance(v, (staticmethod, classmethod, property))}
+
+
+def _same(before: dict, after: dict) -> bool:
+    return before.keys() == after.keys() and all(after[k] is v for k, v in before.items())
 
 
 def main() -> int:
     cfg = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     verdict_fd = os.dup(1)
     os.dup2(2, 1)  # anything the tests print to stdout lands on stderr
+    run, base = TextTestRunner.run, _unittest_classes()
+    base_snap = _snapshot(base)
     sys.path.extend(cfg["code_dirs"])
     os.chdir(cfg["cwd"])
-    loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
+    loader = TestLoader()
+    suite = TestSuite()
     for s in cfg["suites"]:
         suite.addTests(loader.discover(start_dir=s["start"], pattern=s["pattern"], top_level_dir=s["top"]))
     found = suite.countTestCases()
-    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(suite)
+    tests = _test_classes(suite)
+    test_snap = _snapshot(tests)
+    result = run(TextTestRunner(stream=sys.stderr, verbosity=1), suite)
     sys.stderr.flush()
-    ok = (found == cfg["expected"] and result.testsRun == cfg["expected"] and result.wasSuccessful()
+    intact = _same(base_snap, _snapshot(base)) and _same(test_snap, _snapshot(tests))
+    if not intact:
+        sys.stderr.write("DS-FAIL unittest or a test class was patched during the run\n")
+    ok = (intact and found == cfg["expected"] and result.testsRun == cfg["expected"] and result.wasSuccessful()
           and not result.skipped and not result.expectedFailures)
     if ok:
         os.write(verdict_fd, f"DS-VERDICT {cfg['nonce']} {result.testsRun}\n".encode("ascii"))

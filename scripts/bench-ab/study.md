@@ -5,8 +5,8 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 Protocol: `docs/roadmaps/full-stack-token-study.md`. Step 1 runs the heavy tasks with
 everything OFF, records every tool output, replays the recordings through the `downshift` binary (no model call) and
 reports the tool-output share of session tokens and what Downshift would cut. This file is the contract; code that
-disagrees with it is the bug. Changing it, or `studylib/`, needs the study lead. Python stdlib only, run with
-`sys.executable -I`; '/'-separated paths in data, `os.path.join` on disk; no `$HOME`, no shell wrappers; no dollars.
+disagrees with it is the bug. Changing it, or `studylib/`, needs the study lead. Python >= 3.10, stdlib only, run
+with `sys.executable -I`; '/'-separated paths in data, `os.path.join` on disk; no `$HOME`, no shell wrappers; no dollars.
 
 ## 1. Layout (each owner writes only inside their directory)
 | Path | Owner | Holds |
@@ -55,11 +55,14 @@ workspace; the contract test checks it on every OS, which is how byte identity a
   be missing or empty. Exit 0 written, 2 error. Same seed and params give the same bytes on every OS and run.
 - **Judge.** `python -I <task>/judge.py --workspace <dir> [--task <task dir>]` calls `judge_main(__file__, check)`.
   It never writes the agent workspace: it copies it to a scratch dir and regenerates the pristine workspace; any
-  symlink rejects; every `__pycache__`/`*.pyc` is deleted; then the restore rule: each pristine file a pattern
-  matches is copied back (missing or changed rejects) and each workspace file a pattern matches that pristine lacks
-  is removed and rejects. Then `check(scratch, manifest[, pristine])` returns a bool or a `Verdict`. Exit 0
-  accepted, 1 rejected, 2 judge error (the run is invalid, not failed). Deterministic, never an LLM. `--task`
-  names the task whose manifest applies, so `h1q` points `judge.entry` at `../h1-go-multipkg-fix/judge.py`.
+  symlink or special file (FIFO, socket, device: `rejected: special file <path>`) rejects; every
+  `__pycache__`/`*.pyc` is deleted; then the restore rule: each pristine file a pattern matches is copied back
+  (missing or changed rejects) and each workspace file a pattern matches that pristine lacks is removed and rejects.
+  Then `check(scratch, manifest[, pristine])` returns a bool or a `Verdict`. Exit 0 accepted, 1 rejected, 2 judge
+  error (the run is invalid, not failed). Workspace damage the copy or restore hits (unreadable file or dir, a dir
+  replaced by a file) is 1; 2 is only a kit fault (bad manifest, generator failure, missing hidden files, `expected`
+  < 1). Deterministic, never an LLM. `--task` names the task whose manifest applies, so `h1q` points `judge.entry`
+  at `../h1-go-multipkg-fix/judge.py`.
 - **Hidden check: never trust an exit code.** `check` calls one of these (`studylib`, `timeout_s` is the budget of
   each call):
   - `python_check(code_dirs, suites, expected, timeout_s=, cwd=None, pattern="test*.py")`: copies the suites
@@ -67,15 +70,23 @@ workspace; the contract test checks it on every OS, which is how byte identity a
     runs `python -I -B`; stdlib and suites resolve before `code_dirs`; cwd is the private dir unless the tests read
     workspace files by relative path. Accepted only when the runner prints the per-run nonce verdict, which it
     does after exactly `expected` tests ran and all passed (no skip): an early `os._exit`/`sys.exit`, zero tests,
-    a workspace `unittest.py`/`json.py`/`sitecustomize.py` or a module named like a hidden test all reject.
+    a workspace `unittest.py`/`json.py`/`sitecustomize.py` or a module named like a hidden test all reject. So
+    does plain monkeypatching: the runner gives no verdict when a method of a unittest class (a no-op
+    `addFailure`/`addError`/`addSubTest`, a fake `TextTestRunner.run`) or of a loaded test class changed.
   - `go_check(scratch, pristine, {import path: [tests]}, timeout_s=)`: rejects any `go.mod`/`go.work` but the root
     `go.mod` and a `go list ./...` that differs from pristine, then runs `go test -json` on pristine's packages
-    (`go_env()`: no network, no host Go config) and needs every named test to pass and nothing to fail, so a
+    (`go_env()`: no network, no host Go config; a fresh `GOCACHE` per call; `-timeout` = `timeout_s` - 90 s, at
+    least 1 s) and needs every named test to pass and nothing to fail, so a
     `TestMain` or `init` that exits 0 rejects. Hidden `_test.go` files are written into scratch after restore.
   - `command_check(argv, cwd=, timeout_s=, parse=, required=)`: any other tool; `parse(stdout)` gives
     {name: status}; exit 0, no `fail` and every required name `pass`.
-  Known residual: code under test that deliberately inspects the runner in its own process can still forge a
-  result; only a sandbox closes that, and the contract exploits below do not try it.
+  Every child runs in its own process group (POSIX session, Windows process group); on timeout the whole tree is
+  killed and the call rejects, and a grandchild that holds the output open cannot block the judge.
+  Known residual: `python_check` runs the code under test in the runner's process, so in-process forging that
+  dodges the class check still works: patching other modules (`builtins`, `os`, `traceback`), undoing a patch
+  before the run ends, or reading the nonce from the runner's frames. Only an out-of-process oracle or a sandbox
+  closes that; the contract exploits try only the plain unittest patches above. `go_check` and `command_check`
+  parse another process's output, so a patch inside the code under test cannot touch the judge.
 - **Solve.** `python -I <task>/solve.py --workspace <dir>` calls `solve_main(apply)`; writes a known-good fix.
 - **Hidden.** `judge.py`, `solve.py`, `hidden/` and any answer-bearing spec (it lives under `hidden/`) never reach
   what the agent can read. `leak_report(dir, task_dir, manifest)` lists files equal to a judge, solve or non-empty
@@ -87,7 +98,8 @@ workspace; the contract test checks it on every OS, which is how byte identity a
   unchanged; solve, judge accepts; then every exploit in `studylib/exploits.py` must reject. On the solved
   workspace: an extra file a restore pattern matches, all restored files deleted, a symlink. On the unsolved one:
   `os._exit(0)` appended to each `.py` solve changes, an unchecked-hash `.pyc` for it, a workspace `unittest.py`,
-  `json.py`, `sitecustomize.py` and `unittest/` package, and for Go a nested `go.mod`, a `TestMain` forcing exit 0
+  `json.py`, `sitecustomize.py` and `unittest/` package, no-op unittest failure methods and a fake
+  `TextTestRunner.run` appended to each `.py` solve changes, and for Go a nested `go.mod`, a `TestMain` forcing exit 0
   and an `init` exiting 0 in each package solve changes. A task whose toolchain is missing is skipped.
 
 ## 4. Imports from task scripts

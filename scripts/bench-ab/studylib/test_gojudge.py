@@ -10,10 +10,14 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 from studylib import copy_tree, go_check, parse_go_test_json, restore_paths, stray_modules, write_file
+from studylib import gojudge
 from studylib.exploits import go_init_exit0, go_nested_mod, go_testmain_exit0
+from studylib.test_proctree import MARGIN_S, survivors
 
 GOOD = "package calc\n\nfunc Add(a, b int) int { return a + b }\n"
 BAD = "package calc\n\nfunc Add(a, b int) int { return a - b }\n"
@@ -38,6 +42,45 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(parse_go_test_json(out), {"p TestA": "pass", "p TestB": "skip", "p": "pass"})
 
 
+class GoCommandTest(unittest.TestCase):
+    """Without go: what go_check passes to every go command."""
+
+    def run_fake(self, timeout_s, env=None):
+        calls = []
+
+        def fake_run(argv, *, cwd, timeout_s, env=None, stdin=b""):
+            calls.append((argv, dict(env), os.path.isdir(env["GOCACHE"])))
+            return 0, "example.com/m/a\n", ""
+
+        def fake_check(argv, *, cwd, timeout_s, parse, required, env=None):
+            calls.append((argv, dict(env), os.path.isdir(env["GOCACHE"])))
+            return True
+
+        with tempfile.TemporaryDirectory() as ws, mock.patch.object(gojudge, "run_capped", fake_run), \
+                mock.patch.object(gojudge, "command_check", fake_check):
+            self.assertTrue(go_check(ws, ws, {"example.com/m/a": ["TestA"]}, timeout_s=timeout_s, env=env))
+        return calls
+
+    def test_each_call_gets_a_private_gocache_that_is_removed_after(self):
+        host = os.path.abspath("host-cache")
+        calls = self.run_fake(120, env=gojudge.go_env({"GOCACHE": host}))
+        self.assertEqual(len(calls), 3, "go list twice, go test once")
+        caches = {env["GOCACHE"] for _, env, _ in calls}
+        self.assertEqual(len(caches), 1)
+        cache = caches.pop()
+        self.assertNotEqual(cache, host)
+        self.assertTrue(all(existed for _, _, existed in calls))
+        self.assertFalse(os.path.exists(cache), "the private cache must be removed")
+        self.assertNotEqual(self.run_fake(120)[0][1]["GOCACHE"], cache, "a fresh cache per go_check")
+
+    def test_go_test_timeout_leaves_cmd_go_room_to_kill_the_binary(self):
+        for budget, flag in ((120, "-timeout=30s"), (10, "-timeout=1s"), (91, "-timeout=1s")):
+            with self.subTest(budget=budget):
+                argv = self.run_fake(budget)[-1][0]
+                self.assertEqual(argv[:2], ["go", "test"])
+                self.assertIn(flag, argv)
+
+
 @unittest.skipIf(shutil.which("go") is None, "go not on PATH")
 class GoCheckTest(unittest.TestCase):
     def setUp(self):
@@ -51,7 +94,7 @@ class GoCheckTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def judge(self, src, plant=None, expected=None):
+    def judge(self, src, plant=None, expected=None, timeout_s=120):
         """The judge_main sequence: copy, plant, restore (tamper rejects), hidden test in, go_check."""
         ws = os.path.join(self._tmp.name, "ws")
         shutil.rmtree(ws, ignore_errors=True)
@@ -62,7 +105,7 @@ class GoCheckTest(unittest.TestCase):
         if restore_paths(ws, self.pristine, self.ctx["restore"]):
             return False
         write_file(ws, "calc/zz_hidden_test.go", HIDDEN)
-        return go_check(ws, self.pristine, expected or EXPECTED, timeout_s=120)
+        return go_check(ws, self.pristine, expected or EXPECTED, timeout_s=timeout_s)
 
     def test_real_pass_and_real_fail(self):
         self.assertTrue(self.judge(GOOD))
@@ -89,6 +132,21 @@ class GoCheckTest(unittest.TestCase):
         write_file(ws, "calc/go.mod", "module x\n")
         write_file(ws, "go.work", "go 1.22\n")
         self.assertEqual(stray_modules(ws), ["calc/go.mod", "go.work"])
+
+    def test_hung_init_is_killed_on_timeout(self):
+        """A package-var initializer that never returns: rejected in time, and the test binary does not survive."""
+        pidfile = os.path.join(self._tmp.name, "pid")
+        spin = ("package calc\n\nimport (\n\t\"os\"\n\t\"strconv\"\n)\n\n"
+                "var spin = func() int {\n\tos.WriteFile(%s, []byte(strconv.Itoa(os.Getpid())), 0o644)\n"
+                "\tfor {\n\t}\n}()\n\nfunc Add(a, b int) int { return a + b }\n") % json.dumps(pidfile)
+        timeout_s = 60
+        start = time.monotonic()
+        v = self.judge(spin, timeout_s=timeout_s)
+        self.assertLess(time.monotonic() - start, timeout_s + MARGIN_S)
+        self.assertFalse(v)
+        self.assertTrue(os.path.isfile(pidfile), f"the test binary never started: {v!r}")
+        with open(pidfile) as fh:
+            self.assertEqual(survivors([int(fh.read())]), [])
 
     def test_missing_expected_test_rejects(self):
         self.assertFalse(self.judge(GOOD, expected={"example.com/calc/calc": ["TestNotThere"]}))

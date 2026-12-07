@@ -7,6 +7,7 @@ import fnmatch
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -116,6 +117,21 @@ def find_symlinks(root: str) -> list:
         for name in dirnames + filenames:
             full = os.path.join(dirpath, name)
             if os.path.islink(full):
+                out.append(os.path.relpath(full, root).replace(os.sep, "/"))
+    return sorted(out)
+
+
+def find_special_files(root: str) -> list:
+    """Sorted '/'-separated paths of every entry under root that is not a regular file, dir or symlink.
+
+    FIFOs, sockets and devices: copying one would block or fail, so the judge rejects them first.
+    """
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            full = os.path.join(dirpath, name)
+            mode = os.lstat(full).st_mode
+            if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode) or stat.S_ISLNK(mode)):
                 out.append(os.path.relpath(full, root).replace(os.sep, "/"))
     return sorted(out)
 
