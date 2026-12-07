@@ -8,7 +8,7 @@
 // agent (type, the model claim with a ⇄ when Downshift moved it, the task
 // muted; status · time on the right), one dim rule between agents. "All
 // agents" lists every agent of the session; Details adds each agent's models,
-// tools, tokens and reason under its row. The report has them all.
+// tools, tokens and reason under its row.
 
 import type { Agent } from '../../../types'
 import { agentDetail } from '../metrics/agent-detail'

@@ -12,7 +12,7 @@ import { modelClaim, spawnOf, workTokens } from './normalize'
 
 /**
  * "haiku-5-5 (decided)": the model and how it is known. The tier is not
- * guessed from the name here; the report and the binary carry it from the catalog.
+ * guessed from the name here; the binary carries it from the catalog.
  */
 const named = (model: string, basis?: string): string => (basis === undefined ? modelName(model) : `${modelName(model)} (${basis})`)
 

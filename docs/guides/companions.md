@@ -44,7 +44,7 @@ supports; the Downshift side of that table is in
 - It does not bundle third-party skills, rules or agent files in `skills/`.
   Most are single-harness, they add always-loaded context to every session,
   and some carry licences (CC BY) or default telemetry that Downshift does
-  not want to ship under its own name. It bundles no mods either: the vendored ones were removed on 2026-10-29.
+  not want to ship under its own name. It bundles no third-party mods either: the vendored ones were removed on 2026-10-29. Its one mod is its own, downshift-agents.
 - Its own native `downshift compact` wrapper (on by default since 2026-10-19;
   `"exec": false` or `DOWNSHIFT_EXEC=0` turns it off) is not a companion
   integration. On Claude Code the plugin hook may rewrite an
@@ -215,8 +215,9 @@ terminal, the Desktop app's Code tab and the VS Code extension, not in
 Cursor or Codex. Reference: [Mods overview](https://code.claude.com/docs/en/plugins/mods/overview).
 Four are recommended here: two from Anthropic (You should know, Token
 Weather), one Anthropic sample that reviews edits (Replay Theater) and one
-third-party learning aid (reflect-mod). Three more ship inside the Downshift
-plugin itself (see the exception above).
+third-party learning aid (reflect-mod). Downshift ships one mod of its own,
+[downshift-agents](../../mods/downshift-agents/README.md), which `downshift setup`
+installs on Claude Code (`--no-mods` skips it).
 
 ### You should know (built into Claude Code, off by default)
 
@@ -283,11 +284,11 @@ real, not estimated.
 **How the two fit.** Token Weather answers "how full is my main session?"
 above the prompt. Downshift answers "what did my subagents run on?" below it:
 the statusline `setup` installs shows the quota windows and the session's
-routing summary (`◆ downshift · 6 subagents · 4 on haiku · saved 62%
-of work · 58% of cache`), and `/downshift` or `downshift session`
-prints the tree. Neither reads the other; nothing competes, because Downshift
-draws no `AbovePrompt` band. A second mod that draws that band would compete
-with Token Weather, not with Downshift.
+routing summary (`◆ downshift · 6 subagents · 4 switched · 0 held · 4 on
+haiku · … · 0 on doubt`), and `/downshift` or `downshift session`
+prints the tree. Neither reads the other. The downshift-agents mod also draws
+an `AbovePrompt` band, and it keeps any other mod's band, Token Weather's
+included, beneath its own row, so both show.
 
 **Install** (Anthropic's instructions; verified on Claude Code 2.1.302,
 `claude plugin validate` passes):
@@ -308,7 +309,7 @@ the last turn's edits), install the same way and are unrelated to routing.
 
 **What Downshift does with it.** Nothing, by the rule above: it does not
 install, detect or configure these recommended mods. (`downshift setup` does
-install its own plugin, and
+install its own plugin and its own downshift-agents mod, and
 turns on You should know only when you pass `--you-should-know`.)
 This section is the whole integration.
 

@@ -3,7 +3,7 @@
 //
 // The Savings card on the terminal: only the figures Downshift observed, each
 // a label and its value. No card at all when it observed none. Compactor and
-// routing detail live in the report.
+// routing detail live in the Details cards.
 
 import type { DownshiftSnapshot } from '../../../types'
 import { savingsOf } from '../metrics/savings'

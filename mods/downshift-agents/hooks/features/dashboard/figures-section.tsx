@@ -3,8 +3,8 @@
 //
 // The Details cards of the terminal pane: the Compactor, Routing and
 // Efficiency figures Downshift observed, as framed cards. A figure Downshift
-// did not observe is left out, never drawn as zero. The report has the same
-// figures in prose.
+// did not observe is left out, never drawn as zero. `downshift report` has the
+// 30-day figures.
 
 import type { DownshiftSnapshot } from '../../../types'
 import { efficiencyLines } from '../metrics/efficiency'
