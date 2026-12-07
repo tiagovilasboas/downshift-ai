@@ -155,7 +155,7 @@ downshift session [flags]
 - `--json` — Output as JSON
 - `--panel` — Per-spawn state and session savings as JSON, for a panel mod
 - `--no-report` — With `--panel`: skip the 30-day report
-- `--brief` — With `--panel`: only the fields the agents band draws
+- `--brief` — With `--panel`: only the routing fields (counts, `summary`, spawn rows); the downshift-agents mod reads the full panel
 
 ### `downshift stats`
 
@@ -269,7 +269,7 @@ the `held_after_failure` row. `--json` carries the rows as `rework_by_verdict`, 
 rework, so the misrouted spawns can be found in the event log.
 
 The report opens with **COMPACTION SAVINGS PER HARNESS**, per harness and never summed, before the
-routed table. Each harness carries what the agents pane shows for a session, here for the whole window:
+routed table. Each harness carries, for the whole window:
 tokens saved, the share of raw output cut (bytes), runs and compacted, hook runs against direct calls,
 bytes read back with `retrieve` (already subtracted), the spawns whose model or effort changed or that
 were held, and the share of subagent billable tokens that ran below the session model. `--json` carries

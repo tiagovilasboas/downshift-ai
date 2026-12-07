@@ -3,7 +3,7 @@
 //
 // The Tasks card on the terminal: done of total, the meter, the task in
 // progress, and only the counts that need a look (blocked, failed, stale).
-// The full task list lives in the report.
+// Details lists every task with its status.
 
 import type { Task } from '../../../types'
 import { taskFlags } from '../tasks/board'
