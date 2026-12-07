@@ -8,7 +8,10 @@ redefine what lives here.
 """
 
 from .families import FAMILIES, size_band, tokens_from_bytes, tool_family
+from .gojudge import go_check, go_env, go_packages, parse_go_test_json, stray_modules
 from .hashing import sha256_bytes, sha256_file, tree_hashes, tree_sha256
+from .judging import Verdict, command_check, python_check, run_capped
+from .leaks import leak_report, secret_hashes, secret_strings
 from .manifest import (
     ManifestError,
     discover_tasks,
@@ -22,7 +25,10 @@ from .taskcli import ACCEPTED, ERROR, REJECTED, generator_main, judge_main, solv
 from .workspace import (
     clean_env,
     copy_tree,
+    find_symlinks,
     generate_workspace,
+    purge_bytecode,
+    restore_match,
     restore_paths,
     run_task_script,
     write_file,
@@ -34,5 +40,9 @@ __all__ = [
     "ManifestError", "discover_tasks", "entry_path", "expand_argv", "load_manifest", "validate_manifest",
     "Rng",
     "ACCEPTED", "REJECTED", "ERROR", "generator_main", "judge_main", "solve_main",
-    "clean_env", "copy_tree", "generate_workspace", "restore_paths", "run_task_script", "write_file",
+    "clean_env", "copy_tree", "find_symlinks", "generate_workspace", "purge_bytecode", "restore_match",
+    "restore_paths", "run_task_script", "write_file",
+    "Verdict", "command_check", "python_check", "run_capped",
+    "go_check", "go_env", "go_packages", "parse_go_test_json", "stray_modules",
+    "leak_report", "secret_hashes", "secret_strings",
 ]

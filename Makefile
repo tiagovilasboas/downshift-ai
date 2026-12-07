@@ -152,6 +152,6 @@ bench-proof: build
 bench-h2h: build
 	DOWNSHIFT_BIN=./$(BINARY) python3 -I scripts/bench-proof/head_to_head.py
 
-## test-bench-study: offline unit and contract tests of the token-study kit (scripts/bench-ab/study.md); no Go, no model call
+## test-bench-study: offline unit and contract tests of the token-study kit (scripts/bench-ab/study.md); Go tasks need go on PATH; no model call
 test-bench-study:
 	PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/bench-ab/run_study_tests.py

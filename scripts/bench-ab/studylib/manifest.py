@@ -19,6 +19,8 @@ MAX_RUN_TIMEOUT_S = 2700  # the 45-minute run cap of the protocol
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _ENTRY = re.compile(r"^(\.\./[a-z0-9][a-z0-9-]*/)?[A-Za-z0-9_]+\.py$")
+_PROFILE_KEYS = {"families", "calls", "tool_bytes", "sizes"}
+_SIZE_NAME = re.compile(r"^[a-z0-9_]+$")
 _KEYS = {"schema", "id", "title", "stratum", "prompt_file", "generator", "visible_test", "judge",
          "solve", "restore", "timeout_s", "target_levers", "tool_output_profile", "toolchain", "licence"}
 
@@ -164,6 +166,10 @@ def _check_profile(e, p):
         r = p.get(key)
         if not (isinstance(r, list) and len(r) == 2 and all(_posint(x) for x in r) and r[0] <= r[1]):
             e.append(f"tool_output_profile.{key} must be [min, max] positive ints")
+    e += [f"unknown key tool_output_profile.{k}" for k in sorted(set(p) - _PROFILE_KEYS)]
+    sizes = p.get("sizes", {})
+    if not isinstance(sizes, dict) or any(not _SIZE_NAME.match(str(k)) or not _posint(v) for k, v in sizes.items()):
+        e.append("tool_output_profile.sizes must map [a-z0-9_]+ names to positive ints")
 
 
 def _check_licence(e, lic):

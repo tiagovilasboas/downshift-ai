@@ -52,6 +52,9 @@ class ManifestTest(unittest.TestCase):
             lambda m: m["visible_test"].update(argv=[]),
             lambda m: m["tool_output_profile"].update(families=["bash:nope"]),
             lambda m: m["tool_output_profile"].update(calls=[5, 1]),
+            lambda m: m["tool_output_profile"].update(visible_test_bytes=2044),
+            lambda m: m["tool_output_profile"].update(sizes={"Visible": 2044}),
+            lambda m: m["tool_output_profile"].update(sizes={"visible_test": 0}),
             lambda m: m["licence"].update(generated="GPL-3.0"),
             lambda m: m["licence"].update(vendored=[{"path": "v.tgz", "source": "x", "sha256": "0" * 64,
                                                      "licence": "GPL-3.0"}]),
@@ -62,6 +65,11 @@ class ManifestTest(unittest.TestCase):
                 m = copy.deepcopy(example())
                 mutate(m)
                 self.assertTrue(validate_manifest(m))
+
+    def test_profile_sizes_are_optional_named_ints(self):
+        m = copy.deepcopy(example())
+        m["tool_output_profile"]["sizes"] = {"visible_test": 2044, "branch_log_patch": 129000}
+        self.assertEqual(validate_manifest(m), [])
 
     def test_files_and_dir_name_checked(self):
         with tempfile.TemporaryDirectory() as tmp:

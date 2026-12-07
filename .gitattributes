@@ -5,3 +5,6 @@ internal/compressor/testdata/** -text
 # Skills are embedded into the binary and their frontmatter is parsed by line:
 # keep them LF on every checkout, Windows included.
 skills/** text eol=lf
+
+# Study-kit fixtures and recorded captures are byte-exact inputs.
+scripts/bench-ab/**/testdata/** -text

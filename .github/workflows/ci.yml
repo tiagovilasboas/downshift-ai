@@ -430,11 +430,44 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The kit's Go judge and Go tasks run `go test`; a pinned Go keeps them from skipping.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
       - name: Test DS-04 observer privacy contract
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/ds04_observer_contract -v
 
       - name: Test bench-ab token-study kit
         run: make test-bench-study
+
+  # The study kit proves byte-identical workspaces and judge behaviour on every OS
+  # (scripts/bench-ab/study.md §2). Plain python, no make or bash, so Windows runs it.
+  python-os:
+    needs: changes
+    if: needs.changes.outputs.python == '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test bench-ab token-study kit
+        run: python -I scripts/bench-ab/run_study_tests.py
 
   # Cross-compiles on tags only. Main and PRs skip it: the linux build is already
   # covered by `test`, which builds ./cmd/downshift.

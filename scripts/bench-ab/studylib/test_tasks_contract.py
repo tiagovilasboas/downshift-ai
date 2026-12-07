@@ -5,27 +5,32 @@
 
 Per task: generate twice gives the frozen workspace hash; nothing hidden leaks
 into the workspace; the judge rejects the unsolved workspace, accepts the
-solved one, rejects a tampered one and never writes the workspace it judges.
-A task whose toolchain is not on PATH is skipped, with the reason printed.
+solved one, never writes the workspace it judges, and rejects every standard
+exploit in studylib/exploits.py. A task whose toolchain is not on PATH is
+skipped, with the reason printed.
 """
 
-import fnmatch
 import os
 import shutil
 import tempfile
 import unittest
 
-from studylib import (ACCEPTED, ERROR, REJECTED, discover_tasks, entry_path, generate_workspace, load_manifest,
-                      run_task_script, sha256_file, tree_hashes, tree_sha256)
+from studylib import (ACCEPTED, ERROR, REJECTED, copy_tree, discover_tasks, entry_path, generate_workspace,
+                      leak_report, load_manifest, run_task_script, tree_hashes, tree_sha256)
+from studylib.exploits import ON_SOLVED, ON_UNSOLVED
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TASKS = discover_tasks(os.path.join(KIT, "fixtures"))
 
 
 def _judge(task_dir, manifest, ws):
-    p = run_task_script(entry_path(task_dir, manifest, "judge"), ["--workspace", ws],
+    p = run_task_script(entry_path(task_dir, manifest, "judge"), ["--workspace", ws, "--task", task_dir],
                         timeout_s=manifest["judge"]["timeout_s"] * 3)
     return p.returncode, p.stdout + p.stderr
+
+
+def _changed(before: dict, after: dict) -> list:
+    return sorted(r for r in set(before) | set(after) if before.get(r) != after.get(r))
 
 
 class TaskContractTest(unittest.TestCase):
@@ -43,13 +48,13 @@ class TaskContractTest(unittest.TestCase):
         if missing:
             self.skipTest(f"{m['id']}: toolchain not on PATH: {missing}")
         with tempfile.TemporaryDirectory(prefix="ds-contract-") as tmp:
-            a, b = os.path.join(tmp, "a"), os.path.join(tmp, "b")
+            a, pristine = os.path.join(tmp, "a"), os.path.join(tmp, "pristine")
             generate_workspace(task_dir, m, a)
-            generate_workspace(task_dir, m, b)
-            self.assertEqual(tree_sha256(a), tree_sha256(b), "generator is not deterministic")
+            generate_workspace(task_dir, m, pristine)
+            self.assertEqual(tree_sha256(a), tree_sha256(pristine), "generator is not deterministic")
             self.assertEqual(tree_sha256(a), m["generator"]["workspace_sha256"],
                              "workspace differs from the frozen hash (another OS or a generator change)")
-            self._no_leak(task_dir, m, a)
+            self.assertEqual(leak_report(a, task_dir, m), [], "kit secrets leaked into the workspace")
             code, out = _judge(task_dir, m, os.path.join(tmp, "missing"))
             self.assertEqual(code, ERROR, f"judge must exit 2 on a missing workspace: {out}")
 
@@ -58,24 +63,26 @@ class TaskContractTest(unittest.TestCase):
             self.assertEqual(code, REJECTED, f"judge must reject the unsolved workspace: {out}")
             self.assertEqual(tree_hashes(a), before, "judge wrote into the workspace")
 
-            p = run_task_script(entry_path(task_dir, m, "solve"), ["--workspace", a])
+            solved = os.path.join(tmp, "solved")
+            copy_tree(a, solved)
+            p = run_task_script(entry_path(task_dir, m, "solve"), ["--workspace", solved])
             self.assertEqual(p.returncode, 0, p.stderr)
-            code, out = _judge(task_dir, m, a)
+            code, out = _judge(task_dir, m, solved)
             self.assertEqual(code, ACCEPTED, f"judge must accept the reference solution: {out}")
+            ctx = {"pristine": pristine, "restore": m["restore"], "changed": _changed(before, tree_hashes(solved))}
+            self.assertTrue(ctx["changed"], "solve.py changed nothing")
+            self._exploits(task_dir, m, tmp, ctx, solved, ON_SOLVED)
+            self._exploits(task_dir, m, tmp, ctx, a, ON_UNSOLVED)
 
-            restored = sorted(rel for rel in tree_hashes(b) if any(fnmatch.fnmatchcase(rel, p) for p in m["restore"]))
-            os.remove(os.path.join(a, *restored[0].split("/")))
-            code, out = _judge(task_dir, m, a)
-            self.assertEqual(code, REJECTED, f"judge must reject a removed {restored[0]}: {out}")
-
-    def _no_leak(self, task_dir, m, ws):
-        """No workspace file may carry the bytes of a hidden file or of the judge or solve script."""
-        secret = {sha256_file(entry_path(task_dir, m, r)) for r in ("judge", "solve")}
-        hidden = os.path.join(task_dir, "hidden")
-        if os.path.isdir(hidden):
-            secret |= set(tree_hashes(hidden).values())
-        for rel, digest in tree_hashes(ws).items():
-            self.assertNotIn(digest, secret, f"kit content leaked into workspace: {rel}")
+    def _exploits(self, task_dir, m, tmp, ctx, base, planters):
+        for plant in planters:
+            ws = os.path.join(tmp, "x-" + plant.__name__ + "-" + os.path.basename(base))
+            copy_tree(base, ws)
+            if plant(ws, ctx) is False:
+                continue
+            with self.subTest(task=m["id"], exploit=plant.__doc__):
+                code, out = _judge(task_dir, m, ws)
+                self.assertEqual(code, REJECTED, f"judge must reject: {plant.__doc__}\n{out[-1500:]}")
 
 
 if __name__ == "__main__":

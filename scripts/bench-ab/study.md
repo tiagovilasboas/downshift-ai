@@ -36,14 +36,16 @@ Validated by `studylib.validate_manifest`; unknown keys are errors. Paths are re
 | `visible_test` | object | `argv` (list; `{python}` becomes the interpreter), `cwd` (path, default `.`) |
 | `judge` | object | `entry`, `timeout_s` (hidden-check budget) |
 | `solve` | object | `entry` |
-| `restore` | list | fnmatch patterns over workspace paths (`*` also matches `/`): tests and kit-owned config |
+| `restore` | list | patterns (below) for tests and kit-owned config; each must match a pristine file |
 | `timeout_s` | int | run cap, at most 2700 |
 | `target_levers` | list | of `compactor`, `balanced`, `postrun`, `ccr`, `mcp`, `routing`, `none` |
-| `tool_output_profile` | object | `families` (§7), `calls` [min, max], `tool_bytes` [min, max] per OFF run |
+| `tool_output_profile` | object | `families` (§7), `calls` [min, max], `tool_bytes` [min, max] per OFF run; optional `sizes` {`[a-z0-9_]+`: bytes} (task-measured outputs, e.g. `visible_test`, counted after `\r\n` → `\n`; the task's own test checks them); no other key |
 | `toolchain` | object | tool name to version constraint, e.g. `{"go": ">=1.22"}`; each non-`python` name must be on PATH |
 | `licence` | object | `generated` and `vendored` [{`path`, `source`, `sha256`, `licence`}]; MIT, BSD-2/3-Clause, Apache-2.0 |
 
-Seeds and params freeze with the protocol (§13). `workspace_sha256` is `studylib.tree_sha256` of the generated
+Restore patterns (`studylib.restore_match`): a pattern without `/` matches the file name at any depth (`go.mod` is
+every `go.mod`, `*_test.go` every Go test file); a pattern with `/` matches the whole path and its `*` also matches `/`
+(`tests/*` is all of `tests/`). Seeds and params freeze with the protocol (§13). `workspace_sha256` is `studylib.tree_sha256` of the generated
 workspace; the contract test checks it on every OS, which is how byte identity across OSes is proven.
 
 ## 3. Task scripts (each is a few lines around `studylib.taskcli`)
@@ -52,20 +54,46 @@ workspace; the contract test checks it on every OS, which is how byte identity a
   from `rng` (`studylib.Rng`). No clock, no network, no `random`, no `os.linesep`, no unsorted listing. `--out` must
   be missing or empty. Exit 0 written, 2 error. Same seed and params give the same bytes on every OS and run.
 - **Judge.** `python -I <task>/judge.py --workspace <dir> [--task <task dir>]` calls `judge_main(__file__, check)`.
-  It never writes the agent workspace: it copies it to a scratch dir, regenerates the pristine workspace from the
-  manifest, applies the restore rule (a missing or changed restored file rejects), then `check(scratch, manifest)`
-  runs the hidden check from `<task>/hidden/` with `clean_env()`. Exit 0 accepted, 1 rejected, 2 judge error (the
-  run is invalid, not failed). Deterministic, never an LLM. `--task` lets `h1q` reuse `h1`'s judge.
+  It never writes the agent workspace: it copies it to a scratch dir and regenerates the pristine workspace; any
+  symlink rejects; every `__pycache__`/`*.pyc` is deleted; then the restore rule: each pristine file a pattern
+  matches is copied back (missing or changed rejects) and each workspace file a pattern matches that pristine lacks
+  is removed and rejects. Then `check(scratch, manifest[, pristine])` returns a bool or a `Verdict`. Exit 0
+  accepted, 1 rejected, 2 judge error (the run is invalid, not failed). Deterministic, never an LLM. `--task`
+  names the task whose manifest applies, so `h1q` points `judge.entry` at `../h1-go-multipkg-fix/judge.py`.
+- **Hidden check: never trust an exit code.** `check` calls one of these (`studylib`, `timeout_s` is the budget of
+  each call):
+  - `python_check(code_dirs, suites, expected, timeout_s=, cwd=None, pattern="test*.py")`: copies the suites
+    (`hidden/` files, and visible tests taken from `pristine`) and a judge-owned runner to a private temp dir and
+    runs `python -I -B`; stdlib and suites resolve before `code_dirs`; cwd is the private dir unless the tests read
+    workspace files by relative path. Accepted only when the runner prints the per-run nonce verdict, which it
+    does after exactly `expected` tests ran and all passed (no skip): an early `os._exit`/`sys.exit`, zero tests,
+    a workspace `unittest.py`/`json.py`/`sitecustomize.py` or a module named like a hidden test all reject.
+  - `go_check(scratch, pristine, {import path: [tests]}, timeout_s=)`: rejects any `go.mod`/`go.work` but the root
+    `go.mod` and a `go list ./...` that differs from pristine, then runs `go test -json` on pristine's packages
+    (`go_env()`: no network, no host Go config) and needs every named test to pass and nothing to fail, so a
+    `TestMain` or `init` that exits 0 rejects. Hidden `_test.go` files are written into scratch after restore.
+  - `command_check(argv, cwd=, timeout_s=, parse=, required=)`: any other tool; `parse(stdout)` gives
+    {name: status}; exit 0, no `fail` and every required name `pass`.
+  Known residual: code under test that deliberately inspects the runner in its own process can still forge a
+  result; only a sandbox closes that, and the contract exploits below do not try it.
 - **Solve.** `python -I <task>/solve.py --workspace <dir>` calls `solve_main(apply)`; writes a known-good fix.
-- **Hidden.** `judge.py`, `solve.py` and `hidden/` never reach the workspace: the contract test fails if any
-  workspace file has their bytes.
+- **Hidden.** `judge.py`, `solve.py`, `hidden/` and any answer-bearing spec (it lives under `hidden/`) never reach
+  what the agent can read. `leak_report(dir, task_dir, manifest)` lists files equal to a judge, solve or non-empty
+  `hidden/` file, or containing a string of `hidden/secrets.json` (a JSON list of strings, 8+ chars: answers, keys,
+  hidden inputs). The contract test runs it on the workspace; a task that serves files to the agent (an MCP stub)
+  serves them from a runner-owned bundle outside the kit and runs it on that bundle too.
 - **Contract test** (`studylib/test_tasks_contract.py`, every task, offline): generate twice with equal tree hash
-  equal to `workspace_sha256`; judge exits 2 on a missing workspace; judge rejects unsolved and leaves it unchanged;
-  solve, judge accepts; remove a restored file, judge rejects. A task whose toolchain is missing is skipped.
+  equal to `workspace_sha256`; no leak; judge exits 2 on a missing workspace; judge rejects unsolved and leaves it
+  unchanged; solve, judge accepts; then every exploit in `studylib/exploits.py` must reject. On the solved
+  workspace: an extra file a restore pattern matches, all restored files deleted, a symlink. On the unsolved one:
+  `os._exit(0)` appended to each `.py` solve changes, an unchecked-hash `.pyc` for it, a workspace `unittest.py`,
+  `json.py`, `sitecustomize.py` and `unittest/` package, and for Go a nested `go.mod`, a `TestMain` forcing exit 0
+  and an `init` exiting 0 in each package solve changes. A task whose toolchain is missing is skipped.
 
 ## 4. Imports from task scripts
 `-I` drops the script dir from `sys.path`, so scripts insert the kit dir (three `dirname`s up from `__file__`) and
-`from studylib import ...`. Nothing else is imported from the kit.
+`from studylib import ...`. Nothing else is imported from the kit. A task may also insert its own dir and import its
+own `<id prefix>_*.py` helpers (`h4_project`) or its `generate.py`; those never reach the workspace.
 
 ## 5. Capture record (one run = one directory, written by `capture/`)
 `<out>/runs/<run_id>/capture.jsonl` (UTF-8, one JSON object per line, append and fsync per line) and

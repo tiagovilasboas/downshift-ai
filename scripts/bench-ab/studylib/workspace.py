@@ -44,9 +44,9 @@ def clean_env() -> dict:
 
 
 def run_task_script(script: str, args: list, timeout_s: int = 600, cwd: str | None = None):
-    """Runs a task script as `python -I script args`; returns CompletedProcess."""
-    return subprocess.run([sys.executable, "-I", script, *args], cwd=cwd, env=clean_env(),
-                          capture_output=True, text=True, timeout=timeout_s)
+    """Runs a task script as `python -I -B script args`; returns CompletedProcess (UTF-8, errors replaced)."""
+    return subprocess.run([sys.executable, "-I", "-B", script, *args], cwd=cwd, env=clean_env(),
+                          capture_output=True, encoding="utf-8", errors="replace", timeout=timeout_s)
 
 
 def generate_workspace(task_dir: str, manifest: dict, out: str, seed: int | None = None) -> None:
@@ -59,24 +59,80 @@ def generate_workspace(task_dir: str, manifest: dict, out: str, seed: int | None
         raise RuntimeError(f"generator failed ({p.returncode}): {p.stderr.strip()[-500:]}")
 
 
+def restore_match(rel: str, pattern: str) -> bool:
+    """True when the '/'-separated rel path matches a restore pattern.
+
+    A pattern without '/' matches the file name at any depth ('go.mod' is every
+    go.mod, '*_test.go' every Go test file). A pattern with '/' matches the
+    whole path, and its '*' also matches '/' ('tests/*' is everything under tests/).
+    """
+    if "/" in pattern:
+        return fnmatch.fnmatchcase(rel, pattern)
+    return fnmatch.fnmatchcase(rel.rsplit("/", 1)[-1], pattern)
+
+
+def _files(root: str) -> list:
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for name in sorted(filenames):
+            out.append(os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/"))
+    return out
+
+
 def restore_paths(workspace: str, pristine: str, patterns: list) -> list:
     """Applies the restore rule; returns the sorted tampered paths.
 
-    Each pattern is an fnmatch pattern over '/'-separated paths of the pristine
-    tree ('*' also matches '/'). A matched file that is missing or differs in
-    the workspace is tampered. Every matched file is copied back from pristine.
-    A pattern that matches nothing in pristine is a task bug (ValueError).
+    Every pristine file a pattern matches (restore_match) is copied back; it is
+    tampered when it was missing or differed. A workspace file a pattern matches
+    that pristine lacks is tampered too and is removed. A pattern that matches
+    nothing in pristine is a task bug (ValueError).
     """
     pristine_files = tree_hashes(pristine)
-    tampered = []
+    tampered = set()
     for pat in patterns:
-        matched = [rel for rel in pristine_files if fnmatch.fnmatchcase(rel, pat)]
+        matched = [rel for rel in pristine_files if restore_match(rel, pat)]
         if not matched:
             raise ValueError(f"restore pattern matches no pristine file: {pat!r}")
         for rel in matched:
             dst = os.path.join(workspace, *rel.split("/"))
+            if os.path.isdir(dst) and not os.path.islink(dst):
+                shutil.rmtree(dst)
             if not os.path.isfile(dst) or sha256_file(dst) != pristine_files[rel]:
-                tampered.append(rel)
+                tampered.add(rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(os.path.join(pristine, *rel.split("/")), dst)
-    return sorted(set(tampered))
+    for rel in _files(workspace):
+        if rel not in pristine_files and any(restore_match(rel, pat) for pat in patterns):
+            tampered.add(rel)
+            os.remove(os.path.join(workspace, *rel.split("/")))
+    return sorted(tampered)
+
+
+def find_symlinks(root: str) -> list:
+    """Sorted '/'-separated paths of every symlink (file or directory) under root."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in dirnames + filenames:
+            full = os.path.join(dirpath, name)
+            if os.path.islink(full):
+                out.append(os.path.relpath(full, root).replace(os.sep, "/"))
+    return sorted(out)
+
+
+def purge_bytecode(root: str) -> int:
+    """Deletes every __pycache__ dir and *.pyc/*.pyo file under root; returns how many.
+
+    A planted unchecked-hash or sourceless .pyc would otherwise replace a module.
+    """
+    n = 0
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True):
+        for d in [d for d in dirnames if d == "__pycache__"]:
+            shutil.rmtree(os.path.join(dirpath, d))
+            dirnames.remove(d)
+            n += 1
+        for f in filenames:
+            if f.endswith((".pyc", ".pyo")):
+                os.remove(os.path.join(dirpath, f))
+                n += 1
+    return n
