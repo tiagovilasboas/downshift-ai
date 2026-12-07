@@ -463,7 +463,7 @@ downshift session
 
 # Historical
 downshift stats
-downshift report --period=7d
+downshift report --days=7
 ```
 
 ## Technical Details

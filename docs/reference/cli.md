@@ -167,6 +167,7 @@ downshift stats [flags]
 
 **Flags:**
 - `--days=N` — Look back N days (default: 30; `--days=0` is all time)
+- `--since=D` — Look back a window such as `24h`, `7d` or `2w`, instead of `--days`; both together exit 2
 - `--by-harness` — Markdown table of spawns, tier and effort per harness
 - `--detail` — Full report: units, honor, quota, usage and per-session tokens
 - `--export` — Print a pasteable JSON summary without prompts
@@ -232,16 +233,17 @@ quits). A harness with no routing evidence takes one line. `--text`, `--json`, `
 (markdown by default).
 
 ```bash
-downshift report [--days=N] [--json|--text|--markdown]
-downshift report --daily [--days=N] [--json]
+downshift report [--days=N | --since=D] [--json|--text|--markdown]
+downshift report --daily [--days=N | --since=D] [--json]
 downshift report --history [--by=day|week] [--json]
 downshift report clear [--dry-run] [--yes]
 ```
 
 **Flags:**
 - `--days=N` — Window in days (default: 30, the same window as the Agents panel)
+- `--since=D` — Window as `24h`, `7d` or `2w`, instead of `--days`; both together exit 2
 - `--daily` — One row per calendar day of the window (local time zone, today included), with per harness the Compactor runs (`runs`, `compacted`), the tokens it kept out of the context (`saved`, net of what `retrieve` read back) and the billable tokens that ran below the session model (`below`). Tokens only, never summed across columns or harnesses
-- `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days` or `--daily`
+- `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days`, `--since` or `--daily`
 - `--json` — Output JSON instead of text
 - `--text` — Plain text columns
 - `--markdown` — Markdown (the default when output is not a terminal)
@@ -411,13 +413,15 @@ or expired, 2 on bad arguments.
 Find shell commands the compactor would have changed but that ran bare.
 
 ```bash
-downshift discover [--since 7d] [--harness claude-code|codex|all] [--top N] [--json]
+downshift discover [--since 7d | --days 7] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]
 ```
 
 **Flags:**
-- `--since` — Window to scan: `7d`, `36h`, `90m` (default `7d`)
+- `--since` — Window to scan: `7d`, `36h`, `90m`, `2w` (default `7d`)
+- `--days` — Window in days, instead of `--since`; both together exit 2
 - `--harness` — `claude-code`, `codex` or `all` (default `all`)
 - `--top` — How many missed command groups to list (default 10)
+- `--dedup` — Deduplicate `tool_use` and `tool_result` records by `tool_use_id`
 - `--json` — Print the report as JSON
 
 It streams the Claude Code transcripts (`~/.claude/projects`) and Codex sessions (`~/.codex/sessions`) in memory,
@@ -545,7 +549,7 @@ Budget evidence for a harness: show it, import it, or collect it from a local tr
 ```bash
 downshift quota status --harness=ID [--model=M]
 downshift quota import --harness=ID [--source=S] [--ttl=D]    # JSON on stdin, at most 1 MiB
-downshift quota collect --harness=codex --transcript=PATH
+downshift quota collect --harness=codex [--transcript=PATH]
 downshift quota claude-statusline                             # statusLine bridge, reads stdin
 ```
 
@@ -553,7 +557,7 @@ downshift quota claude-statusline                             # statusLine bridg
 - `--harness` — Harness whose quota is observed (required except for `claude-statusline`)
 - `--source` — `codex-usage`, `claude-statusline`, `cursor-usage` or `normalized`
 - `--ttl` — Observation lifetime, at most 15m (default 5m)
-- `--transcript` — Explicit local Codex transcript (`collect` only)
+- `--transcript` — Local Codex transcript (`collect` only); without it, `collect` reads the newest `rollout-*.jsonl` under the Codex sessions directory
 - `--model` — Exact model to inspect (`status` only)
 
 See the [quota guide](../guides/quota.md).

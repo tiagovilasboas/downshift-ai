@@ -7,7 +7,7 @@ O princípio fundamental de confiabilidade do Downshift é a **falha aberta (*fa
 ## Perspectiva de Produto
 
 * **Continuidade Operacional:** Em qualquer situação de dúvida, erro de leitura ou incompatibilidade de dados, o subagente é executado normalmente com o modelo original herdado da sessão.
-* **Impacto da Falha:** O desenvolvedor não perde a execução do seu comando; o único impacto é a perda temporária da oportunidade de otimização de custo (ou da elevação automática para um modelo superior).
+* **Impacto da Falha:** O desenvolvedor não perde a execução do seu comando; o único impacto é a perda temporária da oportunidade de otimização de custo.
 
 ---
 
@@ -26,7 +26,6 @@ O ecossistema trata cenários de borda sem recorrer a chamadas externas a LLMs:
 | **Modelo recomendado fora da sessão** | Modelo não consta no allowlist ativo | Preserva o modelo original da sessão |
 | **Transição com baixa confiança** | Margem de pontuação menor que 2 | Mantém o modelo da sessão inalterado |
 | **Boost semântico desligado ou sem match** | Classificação fica no regex | `DOWNSHIFT_SEMANTIC_BOOST=0` (ou a grafia antiga `DOWNSHIFT_MINILM=0`) ou similaridade abaixo do limiar |
-| **Falha no cálculo de embeddings** | Fallback para as heurísticas de regex | Classificação concluída com sinais estáticos |
 | **Sessão pausada (`downshift session --pause`)** | Avalia a rota, gera evento `baseline` com a razão `PAUSED`, mas não altera | Comando explícito do usuário; a pausa expira em 12 horas |
 
 ---
