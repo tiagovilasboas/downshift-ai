@@ -1,15 +1,15 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package setup
 
 import (
 	"regexp"
 	"strings"
 )
 
-// Matcher overlap for the `doctor` hook overlap check (doctor_hook_overlap.go):
-// do two hook matchers select a tool in common? A matcher is a tool name, an
+// Hook matcher semantics, shared by setup (is a hook already wired?) and
+// `doctor` (wired and overlap checks). A matcher is a tool name, an
 // a|b|c list, an anchored or grouped pattern, or empty / "*" for every tool.
 // Nothing here names a harness.
 
@@ -52,10 +52,26 @@ func matchesName(m, name string) bool {
 	return re.MatchString(name)
 }
 
-// matchersOverlap reports whether some tool is selected by both matchers. It
+// MatcherCovers reports whether matcher have selects every tool the expected
+// matcher want does. An empty want accepts any. A want that holds a pattern
+// is covered only by the same text or a wildcard.
+func MatcherCovers(have, want string) bool {
+	if want == "" || have == want || matcherWildcard(have) {
+		return true
+	}
+	names := matcherNames(want)
+	for _, n := range names {
+		if !matchesName(have, n) {
+			return false
+		}
+	}
+	return len(names) == len(strings.Split(want, "|"))
+}
+
+// MatchersOverlap reports whether some tool is selected by both matchers. It
 // tests the plain names each matcher spells out against the other; two
 // patterns with no plain name in common are treated as disjoint.
-func matchersOverlap(a, b string) bool {
+func MatchersOverlap(a, b string) bool {
 	if matcherWildcard(a) || matcherWildcard(b) {
 		return true
 	}

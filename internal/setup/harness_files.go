@@ -48,40 +48,40 @@ func PlanHarnessFiles(o Options, t Target) []Plan {
 	var plans []Plan
 	for _, f := range t.Files {
 		dest := filepath.Join(o.Home, filepath.FromSlash(f.Dest))
-		p := Plan{Target: t, Path: dest, Loaded: true}
-		// A linked path usually lives in a versioned repository (dotfiles):
-		// setup never writes through it. The path stays unresolved so the plan,
-		// a dry run included, reports the link instead of its target.
-		if lerr := ErrLinkedPath(dest, o.LinkBases()...); lerr != nil {
-			p.Skip = lerr.Error()
-			plans = append(plans, p)
-			continue
-		}
 		body, err := fs.ReadFile(f.FS, f.Source)
-		switch {
-		case err != nil:
-			p.Err = err
-			plans = append(plans, p)
+		if err != nil {
+			plans = append(plans, Plan{Target: t, Path: dest, Loaded: true, Err: err})
 			continue
 		}
-		cur, rerr := os.ReadFile(dest)
-		switch {
-		case rerr == nil:
-			p.Before, p.Existed = cur, true
-			if !configfile.Owns(cur) {
-				p.Err = fmt.Errorf("%s exists and was not written by downshift setup; move it aside and run setup again", Display(o.Home, dest))
-				plans = append(plans, p)
-				continue
-			}
-		case !errors.Is(rerr, os.ErrNotExist):
-			p.Err = rerr
-			plans = append(plans, p)
-			continue
-		}
-		p.After = body
-		plans = append(plans, p)
+		plans = append(plans, planWholeFile(o, t, dest, body))
 	}
 	return plans
+}
+
+// planWholeFile plans one file setup owns in a folder the harness loads.
+func planWholeFile(o Options, t Target, dest string, body []byte) Plan {
+	p := Plan{Target: t, Path: dest, Loaded: true}
+	// A linked path usually lives in a versioned repository (dotfiles):
+	// setup never writes through it. The path stays unresolved so the plan,
+	// a dry run included, reports the link instead of its target.
+	if lerr := ErrLinkedPath(dest, o.LinkBases()...); lerr != nil {
+		p.Skip = lerr.Error()
+		return p
+	}
+	cur, rerr := os.ReadFile(dest)
+	switch {
+	case rerr == nil:
+		p.Before, p.Existed = cur, true
+		if !configfile.Owns(cur) {
+			p.Err = fmt.Errorf("%s exists and was not written by downshift setup; move it aside and run setup again", Display(o.Home, dest))
+			return p
+		}
+	case !errors.Is(rerr, os.ErrNotExist):
+		p.Err = rerr
+		return p
+	}
+	p.After = body
+	return p
 }
 
 // HarnessFilePath is a bridge file setup wrote, and how many folders above it
@@ -94,12 +94,21 @@ type HarnessFilePath struct {
 // HarnessFilePathsFor lists the target's bridge files that have a setup
 // backup. A file without one was never ours.
 func HarnessFilePathsFor(o Options, t Target) []HarnessFilePath {
+	var dests []string
+	for _, f := range t.Files {
+		dests = append(dests, f.Dest)
+	}
+	return backedUpFiles(o, t, dests)
+}
+
+// backedUpFiles keeps the dests (relative to HOME) that have a setup backup.
+func backedUpFiles(o Options, t Target, dests []string) []HarnessFilePath {
 	var out []HarnessFilePath
 	root := filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir))
-	for _, f := range t.Files {
+	for _, dest := range dests {
 		// Unresolved, like the root: the folder depth counts only what setup
 		// created below the config dir, even when the home is behind a link.
-		path := filepath.Join(o.Home, filepath.FromSlash(f.Dest))
+		path := filepath.Join(o.Home, filepath.FromSlash(dest))
 		if b, _ := o.LatestBackup(path); b == "" {
 			continue
 		}

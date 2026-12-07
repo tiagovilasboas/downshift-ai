@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tier agent files.** `downshift setup` writes an economy and a strong custom agent for Antigravity, and `downshift doctor` flags a hook block whose matcher misses a tool; setup adds only the missing hooks.
 - **Plan part roles.** `downshift plan` and the MCP `plan` tool take an optional `role` per part (`planner`, `executor`, `verifier`) that sets the suggested tier, and warn when a wave with 2 or more executors lacks verifiers. Advice only: the spawn guard is unchanged.
 
 ### Fixed
