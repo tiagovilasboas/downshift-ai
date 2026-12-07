@@ -32,7 +32,7 @@ These totals are not a usage claim; see the correction above.
 | Read back with `downshift retrieve` | 1.0 MB |
 
 Across all logged runs the agent read back 1.0 MB of the 80.6 MB that was cut, about 1% (1.2% before rounding); the
-hook-routed agent runs in the studies page read back 4.0%. Most of what the compactor removed was not read back. Every cut keeps the original in CCR, so a read-back is always possible.
+hook-routed agent runs in the studies page read back 4.0%. Most of what the compactor removed was not read back. With CCR on, every cut except `curl`, `wget`, `glab`, `ps` and `env` output keeps the original in CCR, so a read-back is possible until the copy expires.
 
 ### Concentration in HTTP fetches
 
