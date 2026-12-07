@@ -227,7 +227,7 @@ O Downshift foi criado com Claude Code e oferece suporte a outros harnesses em d
 | KiroCrew | Beta | Bloqueio por política e nova tentativa observados; sem reescrita de modelo no lugar. |
 | Kiro IDE | Beta | Payload do hook capturado ao vivo; só observação, sem reescrita. |
 | Cursor | Experimental | Reescrita emitida; aplicação pelo executor não confirmada. |
-| Antigravity | Experimental | Um subagente observado em uma versão. |
+| Antigravity | Experimental | Um subagente observado em uma versão (2.21.1); troca de modelo não verificada no 2.38. |
 
 Os modelos disponíveis para um harness ou sessão não são considerados disponíveis automaticamente em outro. Consulte a [matriz completa de harnesses](../reference/harness-matrix.md) para detalhes de integração, evidências e limites.
 
