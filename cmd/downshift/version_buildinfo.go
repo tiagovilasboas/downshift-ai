@@ -47,3 +47,26 @@ var telemetryVersion = sync.OnceValue(func() string {
 	v, _ := currentBuild()
 	return v
 })
+
+// reportBuildLine names the binary in a report: "downshift 0.31.3 (commit
+// d7db299)", or without the commit when the build has none.
+func reportBuildLine(version, commit string) string {
+	if commit == "" {
+		return "downshift " + version
+	}
+	if len(commit) > 7 {
+		commit = commit[:7]
+	}
+	return "downshift " + version + " (commit " + commit + ")"
+}
+
+// reportVersionTag is the short version for a title: "v0.31.3", or "dev".
+func reportVersionTag(version string) string {
+	switch {
+	case version == "" || version == "dev":
+		return "dev"
+	case version[0] == 'v':
+		return version
+	}
+	return "v" + version
+}
