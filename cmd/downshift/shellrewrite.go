@@ -87,6 +87,11 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 	}
 	// Advise path: hookrun exits 2 and writes r.Advise to stderr.
 	if r.Advise != "" {
+		if path, err := execwrap.SkipsPath(); err == nil {
+			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
+				Reason: execwrap.SkipAdvised, Harness: harness, Bytes: len(r.Advise),
+			}, time.Now())
+		}
 		return shellwrap.AdviseResult{Message: r.Advise}, true
 	}
 	return nil, true

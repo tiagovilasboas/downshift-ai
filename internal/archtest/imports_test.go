@@ -59,10 +59,10 @@ var rules = []rule{
 	{"session", []string{"core"}, "session is a leaf loader; PlanForSession and friends stay in core"},
 	{"fuse", []string{"core"}, "fuse imports classify and semantic, never core (core wraps fuse)"},
 	{"telemetry", []string{"accounting", "core"}, "L0: events are parsed here; the numbers are computed in accounting. Router values arrive through telemetry/fromcore, the only telemetry package that imports core (TestTelemetryTreeImportsCoreOnlyThroughFromcore checks the rest of the tree)"},
-	{"execwrap", []string{"accounting"}, "L0: the exec log is parsed here; the numbers are computed in accounting"},
+	{"execwrap", []string{"accounting", "sensor"}, "L0: the exec log is parsed here; the numbers are computed in accounting; the sensor log is a second, observe-only ledger"},
 	{"setup/configfile", []string{"core", "adapters", "telemetry", "catalog"}, "config-file primitives are the leaf of setup: no routing, harness or telemetry knowledge"},
 	{"fixedcontext", []string{"core", "adapters", "telemetry", "setup", "catalog", "quota", "accounting"}, "read-out domain: lengths in, summary out"},
-	{"accounting", []string{"adapters"}, "L3: Compute serves the surfaces, so it cannot depend on them"},
+	{"accounting", []string{"adapters", "sensor"}, "L3: Compute serves the surfaces, so it cannot depend on them; the sensor (context-compactions.jsonl) holds potential bytes, nothing is cut there, so it never reaches the totals"},
 	{"tokencalib", []string{"core", "adapters", "telemetry", "execwrap", "catalog", "quota", "accounting"}, "leaf: step numbers in, ratio out; accounting reads it as data"},
 }
 

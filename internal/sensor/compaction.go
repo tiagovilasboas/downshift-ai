@@ -23,8 +23,17 @@ const (
 // compactionMaxRecords is the newest-record cap. Tests may lower it.
 var compactionMaxRecords = 5000
 
+// BasisPotential labels every byte figure of the compaction log: the sensor
+// observes what a cut could save, nothing is cut there, so these bytes are
+// potential and never join the accounting totals (the exec ledger is the only
+// source of cut bytes; internal/archtest keeps accounting from importing this
+// package).
+const BasisPotential = "potential"
+
 // HarnessCompaction is the byte aggregate for one harness. Tokens stay unavailable.
+// Basis is always BasisPotential: print it next to any bytes_* figure.
 type HarnessCompaction struct {
+	Basis         string  `json:"basis"`
 	Harness       string  `json:"harness"`
 	TotalCommands int64   `json:"total_commands"`
 	BytesBefore   int64   `json:"bytes_before"`
@@ -195,6 +204,7 @@ func summarizeCompactionLogUnlocked(path string) (map[string]HarnessCompaction, 
 		if row == nil {
 			row = &HarnessCompaction{
 				Harness:    rec.Harness,
+				Basis:      BasisPotential,
 				Unit:       "bytes",
 				TokenState: string(StateUnavailable),
 				State:      string(StateObserved),
