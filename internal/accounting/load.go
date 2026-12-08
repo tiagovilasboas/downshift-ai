@@ -23,8 +23,9 @@ func ReadExecEvents() ([]execwrap.Event, error) {
 
 // advisedAsAdded turns each advised skip row (the shell advise text Downshift
 // added when it blocked a call) into an added-context row, so it is netted
-// once from the skips log and never written a second time. The skip row has
-// no session, so it belongs to the harness scope only.
+// once from the skips log and never written a second time. The row keeps the
+// skip's hashed session (empty when the harness sends none, then it belongs to
+// the harness scope only).
 func advisedAsAdded(skips []execwrap.SkipEvent) []execwrap.Event {
 	var out []execwrap.Event
 	for _, sk := range skips {
@@ -35,7 +36,7 @@ func advisedAsAdded(skips []execwrap.SkipEvent) []execwrap.Event {
 		if err != nil {
 			t = time.Time{}
 		}
-		ev := execwrap.AddedEvent(execwrap.EntryAddedShellAdvise, sk.Harness, "", sk.Bytes, t)
+		ev := execwrap.AddedEvent(execwrap.EntryAddedShellAdvise, sk.Harness, sk.Session, sk.Bytes, t)
 		if err != nil {
 			ev.TS = sk.TS
 		}

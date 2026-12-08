@@ -1022,6 +1022,16 @@ From vendor pages, not a live run. Facts and source URLs:
 | codex | system part in `session_meta` only; tool definitions are not logged | not available yet (partial reader planned) |
 | cursor, opencode, kiro, kirocrew, antigravity | no readable request log is known | cannot provide it: empty `ContextLogFormat` |
 
+## Session on the context Downshift adds (`added_*` rows, 2026-12-08)
+
+A session-scoped report nets the context Downshift added only when the row carries the hashed session id. The session is read from what the harness sends and hashed like every other row (`telemetry.HashSessionID`); a harness that sends none keeps an empty session, and the row then counts in the harness and all-time scopes only.
+
+| Row | Session source | Harnesses |
+|---|---|---|
+| `added_session_start` | `session_id` (also `sessionId`, `sessionID`) in the SessionStart hook's stdin JSON, read with the hook limits (1 MiB, 2 s) | claude-code, codex, kiro: filled when the payload has it. The others have no SessionStart hook and write no such row |
+| `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
+| `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
+
 ## Revalidation
 
 Every TBD cell must be re-checked per harness release: hook contracts

@@ -57,6 +57,10 @@ type SkipEvent struct {
 	Stage string `json:"stage,omitempty"`
 	// Bytes is the length of the text Downshift added (advised skips only).
 	Bytes int `json:"bytes,omitempty"`
+	// Session is the hashed session id (telemetry.HashSessionID) of an advised
+	// skip, so a session-scoped report nets the advise text. Empty when the
+	// harness sends no session id.
+	Session string `json:"session,omitempty"`
 }
 
 // SkipsPath is exec-skips.jsonl in the state directory.

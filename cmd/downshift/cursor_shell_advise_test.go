@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
 
@@ -22,6 +23,7 @@ func cursorShellExecPayload(t *testing.T, command string) string {
 		"cwd":             t.TempDir(),
 		"sandbox":         false,
 		"conversation_id": "c1",
+		"session_id":      "cursor-sess-1",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +58,7 @@ func TestCursorShellAdvise_CompressingFamilyAllowsWithAdvice(t *testing.T) {
 		t.Fatalf("want only agent_message and no permission, got %s", out)
 	}
 	msg := resp["agent_message"]
-	if !strings.Contains(msg, " compact --harness=cursor -- go test ./...") || !strings.Contains(msg, "Run it again exactly as:") {
+	if !strings.Contains(msg, " compact --harness=cursor --session="+telemetry.HashSessionID("cursor-sess-1")+" -- go test ./...") || !strings.Contains(msg, "Run it again exactly as:") {
 		t.Errorf("agent_message = %q", msg)
 	}
 	// The advice is text Downshift added: one skip row, reason advised, with its bytes.
@@ -74,6 +76,9 @@ func TestCursorShellAdvise_CompressingFamilyAllowsWithAdvice(t *testing.T) {
 	}
 	if row.Reason != execwrap.SkipAdvised || row.Harness != "cursor" || row.Bytes != len(msg) {
 		t.Errorf("skip row = %+v, want advised/cursor/%d bytes", row, len(msg))
+	}
+	if row.Session != telemetry.HashSessionID("cursor-sess-1") {
+		t.Errorf("skip row session = %q, want the hashed session the adapter parsed", row.Session)
 	}
 	if strings.Contains(string(raw), "go test") {
 		t.Errorf("skip row holds command text: %s", raw)
