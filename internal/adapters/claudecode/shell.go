@@ -47,8 +47,9 @@ func (ev Event) ShellRunsInBackground() bool {
 
 // promptingModes are the permission modes in which Claude Code still asks the
 // user before a tool call that no allow rule covers. An empty mode (an older
-// payload without the field) is the default mode.
-var promptingModes = map[string]bool{"": true, "default": true, "plan": true, "acceptEdits": true}
+// payload without the field) is the default mode. auto is one: its classifier
+// reviews every call, the rewritten command included, in place of the prompt.
+var promptingModes = map[string]bool{"": true, "default": true, "plan": true, "acceptEdits": true, "auto": true}
 
 // ShellPromptsSuppressed reports a permission mode in which Claude Code runs
 // shell calls without asking (bypassPermissions, dontAsk). Any mode this
