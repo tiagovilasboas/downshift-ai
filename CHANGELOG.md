@@ -9,14 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-08
+
 ### Added
 
+- **Fixed context per turn in `downshift doctor`.** A new `fixed context` row reports how many tokens of system prompt and tool definitions are resent on every turn, split by kind, and their share of input tokens over the newest 20 main sessions. Sizes come from the Claude Code session log; tokens use a chars-per-token ratio calibrated on the user's own fresh sessions, and the row shows characters when nothing calibrates. Information only; nothing is stored (#389).
 - **Hand back to the planner.** When the same delegated task text fails or times out twice in one server session, the `collect` delivery carries a `next` line that advises re-planning it. Advice only: no model, tier or spawn changes, and the count lives in memory.
 - **Tier agent files.** `downshift setup` writes an economy and a strong custom agent for Antigravity, and `downshift doctor` flags a hook block whose matcher misses a tool; setup adds only the missing hooks.
 - **Plan part roles.** `downshift plan` and the MCP `plan` tool take an optional `role` per part (`planner`, `executor`, `verifier`) that sets the suggested tier, and warn when a wave with 2 or more executors lacks verifiers. Advice only: the spawn guard is unchanged.
 
 ### Fixed
 
+- **Compactor accounting.** The headline, the token ledger and `tokens_saved_estimate` count only hook-routed and session runs; direct runs with no session get their own `Direct runs` line. Every byte read back with `retrieve` is subtracted, refused and retrieve rows no longer count as runs, a resumed child counts as below per record, and sizes print in KiB/MiB (#387).
+- **Repeat-read pointers per agent.** The "already read in this session" pointer is keyed on session plus agent, so a subagent no longer gets a pointer to a file only its parent read (Read, shell reads, output pointers and MCP doc dedup; Claude Code). `downshift context compress safe` now writes a ledger row, counted as a direct run (#388).
 - **`setup --undo` takes back one run.** It used to restore the newest backup of every file, however old, across all harnesses. It now restores only the last run that changed the selected files and says what it left alone; `--undo --all` keeps the old behaviour for uninstalling. An MCP registration made through a harness CLI before this version is removed only by `--all`.
 - **Antigravity hook file shape.** `downshift setup antigravity` now writes the documented named-hook shape (`downshift-model-router`, event, `matcher` with a `hooks` array), moves the flat entries an earlier setup wrote into it, and `downshift doctor` reports the flat shape as not wired. Run `downshift setup antigravity` again.
 - **`scripts/bench-ab` off arm, loud failures and a verbose task.** On Claude Code the `off` arm passes `--settings` with `disableAllHooks: true`, empty `hooks` and the `downshift@downshift` plugin disabled, and both arms allow `Bash`; a `claude` run that exits non-zero with no usage raises `RuntimeError` instead of scoring zero tokens; `prepare_workspace` and `run_judge` handle subdirectories; and the new `debug-verbose-suite` task joins `refactor-clamp` and `debug-reverse` in `scripts/bench-ab/tasks.json`. In one operator run (n=3 per task, `claude-sonnet-5-5`, no evidence file) acceptance was 9/9 in both arms and cache reads fell 5.6% (95% CI [-13.9%, -0.4%]); the billable-token CI [-0.3%, +2.1%] includes zero, so that difference is not significant (#369).
