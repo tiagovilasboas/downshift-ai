@@ -55,6 +55,9 @@ type Options struct {
 	// Session is the hashed session of the call, empty when unknown. With it
 	// the marker's hint reads `downshift retrieve --session=<ref> <id>`.
 	Session string
+	// Agent is the hashed subagent id ("" for the main session); the
+	// repeat-read dedup keys on session plus agent.
+	Agent string
 	// PreWrapped reports whether the harness's pre-run hook already wrapped
 	// this shell command in `downshift compact`, so its output was compacted
 	// there. Nil means no pre-run wrap is known.

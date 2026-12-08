@@ -38,7 +38,7 @@ delete it; the plugin copy stays and costs one description line).
    `downshift-squad`, `ponytail`); on Claude Code, the `downshift-agents` mod, a band above
    the prompt and a `/ds-agents` pane that only observe (`--no-mods`). Every harness with an instructions file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, ...) gets a marked block with the agent triggers (`downshift full power`), so the squad is called at once. `downshift setup
    claude-code --dry-run` limits the run to one harness.
-2. Only after a clear yes: `downshift setup --yes`. Backups are kept; `downshift setup --undo`
+2. Only after a clear yes: `downshift setup --yes`. Backups are kept; `downshift setup --undo` (last run; `--all` for everything)
    restores the latest.
 3. KiroCrew needs its wrapper script and is only reported by `setup`; follow the KiroCrew
    section of `docs/guides/install.md`. Grok is config, not a hook.
