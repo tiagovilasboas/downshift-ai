@@ -351,8 +351,96 @@ func TestReadToolResultsUsesTheHomeProjectsDir(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	writeResultTranscript(t, filepath.Join(home, ".claude", "projects"), "p1", "a.jsonl", trBase,
 		resultLine(t, "user", "t1", trBase, marker(trID)))
-	res := ReadToolResults([]string{trID})
+	res := ReadToolResults([]string{trID}, hookport.ReadOptions{})
 	if !res.Readable || countFor(res, trID, len(marker(trID))) != 1 {
 		t.Fatalf("got %+v", res)
+	}
+}
+
+// A transcript above the hook-time file cap hides its head from the hook-bound
+// read; the report's limits read it whole.
+func TestReadToolResultsReportLimitsReadAFileAboveTheHookCap(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	root := filepath.Join(home, ".claude", "projects")
+	pad := resultLine(t, "user", "pad", trBase.Add(time.Minute), strings.Repeat("y", 1<<20))
+	lines := []string{resultLine(t, "user", "t0", trBase, marker(trID))}
+	for i := 0; i < 9; i++ { // more than 8 MiB after the kept id
+		lines = append(lines, pad)
+	}
+	writeResultTranscript(t, root, "p1", "big.jsonl", trBase.Add(time.Hour), lines...)
+
+	hook := ReadToolResults([]string{trID}, hookport.ReadOptions{})
+	if anyFor(hook, trID) || !hook.Truncated {
+		t.Fatalf("hook bounds must miss the head of a file above the cap: %+v", hook)
+	}
+	report := ReadToolResults([]string{trID}, hookport.ReadOptions{
+		MaxFiles: 1 << 20, MaxFileBytes: 1 << 50, MaxTotalBytes: 1 << 50, Timeout: time.Minute,
+	})
+	if !anyFor(report, trID) || report.Truncated || report.FilesUnread != 0 {
+		t.Fatalf("report limits must read the whole file: %+v", report)
+	}
+}
+
+func TestReadToolResultsModifiedSinceSkipsOldFilesWithoutCountingThemUnread(t *testing.T) {
+	root := t.TempDir()
+	writeResultTranscript(t, root, "p1", "old.jsonl", trBase.Add(-48*time.Hour), resultLine(t, "user", "t0", trBase.Add(-48*time.Hour), marker(trID)))
+	writeResultTranscript(t, root, "p1", "new.jsonl", trBase, resultLine(t, "user", "t1", trBase, marker(trID2)))
+	lim := testLimits
+	lim.modifiedSince = trBase.Add(-time.Hour)
+	res := readToolResults(root, []string{trID, trID2}, lim)
+	if anyFor(res, trID) || !anyFor(res, trID2) || res.FilesUnread != 0 {
+		t.Fatalf("got %+v", res)
+	}
+}
+
+func TestReadToolResultsCountsUnreadFilesAndWhy(t *testing.T) {
+	root := t.TempDir()
+	for i := 0; i < 3; i++ {
+		writeResultTranscript(t, root, "p1", fmt.Sprintf("f%d.jsonl", i), trBase.Add(time.Duration(i)*time.Hour),
+			resultLine(t, "user", fmt.Sprintf("t%d", i), trBase, marker(trID)))
+	}
+	lim := testLimits
+	lim.maxFiles = 1
+	res := readToolResults(root, []string{trID}, lim)
+	if res.FilesUnread != 2 || res.UnreadReason != "file cap" || !res.Truncated {
+		t.Fatalf("got %+v", res)
+	}
+}
+
+func TestTranscriptSessionNamesTheSessionOfMainAndSubagentLogs(t *testing.T) {
+	root := filepath.Join("projects", "-repo")
+	cases := map[string]string{
+		filepath.Join(root, "abc-123.jsonl"):                              "abc-123",
+		filepath.Join(root, "abc-123", "subagents", "agent-a1b2c3.jsonl"): "abc-123",
+	}
+	for path, want := range cases {
+		if got := transcriptSession(path); got != want {
+			t.Errorf("transcriptSession(%q) = %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestReadToolResultsByToolUseID(t *testing.T) {
+	root := t.TempDir()
+	fakeHash := func(s string) string { return "h-" + s }
+	text := strings.Repeat("x", 321)
+	writeResultTranscript(t, root, "p1", "a.jsonl", trBase,
+		resultLine(t, "user", "toolu_A", trBase, text),
+		resultLine(t, "user", "toolu_B", trBase, "other"),
+	)
+	lim := testLimits
+	lim.hashID = fakeHash
+	res := readToolResults(root, []string{"h-toolu_A", "h-toolu_missing"}, lim)
+	if !res.Readable || countFor(res, "h-toolu_A", 321) != 1 {
+		t.Fatalf("length by tool_use_id: %+v", res)
+	}
+	if anyFor(res, "h-toolu_B") || anyFor(res, "h-toolu_missing") {
+		t.Errorf("only wanted ids are reported: %+v", res.Samples)
+	}
+	lim.hashID = nil
+	if res := readToolResults(root, []string{"h-toolu_A"}, lim); anyFor(res, "h-toolu_A") {
+		t.Errorf("no hash function, no tool-call match: %+v", res.Samples)
 	}
 }

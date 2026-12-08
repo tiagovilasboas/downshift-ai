@@ -158,6 +158,11 @@ type panelOut struct {
 	// TokenRatio is the bytes per token behind every estimated token figure of
 	// the panel, and whether it is calibrated on the user's sessions.
 	TokenRatio tokencalib.View `json:"token_ratio"`
+	// HonorChecked is always false: the panel does not read the transcripts
+	// (too heavy for a refreshed view), so post-run cuts count as saved here.
+	// HonorHint says where the verified net is.
+	HonorChecked bool   `json:"honor_checked"`
+	HonorHint    string `json:"honor_hint"`
 	// BelowSession is, per harness of this session, the billable tokens that
 	// ran below the session model plus the requested-model fallback apart
 	// (readout.RoutingTokens). Never summed.
@@ -191,6 +196,7 @@ func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event,
 	session := accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: cal}
 	out := panelOut{
 		PanelView: v, Report: nums, TokensSavedEstimate: nums.TokensSavedEstimate, TokenRatio: cal.View(),
+		HonorChecked: false, HonorHint: accounting.HonorUncheckedNote,
 		TokensSavedScope: scope.Label() + ", all sessions",
 		BelowSession:     belowSessionRows(events, execEvents, session),
 		Efficiency:       accounting.BuildEfficiency(events, scope),

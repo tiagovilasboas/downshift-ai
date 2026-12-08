@@ -29,6 +29,10 @@ type ToolOutput struct {
 	// Session is the harness's raw session id, or "". The runner hashes it
 	// before anything is logged.
 	Session string
+	// ToolUse is the harness's raw id of this tool call (Claude Code
+	// tool_use_id), or "". The runner hashes it before anything is logged; it
+	// joins a row to the transcript's result when the row kept no CCR id.
+	ToolUse string
 	// Agent is the raw id of the subagent that made the call, or "" for the
 	// main session or a harness that names none. The runner hashes it; with
 	// it the repeat-read dedup keys on session plus agent, so a child never

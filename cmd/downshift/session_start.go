@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // sessionStartContext is the line put into the session's context at start. It is
@@ -18,15 +20,51 @@ const sessionStartContext = "Downshift is installed. You choose the model and ef
 	"Mechanical work: start its prompt with [tier=small] (moves down only). With the downshift MCP, call providers before each spawn."
 
 // runClaudeCodeSessionStart answers the SessionStart hook with the context line.
-// It reads nothing from its input and fails open: any write error is ignored,
-// because a hook that prints nothing leaves the session as it was.
-func runClaudeCodeSessionStart(out io.Writer) int {
-	return runSessionStartFor(out, "claude-code")
+// It fails open: any write error is ignored, because a hook that prints nothing
+// leaves the session as it was.
+func runClaudeCodeSessionStart(in io.Reader, out io.Writer) int {
+	return runSessionStartFor(in, out, "claude-code")
+}
+
+// sessionStartInput is the hook's stdin, or nil when it is a terminal (a manual
+// run has no payload and must not wait for one).
+func sessionStartInput() io.Reader {
+	if fi, err := os.Stdin.Stat(); err != nil || fi.Mode()&os.ModeCharDevice != 0 {
+		return nil
+	}
+	return os.Stdin
+}
+
+// sessionStartSessionHash is the hashed session id of a SessionStart payload,
+// or "" when the harness sends none, the payload is not a JSON object or the
+// read fails. Same limits as the other hooks (1 MiB, hookReadTimeout), so a
+// silent stdin never holds the session. A nil in reads nothing.
+func sessionStartSessionHash(in io.Reader) string {
+	if in == nil {
+		return ""
+	}
+	const maxPayload = 1 << 20
+	data, err := readHookPayload(in, maxPayload+1)
+	if err != nil || len(data) > maxPayload {
+		return ""
+	}
+	var top map[string]json.RawMessage
+	if json.Unmarshal(data, &top) != nil {
+		return ""
+	}
+	for _, key := range []string{"session_id", "sessionId", "sessionID"} {
+		var id string
+		if raw, ok := top[key]; ok && json.Unmarshal(raw, &id) == nil && id != "" {
+			return telemetry.HashSessionID(id)
+		}
+	}
+	return ""
 }
 
 // runSessionStartFor writes the context line and logs its size as added
-// context for harness (bytes only, no session: the hook reads no input).
-func runSessionStartFor(out io.Writer, harness string) int {
+// context for harness (bytes and the hashed session only). A harness whose
+// payload carries no session id leaves the row's session empty.
+func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	payload := map[string]any{
 		"hookSpecificOutput": map[string]string{
 			"hookEventName":     "SessionStart",
@@ -38,13 +76,13 @@ func runSessionStartFor(out io.Writer, harness string) int {
 		return 0
 	}
 	_, _ = fmt.Fprintln(out, string(b))
-	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, "", len(sessionStartContext))
+	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, sessionStartSessionHash(in), len(sessionStartContext))
 	return 0
 }
 
 // runSessionStart answers the SessionStart hook for harnesses with an
 // additionalContext wire (Kiro, Codex). Falls back to empty output if unknown.
-func runSessionStart(out io.Writer, harness string) int {
+func runSessionStart(in io.Reader, out io.Writer, harness string) int {
 	// Kiro and Codex use the same wire format as Claude Code.
-	return runSessionStartFor(out, harness)
+	return runSessionStartFor(in, out, harness)
 }

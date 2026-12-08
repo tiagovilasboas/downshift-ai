@@ -89,7 +89,7 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 	if r.Advise != "" {
 		if path, err := execwrap.SkipsPath(); err == nil {
 			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
-				Reason: execwrap.SkipAdvised, Harness: harness, Bytes: len(r.Advise),
+				Reason: execwrap.SkipAdvised, Harness: harness, Bytes: len(r.Advise), Session: sessionTag,
 			}, time.Now())
 		}
 		return shellwrap.AdviseResult{Message: r.Advise}, true

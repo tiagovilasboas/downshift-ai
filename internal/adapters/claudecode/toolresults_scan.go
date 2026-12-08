@@ -32,17 +32,18 @@ const retrieveHint = "downshift retrieve "
 // Only counts are kept, never text.
 type resultAccumulator struct {
 	want      map[string]struct{}
+	hash      func(string) string // hashes a tool_use_id like an exec row; nil: none matched
 	counts    map[string]map[int]int
 	seen      map[string]struct{}
 	truncated bool // a cap above dropped something
 }
 
-func newResultAccumulator(ids []string) *resultAccumulator {
+func newResultAccumulator(ids []string, hash func(string) string) *resultAccumulator {
 	want := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		want[id] = struct{}{}
 	}
-	return &resultAccumulator{want: want, counts: map[string]map[int]int{}, seen: map[string]struct{}{}}
+	return &resultAccumulator{want: want, hash: hash, counts: map[string]map[int]int{}, seen: map[string]struct{}{}}
 }
 
 // fileScan is what reading one transcript showed.
@@ -111,7 +112,7 @@ func lineStamp(line string) time.Time {
 // without such a hint add nothing. The hint test runs on the raw line first,
 // in one pass, so most lines are never parsed.
 func (a *resultAccumulator) addLine(line string) {
-	if !a.hasWantedHint(line) {
+	if !a.hasWantedHint(line) && !a.hasWantedToolUse(line) {
 		return
 	}
 	var row struct {
@@ -133,7 +134,9 @@ func (a *resultAccumulator) addLine(line string) {
 	}
 	for _, b := range blocks {
 		if b.Type == "tool_result" {
-			a.addResult(b.ToolUseID, resultText(b.Content))
+			text := resultText(b.Content)
+			a.addResult(b.ToolUseID, text)
+			a.addToolUse(b.ToolUseID, text)
 		}
 	}
 }

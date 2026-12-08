@@ -37,6 +37,8 @@ stage behind it.
 | claude-desktop-chat, claude-desktop-cowork | Experimental | No hook reaches these surfaces (status rows below). | n/a without a hook channel |
 | grok | not tiered | Config only: no hook runs. | n/a |
 
+**Post-run honor join key.** A compacted post-run row is checked against the transcript by its kept CCR id, or, when it kept none (lossless cuts), by a hashed copy of the harness's tool-call id (`tool_use` on the exec row). Only Claude Code supplies the call id (`tool_use_id`); other harnesses leave it empty, so their id-less rows stay unverified and are counted in `unverified_no_key`.
+
 ## Status per harness
 
 Each harness carries exactly one of four status words (owner decision 2026-10-17; Beta added 2026-10-18); the table below it keeps the per-plan facts.
@@ -1021,6 +1023,16 @@ From vendor pages, not a live run. Facts and source URLs:
 | claude-code | `~/.claude/projects` (`claude-jsonl`): `api-request-shape`, `api-request` and the usage on assistant records | measured; a session without `api-request-shape` is reported as not logging it |
 | codex | system part in `session_meta` only; tool definitions are not logged | not available yet (partial reader planned) |
 | cursor, opencode, kiro, kirocrew, antigravity | no readable request log is known | cannot provide it: empty `ContextLogFormat` |
+
+## Session on the context Downshift adds (`added_*` rows, 2026-12-08)
+
+A session-scoped report nets the context Downshift added only when the row carries the hashed session id. The session is read from what the harness sends and hashed like every other row (`telemetry.HashSessionID`); a harness that sends none keeps an empty session, and the row then counts in the harness and all-time scopes only.
+
+| Row | Session source | Harnesses |
+|---|---|---|
+| `added_session_start` | `session_id` (also `sessionId`, `sessionID`) in the SessionStart hook's stdin JSON, read with the hook limits (1 MiB, 2 s) | claude-code, codex, kiro: filled when the payload has it. The others have no SessionStart hook and write no such row |
+| `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
+| `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
 
 ## Revalidation
 

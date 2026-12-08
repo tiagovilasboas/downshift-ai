@@ -46,7 +46,7 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	by := accounting.ByHarness(nil, out, accounting.Scope{Kind: accounting.ScopeAll})
 
 	c := by["claude-code"].Compactor
-	if c.Honor == nil || *c.Honor != (execwrap.HonorCounts{Honored: 1, NotFound: 1, Unverified: 1}) {
+	if c.Honor == nil || *c.Honor != (execwrap.HonorCounts{Honored: 1, NotFound: 1, Unverified: 1, UnverifiedNoKey: 1}) {
 		t.Fatalf("claude-code honor = %+v, want 1 honored, 1 not found, 1 unverified", c.Honor)
 	}
 	if c.GrossCutBytes != 6000 || c.NotHonoredBytes != 2000 || c.SavedBytes != 4000 {
@@ -59,5 +59,35 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	cur := by["cursor"].Compactor
 	if cur.Honor == nil || cur.Honor.Unverified != 1 || cur.Honor.Honored+cur.Honor.NotFound != 0 || cur.SavedBytes != 4000 {
 		t.Errorf("cursor honor = %+v net %d, want one unverified row counted as saved", cur.Honor, cur.SavedBytes)
+	}
+}
+
+// The report reads wider than a hook: no size or file cap, the window's files
+// only, a long deadline; hooks and doctor keep the adapter's defaults.
+func TestReportReadOptionsAreWiderThanTheHookDefaults(t *testing.T) {
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	o := reportReadOptions(30, now)
+	if o.MaxFileBytes < 1<<40 || o.MaxTotalBytes < 1<<40 || o.MaxFiles < 1<<20 || o.Timeout != 30*time.Second {
+		t.Errorf("limits not widened: %+v", o)
+	}
+	if want := now.Add(-30 * 24 * time.Hour); !o.ModifiedSince.Equal(want) {
+		t.Errorf("modified since = %v, want %v", o.ModifiedSince, want)
+	}
+	if !reportReadOptions(0, now).ModifiedSince.IsZero() {
+		t.Error("all-time report must not filter by modification time")
+	}
+}
+
+func TestHonorReadNoteSaysHowManyFilesWereLeftUnread(t *testing.T) {
+	var note honorReadNote
+	var sb strings.Builder
+	note.print(&sb)
+	if sb.Len() != 0 {
+		t.Fatalf("complete read must stay silent, got %q", sb.String())
+	}
+	note.files, note.reason = 3, "deadline"
+	note.print(&sb)
+	if got := sb.String(); !strings.Contains(got, "3 transcript file(s) left unread (deadline)") {
+		t.Errorf("note = %q", got)
 	}
 }

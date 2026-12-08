@@ -20,7 +20,13 @@ type ShellExec struct {
 	Command       string `json:"command"`
 	Cwd           string `json:"cwd,omitempty"`
 	Sandbox       bool   `json:"sandbox,omitempty"`
+	// SessionID is Cursor's session id when the payload carries one, the same
+	// field Event reads, so both hash to the same session.
+	SessionID string `json:"session_id,omitempty"`
 }
+
+// SessionIdentifier is the payload's session id, or "" when it has none.
+func (ev ShellExec) SessionIdentifier() string { return ev.SessionID }
 
 // ParsePayload reads one payload the cursor hook receives. A
 // beforeShellExecution payload yields a ShellExec; any other payload is the

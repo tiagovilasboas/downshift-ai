@@ -120,6 +120,16 @@ func HashSessionID(sessionID string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// HashToolUseID hashes a harness tool-call id for the exec row's join key, like
+// HashSessionID but with its own salt. "" for an empty or malformed id.
+func HashToolUseID(id string) string {
+	if !sessionIDPattern.MatchString(id) {
+		return ""
+	}
+	sum := sha256.Sum256([]byte("harness-downshift-tool-use-v1:" + id))
+	return hex.EncodeToString(sum[:])
+}
+
 // HashAgentID hashes a subagent id for the dedup keys, like HashSessionID but
 // with its own salt. Any non-empty id yields a hash (a pattern miss must not
 // fall back to the parent's scope); "" stays "" (the main session).

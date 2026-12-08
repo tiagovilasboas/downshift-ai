@@ -6,15 +6,83 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
+
+func sessionStartRows(t *testing.T) []execwrap.Event {
+	t.Helper()
+	path, err := execwrap.EventsPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := execwrap.ReadEvents(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rows
+}
+
+// The SessionStart payload carries the session id: the added row gets its hash,
+// so a session-scoped report nets the line Downshift put in that session.
+func TestSessionStartRowCarriesTheHashedSession(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+	var out bytes.Buffer
+	in := strings.NewReader(`{"hook_event_name":"SessionStart","session_id":"sess-start-1","source":"startup"}`)
+	if code := runClaudeCodeSessionStart(in, &out); code != 0 {
+		t.Fatalf("exit = %d", code)
+	}
+	rows := sessionStartRows(t)
+	if len(rows) != 1 || rows[0].Entry != execwrap.EntryAddedSessionStart {
+		t.Fatalf("want one session-start row, got %+v", rows)
+	}
+	hash := telemetry.HashSessionID("sess-start-1")
+	if rows[0].Session != hash {
+		t.Fatalf("session = %q, want the hashed id", rows[0].Session)
+	}
+	own := accounting.Compute(nil, rows, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash})
+	if own.Compactor.AddedBytes != int64(len(sessionStartContext)) {
+		t.Errorf("session-scoped added bytes = %d, want %d", own.Compactor.AddedBytes, len(sessionStartContext))
+	}
+	other := accounting.Compute(nil, rows, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: telemetry.HashSessionID("another")})
+	if other.Compactor.AddedBytes != 0 {
+		t.Errorf("another session netted %d added bytes", other.Compactor.AddedBytes)
+	}
+}
+
+// A harness that sends no payload, or one without a session id, keeps the
+// session empty, and the hook still answers.
+func TestSessionStartWithoutSessionKeepsItEmpty(t *testing.T) {
+	for name, in := range map[string]string{"empty": "", "no id": `{"source":"startup"}`, "not json": "nope"} {
+		t.Run(name, func(t *testing.T) {
+			testenv.SetHome(t, t.TempDir())
+			t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+			t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+			var out bytes.Buffer
+			if code := runSessionStart(strings.NewReader(in), &out, "codex"); code != 0 || out.Len() == 0 {
+				t.Fatalf("exit %d, output %q", code, out.String())
+			}
+			rows := sessionStartRows(t)
+			if len(rows) != 1 || rows[0].Session != "" || rows[0].Harness != "codex" {
+				t.Fatalf("rows = %+v", rows)
+			}
+		})
+	}
+}
 
 // The session-start hook must answer with one JSON object Claude Code reads as
 // additional context, and that context must name the tools and the hint.
 func TestSessionStartAnswersWithContextAndTheToolsToCall(t *testing.T) {
 	var out bytes.Buffer
-	if code := runClaudeCodeSessionStart(&out); code != 0 {
+	if code := runClaudeCodeSessionStart(nil, &out); code != 0 {
 		t.Fatalf("exit = %d", code)
 	}
 	var got struct {
