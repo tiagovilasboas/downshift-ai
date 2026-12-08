@@ -223,6 +223,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	events := checkState(rep, env)
 	checkCatalog(rep, env)
 	checkContext(rep, env)
+	checkFixedContext(rep, env)
 	checkSecurityAuditSkill(rep, env)
 	checkGateways(rep, env)
 	checkWorkers(rep, env)

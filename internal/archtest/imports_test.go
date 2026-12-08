@@ -61,6 +61,7 @@ var rules = []rule{
 	{"telemetry", []string{"accounting", "core"}, "L0: events are parsed here; the numbers are computed in accounting. Router values arrive through telemetry/fromcore, the only telemetry package that imports core (TestTelemetryTreeImportsCoreOnlyThroughFromcore checks the rest of the tree)"},
 	{"execwrap", []string{"accounting"}, "L0: the exec log is parsed here; the numbers are computed in accounting"},
 	{"setup/configfile", []string{"core", "adapters", "telemetry", "catalog"}, "config-file primitives are the leaf of setup: no routing, harness or telemetry knowledge"},
+	{"fixedcontext", []string{"core", "adapters", "telemetry", "setup", "catalog", "quota", "accounting"}, "read-out domain: lengths in, summary out"},
 	{"accounting", []string{"adapters"}, "L3: Compute serves the surfaces, so it cannot depend on them"},
 }
 

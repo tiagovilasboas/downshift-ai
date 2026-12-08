@@ -840,7 +840,9 @@
       "WorkerAgent": "",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     },
     "claude-code": {
       "CanRewriteModel": true,
@@ -898,7 +900,9 @@
         "search",
         "read",
         "other"
-      ]
+      ],
+      "ContextLogDir": ".claude/projects",
+      "ContextLogFormat": "claude-jsonl"
     },
     "codex": {
       "CanRewriteModel": true,
@@ -935,7 +939,9 @@
       "WorkerAgent": "codex",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     },
     "cursor": {
       "CanRewriteModel": true,
@@ -977,7 +983,9 @@
       "WorkerAgent": "",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     },
     "kiro": {
       "CanRewriteModel": false,
@@ -1019,7 +1027,9 @@
       "WorkerAgent": "",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     },
     "kirocrew": {
       "CanRewriteModel": false,
@@ -1056,7 +1066,9 @@
       "WorkerAgent": "",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     },
     "opencode": {
       "CanRewriteModel": true,
@@ -1095,7 +1107,9 @@
       "WorkerAgent": "",
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
-      "ReplacesToolOutput": null
+      "ReplacesToolOutput": null,
+      "ContextLogDir": "",
+      "ContextLogFormat": ""
     }
   }
 }
