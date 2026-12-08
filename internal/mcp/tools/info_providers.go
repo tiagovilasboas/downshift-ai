@@ -72,6 +72,7 @@ func (d Deps) providersTool() Tool {
 		if err != nil {
 			return Result{}, err
 		}
+		out.tool = "providers"
 		return d.envelope(ctx, out)
 	}
 	return t

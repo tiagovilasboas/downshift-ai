@@ -39,12 +39,17 @@ func (d Deps) envelope(ctx context.Context, out outcome) (Result, error) {
 	} else if entries != nil {
 		e.Strain = entries
 	}
+	raw := 0
 	for {
 		b, err := json.Marshal(e)
 		if err != nil {
 			return Result{}, errors.New("result could not be encoded")
 		}
+		if raw == 0 {
+			raw = len(b)
+		}
 		if len(b) <= maxResultBytes {
+			d.reportCut(out.tool, raw, len(b))
 			return Result{Text: string(b)}, nil
 		}
 		if out.shrink == nil {

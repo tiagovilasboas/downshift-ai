@@ -3,7 +3,10 @@
 
 package tools
 
-import "github.com/tiagovilasboas/downshift-ai/internal/plan"
+import (
+	"github.com/tiagovilasboas/downshift-ai/internal/plan"
+	"github.com/tiagovilasboas/downshift-ai/internal/workers"
+)
 
 // WorkerState is the worker setting the server resolved at start: the mode,
 // the agents it can run, where the setting came from and any ignored values.
@@ -32,4 +35,24 @@ func (d Deps) recordCall(tool, code string, c CallCounts) {
 	if d.OnCall != nil {
 		d.OnCall(tool, code, c)
 	}
+}
+
+// reportCut reports one shortened result when it really got smaller.
+func (d Deps) reportCut(tool string, raw, emitted int) {
+	if d.Cut != nil && emitted < raw {
+		d.Cut(tool, raw, emitted)
+	}
+}
+
+// reportCollectCut reports the report cut of the deliveries a collect call
+// hands out, one callback for the whole call.
+func (d Deps) reportCollectCut(items []workers.Delivery) {
+	raw, emitted := 0, 0
+	for _, dl := range items {
+		if len(dl.Text) < dl.Raw {
+			raw += dl.Raw
+			emitted += len(dl.Text)
+		}
+	}
+	d.reportCut("collect", raw, emitted)
 }

@@ -39,9 +39,10 @@ const maxOutput = 16_000
 // Tail keeps the last max bytes written to it. It is safe for concurrent use,
 // so a worker's output reader and the queue can share it.
 type Tail struct {
-	mu  sync.Mutex
-	b   []byte
-	max int
+	mu      sync.Mutex
+	b       []byte
+	max     int
+	dropped int
 }
 
 // NewTail returns a Tail that keeps at most max bytes.
@@ -54,9 +55,21 @@ func (t *Tail) Write(p []byte) (int, error) {
 	t.b = append(t.b, p...)
 	if over := len(t.b) - t.max; over > 0 {
 		t.b = append([]byte(nil), t.b[over:]...)
+		t.dropped += over
 	}
 	return len(p), nil
 }
+
+// Dropped is how many bytes the bound has removed so far.
+func (t *Tail) Dropped() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.dropped
+}
+
+// droppedReporter is the optional view of a process whose kept output lost its
+// oldest bytes to the tail bound (cli_process.go). The count never holds text.
+type droppedReporter interface{ TailDropped() int }
 
 // String returns the kept bytes.
 func (t *Tail) String() string {

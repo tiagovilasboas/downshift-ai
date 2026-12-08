@@ -16,7 +16,11 @@ type Delivery struct {
 	Job     string `json:"job"`
 	Outcome string `json:"outcome"`
 	Text    string `json:"text"`
-	Repeat  bool   `json:"repeat"`
+	// Raw is the size of the report before the cut that made Text, including
+	// the bytes the output tail bound dropped. It is never sent; the MCP edge
+	// reads it to account the cut.
+	Raw    int  `json:"-"`
+	Repeat bool `json:"repeat"`
 	// Tokens is what the worker reported spending; absent when its CLI wrote no
 	// usage (a killed or timed-out worker, or a launch that never started).
 	Tokens *Tokens `json:"tokens,omitempty"`
@@ -60,8 +64,12 @@ func newDeliveries(start time.Time) deliveries {
 
 func (x *deliveries) add(job, outcome, text string, tokens *Tokens, sessionID string) {
 	x.seq++
-	x.pending = append(x.pending, entry{d: Delivery{Seq: x.seq, Job: job, Outcome: outcome, Text: capText(text), Tokens: tokens, SessionID: sessionID}})
+	x.pending = append(x.pending, entry{d: Delivery{Seq: x.seq, Job: job, Outcome: outcome, Text: capText(text), Raw: len(text), Tokens: tokens, SessionID: sessionID}})
 }
+
+// addRaw adds the bytes the output tail dropped to the Raw size of the
+// delivery add just queued.
+func (x *deliveries) addRaw(n int) { x.pending[len(x.pending)-1].d.Raw += n }
 
 // advise sets the advice of the delivery add just queued.
 func (x *deliveries) advise(next string) { x.pending[len(x.pending)-1].d.Next = next }

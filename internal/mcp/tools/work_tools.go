@@ -157,6 +157,7 @@ func (d Deps) collect(ctx context.Context, raw json.RawMessage) (Result, error) 
 		timeout = maxCollectSeconds * time.Second
 	}
 	c := d.Work.Collect(ctx, a.Ack, a.Wait, timeout)
+	d.reportCollectCut(c.Deliveries)
 	data := map[string]any{"deliveries": c.Deliveries, "active": c.Active}
 	if c.Ack != 0 {
 		data["ack"] = c.Ack
@@ -208,6 +209,7 @@ func (d Deps) diff(ctx context.Context, raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	d.reportCut("diff", res.Raw, len(res.Text))
 	data := map[string]any{
 		"job":       res.Job,
 		"state":     string(res.State),

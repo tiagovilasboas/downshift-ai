@@ -147,6 +147,14 @@ func (e Event) NotARun() bool {
 // EntryContextCompress is the Entry of a `downshift context compress` cut.
 const EntryContextCompress = "context_compress"
 
+// EntryMCPTool is the Entry of a cut one of Downshift's own MCP tools made to
+// its result (collect, status, diff, the information tools); FamilyMCPServer is
+// its Family. The row holds sizes only.
+const (
+	EntryMCPTool    = "mcp_tool"
+	FamilyMCPServer = Family("mcp-server")
+)
+
 // EventFrom builds the log record for a Result.
 func EventFrom(r Result, now time.Time) Event {
 	family := r.Family

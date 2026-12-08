@@ -122,6 +122,16 @@ func (p *cliProcess) Report() string {
 	return p.out.String()
 }
 
+// TailDropped is how many bytes the output bound removed from what the worker
+// printed. It counts only when Report falls back to the raw tail: a parsed
+// final report is not the tail, so the dropped bytes are not part of it.
+func (p *cliProcess) TailDropped() int {
+	if p.report != "" {
+		return 0
+	}
+	return p.out.Dropped()
+}
+
 // Stderr is the tail of the worker's standard error.
 func (p *cliProcess) Stderr() string { return p.errTail.String() }
 
