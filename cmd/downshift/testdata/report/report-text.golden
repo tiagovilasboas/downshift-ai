@@ -1,3 +1,5 @@
+downshift dev
+
 COMPACTION SAVINGS PER HARNESS (all time; tokens kept out of the context, per harness, never summed)
    claude-code    1.0k tokens saved
       output cut                           91% (3.9 KiB of 4.3 KiB)

@@ -123,6 +123,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The Compactor leads: it runs on every harness and OS with no
 	// model-rewrite channel, so it carries no platform risk. Per harness, in
 	// tokens, from the same exec-log rows the routing table reuses below.
+	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
 	printSummaryText(stdout, data.Summary, scope)
 
 	// The routed row, the rework per verdict, the plan lens and the per-harness
@@ -151,6 +152,10 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 // reportOut is the `--json` report: the comparison and its keys as before,
 // plus the Numbers every surface shares.
 type reportOut struct {
+	// Version and Commit name the binary that built the report, the same
+	// values `downshift version` prints.
+	Version string `json:"version"`
+	Commit  string `json:"commit,omitempty"`
 	readout.Report
 	// Summary is the head of the report: the per-harness compaction table for the window.
 	Summary        []paneRow               `json:"summary_by_harness"`
@@ -190,7 +195,9 @@ func buildReportOut(events []telemetry.Event, execEvents []execwrap.Event, nums 
 	efficiency := accounting.BuildEfficiency(events, scope)
 	perHarness := accounting.TokensByHarness(events, execEvents, scope, quotaByHarness(time.Now()))
 
+	version, commit := currentBuild()
 	return reportOut{
+		Version: version, Commit: commit,
 		Report: rep, Numbers: nums, CurrentHarness: currentHarness, ByHarness: segments,
 		WhySpawnsChanged: why, TokensByHarness: perHarness, CompactionByHarness: compactionRows(perHarness),
 		MainSessionWork: mainWork, CompactionDetail: detail, Efficiency: efficiency,
