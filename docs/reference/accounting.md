@@ -52,6 +52,13 @@ against it. Of those, the tokens whose spawn a Downshift rewrite moved are count
 spawn that already ran lower, by the caller's or the session's choice, is in the first figure
 and not in the second.
 
+- **The context sensor.** `context-compactions.jsonl` (`internal/sensor`) records what a cut
+  could save on Claude Code and Kiro tool output. Nothing is cut there, so its bytes are
+  potential: every summary row carries `basis: "potential"`, and they never join the totals.
+  `internal/archtest` forbids `accounting` and `execwrap` from importing the sensor, and
+  `TestSensorLogNeverReachesAccountingTotals` checks that a sensor record leaves `Compute`
+  unchanged. The exec ledger is the only source of cut bytes.
+
 ## Scopes
 
 `accounting.Compute` takes one scope for every surface: `ScopeDays` (last N days),
