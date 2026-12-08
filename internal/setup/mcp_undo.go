@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -50,6 +51,14 @@ func mcpUndo(o Options, targets []Target) int {
 			if ok {
 				edits = append(edits, p)
 			}
+		}
+	}
+	if !o.All {
+		n := len(edits) + len(steps)
+		edits = slices.DeleteFunc(edits, func(p Plan) bool { return !o.inLastRun(p.Path) })
+		steps = slices.DeleteFunc(steps, func(s mcpClaudeStep) bool { return o.lastRun == "" || o.cliStamp(s.target) != o.lastRun })
+		if n > len(edits)+len(steps) && o.Out != nil {
+			fmt.Fprintln(o.Out, "The MCP registration is kept; `downshift setup --undo --all` removes it")
 		}
 	}
 	if len(edits)+len(steps) == 0 {

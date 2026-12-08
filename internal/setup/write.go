@@ -42,10 +42,13 @@ func Write(p Plan, stamp string) (string, error) {
 	}
 	mode := os.FileMode(0o600)
 	bak := p.Path + BackupInfix + stamp
-	if p.Existed {
-		if st, err := os.Stat(p.Path); err == nil {
-			mode = st.Mode().Perm()
-		}
+	if st, err := os.Stat(p.Path); err == nil && p.Existed {
+		mode = st.Mode().Perm()
+	}
+	switch {
+	case hasRunCopy(p, stamp):
+		bak = "" // the copy from before this run stays
+	case p.Existed:
 		if dest, ok := storeOf(p.Bases).location(p.Path, stamp, false); ok && p.Loaded {
 			bak = dest
 		}
@@ -55,7 +58,7 @@ func Write(p Plan, stamp string) (string, error) {
 		if err := configfile.WriteAtomic(bak, p.Before, mode); err != nil {
 			return "", fmt.Errorf("backup: %w", err)
 		}
-	} else {
+	default:
 		marker := bak + ".new"
 		if dest, ok := storeOf(p.Bases).location(p.Path, stamp, true); ok {
 			marker = dest

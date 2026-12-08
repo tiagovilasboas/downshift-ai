@@ -14,7 +14,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
 
-// `downshift setup [harness...] [--dry-run] [--undo] [--yes]` wires every
+// `downshift setup [harness...] [--dry-run] [--undo [--all]] [--yes]` wires every
 // Downshift hook into the harness hook files listed in internal/setup/targets.go. It
 // merges (never replaces), is idempotent, shows a diff and keeps a backup.
 // The per-harness facts are data in setup.Targets; nothing here names a harness.
@@ -110,13 +110,15 @@ func wantsSetupWizard(o setup.Options, tty bool) bool {
 	return (o.TUI || tty) && !o.NoTUI && !o.Yes && !o.DryRun && !o.Undo
 }
 
-const setupUsage = `usage: downshift setup [harness...] [--dry-run] [--undo] [--yes] [--tui] [--no-tui] [--no-session-policy] [--you-should-know] [--no-plugin] [--no-mods] [--no-mcp] [--no-skills] [--no-steering] [--workers off|read|write] [--no-policy] [--keep-binaries] [--allow-unsafe-binary]
+const setupUsage = `usage: downshift setup [harness...] [--dry-run] [--undo [--all]] [--yes] [--tui] [--no-tui] [--no-session-policy] [--you-should-know] [--no-plugin] [--no-mods] [--no-mcp] [--no-skills] [--no-steering] [--workers off|read|write] [--no-policy] [--keep-binaries] [--allow-unsafe-binary]
 
 Wire every Downshift hook into the harnesses found on this machine.
   --tui                run interactive terminal UI onboarding
   --no-tui             disable interactive onboarding even in a terminal
   --dry-run            show the diff, write nothing
-  --undo               restore the latest backup of each hook file
+  --undo               take back the last setup run that changed these files
+  --all                with --undo: restore the latest backup of every file,
+                       however old, and remove the MCP registration
   --yes                do not ask before writing
   --no-session-policy  wire the hooks only: do not set the Claude Code
                        main-session policy (model opusplan, sessions start in

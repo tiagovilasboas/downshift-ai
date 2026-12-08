@@ -155,7 +155,7 @@ keeps a backup, and prints a diff (`--dry-run` first):
   `autoCompactWindow` is not written by setup; set it yourself if you want it.
 - `statusLine`: set only when none exists; someone else's is left alone with a note on chaining
   (`quota import --harness claude-code --source claude-statusline`).
-- `--undo` restores the latest backup of each hook file (a marker removes a file setup created).
+- `--undo` takes back the last run; `--undo --all` restores the latest backup of each file (a marker removes a file setup created).
 
 The plugin (`/plugin install downshift@downshift`, Claude Code 2.1.275+) carries the **same four
 hooks** from `hooks/hooks.json`, the `/downshift:status` command and the skills. It writes **no
@@ -163,7 +163,7 @@ settings**: no `opusplan`, no plan mode, no You should know, no statusline. Use 
 plugin hook and a settings hook with the same command both run, so every spawn would be routed
 twice. `setup` skips the hooks when `enabledPlugins["downshift@downshift"]` is true in the user
 settings file (policy and statusline still apply); `doctor` warns `plugin … every spawn is routed
-twice` when it finds both, and suggests `downshift setup --undo`. Detection reads the user file only.
+twice` when it finds both, and suggests `downshift setup --undo --all`. Detection reads the user file only.
 
 Mods (plugins with a hooks module that run inside Claude Code, 2.1.287+) are a third channel. Downshift ships one, the downshift-agents mod (a band and a `/ds-agents` pane that only observe; `downshift setup` installs it, `--no-mods` skips it, see [mods/downshift-agents](../../mods/downshift-agents/README.md)); the vendored third-party ones were removed on 2026-10-29. Two are recommended, not bundled: Anthropic's
 built-in You should know and the Token Weather sample

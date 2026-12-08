@@ -58,7 +58,7 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 		fmt.Fprintln(o.Out, "Not applied. Re-run with --yes to skip this question.")
 		return true, false
 	}
-	stamp := o.Now().UTC().Format("20060102T150405.000000")
+	stamp := o.runStamp()
 	for _, p := range plans {
 		if !p.Changed() {
 			continue

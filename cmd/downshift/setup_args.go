@@ -47,6 +47,8 @@ func parseSetupArgs(args []string, opts *setup.Options) (flags setupArgFlags, he
 			opts.DryRun = true
 		case a == "--undo":
 			opts.Undo = true
+		case a == "--all":
+			opts.All = true
 		case a == "--tui":
 			opts.TUI = true
 		case a == "--no-tui":

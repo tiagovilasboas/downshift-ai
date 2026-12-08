@@ -73,6 +73,7 @@ func TestPlanMcpJSON_NilStreamsNeverPanic(t *testing.T) {
 		Home:   home,
 		Binary: "/usr/local/bin/downshift",
 		Undo:   true,
+		All:    true,
 		Yes:    true,
 		Out:    nil,
 		Err:    nil,
@@ -105,6 +106,7 @@ func TestPlanMcpJSON_UndoRemovesOnlyDownshift(t *testing.T) {
 		Home:   home,
 		Binary: "/usr/local/bin/downshift",
 		Undo:   true,
+		All:    true,
 		Yes:    true,
 	}
 	target := Target{

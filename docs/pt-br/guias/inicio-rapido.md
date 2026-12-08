@@ -55,7 +55,7 @@ downshift setup
 1. **Varredura de Harnesses:** Detecta automaticamente instalações ativas do Claude Code, Codex, Cursor, OpenCode, Antigravity, Kiro IDE e KiroCrew.
 2. **Exibição Prévia de Diff:** Mostra exatamente o que será alterado ou adicionado nos arquivos de configuração do seu usuário (por exemplo, ganchos de `PreToolUse` / `PostToolUse`, registro do servidor MCP e skills como `ponytail` nos harnesses que declaram `SkillsDir`).
 3. **Confirmação Explícita:** Nada é gravado em disco sem o seu consentimento.
-4. **Criação de Backup:** Antes de qualquer alteração, o Downshift cria um backup dos arquivos originais permitindo restauração imediata com `downshift setup --undo`.
+4. **Criação de Backup:** Antes de qualquer alteração, o Downshift cria um backup dos arquivos originais permitindo desfazer a última execução com `downshift setup --undo` (ou restaurar tudo com `--undo --all`).
 
 Se preferir simular a execução sem alterar nada, utilize:
 

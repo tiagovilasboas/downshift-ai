@@ -9,7 +9,7 @@ var dailyHelp = map[string]string{
 	"setup": `downshift setup — Wire the hooks into every harness found (backup, diff, --undo)
 
 Usage:
-  downshift setup [harness...] [--dry-run] [--undo] [--yes] [--tui] [--no-tui] [--no-mcp]
+  downshift setup [harness...] [--dry-run] [--undo [--all]] [--yes] [--tui] [--no-tui] [--no-mcp]
 
 Flags:
   --tui                  Open the setup wizard even when stdin is not a terminal

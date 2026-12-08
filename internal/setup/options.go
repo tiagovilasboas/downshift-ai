@@ -15,7 +15,11 @@ type Options struct {
 	Names  []string
 	DryRun bool
 	Undo   bool
-	Yes    bool
+	// All makes Undo restore every file, not only those of the last run.
+	All bool
+	// stamp is shared by the writes of one run; lastRun is the run being undone.
+	stamp, lastRun string
+	Yes            bool
 	// TUI triggers interactive terminal UI setup.
 	TUI bool
 	// NoTUI disables automatic interactive terminal UI setup.

@@ -74,7 +74,7 @@ values, and refuses to print anything that does not pass. That check is continuo
 
 ## Afterwards: undo
 
-- `downshift setup --undo` restores your hook files from the backup `setup` made.
+- `downshift setup --undo` takes back the last `setup` run; add `--all` to restore every file `setup` wrote.
 - `downshift report clear --yes` again if you want the week's logs out of the way.
 
 ## What your export can and cannot show
