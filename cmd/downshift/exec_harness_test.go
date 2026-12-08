@@ -71,6 +71,21 @@ func TestInferExecHarness(t *testing.T) {
 	})
 }
 
+// shellEnvOf sets the first ShellEnv a harness declares (such as the variable
+// a Claude Code shell exports to its children).
+func shellEnvOf() map[string]string {
+	for _, n := range core.AllHarnessCaps() {
+		if n.Caps.ShellEnv != "" {
+			return map[string]string{n.Caps.ShellEnv: "cli"}
+		}
+	}
+	return nil
+}
+
+// A direct run (no --session, no --harness) inherits the environment of any
+// shell that started it, so its harness is never read from that environment:
+// a script started from a harness shell is not that harness's traffic. A hook
+// run (--session given) may still name its harness from the environment.
 func TestRunExec_HarnessInference(t *testing.T) {
 	var withSession []core.NamedCaps
 	for _, n := range core.AllHarnessCaps() {
@@ -95,8 +110,20 @@ func TestRunExec_HarnessInference(t *testing.T) {
 			wantHarness: "cursor",
 		},
 		{
-			name:        "single matching SessionEnv infers harness",
+			name:        "a harness env var on a direct run is not a harness",
 			args:        []string{"--"},
+			envs:        map[string]string{withSession[1].Caps.SessionEnv: "sess-2"},
+			wantHarness: "unknown",
+		},
+		{
+			name:        "a harness shell env var on a direct run is not a harness",
+			args:        []string{"--"},
+			envs:        shellEnvOf(),
+			wantHarness: "unknown",
+		},
+		{
+			name:        "hook run infers its harness from SessionEnv",
+			args:        []string{"--session=" + strings.Repeat("ab", 32), "--"},
 			envs:        map[string]string{withSession[1].Caps.SessionEnv: "sess-2"},
 			wantHarness: withSession[1].Harness,
 		},

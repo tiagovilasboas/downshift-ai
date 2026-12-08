@@ -32,7 +32,7 @@ func TestApplyRetrievals(t *testing.T) {
 	}{
 		{"nothing read back", []Event{keptRun(idA, 1000, 100)}, nil, []int64{900}, []int64{0}, 900},
 		{"partial read back", []Event{keptRun(idA, 1000, 100)}, map[string]int64{idA: 300}, []int64{600}, []int64{300}, 600},
-		{"read back larger than the saving", []Event{keptRun(idA, 1000, 100)}, map[string]int64{idA: 5000}, []int64{0}, []int64{5000}, 0},
+		{"read back larger than the saving", []Event{keptRun(idA, 1000, 100)}, map[string]int64{idA: 5000}, []int64{-4100}, []int64{5000}, -4100},
 		{"exactly the saving", []Event{keptRun(idA, 1000, 100)}, map[string]int64{idA: 900}, []int64{0}, []int64{900}, 0},
 		{"unknown id changes nothing", []Event{keptRun(idA, 1000, 100)}, map[string]int64{idB: 400}, []int64{900}, []int64{0}, 900},
 		{"run without a kept id", []Event{{RawBytes: 1000, EmittedBytes: 100, Compacted: true}}, map[string]int64{idA: 400}, []int64{900}, []int64{0}, 900},
@@ -40,7 +40,7 @@ func TestApplyRetrievals(t *testing.T) {
 			[]int64{0, 600}, []int64{900, 300}, 600},
 		{"two ids stay apart", []Event{keptRun(idA, 1000, 100), keptRun(idB, 2000, 200)}, map[string]int64{idA: 100, idB: 1800},
 			[]int64{800, 0}, []int64{100, 1800}, 800},
-		{"run that saved nothing", []Event{keptRun(idA, 100, 100)}, map[string]int64{idA: 50}, []int64{0}, []int64{50}, 0},
+		{"run that saved nothing", []Event{keptRun(idA, 100, 100)}, map[string]int64{idA: 50}, []int64{-50}, []int64{50}, -50},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

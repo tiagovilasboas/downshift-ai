@@ -23,7 +23,7 @@ func TestBuildWorkingMemory(t *testing.T) {
 	})
 
 	t.Run("sub_token_bytes", func(t *testing.T) {
-		execs := []execwrap.Event{{TS: ts, RawBytes: 10, EmittedBytes: 7, Compacted: true}}
+		execs := []execwrap.Event{{TS: ts, RawBytes: 10, EmittedBytes: 7, Compacted: true, Entry: "hook"}}
 		nums := Compute(nil, execs, Scope{Kind: ScopeDays, Days: 30})
 		wm := BuildWorkingMemory(nums)
 		if wm.BytesCompactedTotal != 3 || wm.TokensCompactedEstimate != 0 {
@@ -37,7 +37,7 @@ func TestBuildWorkingMemory(t *testing.T) {
 
 	t.Run("thousands_of_tokens", func(t *testing.T) {
 		// 1,324,000 saved bytes / 4 = 331,000 tokens -> 331k
-		execs := []execwrap.Event{{TS: ts, RawBytes: 1400000, EmittedBytes: 76000, Compacted: true}}
+		execs := []execwrap.Event{{TS: ts, RawBytes: 1400000, EmittedBytes: 76000, Compacted: true, Entry: "hook"}}
 		nums := Compute(nil, execs, Scope{Kind: ScopeDays, Days: 30})
 		wm := BuildWorkingMemory(nums)
 		if wm.TokensCompactedEstimate != 331000 || wm.BytesCompactedTotal != 1324000 || wm.CompactedCommands != 1 {

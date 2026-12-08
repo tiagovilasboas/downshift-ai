@@ -165,15 +165,16 @@ func TestBuildPeriods_JSONShapeHasNoMoney(t *testing.T) {
 }
 
 // A run whose raw output was read back with retrieve counts what it still
-// saved, the same figure report and the panel use (NetSavedBytes).
+// saved, the same figure report and the panel use (NetSavedBytes): a whole
+// read-back costs the emitted bytes again, so it subtracts from the day.
 func TestBuildPeriods_SubtractsRetrievedBytes(t *testing.T) {
 	ev := execAt("2026-11-05T10:00:00Z", "claude-code", 1000, 200)
 	ev.RetrievedBytes = 400
 	gone := execAt("2026-11-05T11:00:00Z", "claude-code", 1000, 200)
-	gone.RetrievedBytes = 1000 // read back whole: nothing left saved
+	gone.RetrievedBytes = 1000 // read back whole: -200 bytes
 	rows := BuildPeriods(nil, []execwrap.Event{ev, gone}, PeriodOptions{Per: PerDay, Now: time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)})
-	if len(rows) != 1 || len(rows[0].Harnesses) != 1 || rows[0].Harnesses[0].CompactionTokens != 100 {
-		t.Fatalf("rows = %+v, want 400 net bytes = 100 tokens", rows)
+	if len(rows) != 1 || len(rows[0].Harnesses) != 1 || rows[0].Harnesses[0].CompactionTokens != 50 {
+		t.Fatalf("rows = %+v, want 400-200 net bytes = 50 tokens", rows)
 	}
 }
 

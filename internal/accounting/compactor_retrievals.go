@@ -55,6 +55,8 @@ func compactorTotals(evs []execwrap.Event) Compactor {
 		Tokens:         sum.EstimatedTokensSaved,
 		RetrievedBytes: sum.RetrievedBytes,
 		RetrievedPct:   sum.RetrievedPct,
+		Refused:        sum.Refused,
+		Retrieves:      sum.Retrieves,
 	}
 }
 

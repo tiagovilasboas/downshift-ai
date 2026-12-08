@@ -45,14 +45,14 @@ func runExecOneEvent(t *testing.T) execwrap.Event {
 	return evs[0]
 }
 
-// With CLAUDE_CODE_ENTRYPOINT set to a valid client, the exec event records it
-// and attributes the harness to claude-code rather than unknown.
+// With CLAUDE_CODE_ENTRYPOINT set to a valid client, the exec event records
+// the client; a direct run does not take its harness from that variable.
 func TestRunExec_ClientFromEntrypoint(t *testing.T) {
 	t.Setenv(claudeClientEnv, "claude-desktop")
 
 	ev := runExecOneEvent(t)
-	if ev.Harness != "claude-code" {
-		t.Errorf("harness = %q, want %q", ev.Harness, "claude-code")
+	if ev.Harness != "unknown" {
+		t.Errorf("harness = %q, want %q", ev.Harness, "unknown")
 	}
 	if ev.Client != "claude-desktop" {
 		t.Errorf("client = %q, want %q", ev.Client, "claude-desktop")
