@@ -23,6 +23,9 @@ const (
 	MaxRatio     = 6.0
 	Fallback     = 4.0
 	MaxAge       = 7 * 24 * time.Hour
+	// MaxAgeUncalibrated is how long a measurement that did not calibrate is
+	// kept, so a deadline cut does not leave the user on Fallback for a week.
+	MaxAgeUncalibrated = 24 * time.Hour
 )
 
 // Step is what was added between two consecutive API turns of one chain: the
@@ -90,10 +93,14 @@ func (c Calibration) Calibrated() bool {
 	return c.Steps >= MinSteps && c.BytesPerToken >= MinRatio && c.BytesPerToken <= MaxRatio
 }
 
-// Stale reports whether c should be measured again: never measured, or older
-// than MaxAge.
+// Stale reports whether c should be measured again: never measured, older
+// than MaxAge, or not calibrated and older than MaxAgeUncalibrated.
 func (c Calibration) Stale(now time.Time) bool {
-	return c.At.IsZero() || now.Sub(c.At) > MaxAge
+	maxAge := MaxAge
+	if !c.Calibrated() {
+		maxAge = MaxAgeUncalibrated
+	}
+	return c.At.IsZero() || now.Sub(c.At) > maxAge
 }
 
 // Ratio is the bytes per token to divide by: the calibrated one, else Fallback.

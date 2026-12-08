@@ -99,7 +99,7 @@ type sessionTreeJSON struct {
 // by the tree, never a multi-session total: the tree is one session's view.
 func sessionWorkingMemory(events []telemetry.Event, hash string) accounting.WorkingMemory {
 	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash})
+	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: loadTokenCalibration()})
 	return accounting.BuildWorkingMemory(nums)
 }
 

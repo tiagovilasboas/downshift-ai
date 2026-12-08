@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // applyWindowedRetrievals re-computes RetrievedBytes on scopedExec using only
@@ -45,14 +46,14 @@ func applyWindowedRetrievals(scopedExec []execwrap.Event, retrievals []execwrap.
 
 // compactorTotals sums the scoped exec events with execwrap's own aggregation,
 // so the savings arithmetic exists once.
-func compactorTotals(evs []execwrap.Event) Compactor {
+func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor {
 	sum := execwrap.SummarizeEvents(evs)
 	return Compactor{
 		Commands:       sum.Commands,
 		Compacted:      sum.Compacted,
 		RawBytes:       sum.RawBytes,
 		SavedBytes:     sum.SavedBytes,
-		Tokens:         sum.EstimatedTokensSaved,
+		Tokens:         cal.Tokens(sum.SavedBytes),
 		RetrievedBytes: sum.RetrievedBytes,
 		RetrievedPct:   sum.RetrievedPct,
 		Refused:        sum.Refused,

@@ -89,9 +89,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The exec log is read as a whole and windowed by accounting.Compute, so the
 	// routing and the Compactor share the --days window.
 	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: days})
+	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
+	nums := accounting.Compute(events, execEvents, scope)
 
-	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
 	data := buildReportOut(events, execEvents, nums, days, scope)
 
 	if styledReportWanted && !asJSON && !asText {
@@ -117,7 +117,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The Compactor leads: it runs on every harness and OS with no
 	// model-rewrite channel, so it carries no platform risk. Per harness, in
 	// tokens, from the same exec-log rows the routing table reuses below.
-	printSummaryText(stdout, data.Summary, scope.Label())
+	printSummaryText(stdout, data.Summary, scope)
 
 	// The routed row, the rework per verdict, the plan lens and the per-harness
 	// completion lines are the canonical report; telemetry owns their wording

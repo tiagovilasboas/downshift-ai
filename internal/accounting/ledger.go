@@ -6,8 +6,7 @@ package accounting
 import (
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
-
-	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // Ledger is the token ledger every surface shows over one Scope, tokens only,
@@ -16,13 +15,17 @@ import (
 // routing: the Compactor estimate and the delegate workers.
 type Ledger struct {
 	// CompactorSaved is the output `downshift compactor` kept out of the
-	// context: saved bytes / execwrap.BytesPerToken. An estimate.
+	// context: saved bytes / Scope.Calibration's ratio. An estimate.
 	CompactorSaved int64 `json:"compactor_saved"`
 	// DirectSaved is the same estimate for the direct runs (Numbers.Direct),
 	// apart from CompactorSaved and never added to it.
 	DirectSaved int64 `json:"direct_saved,omitempty"`
-	// CompactorEstimate names how CompactorSaved was derived.
+	// CompactorEstimate names how CompactorSaved was derived: the ratio and
+	// whether it is calibrated (tokencalib.Calibration.Label).
 	CompactorEstimate string `json:"compactor_estimate"`
+	// TokenRatio is the bytes per token used, whether it is calibrated, on how
+	// many steps and from which log format.
+	TokenRatio tokencalib.View `json:"token_ratio"`
 	// Workers is the tokens the MCP delegate workers spent, per CLI. They are
 	// additional to the routed spawns, never part of them (see WorkerTokens). Absent when no
 	// worker ended in the scope; worker events carry no session, so a session
@@ -30,16 +33,14 @@ type Ledger struct {
 	Workers []WorkerTokens `json:"workers,omitempty"`
 }
 
-// compactorEstimateNote is the method behind Ledger.CompactorSaved.
-var compactorEstimateNote = fmt.Sprintf("estimate: saved bytes / %d", execwrap.BytesPerToken)
-
 // ledgerOf builds the Ledger from the Numbers Compute already holds, so the
 // ledger and every other figure share one window.
 func ledgerOf(n Numbers) Ledger {
 	return Ledger{
 		CompactorSaved:    n.Compactor.Tokens,
 		DirectSaved:       n.Direct.Tokens,
-		CompactorEstimate: compactorEstimateNote,
+		CompactorEstimate: n.Scope.Calibration.Label(),
+		TokenRatio:        n.Scope.Calibration.View(),
 		Workers:           n.workers,
 	}
 }

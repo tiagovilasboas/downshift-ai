@@ -96,8 +96,25 @@ func TestRatioTokensLabel(t *testing.T) {
 
 func TestStaleAndCache(t *testing.T) {
 	now := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
-	if !(Calibration{}).Stale(now) || (Calibration{At: now.Add(-time.Hour)}).Stale(now) || !(Calibration{At: now.Add(-MaxAge - time.Hour)}).Stale(now) {
-		t.Fatal("stale rule")
+	ok := Calibration{BytesPerToken: 2.2, Steps: MinSteps}
+	for _, tc := range []struct {
+		name string
+		c    Calibration
+		age  time.Duration
+		want bool
+	}{
+		{"never measured", Calibration{}, 0, true},
+		{"calibrated, a day old", ok, 25 * time.Hour, false},
+		{"calibrated, past a week", ok, MaxAge + time.Hour, true},
+		{"not calibrated, an hour old", Calibration{Steps: 3}, time.Hour, false},
+		{"not calibrated, past a day", Calibration{Steps: 3}, MaxAgeUncalibrated + time.Hour, true},
+	} {
+		if tc.age > 0 {
+			tc.c.At = now.Add(-tc.age)
+		}
+		if got := tc.c.Stale(now); got != tc.want {
+			t.Errorf("%s: Stale = %v, want %v", tc.name, got, tc.want)
+		}
 	}
 	path := filepath.Join(t.TempDir(), "state", FileName)
 	if got := Load(path); got.Calibrated() || !got.At.IsZero() {

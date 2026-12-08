@@ -11,6 +11,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // Scope kinds. Every surface (report, Agents panel, progress bar) asks Compute
@@ -28,6 +29,9 @@ type Scope struct {
 	Kind        string `json:"kind"`
 	Days        int    `json:"days,omitempty"`
 	SessionHash string `json:"session_hash,omitempty"`
+	// Calibration is the bytes per token behind every token estimate of the
+	// scope; the zero value is not calibrated and divides by 4.
+	Calibration tokencalib.Calibration `json:"-"`
 }
 
 // Label names the window for people: "last 30 days", "this session", "all time".
@@ -76,7 +80,7 @@ type Numbers struct {
 }
 
 // Compactor totals the exec log over one scope. Bytes are measured; Tokens is
-// SavedBytes / execwrap.BytesPerToken and is an estimate.
+// SavedBytes / Scope.Calibration's bytes per token and is an estimate.
 type Compactor struct {
 	Commands   int64 `json:"commands"`
 	Compacted  int64 `json:"compacted"`
@@ -141,7 +145,7 @@ func computeApplied(events []telemetry.Event, scopedExec []execwrap.Event, scope
 	n.Routing = routingForScope(scoped, events, scope)
 	n.ModelSwitched, n.EffortChanged, n.Held, n.HeldGuardrail, n.UpshiftNotApplied = countSpawns(scoped)
 	hook, direct := splitDirect(scopedExec)
-	n.Compactor, n.Direct = compactorTotals(hook), compactorTotals(direct)
+	n.Compactor, n.Direct = compactorTotals(hook, scope.Calibration), compactorTotals(direct, scope.Calibration)
 	n.TokensSavedEstimate = readout.TokensSavedEstimate(n.Compactor.Tokens)
 	n.workers = workerTokensOf(scoped)
 	n.Ledger = ledgerOf(n)

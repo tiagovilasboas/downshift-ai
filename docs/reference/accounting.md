@@ -11,7 +11,7 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 ```text
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
-Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / 4     # estimate: one token per 4 bytes, per harness
+Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / r     # estimate: r bytes per token, per harness
 (no sum of the two, and no sum across harnesses)
 ```
 
@@ -23,6 +23,19 @@ Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / 4     # estimate: on
   what the baseline model would have used.
 - Routing tokens come from each child's usage record. Compactor tokens are an
   estimate from the bytes of command output.
+- **The ratio r** is calibrated on the user's own session logs: the median
+  bytes of tool output per input token over clean tool-result steps (see
+  `token ratio` in [cli.md](cli.md#downshift-doctor)), cached in
+  `token-calibration.json`. Every surface only reads the cache; `downshift
+  doctor` and `downshift stats --recalibrate` measure it, never a hook. With
+  no valid calibration (under 30 steps, a ratio outside 1.5-6, or no Claude
+  Code log) r is 4. The same r applies to every harness, since it is the
+  model's tokenizer, labelled with its source. Byte figures do not change.
+- Every token label names r: `calibrated: 2.3 bytes/token on 621 of your
+  steps` or `estimate: saved bytes / 4, not calibrated`. The JSON ledger
+  (`report --json`, `stats --export`) and `session --panel` carry
+  `token_ratio`: `{bytes_per_token, calibrated, steps, source}`, where
+  `source` is the log format or `assumed`.
 
 ## What the account does not measure
 
@@ -120,7 +133,7 @@ summary := accounting.AggregateByHarness(execEvents)
 
 When publishing a token figure, include:
 
-1. **Compactor caveat:** "Compactor tokens are an estimate: bytes saved divided by four."
+1. **Compactor caveat:** "Compactor tokens are an estimate: bytes saved divided by the bytes per token calibrated on your sessions, or by four when not calibrated."
 2. **Routing caveat:** "Routing tokens are tokens that ran below the session model. They count the whole child, without modelling its extra turns."
 3. **Scope caveat:** "Tokens only, no money. Excludes quota, overage and quality trade-offs."
 
