@@ -166,6 +166,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `WorkerReadOnlyVerified` | yes | no | no | no | no | no | no | A read-only worker was verified unable to write. |
 | `SessionWideTranscript` | yes (nested spawn, 2026-11-06, Claude Code 2.1.319: transcript_path verified, nested spawn payload unverified) | no | no | no | no | no | no | A hook fired inside a subagent still gets the main session's `transcript_path`, so a nested spawn (a subagent spawning a subagent) cannot read its parent's model from it. With `agent_id` set the baseline is unknown and the spawn is held; no parent model is recorded. Other harnesses: nesting not assessed. See the note below. |
 | `ReplacesToolOutput` | yes (shell, search, read and other: Bash, Grep/Glob, Read >64 KiB, WebFetch and mcp__*) | no | no | no | no | no | no | A hook answer can replace a tool's result after the tool ran, before the model reads it. The shared post-run compaction (`internal/postrun`) runs only where this is declared. See [Replace tool output after the run](#replace-tool-output-after-the-run-2026-11-10). |
+| `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | no | no | no | no | no | The session-log reader behind the doctor row `fixed context`. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
 
 **Nested spawns (Claude Code 2.1.319, 2026-11-06).** Verified live: a `PreToolUse` hook fired inside a subagent (a Bash call) carries `agent_id` and `agent_type`, and its `session_id` and `transcript_path` equal the main session's; the subagent's own transcript appears only as `agent_transcript_path` on `SubagentStop`. Verified live: a subagent has no `Agent` tool, even when its definition lists one (two runs), so a nested `Agent` spawn could not be captured and its `PreToolUse` payload is **unverified**; routes that do nest (teammates, workflow agents) are not captured here either (workflow agents never reach `PreToolUse`, see the evidence note of 2026-10-11). The rule follows the documented hook input: a spawn with `agent_id` set and no model named by the call, the agent definition or the environment is held with an unknown baseline, and the main model is not recorded as its `parent_model`; a model the call names, or a parent model the mod reports, still routes as usual. Test: `TestHookE2E_ClaudeCodeNestedSpawn`. Telemetry keys decisions by the main session's hash, so a nested spawn counts under the main session, once. Detailed write-up and reconciliation: `docs/evidence/claude-code-nested-spawn-2026-11-07.md` and `docs/evidence/claude-execution-workflow-reconciliation-2026-11-07.md`.
 
@@ -1010,6 +1011,16 @@ From vendor pages, not a live run. Facts and source URLs:
 | `/swarm` | Coordinator, named workers, verifier; workers use the conversation's model unless asked | Not verified that workers pass through `invoke_subagent`; do not assume routing |
 | Plugins | `plugin.json` or `.antigravity-plugin/plugin.json` plus `skills/`, `rules/`, `agents/`, `mcp_config.json`, `hooks.json`; `.agents/plugins/` or `~/.gemini/config/plugins/` | Ships no Antigravity plugin; setup writes the hooks, MCP and skills files directly. A plugin rooted at this repository would also load the Claude `agents/*.md`, whose `tools` names are Claude's; the vendor [subagents page](https://antigravity.google/docs/subagents) says an unmapped name may hang the subagent, and the manifest has no field to move or exclude that folder. A plugin in a subfolder would need copies of `skills/` (docs read 2026-12-07; `agy` not run) |
 | Skills | `.agents/skills/`, `~/.gemini/config/skills/`, plugin `skills/` | Setup installs into the global folder only |
+
+## Fixed context per turn (`ContextLogFormat`, 2026-12-08)
+
+`downshift doctor` prints one `fixed context` row per harness whose session log it can read: the tokens of system prompt and tool definitions the harness resends every turn, and their share of input tokens. Only lengths and usage numbers are read, in memory, and nothing is persisted. The reader is chosen by `HarnessCapabilities.ContextLogFormat`, never by harness name.
+
+| Harness | Log | Status |
+|---|---|---|
+| claude-code | `~/.claude/projects` (`claude-jsonl`): `api-request-shape`, `api-request` and the usage on assistant records | measured; a session without `api-request-shape` is reported as not logging it |
+| codex | system part in `session_meta` only; tool definitions are not logged | not available yet (partial reader planned) |
+| cursor, opencode, kiro, kirocrew, antigravity | no readable request log is known | cannot provide it: empty `ContextLogFormat` |
 
 ## Revalidation
 
