@@ -85,6 +85,8 @@ type job struct {
 	// summary is a short, trimmed copy of the result or error, kept for the
 	// status view after the full delivery has been acknowledged and dropped.
 	summary string
+	// summaryRaw is the size of the summary text before the status cut.
+	summaryRaw int
 	// tokens is the usage recorded at finish; nil while running or when the CLI
 	// reported none. The status view reads this copy, never the live process.
 	tokens *Tokens

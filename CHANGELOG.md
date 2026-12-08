@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Token ratio calibrated on your sessions.** `downshift doctor` has a `token ratio` row: the median bytes of tool output per input token over the clean tool-result steps of your newest session logs (Claude Code today; 30 steps minimum, 1.5-6 band). Only the numbers are cached, in `token-calibration.json`, and measured again after 7 days or with `downshift stats --recalibrate`. Hooks never measure.
 
+### Fixed
+
+- **Downshift's own MCP cuts are logged.** `collect` (16,000-byte report cap, plus the bytes the worker tail dropped), `status` (240-byte summaries), `diff` (48,000-byte cap) and the info tools' 64 KiB shrink now write a ledger row (entry `mcp_tool`) when they cut. The server does not know the session, so these rows count as direct runs, outside the headline.
+
 ## [0.31.0] - 2026-12-08
 
 ### Added

@@ -112,12 +112,11 @@ func (d Deps) workersBlock() *workersBlock {
 		finished = finished[:maxWorkersShown]
 	}
 
-	for _, v := range active {
+	shown := append(active, finished...)
+	for _, v := range shown {
 		b.Shown = append(b.Shown, lineOf(v))
 	}
-	for _, v := range finished {
-		b.Shown = append(b.Shown, lineOf(v))
-	}
+	d.reportStatusCut(shown)
 	return b
 }
 
@@ -138,4 +137,17 @@ func lineOf(v workers.WorkerView) workerLine {
 		Summary:   v.Summary,
 		SessionID: v.SessionID,
 	}
+}
+
+// reportStatusCut reports the summary cut of the workers a status call shows,
+// one callback for the whole call.
+func (d Deps) reportStatusCut(shown []workers.WorkerView) {
+	raw, emitted := 0, 0
+	for _, v := range shown {
+		if len(v.Summary) < v.SummaryRaw {
+			raw += v.SummaryRaw
+			emitted += len(v.Summary)
+		}
+	}
+	d.reportCut("status", raw, emitted)
 }
