@@ -42,6 +42,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any) {
 		Balanced:         bal.on,
 		BalanceThreshold: bal.postThreshold,
 		Session:          telemetry.HashSessionID(in.Session),
+		Agent:            telemetry.HashAgentID(in.Agent),
 		PreWrapped:       wouldPreWrap(port.ID, raw),
 	})
 	if res.Considered {
