@@ -51,7 +51,8 @@ type Summary struct {
 	FoldedRuns       int64 `json:"folded_runs,omitempty"`
 	FoldedSavedBytes int64 `json:"folded_saved_bytes,omitempty"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context for
-	// the runs counted here. SavedBytes is already net of it.
+	// the runs counted here. SavedBytes is already net of all of it: it is the
+	// gross cut minus RetrievedBytes (see Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
@@ -171,7 +172,7 @@ func SummarizeEvents(evs []Event) Summary {
 			s.FoldedRuns++
 		}
 		s.RetrievedBytes += ev.RetrievedBytes
-		if saved := ev.NetSavedBytes(); saved > 0 {
+		if saved := ev.NetSavedBytes(); saved != 0 {
 			s.SavedBytes += saved
 			if ev.Folded {
 				s.FoldedSavedBytes += saved

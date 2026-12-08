@@ -273,7 +273,8 @@ rework, so the misrouted spawns can be found in the event log.
 The report opens with **COMPACTION SAVINGS PER HARNESS**, per harness and never summed, before the
 routed table. Each harness carries, for the whole window:
 tokens saved, the share of raw output cut (bytes, KiB and MiB), runs and compacted, hook runs against direct calls,
-bytes read back with `retrieve` (already subtracted), the spawns whose model or effort changed or that
+bytes read back with `retrieve` (already subtracted; a read-back larger than a run's cut makes that run's
+net negative), the spawns whose model or effort changed or that
 were held, and the share of subagent billable tokens that ran below the session model. `--json` carries
 these rows as `summary_by_harness`. Direct runs (a typed or scripted `downshift compact` with no
 hook) are one `direct` row of their own, never inside a harness's row; `downshift stats` prints them on

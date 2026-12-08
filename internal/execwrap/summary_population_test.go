@@ -44,3 +44,36 @@ func TestSummarizeEventsKeepsNonRunsApart(t *testing.T) {
 		})
 	}
 }
+
+// Every byte read back is subtracted: a read-back larger than a run's cut
+// makes that run's net negative instead of being dropped at zero, so
+// SavedBytes is always the gross cut minus RetrievedBytes.
+func TestSummarizeEventsSubtractsEveryReadBack(t *testing.T) {
+	cases := []struct {
+		name      string
+		retrieved map[string]int64
+		saved     int64
+		retrieve  int64
+	}{
+		{"no read back", nil, 1800, 0},
+		{"part of one cut", map[string]int64{"aaaaaaaaaaaa": 300}, 1500, 300},
+		{"whole raw of one run", map[string]int64{"aaaaaaaaaaaa": 1000}, 800, 1000},
+		{"more than both cuts", map[string]int64{"aaaaaaaaaaaa": 1000, "bbbbbbbbbbbb": 1500}, -700, 2500},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			evs := []Event{
+				{RawBytes: 1000, EmittedBytes: 100, Compacted: true, Kept: "aaaaaaaaaaaa"},
+				{RawBytes: 1000, EmittedBytes: 100, Compacted: true, Kept: "bbbbbbbbbbbb"},
+			}
+			s := SummarizeEvents(ApplyRetrievals(evs, c.retrieved))
+			if s.SavedBytes != c.saved || s.RetrievedBytes != c.retrieve {
+				t.Fatalf("saved %d retrieved %d, want %d %d", s.SavedBytes, s.RetrievedBytes, c.saved, c.retrieve)
+			}
+			var gross int64 = 1800
+			if s.SavedBytes != gross-s.RetrievedBytes {
+				t.Fatalf("saved %d is not gross %d minus read back %d", s.SavedBytes, gross, s.RetrievedBytes)
+			}
+		})
+	}
+}
