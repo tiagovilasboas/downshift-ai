@@ -124,3 +124,21 @@ func TestContextCompressRowIsDirect(t *testing.T) {
 		t.Fatal("context_compress must file under no_harness_env")
 	}
 }
+
+// An MCP tool cut row has no session: Compute counts it as a direct run, apart
+// from the headline, and it files under the no-harness reason.
+func TestMCPToolRowCountsAsDirect(t *testing.T) {
+	row := entryExec(execwrap.EntryMCPTool, "", "unknown", 20000, 16045)
+	row.Family = execwrap.FamilyMCPServer
+	hook := entryExec("hook", "s1", "claude-code", 1000, 100)
+	n := ComputeWithRetrievals(nil, []execwrap.Event{hook, row}, []execwrap.Retrieval{}, Scope{Kind: ScopeDays, Days: 30})
+	if n.Direct.Commands != 1 || n.Direct.SavedBytes != 3955 {
+		t.Fatalf("direct = %+v, want the mcp_tool row (3955 bytes saved)", n.Direct)
+	}
+	if n.Compactor.Commands != 1 || n.Compactor.SavedBytes != 900 {
+		t.Fatalf("headline = %+v, want only the hook run", n.Compactor)
+	}
+	if UnknownHarnessReason(execwrap.EntryMCPTool) != UnknownNoHarnessEnv {
+		t.Fatal("mcp_tool must file under no_harness_env")
+	}
+}
