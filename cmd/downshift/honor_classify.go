@@ -13,13 +13,33 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // portReaderFor is the transcript reader of a harness's port: nil for a
 // harness that exposes none, whose post-run rows then stay unverified. It is
 // the one place the honor check reaches an adapter.
 func portReaderFor(harness string) hookport.ReadToolResultsFunc {
-	return portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{})
+	return hashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{}))
+}
+
+// hashSessions hashes the session ids a read covered the way exec rows store
+// them, so the honor check can match a row to a transcript it read.
+func hashSessions(read hookport.ReadToolResultsFunc) hookport.ReadToolResultsFunc {
+	if read == nil {
+		return nil
+	}
+	return func(ids []string) hookport.ToolResults {
+		res := read(ids)
+		hashed := res.Sessions[:0:0]
+		for _, s := range res.Sessions {
+			if h := telemetry.HashSessionID(s); h != "" {
+				hashed = append(hashed, h)
+			}
+		}
+		res.Sessions = hashed
+		return res
+	}
 }
 
 // reportReadTimeout is the deadline of the transcript read behind `report`: a
@@ -54,7 +74,7 @@ type honorReadNote struct {
 func reportReaderFor(days int, now time.Time, note *honorReadNote) func(string) hookport.ReadToolResultsFunc {
 	opts := reportReadOptions(days, now)
 	return func(harness string) hookport.ReadToolResultsFunc {
-		read := portFor(harness).ReadToolResults.Bind(opts)
+		read := hashSessions(portFor(harness).ReadToolResults.Bind(opts))
 		if read == nil {
 			return nil
 		}
@@ -84,7 +104,7 @@ func honorRowsOf(rows []execwrap.Event) []postrun.HonorRow {
 	out := make([]postrun.HonorRow, 0, len(rows))
 	for _, ev := range rows {
 		at, _ := time.Parse(time.RFC3339, ev.TS) // zero when unparsable: unverified
-		out = append(out, postrun.HonorRow{KeptID: ev.Kept, EmittedBytes: ev.EmittedBytes, At: at})
+		out = append(out, postrun.HonorRow{KeptID: ev.Kept, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, Session: ev.Session, At: at})
 	}
 	return out
 }

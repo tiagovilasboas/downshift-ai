@@ -15,7 +15,12 @@ import (
 type HonorRow struct {
 	KeptID       string
 	EmittedBytes int64
-	At           time.Time
+	// RawBytes is the output before the cut (0 when unknown). A result at or
+	// above it is the uncut output, never a decorated cut.
+	RawBytes int64
+	// Session is the row's hashed session; empty when unknown.
+	Session string
+	At      time.Time
 }
 
 // HonorCounts says, per row, whether the harness showed the model the replaced
@@ -102,11 +107,12 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 		}
 		avail[s.ID][s.Bytes] += max(s.Count, 1)
 	}
+	covered := sessionSet(res.Sessions)
 	for _, r := range rows {
 		switch {
-		case !verifiable(r) || !res.Readable || outsideCoverage(r, res):
+		case !verifiable(r) || !res.Readable || outsideCoverage(r, res) || unreadSession(r, covered):
 			out = append(out, VerdictUnverified)
-		case takeResult(avail[r.KeptID], r.EmittedBytes):
+		case takeResult(avail[r.KeptID], r.EmittedBytes, r.RawBytes):
 			out = append(out, VerdictHonored)
 		case len(avail[r.KeptID]) > 0:
 			out = append(out, VerdictMismatch)
@@ -120,6 +126,26 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 }
 
 // verifiable reports whether a row has a join key and a length to join on.
+// sessionSet is the set of sessions a read covered; nil when the reader does not
+// say, so every row stays judged by coverage alone.
+func sessionSet(ids []string) map[string]bool {
+	if len(ids) == 0 {
+		return nil
+	}
+	m := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		m[id] = true
+	}
+	return m
+}
+
+// unreadSession reports whether row r belongs to a session whose transcript the
+// read did not cover (deleted, elsewhere, or outside the window): such a row
+// can only be unverified.
+func unreadSession(r HonorRow, read map[string]bool) bool {
+	return read != nil && r.Session != "" && !read[r.Session]
+}
+
 func verifiable(r HonorRow) bool { return r.KeptID != "" && r.EmittedBytes > 0 }
 
 // outsideCoverage reports whether the read cannot have seen row r.
@@ -127,14 +153,38 @@ func outsideCoverage(r HonorRow, res hookport.ToolResults) bool {
 	return !res.Since.IsZero() && (r.At.IsZero() || r.At.Before(res.Since))
 }
 
-// takeResult uses up one result of emitted-1 bytes, else one of emitted bytes.
-// It reports whether it found one.
-func takeResult(byLen map[int]int, emitted int64) bool {
+// decorationSlack is how many bytes a harness may add around a cut it
+// delivered: Claude Code numbers the lines of a Read result and appends system
+// reminders (measured: +4 to about +590 bytes). The kept id is only in the
+// emitted text, so a result that names it and is at most this much longer is
+// the cut, delivered with decoration.
+const decorationSlack = 1024
+
+// takeResult uses up one result of emitted-1 bytes, else one of emitted bytes,
+// else the shortest one up to decorationSlack longer that is still below the
+// raw size. It reports whether it found one.
+func takeResult(byLen map[int]int, emitted, raw int64) bool {
 	for _, n := range []int{int(emitted) - 1, int(emitted)} {
 		if byLen[n] > 0 {
 			byLen[n]--
 			return true
 		}
 	}
-	return false
+	best := -1
+	for n, c := range byLen {
+		if c <= 0 || int64(n) <= emitted || int64(n) > emitted+decorationSlack {
+			continue
+		}
+		if raw > 0 && int64(n) >= raw {
+			continue
+		}
+		if best < 0 || n < best {
+			best = n
+		}
+	}
+	if best < 0 {
+		return false
+	}
+	byLen[best]--
+	return true
 }

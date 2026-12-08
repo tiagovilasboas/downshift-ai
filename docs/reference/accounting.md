@@ -114,6 +114,14 @@ window, streamed with no size cap, a 30 s deadline. Files left unread are counte
 stderr with the reason, and their rows stay unverified. The Compactor figures carry
 `honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
 harness with no transcript reader, or a row outside the read's coverage, is unverified).
+A row is honored when a result naming its kept id has the emitted length, or is up to
+1,024 bytes longer and still below the raw size: Claude Code numbers the lines of a Read
+result and appends system reminders, and the kept id exists only in the emitted text. A
+row is not found only when the transcript of its own session was read (the reader returns
+the sessions it covered); a row whose session transcript is gone, such as a throwaway A/B
+workspace, is unverified. On Claude Code the common real case is an output above its
+~30 KB limit: Claude Code saves the original to a file and shows the model a ~2 KB
+preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
 honored. Only `report` runs the check; `stats` and the session panel stay gross of it and

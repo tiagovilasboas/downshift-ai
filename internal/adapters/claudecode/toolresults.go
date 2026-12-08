@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
@@ -130,6 +131,7 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 			continue
 		}
 		res.Readable = true
+		res.Sessions = append(res.Sessions, transcriptSession(f.path))
 		budget -= scan.read
 		first := scan.firstStamp
 		if first.IsZero() {
@@ -194,4 +196,15 @@ func listTranscripts(root string) []transcriptFile {
 	})
 	sort.Slice(files, func(i, j int) bool { return files[i].mtime.After(files[j].mtime) })
 	return files
+}
+
+// transcriptSession is the session a transcript file belongs to: its base name
+// for a session log, the parent session directory for a subagent log
+// (<session>/subagents/agent-*.jsonl).
+func transcriptSession(path string) string {
+	dir := filepath.Dir(path)
+	if filepath.Base(dir) == "subagents" {
+		return filepath.Base(filepath.Dir(dir))
+	}
+	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 }

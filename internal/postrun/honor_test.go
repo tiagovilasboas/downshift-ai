@@ -44,12 +44,26 @@ func TestClassifyHonor(t *testing.T) {
 			found(sample(idA, 1000)), HonorCounts{Honored: 1}},
 		{"length off by two is a mismatch", []HonorRow{row(idA, 1000)},
 			found(sample(idA, 998)), HonorCounts{Mismatch: 1}},
-		{"longer than emitted is a mismatch", []HonorRow{row(idA, 1000)},
-			found(sample(idA, 1001)), HonorCounts{Mismatch: 1}},
+		{"longer within the decoration slack is honored", []HonorRow{row(idA, 1000)},
+			found(sample(idA, 1240)), HonorCounts{Honored: 1}},
+		{"Read line numbers add a few bytes: honored", []HonorRow{row(idA, 133)},
+			found(sample(idA, 137)), HonorCounts{Honored: 1}},
+		{"longer than the slack is a mismatch", []HonorRow{row(idA, 1000)},
+			found(sample(idA, 2100)), HonorCounts{Mismatch: 1}},
+		{"at or above the raw size is a mismatch", []HonorRow{{KeptID: idA, EmittedBytes: 1000, RawBytes: 1200, At: t0}},
+			found(sample(idA, 1200)), HonorCounts{Mismatch: 1}},
 		{"pre-run marker with the same id and another length does not count", []HonorRow{row(idA, 1000)},
 			found(sample(idA, 4000)), HonorCounts{Mismatch: 1}},
 		{"one matching length among several candidates is honored", []HonorRow{row(idA, 1000)},
 			found(sample(idA, 4000), sample(idA, 999)), HonorCounts{Honored: 1}},
+		{"session whose transcript was not read is unverified, not not-found", []HonorRow{{KeptID: idA, EmittedBytes: 1000, Session: "gone", At: t0}},
+			func([]string) hookport.ToolResults {
+				return hookport.ToolResults{Readable: true, Sessions: []string{"other"}}
+			}, HonorCounts{Unverified: 1}},
+		{"session whose transcript was read and lacks the id is not found", []HonorRow{{KeptID: idA, EmittedBytes: 1000, Session: "read", At: t0}},
+			func([]string) hookport.ToolResults {
+				return hookport.ToolResults{Readable: true, Sessions: []string{"read"}}
+			}, HonorCounts{NotFound: 1}},
 		{"id absent from the transcripts is not found", []HonorRow{row(idA, 1000)},
 			found(sample(idB, 1000)), HonorCounts{NotFound: 1}},
 		{"no kept id is unverified", []HonorRow{row("", 1000)},

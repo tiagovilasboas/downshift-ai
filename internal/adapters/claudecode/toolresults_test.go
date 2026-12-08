@@ -408,3 +408,16 @@ func TestReadToolResultsCountsUnreadFilesAndWhy(t *testing.T) {
 		t.Fatalf("got %+v", res)
 	}
 }
+
+func TestTranscriptSessionNamesTheSessionOfMainAndSubagentLogs(t *testing.T) {
+	root := filepath.Join("projects", "-repo")
+	cases := map[string]string{
+		filepath.Join(root, "abc-123.jsonl"):                              "abc-123",
+		filepath.Join(root, "abc-123", "subagents", "agent-a1b2c3.jsonl"): "abc-123",
+	}
+	for path, want := range cases {
+		if got := transcriptSession(path); got != want {
+			t.Errorf("transcriptSession(%q) = %q, want %q", path, got, want)
+		}
+	}
+}

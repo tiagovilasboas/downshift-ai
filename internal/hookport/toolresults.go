@@ -37,6 +37,11 @@ type ToolResults struct {
 	// cap", "byte cap" or "unreadable"); both are empty/zero for a complete read.
 	FilesUnread  int
 	UnreadReason string
+	// Sessions are the session ids whose transcripts the read covered, as the
+	// harness names them (shared code hashes them). A row of another session
+	// cannot be judged "not found": its transcript was not read, or no longer
+	// exists.
+	Sessions []string
 }
 
 // ReadOptions are the limits of one transcript read. A zero field means the
