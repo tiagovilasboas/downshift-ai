@@ -22,9 +22,10 @@ import (
 // --since=D          look back window: 24h, 7d, 2w (alternative to --days)
 // --export           print a pasteable JSON summary for multi-user evidence
 // --by-harness       Markdown review table: spawns, tier, effort and linked tokens per harness
+// --recalibrate      measure bytes per token on your session logs now and cache it
 func runStats(args []string) int {
 	opts := readout.StatsOptions{Days: 30}
-	export := false
+	export, recalibrate := false, false
 	byHarness := false
 	daysSet, sinceSet := false, false
 	for _, arg := range args {
@@ -35,6 +36,8 @@ func runStats(args []string) int {
 			byHarness = true
 		case arg == "--detail":
 			opts.Detail = true
+		case arg == "--recalibrate":
+			recalibrate = true
 		case strings.HasPrefix(arg, "--days=") && len(arg) > len("--days="):
 			n, err := parseDaysFlag(strings.TrimPrefix(arg, "--days="))
 			if err != nil {
@@ -60,6 +63,10 @@ func runStats(args []string) int {
 		return 2
 	}
 
+	if recalibrate {
+		home, _ := os.UserHomeDir()
+		fmt.Fprintln(os.Stdout, "Token ratio: "+tokenCalibrationText(refreshTokenCalibration(home, true)))
+	}
 	events, err := telemetry.ReadEvents()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error reading event log: %v\n", err)
