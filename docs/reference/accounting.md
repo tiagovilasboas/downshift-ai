@@ -83,6 +83,7 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
 | `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (apart from the headline) and files under `no_harness_env` |
+| `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
 
 ### Why a row is under the `unknown` harness
@@ -93,7 +94,7 @@ Markdown) to the `unknown` harness's compaction detail. Codes, derived from
 
 | Code | Meaning |
 |---|---|
-| `no_harness_env` | `entry` is `direct`: compact ran outside any hook |
+| `no_harness_env` | `entry` is `direct`, `context_compress` or `mcp_tool`: the cut ran outside any hook |
 | `post_tool_use` | `entry` is `post_tool_use`: the post-run hook found no harness |
 | `hook_no_harness` | `entry` is `hook`, yet no harness was identified |
 | `legacy_row` | no `entry`: written before the field existed |

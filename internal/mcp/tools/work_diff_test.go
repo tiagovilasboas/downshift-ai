@@ -205,3 +205,42 @@ func TestDiffHandlerUnknownAndReadOnly(t *testing.T) {
 type readOnlyInner struct{}
 
 func (readOnlyInner) Launch(workers.Spec) (workers.Process, error) { return finishedProc{}, nil }
+
+// bigInner is a write worker whose new file is far over the diff cap.
+type bigInner struct{}
+
+func (bigInner) Launch(s workers.Spec) (workers.Process, error) {
+	_ = os.WriteFile(filepath.Join(s.Dir, "big.txt"), []byte(strings.Repeat("a line of text\n", 6000)), 0o644)
+	return finishedProc{}, nil
+}
+
+// A diff over the cap reports its cut; a small one reports nothing.
+func TestDiffReportsItsCut(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		inner workers.Launcher
+		cut   bool
+	}{{"over the cap", bigInner{}, true}, {"small", editingInner{}, false}} {
+		t.Run(c.name, func(t *testing.T) {
+			q := workers.New(workers.Routes(readOnlyInner{}, workers.WorktreeLauncher(c.inner)), 1, time.Now)
+			t.Cleanup(q.Close)
+			var got []cutCall
+			d := Deps{Strain: fakeStrain{}, Work: q, WriteEnabled: true, Root: gitInit(t),
+				Cut: func(tool string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }}
+			id := runDiffJob(t, d)
+			res, err := d.diff(context.Background(), json.RawMessage(`{"job_id":"`+id+`"}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !c.cut {
+				if len(got) != 0 {
+					t.Fatalf("nothing cut, got %+v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].tool != "diff" || got[0].raw <= 48000 || got[0].emitted >= got[0].raw || !strings.Contains(res.Text, "dropped") {
+				t.Fatalf("cut = %+v", got)
+			}
+		})
+	}
+}

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Token estimates use the calibrated ratio.** The token ledger, `tokens_saved_estimate`, the per-harness, per-period and per-family tables, `report` (text and JSON), `stats` and `session --panel` divide saved bytes by the calibrated bytes per token instead of 4, and every label says which ratio was used (`calibrated: 2.3 bytes/token on 621 of your steps` or `estimate: saved bytes / 4, not calibrated`). The JSON ledger and the panel add `token_ratio`. Byte figures are unchanged. A measurement that did not calibrate is measured again after a day, not a week.
 
+### Fixed
+
+- **Downshift's own MCP cuts are logged.** `collect` (16,000-byte report cap, plus the bytes the worker tail dropped), `status` (240-byte summaries), `diff` (48,000-byte cap) and the info tools' 64 KiB shrink now write a ledger row (entry `mcp_tool`) when they cut. The server does not know the session, so these rows count as direct runs, outside the headline.
+
 ## [0.31.0] - 2026-12-08
 
 ### Added

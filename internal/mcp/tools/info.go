@@ -142,7 +142,10 @@ type Deps struct {
 	// Workers is the worker setting resolved at start; the zero value is off.
 	Workers WorkerState
 	// OnCall records one plan or delegate call for adoption; nil records nothing.
-	OnCall  func(tool, code string, c CallCounts)
+	OnCall func(tool, code string, c CallCounts)
+	// Cut reports one tool result that was shortened: raw and emitted bytes,
+	// sizes only, never text. Called only when emitted < raw; nil reports nothing.
+	Cut     func(tool string, raw, emitted int)
 	Version string
 }
 
@@ -181,6 +184,7 @@ type outcome struct {
 	harnesses []string
 	shrink    shrinkFunc
 	next      string
+	tool      string
 }
 
 // build wraps run with argument parsing, the strain block and the envelope.
@@ -196,6 +200,7 @@ func (d Deps) build(name, desc, schema string, fields []string, fn run) Tool {
 			if err != nil {
 				return Result{}, err
 			}
+			out.tool = name
 			return d.envelope(ctx, out)
 		},
 	}
