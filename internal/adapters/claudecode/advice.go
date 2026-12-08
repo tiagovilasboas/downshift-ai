@@ -27,3 +27,17 @@ func adviseOrAllow(d core.Decision) Output {
 	}
 	return Output{HookSpecificOutput: &HookSpecificOutput{HookEventName: "PreToolUse", AdditionalContext: note}}
 }
+
+// AddedContext is the text this answer puts in the model's context, with its
+// source ("advice" for the PreToolUse note, "nudge" for the PostToolUse one),
+// so the shared hook runners can log its size. "" when there is none.
+func (o Output) AddedContext() (source, text string) {
+	h := o.HookSpecificOutput
+	if h == nil || h.AdditionalContext == "" {
+		return "", ""
+	}
+	if h.HookEventName == "PostToolUse" {
+		return "nudge", h.AdditionalContext
+	}
+	return "advice", h.AdditionalContext
+}

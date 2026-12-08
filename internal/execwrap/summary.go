@@ -62,6 +62,45 @@ type Summary struct {
 	// Commands, RawBytes or any other figure above.
 	Refused   int64 `json:"refused,omitempty"`
 	Retrieves int64 `json:"retrieves,omitempty"`
+	// AddedBytes is the text Downshift added to the model's context (added
+	// rows, Event.AddedBytes). SavedBytes is already net of it, so it can be
+	// negative. GrossCutBytes is the cut before read-back and added context:
+	// SavedBytes + RetrievedBytes + AddedBytes.
+	AddedBytes    int64 `json:"added_bytes,omitempty"`
+	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
+	// Honor counts the post-run rows the transcript check classified (nil when
+	// none was). NotHonoredBytes is the cut of the not-found rows, already left
+	// out of SavedBytes; GrossCutBytes adds it back.
+	Honor           *HonorCounts `json:"honor,omitempty"`
+	NotHonoredBytes int64        `json:"not_honored_bytes,omitempty"`
+}
+
+// HonorCounts is how many classified post-run rows the harness honored (the
+// model got the cut output), did not (not found in the transcript) or could
+// not be checked (no transcript, no kept id, outside the read's coverage).
+type HonorCounts struct {
+	Honored    int64 `json:"honored"`
+	NotFound   int64 `json:"not_found"`
+	Unverified int64 `json:"unverified"`
+}
+
+// addHonor counts one row's verdict.
+func (s *Summary) addHonor(ev Event) {
+	if ev.Honor == "" {
+		return
+	}
+	if s.Honor == nil {
+		s.Honor = &HonorCounts{}
+	}
+	switch ev.Honor {
+	case HonorHonored:
+		s.Honor.Honored++
+	case HonorNotFound:
+		s.Honor.NotFound++
+		s.NotHonoredBytes += ev.NotHonoredBytes()
+	default:
+		s.Honor.Unverified++
+	}
 }
 
 // PassthroughNotRecorded is the PassthroughByReason key of a not-compacted row
@@ -93,11 +132,15 @@ func (s *Summary) addPassthrough(ev Event) {
 
 // addNotARun counts a row that ran no program apart from the runs.
 func (s *Summary) addNotARun(ev Event) {
-	if ev.Passthrough == PassthroughRefused {
+	switch ev.Passthrough {
+	case PassthroughRefused:
 		s.Refused++
-		return
+	case PassthroughAdded:
+		s.AddedBytes += ev.AddedBytes
+		s.SavedBytes += ev.NetSavedBytes()
+	default:
+		s.Retrieves++
 	}
-	s.Retrieves++
 }
 
 // addFailure counts a failing run, apart by family and by whether it was
@@ -151,6 +194,7 @@ func SummarizeEvents(evs []Event) Summary {
 			continue
 		}
 		s.Commands++
+		s.addHonor(ev)
 		if ev.Compacted {
 			s.Compacted++
 			if s.CompactedByFamily == nil {
@@ -190,6 +234,7 @@ func SummarizeEvents(evs []Event) Summary {
 	if s.RetrievedBytes > 0 && grossCut > 0 {
 		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(grossCut))
 	}
+	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes + s.NotHonoredBytes
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken
 	return s
 }

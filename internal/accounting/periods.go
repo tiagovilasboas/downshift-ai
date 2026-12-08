@@ -174,7 +174,8 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 	saved := map[[2]string]int64{}
 	for _, ev := range execEvents {
 		t, ok := parseStamp(ev.TS)
-		if !ok || !in(t) || ev.NotARun() {
+		added := ev.Passthrough == execwrap.PassthroughAdded
+		if !ok || !in(t) || (ev.NotARun() && !added) {
 			continue
 		}
 		h := ev.Harness
@@ -183,6 +184,10 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 		}
 		k := [2]string{o.periodKey(t), h}
 		c := cell(k[0], k[1])
+		if added {
+			saved[k] += ev.NetSavedBytes()
+			continue
+		}
 		c.Commands++
 		if ev.Compacted {
 			c.Compacted++

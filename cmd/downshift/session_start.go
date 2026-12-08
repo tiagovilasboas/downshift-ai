@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
 
 // sessionStartContext is the line put into the session's context at start. It is
@@ -19,6 +21,12 @@ const sessionStartContext = "Downshift is installed. You choose the model and ef
 // It reads nothing from its input and fails open: any write error is ignored,
 // because a hook that prints nothing leaves the session as it was.
 func runClaudeCodeSessionStart(out io.Writer) int {
+	return runSessionStartFor(out, "claude-code")
+}
+
+// runSessionStartFor writes the context line and logs its size as added
+// context for harness (bytes only, no session: the hook reads no input).
+func runSessionStartFor(out io.Writer, harness string) int {
 	payload := map[string]any{
 		"hookSpecificOutput": map[string]string{
 			"hookEventName":     "SessionStart",
@@ -30,6 +38,7 @@ func runClaudeCodeSessionStart(out io.Writer) int {
 		return 0
 	}
 	_, _ = fmt.Fprintln(out, string(b))
+	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, "", len(sessionStartContext))
 	return 0
 }
 
@@ -37,5 +46,5 @@ func runClaudeCodeSessionStart(out io.Writer) int {
 // additionalContext wire (Kiro, Codex). Falls back to empty output if unknown.
 func runSessionStart(out io.Writer, harness string) int {
 	// Kiro and Codex use the same wire format as Claude Code.
-	return runClaudeCodeSessionStart(out)
+	return runSessionStartFor(out, harness)
 }

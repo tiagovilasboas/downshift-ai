@@ -4,6 +4,8 @@
 package accounting
 
 import (
+	"time"
+
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
 
@@ -14,7 +16,32 @@ func ReadExecEvents() ([]execwrap.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return execwrap.ReadEvents(path)
+	evs, err := execwrap.ReadEvents(path)
+	skips, _ := ReadSkipEvents()
+	return append(evs, advisedAsAdded(skips)...), err
+}
+
+// advisedAsAdded turns each advised skip row (the shell advise text Downshift
+// added when it blocked a call) into an added-context row, so it is netted
+// once from the skips log and never written a second time. The skip row has
+// no session, so it belongs to the harness scope only.
+func advisedAsAdded(skips []execwrap.SkipEvent) []execwrap.Event {
+	var out []execwrap.Event
+	for _, sk := range skips {
+		if sk.Reason != execwrap.SkipAdvised || sk.Bytes <= 0 {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339, sk.TS)
+		if err != nil {
+			t = time.Time{}
+		}
+		ev := execwrap.AddedEvent(execwrap.EntryAddedShellAdvise, sk.Harness, "", sk.Bytes, t)
+		if err != nil {
+			ev.TS = sk.TS
+		}
+		out = append(out, ev)
+	}
+	return out
 }
 
 // ReadSkipEvents reads the skip log of the state directory: the Bash calls the

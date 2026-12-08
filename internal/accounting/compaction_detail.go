@@ -72,6 +72,9 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 		return acc[h]
 	}
 	for _, ev := range scopeExec(execEvents, scope, now) {
+		if ev.Passthrough == execwrap.PassthroughAdded {
+			continue // added context is netted in the totals, it is not a run
+		}
 		a := get(ev.Harness)
 		a.addRun(ev)
 		if isUnknownHarness(ev.Harness) {

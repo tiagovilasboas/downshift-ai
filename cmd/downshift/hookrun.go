@@ -166,6 +166,9 @@ func runHookAdapter[E any](
 		responded = true
 		rc = code
 		fate.denied = code != 0
+		if !fate.denied {
+			recordAddedContext(harness, sessionHash, out)
+		}
 	}
 	fmt.Fprint(os.Stderr, fate.stderrLine(correlationID))
 	warnSessionUnknown(decision)
