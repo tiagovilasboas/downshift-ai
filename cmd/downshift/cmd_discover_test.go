@@ -48,7 +48,7 @@ func TestRenderDiscoverCoverageAndDedup(t *testing.T) {
 		"Coverage (compacted output / total tool output):",
 		"bash       200 B / 1000 B (20.0%)",
 		"non-bash   0 B / 1000 B (0.0%)",
-		"total      200 B / 2.0 KB (10.0%)",
+		"total      200 B / 2.0 KiB (10.0%)",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("renderDiscover output missing %q:\n%s", want, text)
@@ -97,7 +97,7 @@ func TestRunDiscoverPostRunMCPCoverage(t *testing.T) {
 	if strings.Contains(text, "non-bash   0 B /") || strings.Contains(text, "(0.0%)\n  total") {
 		t.Fatalf("expected non-zero non-bash coverage, got:\n%s", text)
 	}
-	if !strings.Contains(text, "non-bash   973 B / 1.9 KB (50.0%)") {
+	if !strings.Contains(text, "non-bash   973 B / 1.9 KiB (50.0%)") {
 		t.Fatalf("unexpected non-bash coverage line:\n%s", text)
 	}
 }

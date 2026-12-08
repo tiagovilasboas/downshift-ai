@@ -35,7 +35,7 @@ func appendPanelFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	recent := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), RawBytes: 400, EmittedBytes: 100, Compacted: true}
+	recent := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), Entry: "hook", RawBytes: 400, EmittedBytes: 100, Compacted: true}
 	if err := execwrap.Append(execPath, recent); err != nil {
 		t.Fatal(err)
 	}

@@ -37,7 +37,11 @@ const allowlistedFlag = "--allowlisted"
 // unless --session is given. This avoids attributing direct calls to a harness
 // they did not originate from (audit A22). --harness=<name> names the harness
 // when its shell exports no session variable: the hook rewrite and the
-// steering setup writes both add it; an unknown name is ignored.
+// steering setup writes both add it; an unknown name is ignored. Only a hook
+// run (--session given) falls back to the harness environment for its
+// harness; a direct run without --harness is "unknown", because a script
+// started from a harness shell inherits that shell's variables and is not
+// that harness's traffic.
 func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	session, harness, entry := "", "", "direct"
 	for len(args) > 0 {
@@ -54,7 +58,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		args = args[1:]
 	}
-	if harness == "" {
+	if harness == "" && entry == "hook" {
 		harness = inferExecHarness(os.Getenv)
 	}
 	if harness == "" {
