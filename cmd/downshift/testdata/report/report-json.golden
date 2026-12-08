@@ -248,7 +248,8 @@
       "honor": {
         "honored": 0,
         "not_found": 0,
-        "unverified": 1
+        "unverified": 1,
+        "unverified_no_key": 1
       },
       "compactor_hook_commands": 1,
       "compactor_direct_commands": 0,
@@ -308,7 +309,8 @@
       "honor": {
         "honored": 0,
         "not_found": 0,
-        "unverified": 1
+        "unverified": 1,
+        "unverified_no_key": 1
       }
     },
     "direct": {

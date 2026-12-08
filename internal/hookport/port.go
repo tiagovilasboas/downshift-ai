@@ -44,7 +44,7 @@ type Port struct {
 	// from the harness's own transcript, so `doctor` can tell whether a
 	// replaced output was used. Nil means the harness offers none: its post-run
 	// rows stay unverified.
-	ReadToolResults ReadToolResultsFunc
+	ReadToolResults ReadToolResultsWithFunc
 }
 
 // UsageOutFunc is UsageFunc that may also return the hook's stdout. A nil

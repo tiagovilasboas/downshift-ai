@@ -82,6 +82,10 @@ type HonorCounts struct {
 	Honored    int64 `json:"honored"`
 	NotFound   int64 `json:"not_found"`
 	Unverified int64 `json:"unverified"`
+	// UnverifiedNoKey is the part of Unverified with no join key at all: no
+	// kept id and no tool-call id (rows logged before the tool-call id, or by a
+	// harness that names none).
+	UnverifiedNoKey int64 `json:"unverified_no_key,omitempty"`
 }
 
 // addHonor counts one row's verdict.
@@ -100,6 +104,9 @@ func (s *Summary) addHonor(ev Event) {
 		s.NotHonoredBytes += ev.NotHonoredBytes()
 	default:
 		s.Honor.Unverified++
+		if ev.Kept == "" && ev.ToolUse == "" {
+			s.Honor.UnverifiedNoKey++
+		}
 	}
 }
 

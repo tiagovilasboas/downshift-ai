@@ -66,3 +66,15 @@ func TestAdvisedSkipIsNettedOnce(t *testing.T) {
 		t.Errorf("added = %d, want 400", got)
 	}
 }
+
+// An advised skip keeps its hashed session, so a session-scoped report nets it.
+func TestAdvisedSkipKeepsItsSessionForTheSessionScope(t *testing.T) {
+	ts := time.Now().UTC().Format(time.RFC3339)
+	evs := advisedAsAdded([]execwrap.SkipEvent{
+		{TS: ts, Reason: execwrap.SkipAdvised, Harness: "cursor", Bytes: 400, Session: "hash-a"},
+		{TS: ts, Reason: execwrap.SkipAdvised, Harness: "cursor", Bytes: 50},
+	})
+	if got := Compute(nil, evs, Scope{Kind: ScopeSession, SessionHash: "hash-a"}).Compactor.AddedBytes; got != 400 {
+		t.Errorf("session-scoped added = %d, want 400", got)
+	}
+}

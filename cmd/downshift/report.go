@@ -92,7 +92,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// Post-run cuts the harness did not show the model are not savings: the
 	// report checks them against the transcripts (stats and the panel stay
 	// gross of it, the transcript read is too heavy for a refreshed panel).
-	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(portReaderFor))
+	var honorNote honorReadNote
+	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(reportReaderFor(days, time.Now(), &honorNote)))
+	honorNote.print(stderr)
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
 	nums := accounting.Compute(events, execEvents, scope)
 

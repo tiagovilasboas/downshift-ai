@@ -107,13 +107,26 @@ a session scope leaves it out. Repeat-read and dedup pointers are already net in
 they replace and are not counted again.
 
 `report` also checks every compacted `post_tool_use` row against the harness's own
-transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one bounded read per
-harness through the port's `ReadToolResults`). The Compactor figures carry
+transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one read per harness
+through the port's `ReadToolResults`). A hook or `doctor` read is bounded (8 MiB per file,
+64 MiB, 3 s); `report` passes wider `ReadOptions`: every transcript modified inside the
+window, streamed with no size cap, a 30 s deadline. Files left unread are counted on
+stderr with the reason, and their rows stay unverified. The Compactor figures carry
 `honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
 harness with no transcript reader, or a row outside the read's coverage, is unverified).
+A row is honored when a result naming its kept id has the emitted length, or is up to
+1,024 bytes longer and still below the raw size: Claude Code numbers the lines of a Read
+result and appends system reminders, and the kept id exists only in the emitted text. A
+row is not found only when the transcript of its own session was read (the reader returns
+the sessions it covered); a row whose session transcript is gone, such as a throwaway A/B
+workspace, is unverified. On Claude Code the common real case is an output above its
+~30 KB limit: Claude Code saves the original to a file and shows the model a ~2 KB
+preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
-honored. Only `report` runs the check; `stats` and the session panel stay gross of it.
+honored. Only `report` runs the check; `stats` and the session panel stay gross of it and
+say so: `stats` prints a one-line note when the log has post-run cuts, and the panel JSON
+carries `honor_checked: false` with an `honor_hint` pointing at `downshift report`.
 
 ### Why a row is under the `unknown` harness
 

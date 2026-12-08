@@ -77,3 +77,13 @@ func TestSummarizeEventsSubtractsEveryReadBack(t *testing.T) {
 		})
 	}
 }
+
+func TestSummaryCountsUnverifiedNoKey(t *testing.T) {
+	post := func(kept, tu string) Event {
+		return Event{Entry: "post_tool_use", Compacted: true, Kept: kept, ToolUse: tu, Honor: HonorUnverified}
+	}
+	s := SummarizeEvents([]Event{post("", ""), post("", ""), post("", "h"), post("abc", "")})
+	if s.Honor == nil || s.Honor.Unverified != 4 || s.Honor.UnverifiedNoKey != 2 {
+		t.Fatalf("honor = %+v, want 4 unverified, 2 with no key", s.Honor)
+	}
+}
