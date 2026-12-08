@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -143,12 +144,4 @@ func reportClearFound(dir string) ([]clearFile, int64) {
 }
 
 // humanBytes renders a byte count for people: B, KB or MB.
-func humanBytes(n int64) string {
-	switch {
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
-	}
-	return fmt.Sprintf("%d B", n)
-}
+func humanBytes(n int64) string { return accounting.FormatBytes(n) }

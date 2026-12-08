@@ -48,8 +48,13 @@ type Numbers struct {
 	// Routing is, per harness, the billable tokens that ran below the session
 	// model, from readout.RoutingTokens over the scoped events. No total.
 	Routing readout.RoutingView `json:"routing"`
-	// Compactor is the shell-output compression over the same scope.
+	// Compactor is the shell-output compression over the same scope: the runs
+	// a harness hook routed or a session owns. Direct runs are never in it.
 	Compactor Compactor `json:"compactor"`
+	// Direct is the direct runs of the scope (isDirectExec: a typed or scripted
+	// `downshift compact` with no hook), totalled apart and never added to
+	// Compactor, the ledger or TokensSavedEstimate. A session scope has none.
+	Direct Compactor `json:"direct"`
 	// ModelSwitched and EffortChanged split the spawns Downshift changed.
 	ModelSwitched int `json:"model_switched"`
 	EffortChanged int `json:"effort_changed"`
@@ -83,6 +88,10 @@ type Compactor struct {
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via retrieve.
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
+	// Refused and Retrieves are the rows that ran no program, apart from
+	// Commands and RawBytes (execwrap.Summary).
+	Refused   int64 `json:"refused,omitempty"`
+	Retrieves int64 `json:"retrieves,omitempty"`
 }
 
 // Display is the final text of the figures, so no surface formats them again.
@@ -96,6 +105,8 @@ type Display struct {
 	Compactor  string `json:"compactor"`
 	// Ledger is LedgerLine(Numbers.Ledger, Scope).
 	Ledger string `json:"ledger"`
+	// Direct is DirectScopeLine(Numbers.Direct, Scope); "" with no direct run.
+	Direct string `json:"direct,omitempty"`
 }
 
 // Compute returns the Numbers for scope. It is pure: the caller reads the
@@ -103,7 +114,7 @@ type Display struct {
 //
 // Exec events carry a session only from #433 on. For ScopeSession, an exec
 // event with no session belongs to no session and is left out; for the other
-// scopes every exec event in the window counts. Telemetry decisions with no
+// scopes every exec event in the window counts, the direct ones in Direct. Telemetry decisions with no
 // session id count in Routing but not in the spawn counts, because
 // readout.BuildPanel reads one session at a time.
 func Compute(events []telemetry.Event, execEvents []execwrap.Event, scope Scope) Numbers {
@@ -117,13 +128,20 @@ func ComputeWithRetrievals(events []telemetry.Event, execEvents []execwrap.Event
 }
 
 func computeAt(events []telemetry.Event, execEvents []execwrap.Event, retrievals []execwrap.Retrieval, scope Scope, now time.Time) Numbers {
+	scopedExec := scopeExec(execEvents, scope, now)
+	return computeApplied(events, applyWindowedRetrievals(scopedExec, retrievals, scope, now), scope)
+}
+
+// computeApplied is Compute over exec events already scoped and already
+// carrying their RetrievedBytes, so a caller that splits one window (per
+// harness) applies the retrieval log once.
+func computeApplied(events []telemetry.Event, scopedExec []execwrap.Event, scope Scope) Numbers {
 	scoped := scopeTelemetry(events, scope)
 	n := Numbers{Scope: scope}
 	n.Routing = routingForScope(scoped, events, scope)
 	n.ModelSwitched, n.EffortChanged, n.Held, n.HeldGuardrail, n.UpshiftNotApplied = countSpawns(scoped)
-	scopedExec := scopeExec(execEvents, scope, now)
-	scopedExec = applyWindowedRetrievals(scopedExec, retrievals, scope, now)
-	n.Compactor = compactorTotals(scopedExec)
+	hook, direct := splitDirect(scopedExec)
+	n.Compactor, n.Direct = compactorTotals(hook), compactorTotals(direct)
 	n.TokensSavedEstimate = readout.TokensSavedEstimate(n.Compactor.Tokens)
 	n.workers = workerTokensOf(scoped)
 	n.Ledger = ledgerOf(n)
@@ -192,6 +210,7 @@ func displayOf(n Numbers) Display {
 		Routing:          routingText(n.Routing),
 		Compactor:        compactorText(n.Compactor),
 		Ledger:           LedgerLine(n.Ledger, n.Scope),
+		Direct:           DirectScopeLine(n.Direct, n.Scope),
 	}
 }
 

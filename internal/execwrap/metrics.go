@@ -127,18 +127,20 @@ type Event struct {
 }
 
 // NetSavedBytes is what the run saved after the agent read part of the raw
-// output back with retrieve: raw minus emitted minus RetrievedBytes, never below
-// zero. This is the one per-run savings figure; every surface uses it.
+// output back with retrieve: the cut (raw minus emitted, never below zero)
+// minus RetrievedBytes. It is negative when more was read back than the run
+// cut (a full read-back costs the emitted bytes again), so a total over runs
+// is always the gross cut minus every byte read back. This is the one per-run
+// savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
-	saved := e.RawBytes - e.EmittedBytes
-	if saved <= 0 {
-		return 0
-	}
-	saved -= e.RetrievedBytes
-	if saved < 0 {
-		return 0
-	}
-	return saved
+	return max(0, e.RawBytes-e.EmittedBytes) - e.RetrievedBytes
+}
+
+// NotARun reports a row that ran no program: a refused command (not
+// allowlisted, never started) or a retrieve of already-stored output. Such
+// rows are counted apart and never as commands or output bytes.
+func (e Event) NotARun() bool {
+	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve
 }
 
 // EventFrom builds the log record for a Result.

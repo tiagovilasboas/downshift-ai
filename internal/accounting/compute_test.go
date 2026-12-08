@@ -28,16 +28,18 @@ func cheaperChild(session, id string, when time.Duration, work, cache int64) []t
 	}
 }
 
+// exec is one hook-routed run (entry "hook"); session may be empty, as on a
+// hook row whose harness gave none. Direct runs are built with entryExec.
 func exec(session string, when time.Duration, raw, emitted int64, compacted bool) execwrap.Event {
-	return execwrap.Event{TS: time.Now().UTC().Add(-when).Format(time.RFC3339), Session: session,
+	return execwrap.Event{TS: time.Now().UTC().Add(-when).Format(time.RFC3339), Session: session, Entry: "hook",
 		RawBytes: raw, EmittedBytes: emitted, Compacted: compacted}
 }
 
 func TestCompute_DaysWindowDropsOldExecEvents(t *testing.T) {
 	execs := []execwrap.Event{
-		exec("", 40*24*time.Hour, 4000, 0, true),            // outside 30 days
-		exec("", 1*time.Hour, 400, 100, true),               // inside
-		{TS: "not-a-time", RawBytes: 9000, EmittedBytes: 0}, // no parseable time: outside every window
+		exec("", 40*24*time.Hour, 4000, 0, true),                           // outside 30 days
+		exec("", 1*time.Hour, 400, 100, true),                              // inside
+		{TS: "not-a-time", Entry: "hook", RawBytes: 9000, EmittedBytes: 0}, // no parseable time: outside every window
 	}
 	got := Compute(nil, execs, Scope{Kind: ScopeDays, Days: 30}).Compactor
 	if got.Commands != 1 || got.Compacted != 1 || got.SavedBytes != 300 || got.Tokens != 75 {
@@ -280,6 +282,7 @@ func TestComputeWithRetrievals_FiltersRetrievalTSByDaysWindow(t *testing.T) {
 			EmittedBytes: 100,
 			Compacted:    true,
 			Kept:         "aaaaaaaaaaaa",
+			Entry:        "hook",
 		},
 	}
 	retrievals := []execwrap.Retrieval{

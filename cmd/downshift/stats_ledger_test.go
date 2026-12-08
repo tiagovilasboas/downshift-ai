@@ -21,7 +21,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), RawBytes: 4100, EmittedBytes: 100, Compacted: true}
+	ev := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), Entry: "hook", RawBytes: 4100, EmittedBytes: 100, Compacted: true}
 	if err := execwrap.Append(path, ev); err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	if first != want {
 		t.Fatalf("headline = %q, want %q", first, want)
 	}
-	if !strings.Contains(out, "Compactor (last 7 days, all harnesses): 98% (3.9 KB of 4.0 KB) net cut") {
+	if !strings.Contains(out, "Compactor (last 7 days, all harnesses): 98% (3.9 KiB of 4.0 KiB) net cut") {
 		t.Fatalf("stats output missing byte-basis net cut and scope:\n%s", out)
 	}
 

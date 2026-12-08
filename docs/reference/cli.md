@@ -272,10 +272,14 @@ rework, so the misrouted spawns can be found in the event log.
 
 The report opens with **COMPACTION SAVINGS PER HARNESS**, per harness and never summed, before the
 routed table. Each harness carries, for the whole window:
-tokens saved, the share of raw output cut (bytes), runs and compacted, hook runs against direct calls,
-bytes read back with `retrieve` (already subtracted), the spawns whose model or effort changed or that
+tokens saved, the share of raw output cut (bytes, KiB and MiB), runs and compacted, hook runs against direct calls,
+bytes read back with `retrieve` (already subtracted; a read-back larger than a run's cut makes that run's
+net negative), the spawns whose model or effort changed or that
 were held, and the share of subagent billable tokens that ran below the session model. `--json` carries
-these rows as `summary_by_harness`. Then it ends with more sections. They carry no money and no `$`. There is no cross-harness total line.
+these rows as `summary_by_harness`. Direct runs (a typed or scripted `downshift compact` with no
+hook) are one `direct` row of their own, never inside a harness's row; `downshift stats` prints them on
+their own `Direct runs (...)` line, apart from the ledger and the Compactor line. Refused commands and
+`retrieve` calls ran no program: they are not runs and are counted apart (`not runs: N refused, M retrieve`). Then it ends with more sections. They carry no money and no `$`. There is no cross-harness total line.
 
 - **Why spawns changed**, per harness: the spawns in the window counted by routing verdict
   (`kept`, `profile`, `rule`, `hint_down`, `class`, `class_up`, `default`, `agent_default`, `guard_floor`, `held_unknown`, `refused_config`)

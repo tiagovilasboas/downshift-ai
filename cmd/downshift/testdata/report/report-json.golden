@@ -245,8 +245,8 @@
       "compactor_commands": 1,
       "compactor_compacted": 1,
       "compactor_retrieved_bytes": 0,
-      "compactor_hook_commands": 0,
-      "compactor_direct_commands": 1,
+      "compactor_hook_commands": 1,
+      "compactor_direct_commands": 0,
       "spawns_model_switched": 3,
       "spawns_effort_changed": 0,
       "spawns_held": 0,
@@ -299,6 +299,13 @@
       "raw_bytes": 4400,
       "saved_bytes": 4000,
       "tokens": 1000
+    },
+    "direct": {
+      "commands": 0,
+      "compacted": 0,
+      "raw_bytes": 0,
+      "saved_bytes": 0,
+      "tokens": 0
     },
     "model_switched": 3,
     "effort_changed": 0,

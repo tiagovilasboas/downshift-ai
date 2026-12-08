@@ -14,13 +14,13 @@ func TestSpawnPlacementTokensFollowOrigin(t *testing.T) {
 		p    spawnPlacement
 		want RoutingRow
 	}{
-		{"rewrite", spawnPlacement{billable: 10, cacheRead: 2, onSession: true, belowSession: true, rewritten: true},
+		{"rewrite", spawnPlacement{billable: 10, belowBillable: 10, cacheRead: 2, onSession: true, belowSession: true, rewritten: true},
 			RoutingRow{Spawns: 1, Billable: 10, BelowSpawns: 1, BelowBillable: 10, RewrittenSpawns: 1, RewrittenBillable: 10, CacheRead: 2}},
-		{"refuted rewrite", spawnPlacement{billable: 10, onSession: true, belowSession: true},
+		{"refuted rewrite", spawnPlacement{billable: 10, belowBillable: 10, onSession: true, belowSession: true},
 			RoutingRow{Spawns: 1, Billable: 10, BelowSpawns: 1, BelowBillable: 10}},
 		{"orchestrator session", spawnPlacement{billable: 10, onSession: true},
 			RoutingRow{Spawns: 1, Billable: 10}},
-		{"no session model, requested only", spawnPlacement{billable: 10, onRequested: true, belowRequested: true},
+		{"no session model, requested only", spawnPlacement{billable: 10, belowRequestedBillable: 10, onRequested: true, belowRequested: true},
 			RoutingRow{FallbackSpawns: 1, FallbackBillable: 10, FallbackBelowBillable: 10}},
 		{"nothing placed", spawnPlacement{billable: 10, rewritten: true},
 			RoutingRow{UnobservedSpawns: 1}},

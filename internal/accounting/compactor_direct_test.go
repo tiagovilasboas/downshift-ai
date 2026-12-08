@@ -10,7 +10,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
 
-func TestDirectCompactorUsesGivenNow(t *testing.T) {
+func TestDirectUsesGivenNow(t *testing.T) {
 	ev := execwrap.Event{TS: "2026-11-01T12:00:00Z", Compacted: true, RawBytes: 4000, EmittedBytes: 400}
 	scope := Scope{Kind: ScopeDays, Days: 7}
 	cases := []struct {
@@ -23,13 +23,13 @@ func TestDirectCompactorUsesGivenNow(t *testing.T) {
 	}
 	for _, c := range cases {
 		now, _ := time.Parse(time.RFC3339, c.now)
-		if got := DirectCompactor([]execwrap.Event{ev}, scope, now).Commands; got != c.want {
+		if got := computeAt(nil, []execwrap.Event{ev}, []execwrap.Retrieval{}, scope, now).Direct.Commands; got != c.want {
 			t.Errorf("%s: commands = %d, want %d", c.name, got, c.want)
 		}
 	}
 }
 
-func TestDirectCompactorClassifiesEntry(t *testing.T) {
+func TestDirectClassifiesEntry(t *testing.T) {
 	now, _ := time.Parse(time.RFC3339, "2026-11-05T00:00:00Z")
 	scope := Scope{Kind: ScopeDays, Days: 7}
 	ts := "2026-11-04T12:00:00Z"
@@ -73,7 +73,7 @@ func TestDirectCompactorClassifiesEntry(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := DirectCompactor([]execwrap.Event{tc.ev}, scope, now).Commands
+			got := computeAt(nil, []execwrap.Event{tc.ev}, []execwrap.Retrieval{}, scope, now).Direct.Commands
 			if got != tc.want {
 				t.Errorf("%s: commands = %d, want %d", tc.name, got, tc.want)
 			}

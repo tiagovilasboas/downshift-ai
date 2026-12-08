@@ -85,7 +85,7 @@ func runStats(args []string) int {
 		fmt.Println(string(out))
 		return 0
 	}
-	if len(events) == 0 && nums.Compactor.Commands == 0 {
+	if len(events) == 0 && nums.Compactor.Commands == 0 && nums.Direct.Commands == 0 {
 		fmt.Fprintln(os.Stderr, "no events recorded yet: spawn a subagent in a new harness session, or run `downshift doctor` to check the hooks.")
 		return 0
 	}
@@ -93,8 +93,10 @@ func runStats(args []string) int {
 	if line := accounting.WorkersLine(nums.Ledger.Workers); line != "" {
 		fmt.Fprintln(os.Stdout, line)
 	}
-	if line := accounting.CompactorScopeLine(nums.Compactor, nums.Scope); line != "" {
-		fmt.Fprintln(os.Stdout, line)
+	for _, line := range []string{accounting.CompactorScopeLine(nums.Compactor, nums.Scope), nums.Display.Direct} {
+		if line != "" {
+			fmt.Fprintln(os.Stdout, line)
+		}
 	}
 	fmt.Fprintln(os.Stdout, accounting.AdoptionLine(accounting.BuildAdoption(events, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days})))
 	if len(events) > 0 {

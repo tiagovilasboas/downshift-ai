@@ -110,6 +110,10 @@ type spawnPlacement struct {
 	rewritten           bool       // the decision was an applied model rewrite the harness did not refute
 	onRequested         bool       // some record ranked against the requested model
 	belowRequested      bool
+	// belowBillable and belowRequestedBillable are the billable tokens of the
+	// records that ran below each baseline: a resumed child counts as below
+	// once, but only its below records count as below tokens.
+	belowBillable, belowRequestedBillable int64
 }
 
 func (p *spawnPlacement) tokens() RoutingRow {
@@ -119,15 +123,15 @@ func (p *spawnPlacement) tokens() RoutingRow {
 	case origin != telemetry.OriginUnattributed:
 		t.Spawns, t.Billable = 1, p.billable
 		if origin != telemetry.OriginOrchestratorSession {
-			t.BelowSpawns, t.BelowBillable = 1, p.billable
+			t.BelowSpawns, t.BelowBillable = 1, p.belowBillable
 		}
 		if origin == telemetry.OriginDownshiftRewrite {
-			t.RewrittenSpawns, t.RewrittenBillable = 1, p.billable
+			t.RewrittenSpawns, t.RewrittenBillable = 1, p.belowBillable
 		}
 	case p.onRequested:
 		t.FallbackSpawns, t.FallbackBillable = 1, p.billable
 		if p.belowRequested {
-			t.FallbackBelowBillable = p.billable
+			t.FallbackBelowBillable = p.belowRequestedBillable
 		}
 	default:
 		t.UnobservedSpawns = 1
@@ -137,7 +141,8 @@ func (p *spawnPlacement) tokens() RoutingRow {
 
 // RoutingTokens folds the usage records of events into the routing view. A
 // resumed child has several records and counts as one spawn: below when any of
-// its records ran below the baseline.
+// its records ran below the baseline, with only the billable of those records
+// as below tokens.
 func RoutingTokens(events []telemetry.Event) RoutingView {
 	return RoutingTokensWithLookup(events, events)
 }
@@ -174,13 +179,17 @@ func accumulateRoutingSpawn(ev telemetry.Event, decisions map[telemetry.LinkKey]
 	if found && decision.ParentModel != "" {
 		if base, got, ok := telemetry.TiersVs(ev.Harness, decision.ParentModel, ran); ok {
 			sp.onSession = true
-			sp.belowSession = sp.belowSession || telemetry.RankTiers(base, got) == telemetry.TokenCheaper
+			if telemetry.RankTiers(base, got) == telemetry.TokenCheaper {
+				sp.belowSession, sp.belowBillable = true, sp.belowBillable+c.Billable()
+			}
 			sp.addQuota(base, got, c)
 		}
 	}
 	if d := telemetry.DirectionVs(ev.Harness, requested, ran); d != telemetry.TokenUnattributed {
 		sp.onRequested = true
-		sp.belowRequested = sp.belowRequested || d == telemetry.TokenCheaper
+		if d == telemetry.TokenCheaper {
+			sp.belowRequested, sp.belowRequestedBillable = true, sp.belowRequestedBillable+c.Billable()
+		}
 	}
 }
 

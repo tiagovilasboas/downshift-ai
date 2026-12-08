@@ -25,8 +25,8 @@ func seedCompactionTwoHarnesses(t *testing.T) {
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	for _, ev := range []execwrap.Event{
-		{TS: now, Harness: "claude-code", RawBytes: 4400, EmittedBytes: 400, Compacted: true},
-		{TS: now, Harness: "codex", RawBytes: 1000, EmittedBytes: 200, Compacted: true},
+		{TS: now, Harness: "claude-code", Entry: "post_tool_use", RawBytes: 4400, EmittedBytes: 400, Compacted: true},
+		{TS: now, Harness: "codex", Entry: "post_tool_use", RawBytes: 1000, EmittedBytes: 200, Compacted: true},
 	} {
 		if err := execwrap.Append(path, ev); err != nil {
 			t.Fatal(err)

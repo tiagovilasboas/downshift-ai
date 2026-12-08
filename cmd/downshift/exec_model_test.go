@@ -55,7 +55,7 @@ func TestRunExec_KiroCrewModel(t *testing.T) {
 	t.Setenv(core.KiroCrewCaps.SessionEnv, sessionID)
 
 	var out, errb bytes.Buffer
-	runExec([]string{"--", "downshift-test-no-such-program"}, strings.NewReader(""), &out, &errb)
+	runExec([]string{"--harness=kirocrew", "--", "downshift-test-no-such-program"}, strings.NewReader(""), &out, &errb)
 
 	path, err := execwrap.EventsPath()
 	if err != nil {
@@ -91,7 +91,7 @@ func TestRunExec_ModelEmptyWhenNotKiroCrew(t *testing.T) {
 	t.Setenv(core.ClaudeCodeCaps.SessionEnv, "some-claude-session")
 
 	var out, errb bytes.Buffer
-	runExec([]string{"--", "downshift-test-no-such-program"}, strings.NewReader(""), &out, &errb)
+	runExec([]string{"--harness=claude-code", "--", "downshift-test-no-such-program"}, strings.NewReader(""), &out, &errb)
 
 	path, err := execwrap.EventsPath()
 	if err != nil {

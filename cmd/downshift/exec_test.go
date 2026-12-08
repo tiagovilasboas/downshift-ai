@@ -144,16 +144,16 @@ func TestRunExec_CCROnByDefault(t *testing.T) {
 			}
 			part, _ := execwrap.Summarize(evPath)
 			wantBack := int64(len("ok  \tsecret/pkg/p0\t0.1s\n"))
-			wantNet := max(before.SavedBytes-wantBack, 0) // this tiny run saved only a few bytes
+			wantNet := before.SavedBytes - wantBack // every byte read back is subtracted
 			if part.RetrievedBytes != wantBack || part.SavedBytes != wantNet {
 				t.Fatalf("after head: %+v (saved before %d, want net %d)", part, before.SavedBytes, wantNet)
 			}
-			// Reading everything back leaves no saving.
+			// Reading everything back costs what was read beyond the cut.
 			if code, got, errs := retrieve(id); code != 0 || got != rawSuite {
 				t.Fatalf("retrieve rc=%d err=%q\n got %q\nwant %q", code, errs, got, rawSuite)
 			}
 			after, _ := execwrap.Summarize(evPath)
-			if after.SavedBytes != 0 || after.RetrievedBytes != part.RetrievedBytes+int64(len(rawSuite)) {
+			if after.RetrievedBytes != part.RetrievedBytes+int64(len(rawSuite)) || after.SavedBytes != before.SavedBytes-after.RetrievedBytes {
 				t.Fatalf("after full retrieve: %+v", after)
 			}
 		})
