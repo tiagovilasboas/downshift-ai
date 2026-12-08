@@ -1,4 +1,5 @@
 {
+  "version": "dev",
   "days": 0,
   "routed": {
     "spawns": 8,

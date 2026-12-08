@@ -31,7 +31,7 @@ func styledReportData(d reportOut, events []telemetry.Event, days int, scope acc
 	}
 	return reportview.Data{
 		Header: reportview.Header{
-			Label: "Downshift report", Days: rd.Header.Days,
+			Label: "Downshift report " + reportVersionTag(d.Version), Days: rd.Header.Days,
 			Commands: rd.Header.Commands, Compacted: rd.Header.Compacted,
 			Estimate: scope.Calibration.Label(),
 		},
