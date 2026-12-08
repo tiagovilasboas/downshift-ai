@@ -233,15 +233,16 @@ running total reaches it, the study stops and is reported as incomplete.
   TTL; measured tokens per run for the budget. A task with `s` < 10%, calls outside range, or a lever that did not
   fire is redesigned, disclosed, and recalibrated with 3 OFF runs before the full study.
 
-## 11. What to build in `scripts/bench-ab`
-Shared kit code holds no harness branch; each harness is one adapter module (arm settings, command line, per-call
-usage, transcript location), per [layering.md](../contrib/layering.md). Go changes stay in shared layers.
+## 11. What to build for the study kit
+The kit (tasks, judges, capture, replay, stats) is maintainer tooling kept outside this repository; only Go changes
+(W4a) land here. Shared kit code holds no harness branch; each harness is one adapter module (arm settings, command
+line, per-call usage, transcript location), per [layering.md](../contrib/layering.md). Go changes stay in shared layers.
 
 | # | Work item | SP | Depends on | Wave |
 |---|---|--:|---|---|
 | W0 | Module seams with no behaviour change: `runner.py` (thin), `schedule.py`, `arms.py`, `isolation.py`, `capture.py`, `judge.py`, `checks.py`, `share.py`, `adapters/claude.py`; `test_ab.py` green | 2 | — | A |
 | W4a | Go: tool code and balanced flag on the exec event, SessionStart count, set in `runHookAdapter`/postrun, shared-layer tests | 3 | — | A |
-| W12 | CI: `unittest discover -s scripts/bench-ab` in the python job, on the OS matrix | 1 | — | A |
+| W12 | CI: the kit's unit and contract tests run on Linux, Windows and macOS | 1 | — | A |
 | W0b | Per-task manifest, generic prepare and judge, restore rule, O2 split | 3 | W0 | B |
 | W1 | Capture: `stream-json --verbose`, dedupe by `message.id`, subagent transcripts, raw captures copied out and gitignored | 3 | W0 | B |
 | W2 | Schedule: seeded balanced order, schedule file first, JSONL append with fsync, `--resume`, per-run exceptions become invalid records, rate-limit pause, TTL rule | 3 | W0 | B |
