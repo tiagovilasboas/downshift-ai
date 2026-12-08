@@ -110,3 +110,17 @@ func TestByHarnessAppliesReadBackOnce(t *testing.T) {
 		t.Fatalf("claude-code row = %+v, want only its hook run", rows["claude-code"].Compactor)
 	}
 }
+
+// A context-compress row has no session: it is a direct run, filed under the
+// no-harness reason. With a session it would belong to that session.
+func TestContextCompressRowIsDirect(t *testing.T) {
+	if !isDirectExec(entryExec(execwrap.EntryContextCompress, "", "unknown", 100, 10)) {
+		t.Fatal("sessionless context_compress row must be direct")
+	}
+	if isDirectExec(entryExec(execwrap.EntryContextCompress, "s1", "unknown", 100, 10)) {
+		t.Fatal("a context_compress row with a session is not direct")
+	}
+	if UnknownHarnessReason(execwrap.EntryContextCompress) != UnknownNoHarnessEnv {
+		t.Fatal("context_compress must file under no_harness_env")
+	}
+}

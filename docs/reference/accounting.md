@@ -69,6 +69,7 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 | `hook` | the pre-run hook wrapped the command (`--session=` set by the adapter) |
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
+| `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
 
 ### Why a row is under the `unknown` harness

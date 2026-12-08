@@ -29,6 +29,11 @@ type ToolOutput struct {
 	// Session is the harness's raw session id, or "". The runner hashes it
 	// before anything is logged.
 	Session string
+	// Agent is the raw id of the subagent that made the call, or "" for the
+	// main session or a harness that names none. The runner hashes it; with
+	// it the repeat-read dedup keys on session plus agent, so a child never
+	// gets a pointer to text only its parent read.
+	Agent string
 	// Command is the shell command that ran (shell tools only).
 	Command string
 	// ToolInput holds the raw JSON tool_input object when needed by a shared

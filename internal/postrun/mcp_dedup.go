@@ -79,7 +79,7 @@ func dedupMCPDoc(in hookport.ToolOutput, o Options) (out, id string, changed boo
 }
 
 func dedupMCPDocAt(in hookport.ToolOutput, o Options, sess, dir string, now time.Time) (string, string, bool) {
-	keyPath := mcpDedupKeyPath(dir, sess, in.ToolName, in.ToolInput)
+	keyPath := mcpDedupKeyPath(dir, sess+agentScope(o.Agent), in.ToolName, in.ToolInput)
 	if prev, hit := readDedupSnapshot(keyPath, mcpDedupTTL, now); hit && prev.ID != "" {
 		ptr := mcpDocPointer(in.ToolName, countLines(in.Content), len(in.Content), readRetrieveArg(sess, prev.ID))
 		if len(ptr) < len(in.Content) {

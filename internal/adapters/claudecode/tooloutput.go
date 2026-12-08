@@ -40,6 +40,7 @@ func ParseToolOutput(raw []byte) (hookport.ToolOutput, bool) {
 		ToolName:    toolName,
 		VerboseKind: verboseKindOf(toolName),
 		Session:     stringFieldAny(payload, "session_id", "sessionId"),
+		Agent:       stringFieldAny(payload, "agent_id", "agentId"),
 		ExitCode:    -1,
 	}
 	if out.Session == "" {

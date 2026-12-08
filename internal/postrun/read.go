@@ -116,7 +116,7 @@ func tryDedupRead(in hookport.ToolOutput, o Options) (string, string, bool) {
 	if !ok || id == "" {
 		return "", "", false
 	}
-	compacted, changed := DedupRead(sess, in.ToolInput, in.Content, id)
+	compacted, changed := DedupReadAgent(sess, o.Agent, in.ToolInput, in.Content, id)
 	return compacted, id, changed
 }
 

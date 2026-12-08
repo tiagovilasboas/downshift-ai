@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/cascade"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -84,15 +83,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	opts.Desktop = desktopStep(session, argv)
 	res := execwrap.Run(argv, opts)
 	if len(args) > 1 {
-		if path, err := execwrap.EventsPath(); err == nil {
-			ev := execwrap.EventFrom(res, time.Now())
-			ev.Session = session
-			ev.Harness = harness
-			ev.Model = envModel(ev.Harness)
-			ev.Entry = entry
-			ev.Client = envClient()
-			_ = execwrap.Append(path, ev)
-		}
+		_ = appendExecRow(res, session, harness, entry, func(ev *execwrap.Event) { ev.Model = envModel(harness) })
 		if res.ExitCode != 0 {
 			cascade.RecordFailure(session, strings.Join(args[1:], " "), envModel(harness), fmt.Sprintf("command exited with code %d", res.ExitCode))
 		}

@@ -134,6 +134,9 @@ func runContextCompress(args []string, w, errW io.Writer) int {
 	if res.Applied {
 		fmt.Fprintf(errW, "context compress: %s (reduced from %d to %d bytes, %.1f%% saved)\n",
 			res.Reason, res.OriginalBytes, res.ReducedBytes, res.SavingsRatio())
+		if err := recordContextCompress(len(data), len(res.Output)); err != nil {
+			fmt.Fprintf(errW, "context compress: ledger row not written: %v\n", err)
+		}
 	}
 	_, _ = w.Write(res.Output)
 	return 0
@@ -157,4 +160,12 @@ func printExecEnabled(w io.Writer, on bool) {
 // switch and the config key both have to allow it.
 func compactOn(cfg contextopt.Config) bool {
 	return os.Getenv(execEnvKillSwitch) != "0" && cfg.ExecOn()
+}
+
+// recordContextCompress logs the cut of an applied `context compress safe`:
+// byte counts only. The command has no session, so the row is a direct run.
+func recordContextCompress(rawBytes, emittedBytes int) error {
+	return appendExecRow(execwrap.Result{
+		ExitClass: execwrap.ExitClassZero, RawBytes: int64(rawBytes), EmittedBytes: int64(emittedBytes), Compacted: true,
+	}, "", "unknown", execwrap.EntryContextCompress, nil)
 }

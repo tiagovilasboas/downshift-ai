@@ -31,7 +31,7 @@ func splitDirect(evs []execwrap.Event) (hook, direct []execwrap.Event) {
 // "direct", or a legacy row with no entry and no session. Hook and
 // post-tool-use rows are not direct even when their session is empty.
 func isDirectExec(ev execwrap.Event) bool {
-	if ev.Entry == "direct" {
+	if ev.Entry == "direct" || (ev.Entry == execwrap.EntryContextCompress && ev.Session == "") {
 		return true
 	}
 	return ev.Entry == "" && ev.Session == ""

@@ -49,7 +49,7 @@ func seenReadWith(raw string, o Options, session string, pointer pointerFunc) (o
 }
 
 func seenReadAt(raw string, o Options, session, dir string, now time.Time, pointer pointerFunc) (string, string, bool) {
-	sess := sha256.Sum256([]byte("downshift-read-seen-session-v1:" + session))
+	sess := sha256.Sum256([]byte("downshift-read-seen-session-v1:" + session + agentScope(o.Agent)))
 	sum := sha256.Sum256([]byte(raw))
 	key := filepath.Join(dir, hex.EncodeToString(sess[:8])+"-"+hex.EncodeToString(sum[:16])+".json")
 
@@ -66,6 +66,15 @@ func seenReadAt(raw string, o Options, session, dir string, now time.Time, point
 	writeDedupSnapshot(key, readSnapshot{Size: int64(len(raw)), At: now.UnixNano(), ID: id}, now)
 	pruneDedupDir(dir, key, readDedupTTL, now)
 	return raw, "", false
+}
+
+// agentScope extends a dedup key with the hashed agent id. Empty for the main
+// session, so its keys are the session-only keys of before.
+func agentScope(agent string) string {
+	if agent == "" {
+		return ""
+	}
+	return "\x00agent:" + agent
 }
 
 // seenSession is the session the dedup keys on: the hashed one the runner
