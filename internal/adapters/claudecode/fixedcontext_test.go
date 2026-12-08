@@ -69,7 +69,12 @@ func fcWrite(t *testing.T, path string, lines []fcObj, junk bool) {
 func fcFull() []fcObj {
 	return []fcObj{
 		fcObj{"type": "user", "timestamp": "2026-01-02T03:04:04Z", "message": fcObj{"role": "user", "content": fcMarker}},
-		fcObj{"type": "attachment", "attachment": fcObj{"type": "instructions", "rendered": []fcObj{fcObj{"content": fcMarker}}}},
+		fcAtt("instructions", fcObj{"files": []fcObj{fcObj{"path": "/x/PATH-MARKER-9", "content": fcMarker}}}),
+		fcAtt("skill_listing", fcObj{"content": strings.Repeat("k", 50), "names": []string{"NAME-MARKER-3"}}),
+		fcAtt("deferred_tools_delta", fcObj{"addedLines": []string{"aa", "bbb"}, "addedNames": []string{"NAME-MARKER-3"}}),
+		fcAtt("mcp_instructions_delta", fcObj{"addedBlocks": []string{"cccc"}}),
+		fcAtt("agent_listing_delta", fcObj{"addedLines": []string{"d"}}),
+		fcAtt("prompt_snapshot", fcObj{"systemPrompt": strings.Repeat("z", 999)}),
 		fcShapeLine(),
 		fcObj{"type": "api-request", "id": "r1", "shapeHash": "h1"},
 		fcAssistant("m1", 10, 1000, 500),
@@ -118,19 +123,18 @@ func TestReadFixedContext(t *testing.T) {
 	if got.PrefixChars != 2*fcShapeChars(t) {
 		t.Fatalf("PrefixChars = %d, want %d", got.PrefixChars, 2*fcShapeChars(t))
 	}
-	if got.OtherChars != 2*len(fcMarker)+2 {
+	if got.OtherChars != 2*len(fcMarker)+2+60 {
 		t.Fatalf("OtherChars = %d", got.OtherChars)
 	}
 	raw, err := json.Marshal(got)
-	if err != nil || strings.Contains(string(raw), fcMarker) {
+	if err != nil || strings.Contains(string(raw), fcMarker) || strings.Contains(string(raw), "PATH-MARKER-9") || strings.Contains(string(raw), "NAME-MARKER-3") {
 		t.Fatalf("session leaks prompt text: %v", err)
 	}
 }
 
 func TestReadFixedContextDegrades(t *testing.T) {
 	dir := t.TempDir()
-	noShape := fcFull()
-	noShape = append(noShape[:2], noShape[4:]...)
+	noShape := fcWithout(fcFull(), "api-request-shape", "api-request")
 	plain := filepath.Join(dir, "plain.jsonl")
 	fcWrite(t, plain, noShape, false)
 	if got, ok := ReadFixedContext(plain); !ok || got.Logged || got.Turns != 2 || len(got.Parts) != 0 {
@@ -142,11 +146,56 @@ func TestReadFixedContextDegrades(t *testing.T) {
 		t.Fatalf("subagents path: ok=%v %+v", ok, got)
 	}
 	empty := filepath.Join(dir, "empty.jsonl")
-	fcWrite(t, empty, fcFull()[:3], false)
+	fcWrite(t, empty, fcWithout(fcFull(), "assistant"), false)
 	if _, ok := ReadFixedContext(empty); ok {
 		t.Fatal("a log without usage must not be ok")
 	}
 	if _, ok := ReadFixedContext(filepath.Join(dir, "missing.jsonl")); ok {
 		t.Fatal("a missing file must not be ok")
+	}
+}
+
+func fcAtt(kind string, body fcObj) fcObj {
+	body["type"] = kind
+	return fcObj{"type": "attachment", "attachment": body}
+}
+
+func fcWithout(lines []fcObj, types ...string) []fcObj {
+	var out []fcObj
+	for _, l := range lines {
+		drop := false
+		for _, ty := range types {
+			drop = drop || l["type"] == ty
+		}
+		if !drop {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func fcWithFirst(extra fcObj) []fcObj {
+	return append([]fcObj{extra}, fcFull()...)
+}
+
+func TestReadFixedContextFreshness(t *testing.T) {
+	dir := t.TempDir()
+	twoUsers := append([]fcObj{fcFull()[0]}, fcFull()...)
+	cases := map[string][]fcObj{
+		"fresh":            fcFull(),
+		"derived from":     fcWithFirst(fcObj{"type": "derived-from", "sessions": []string{"a"}}),
+		"summary":          fcWithFirst(fcObj{"type": "summary", "summary": "old"}),
+		"compact boundary": fcWithFirst(fcObj{"type": "system", "subtype": "compact_boundary"}),
+		"compact summary":  fcWithFirst(fcObj{"type": "user", "isCompactSummary": true, "message": fcObj{"content": "s"}}),
+		"two user turns":   twoUsers,
+		"prior assistant":  fcWithFirst(fcObj{"type": "assistant", "message": fcObj{"id": "m0"}}),
+	}
+	for name, lines := range cases {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "_")+".jsonl")
+		fcWrite(t, path, lines, false)
+		got, ok := ReadFixedContext(path)
+		if !ok || !got.Logged || got.Fresh != (name == "fresh") {
+			t.Errorf("%s: ok=%v logged=%v fresh=%v", name, ok, got.Logged, got.Fresh)
+		}
 	}
 }

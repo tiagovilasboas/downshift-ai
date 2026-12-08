@@ -83,13 +83,20 @@ func fixedContextRow(harness, root string, read func(string) (fixedcontext.Sessi
 }
 
 func fixedContextText(sum fixedcontext.Summary, truncated bool) string {
-	k := sum.ByKind
+	k, total, unit := sum.ByKind, sum.PerTurnTokens, "tokens"
+	if sum.Calibrated == 0 {
+		k, total, unit = sum.ByKindChars, sum.PerTurnChars, "characters"
+	}
 	parts := fmt.Sprintf("system %s, built-in tools %s, MCP tools %s", fmtK(k[fixedcontext.KindSystem]), fmtK(k[fixedcontext.KindBuiltinTools]), fmtK(k[fixedcontext.KindMCPTools]))
 	if own := k[fixedcontext.KindOwnTools]; own > 0 {
 		parts += ", Downshift " + fmtK(own)
 	}
-	text := fmt.Sprintf("about %s tokens of system prompt and tool definitions resent every turn (%s); %d%% of input tokens over the last %s",
-		fmtK(sum.PerTurnTokens), parts, int(math.Round(sum.ShareOfInput*100)), plural(sum.Sessions, "session"))
+	text := fmt.Sprintf("about %s %s of system prompt and tool definitions resent every turn (%s)", fmtK(total), unit, parts)
+	if sum.Calibrated == 0 {
+		text += fmt.Sprintf("; tokens not estimated: no session among the last %s started fresh, so chars per token could not be measured", plural(sum.Sessions, "session"))
+	} else {
+		text += fmt.Sprintf("; %d%% of input tokens over the last %s", int(math.Round(sum.ShareOfInput*100)), plural(sum.Sessions, "session"))
+	}
 	if truncated {
 		text += fmt.Sprintf("; read %d of %d sessions in %ds", sum.Sessions, fixedContextSessions, int(fixedContextBudget/time.Second))
 	}

@@ -39,11 +39,9 @@ type fcLine struct {
 			Read   int64 `json:"cache_read_input_tokens"`
 		} `json:"usage"`
 	} `json:"message"`
-	Attachment struct {
-		Rendered []struct {
-			Content string `json:"content"`
-		} `json:"rendered"`
-	} `json:"attachment"`
+	Attachment       fcAttachment `json:"attachment"`
+	Subtype          string       `json:"subtype"`
+	IsCompactSummary bool         `json:"isCompactSummary"`
 }
 
 // fcShape is one logged request shape: its parts and their total length.
@@ -54,7 +52,7 @@ type fcShape struct {
 
 var fcTypes = [][]byte{
 	[]byte(`"api-request-shape"`), []byte(`"api-request"`), []byte(`"assistant"`),
-	[]byte(`"attachment"`), []byte(`"user"`),
+	[]byte(`"attachment"`), []byte(`"user"`), []byte(`"derived-from"`), []byte(`"summary"`), []byte(`"system"`),
 }
 
 func fcWanted(line []byte) bool {
@@ -124,6 +122,8 @@ type fcState struct {
 	reqs   map[string]int
 	seen   map[string]bool
 	first  string
+	users  int
+	resume bool // the log shows the first request was not a fresh start
 }
 
 // apply folds one log line into the state. A bad line is skipped.
@@ -149,6 +149,9 @@ func (st *fcState) apply(line []byte) {
 	case "assistant":
 		u := l.Message.Usage
 		in := u.Input + u.Create + u.Read
+		if in == 0 && st.sess.Turns == 0 {
+			st.resume = true // an assistant turn before the first usage
+		}
 		if l.Message.ID == "" || st.seen[l.Message.ID] || in == 0 {
 			return
 		}
@@ -157,17 +160,22 @@ func (st *fcState) apply(line []byte) {
 		st.sess.InputSide += in
 		if st.sess.Turns == 1 {
 			st.sess.FirstTurnInput = in
+			st.sess.Fresh = !st.resume && st.users <= 1
 		}
 	case "user":
 		if st.sess.Turns == 0 {
+			st.users++
 			st.sess.OtherChars += len(l.Message.Content)
+			st.resume = st.resume || l.IsCompactSummary
 		}
 	case "attachment":
 		if st.sess.Turns == 0 {
-			for _, r := range l.Attachment.Rendered {
-				st.sess.OtherChars += len(r.Content)
-			}
+			st.sess.OtherChars += l.Attachment.textLen()
 		}
+	case "summary", "derived-from":
+		st.resume = true
+	case "system":
+		st.resume = st.resume || l.Subtype == "compact_boundary"
 	}
 }
 

@@ -24,10 +24,13 @@ func fcRowFor(t *testing.T, home string) doctorCheck {
 	return doctorCheck{}
 }
 
-func fcWriteSession(t *testing.T, home string, withShape bool) {
+func fcWriteSession(t *testing.T, home string, withShape bool, resumed ...bool) {
 	t.Helper()
 	lines := []string{
 		`{"type":"user","message":{"content":"hi"}}`,
+	}
+	if len(resumed) > 0 {
+		lines = append(lines, `{"type":"user","message":{"content":"again"}}`)
 	}
 	if withShape {
 		lines = append(lines,
@@ -67,6 +70,12 @@ func TestCheckFixedContextRows(t *testing.T) {
 	want = "about 2K tokens of system prompt and tool definitions resent every turn (system 2K, built-in tools 0, MCP tools 0); 50% of input tokens over the last 1 session"
 	if c := fcRowFor(t, measured); c.Status != doctorOK || c.Detail != want {
 		t.Fatalf("measured: %+v", c)
+	}
+	resumed := t.TempDir()
+	fcWriteSession(t, resumed, true, true)
+	want = "about 4K characters of system prompt and tool definitions resent every turn (system 4K, built-in tools 0, MCP tools 0); tokens not estimated: no session among the last 1 session started fresh, so chars per token could not be measured"
+	if c := fcRowFor(t, resumed); c.Status != doctorOK || c.Detail != want {
+		t.Fatalf("not calibrated: %+v", c)
 	}
 }
 

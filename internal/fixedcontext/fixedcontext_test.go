@@ -13,7 +13,7 @@ func logged(system, builtin, other int, first, prefix, input int64) Session {
 		Part{Kind: KindSystem, Chars: system},
 		Part{Kind: KindBuiltinTools, Chars: builtin},
 	}
-	return Session{Logged: true, Parts: parts, OtherChars: other, FirstTurnInput: first, PrefixChars: prefix, InputSide: input, Turns: 10}
+	return Session{Logged: true, Fresh: true, Parts: parts, OtherChars: other, FirstTurnInput: first, PrefixChars: prefix, InputSide: input, Turns: 10}
 }
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
@@ -34,7 +34,7 @@ func sumCases() []sumCase {
 	// ratios 2.0, 2.15 and 4.0 from first-turn usage 3000, 3000 and 1000.
 	three := []Session{logged(4000, 2000, 0, 3000, 0, 1), logged(2150, 4300, 0, 3000, 0, 1), logged(2000, 2000, 0, 1000, 0, 1)}
 	mcpPart := Part{Kind: KindMCPTools, Owner: "srv", Chars: 2150}
-	mcp := Session{Logged: true, Parts: []Part{mcpPart}, FirstTurnInput: 1000, InputSide: 1000}
+	mcp := Session{Logged: true, Fresh: true, Parts: []Part{mcpPart}, FirstTurnInput: 1000, InputSide: 1000}
 	unlogged := Session{Turns: 3, InputSide: 9000, FirstTurnInput: 100}
 	one := logged(2150, 4300, 0, 3000, 64500, 60000)
 	return []sumCase{

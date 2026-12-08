@@ -39,21 +39,32 @@ type Session struct {
 	Start          time.Time
 	Subagent       bool
 	Logged         bool   // the log carried system prompt and tool definitions
+	Fresh          bool   // the first request was a genuine fresh start: it may calibrate the ratio
 	Parts          []Part // first API turn, deferred tools excluded
-	OtherChars     int    // other first-turn content, length only
+	OtherChars     int    // other first-turn content (messages, attachments), length only
 	PrefixChars    int64  // system and tool chars summed over every request
 	FirstTurnInput int64  // input + cache write + cache read, first unique message id
 	InputSide      int64  // the same over every unique message id
 	Turns          int
 }
 
+// A calibrated chars-per-token ratio outside this band is not believed: it
+// means the first request carried content the log does not show (or the reverse).
+const (
+	MinCharsPerToken = 1.5
+	MaxCharsPerToken = 6.0
+)
+
 // Summary is the read-out over many sessions.
 type Summary struct {
-	Sessions, Logged int
-	CharsPerToken    float64        // median calibration; 0 when Logged == 0
-	PerTurnTokens    int64          // median over logged sessions of first-turn parts / ratio
-	ByKind           map[Kind]int64 // median tokens per kind
-	ShareOfInput     float64        // sum(PrefixChars/ratio) / sum(InputSide), logged sessions only
+	Sessions, Logged int            // Logged: sessions whose log carries the parts
+	Calibrated       int            // sessions that voted on the ratio
+	CharsPerToken    float64        // median over calibrated sessions; 0 when Calibrated == 0
+	PerTurnChars     int64          // median over logged sessions of first-turn part chars
+	ByKindChars      map[Kind]int64 // median chars per kind
+	PerTurnTokens    int64          // PerTurnChars / ratio; 0 when not calibrated
+	ByKind           map[Kind]int64 // median tokens per kind; empty when not calibrated
+	ShareOfInput     float64        // sum(PrefixChars/ratio) / sum(InputSide), logged sessions; 0 when not calibrated
 }
 
 func (s Session) partChars() int {
@@ -64,50 +75,70 @@ func (s Session) partChars() int {
 	return n
 }
 
-// usable reports whether the session can calibrate a chars-per-token ratio.
-func (s Session) usable() bool {
-	return s.Logged && s.FirstTurnInput > 0 && s.partChars() > 0
+// ratio is the session's own chars per token, or 0 when it may not vote: it
+// must have started fresh, carry usage, and land inside the plausible band.
+func (s Session) ratio() float64 {
+	if !s.Fresh || s.partChars() == 0 || s.FirstTurnInput <= 0 {
+		return 0
+	}
+	r := float64(s.partChars()+s.OtherChars) / float64(s.FirstTurnInput)
+	if r < MinCharsPerToken || r > MaxCharsPerToken {
+		return 0
+	}
+	return r
 }
 
-// Summarize calibrates chars per token from the sessions' own first-turn usage
-// (median, never a fixed ratio) and prices the fixed context with it.
+var summaryKinds = []Kind{KindSystem, KindBuiltinTools, KindMCPTools, KindOwnTools}
+
+// Summarize calibrates chars per token from the fresh sessions' own first-turn
+// usage (median, never a fixed ratio) and prices every logged session with it.
+// A session that cannot calibrate is still priced but does not vote. With no
+// calibrating session the sizes stay in characters and no token figure is made.
 func Summarize(sessions []Session) Summary {
-	sum := Summary{Sessions: len(sessions), ByKind: map[Kind]int64{}}
+	sum := Summary{Sessions: len(sessions), ByKind: map[Kind]int64{}, ByKindChars: map[Kind]int64{}}
 	var logged []Session
 	var ratios []float64
 	for _, s := range sessions {
-		if !s.usable() {
-			continue
+		if s.Logged && s.partChars() > 0 {
+			logged = append(logged, s)
 		}
-		logged = append(logged, s)
-		ratios = append(ratios, float64(s.partChars()+s.OtherChars)/float64(s.FirstTurnInput))
+		if r := s.ratio(); r > 0 && s.Logged {
+			ratios = append(ratios, r)
+		}
 	}
-	sum.Logged = len(logged)
+	sum.Logged, sum.Calibrated = len(logged), len(ratios)
 	if sum.Logged == 0 {
 		return sum
 	}
-	sum.CharsPerToken = median(ratios)
-	var totals []float64
+	totals := make([]float64, 0, len(logged))
 	perKind := map[Kind][]float64{}
 	var prefix, input float64
 	for _, s := range logged {
-		totals = append(totals, float64(s.partChars())/sum.CharsPerToken)
+		totals = append(totals, float64(s.partChars()))
 		byKind := map[Kind]int{}
 		for _, p := range s.Parts {
 			byKind[p.Kind] += p.Chars
 		}
-		for _, k := range []Kind{KindSystem, KindBuiltinTools, KindMCPTools, KindOwnTools} {
-			perKind[k] = append(perKind[k], float64(byKind[k])/sum.CharsPerToken)
+		for _, k := range summaryKinds {
+			perKind[k] = append(perKind[k], float64(byKind[k]))
 		}
-		prefix += float64(s.PrefixChars) / sum.CharsPerToken
+		prefix += float64(s.PrefixChars)
 		input += float64(s.InputSide)
 	}
-	sum.PerTurnTokens = int64(math.Round(median(totals)))
+	sum.PerTurnChars = int64(math.Round(median(totals)))
 	for k, v := range perKind {
-		sum.ByKind[k] = int64(math.Round(median(v)))
+		sum.ByKindChars[k] = int64(math.Round(median(v)))
+	}
+	if len(ratios) == 0 {
+		return sum
+	}
+	sum.CharsPerToken = median(ratios)
+	sum.PerTurnTokens = int64(math.Round(float64(sum.PerTurnChars) / sum.CharsPerToken))
+	for k, v := range sum.ByKindChars {
+		sum.ByKind[k] = int64(math.Round(float64(v) / sum.CharsPerToken))
 	}
 	if input > 0 {
-		sum.ShareOfInput = prefix / input
+		sum.ShareOfInput = prefix / sum.CharsPerToken / input
 	}
 	return sum
 }
