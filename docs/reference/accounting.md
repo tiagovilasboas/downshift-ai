@@ -86,6 +86,11 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 | `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
 
+Text Downshift adds is not a cut and never reaches the exec ledger. On a harness that cannot
+rewrite in place (Cursor, KiroCrew), the blocked first call writes one row to the skip log
+(`exec-skips.jsonl`) with reason `advised`, the harness and `bytes`, the length of the advice.
+No command text is stored. Only the later wrapped run writes an exec row.
+
 ### Why a row is under the `unknown` harness
 
 `report` adds `unknown_reasons` (JSON) and "Why the harness is unknown" (text,

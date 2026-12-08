@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The advise path is logged.** On harnesses that cannot rewrite in place (Cursor, KiroCrew) the blocked first call now writes a skip row with reason `advised` and the advice length in `bytes`, so the text Downshift added is counted. No command text is stored.
 - **Downshift's own MCP cuts are logged.** `collect` (16,000-byte report cap, plus the bytes the worker tail dropped), `status` (240-byte summaries), `diff` (48,000-byte cap) and the info tools' 64 KiB shrink now write a ledger row (entry `mcp_tool`) when they cut. The server does not know the session, so these rows count as direct runs, outside the headline.
 
 ## [0.31.0] - 2026-12-08

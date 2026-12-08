@@ -5,9 +5,12 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
 
 // cursorShellExecPayload is Cursor's beforeShellExecution input for one command.
@@ -55,6 +58,25 @@ func TestCursorShellAdvise_CompressingFamilyAllowsWithAdvice(t *testing.T) {
 	msg := resp["agent_message"]
 	if !strings.Contains(msg, " compact --harness=cursor -- go test ./...") || !strings.Contains(msg, "Run it again exactly as:") {
 		t.Errorf("agent_message = %q", msg)
+	}
+	// The advice is text Downshift added: one skip row, reason advised, with its bytes.
+	sp, err := execwrap.SkipsPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(sp)
+	if err != nil {
+		t.Fatalf("no skips log: %v", err)
+	}
+	var row execwrap.SkipEvent
+	if err := json.Unmarshal([]byte(strings.TrimSpace(string(raw))), &row); err != nil {
+		t.Fatalf("skips %q: %v", raw, err)
+	}
+	if row.Reason != execwrap.SkipAdvised || row.Harness != "cursor" || row.Bytes != len(msg) {
+		t.Errorf("skip row = %+v, want advised/cursor/%d bytes", row, len(msg))
+	}
+	if strings.Contains(string(raw), "go test") {
+		t.Errorf("skip row holds command text: %s", raw)
 	}
 }
 

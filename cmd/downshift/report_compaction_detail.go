@@ -37,6 +37,7 @@ var skippedLabel = map[string]string{
 	"disabled":        "Compactor off or nested",
 	"abs_path":        "binary given by absolute path",
 	"empty":           "empty command",
+	"advised":         "advice added, command blocked until re-run wrapped",
 }
 
 // detailLabel words a passthrough_detail code for people.
