@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-08
+
 ### Added
 
 - **Token ratio calibrated on your sessions.** `downshift doctor` has a `token ratio` row: the median bytes of tool output per input token over the clean tool-result steps of your newest session logs (Claude Code today; 30 steps minimum, 1.5-6 band). Only the numbers are cached, in `token-calibration.json`, and measured again after 7 days or with `downshift stats --recalibrate`. Hooks never measure.
