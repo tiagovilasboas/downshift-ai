@@ -35,6 +35,11 @@ type paneRow struct {
 	// already net of them.
 	AddedBytes  int64 `json:"compactor_added_bytes,omitempty"`
 	AddedTokens int64 `json:"compactor_added_tokens,omitempty"`
+	// Honor is how many post-run rows the harness's transcript shows the model
+	// received; NotHonoredBytes is the cut of the not-found ones, already left
+	// out of SavedBytes. A harness with no transcript shows them unverified.
+	Honor           *execwrap.HonorCounts `json:"honor,omitempty"`
+	NotHonoredBytes int64                 `json:"compactor_not_honored_bytes,omitempty"`
 	// HookCommands ran through the harness hook (session-tagged);
 	// DirectCommands ran with no session (a typed `downshift compact`).
 	HookCommands   int64 `json:"compactor_hook_commands"`
@@ -80,7 +85,7 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
-		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens,
+		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes,
 		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
@@ -175,6 +180,12 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 		fmt.Fprintf(w, "   %-14s %s tokens saved\n", cells[0], cells[1])
 		for i := 2; i < len(cells); i++ {
 			fmt.Fprintf(w, "      %-36s %s\n", paneHeader[i], cells[i])
+		}
+		if s.AddedBytes > 0 {
+			fmt.Fprintf(w, "      %-36s %s (~%s tokens, already subtracted)\n", "added context", humanBytes(s.AddedBytes), readout.ShortTokens(s.AddedTokens))
+		}
+		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes}); line != "" {
+			fmt.Fprintf(w, "      %s\n", line)
 		}
 	}
 	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))

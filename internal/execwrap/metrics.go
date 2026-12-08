@@ -116,6 +116,12 @@ type Event struct {
 	// that retrievals of Kept pulled back into context, matched to this run.
 	// NetSavedBytes subtracts them.
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
+	// Honor is set when the log is read for a report, never written: whether
+	// the harness showed the model this post-run row's cut output (HonorHonored,
+	// HonorNotFound, HonorUnverified), from its transcript. Empty on a row that
+	// was not checked. A not-found row's cut did not reach the model, so
+	// NetSavedBytes does not count it as saved.
+	Honor string `json:"-"`
 	// AddedBytes is the length of the text Downshift put into the model's
 	// context on an added row (Passthrough "added"): bytes only, never the
 	// text. NetSavedBytes subtracts it, so it is a cost against the savings.
@@ -136,14 +142,32 @@ type Event struct {
 }
 
 // NetSavedBytes is what the run saved after the agent read part of the raw
-// output back with retrieve and after the text Downshift added to the context
-// (AddedBytes, on added rows): the cut (raw minus emitted, never below zero)
-// minus RetrievedBytes minus AddedBytes. It is negative when more was read back than the run
+// output back with retrieve, after the text Downshift added to the context
+// (AddedBytes, on added rows) and after a post-run cut the harness did not
+// honor (NotHonoredBytes): the cut (raw minus emitted, never below zero)
+// minus those three. It is negative when more was read back than the run
 // cut (a full read-back costs the emitted bytes again), so a total over runs
 // is always the gross cut minus every byte read back. This is the one per-run
 // savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
-	return max(0, e.RawBytes-e.EmittedBytes) - e.RetrievedBytes - e.AddedBytes
+	return max(0, e.RawBytes-e.EmittedBytes) - e.NotHonoredBytes() - e.RetrievedBytes - e.AddedBytes
+}
+
+// Honor verdicts of a post-run row (Event.Honor).
+const (
+	HonorHonored    = "honored"
+	HonorNotFound   = "not_found"
+	HonorUnverified = "unverified"
+)
+
+// NotHonoredBytes is the cut of a post-run row the transcript shows the model
+// never received (Honor not_found): the output reached it uncut, so the cut
+// saved nothing. 0 for every other row.
+func (e Event) NotHonoredBytes() int64 {
+	if e.Honor != HonorNotFound {
+		return 0
+	}
+	return max(0, e.RawBytes-e.EmittedBytes)
 }
 
 // NotARun reports a row that ran no program: a refused command (not

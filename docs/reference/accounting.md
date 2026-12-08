@@ -106,6 +106,15 @@ of the advice) and accounting reads that row as added context once. It has no se
 a session scope leaves it out. Repeat-read and dedup pointers are already net in the cut
 they replace and are not counted again.
 
+`report` also checks every compacted `post_tool_use` row against the harness's own
+transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one bounded read per
+harness through the port's `ReadToolResults`). The Compactor figures carry
+`honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
+harness with no transcript reader, or a row outside the read's coverage, is unverified).
+The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
+(`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
+honored. Only `report` runs the check; `stats` and the session panel stay gross of it.
+
 ### Why a row is under the `unknown` harness
 
 `report` adds `unknown_reasons` (JSON) and "Why the harness is unknown" (text,

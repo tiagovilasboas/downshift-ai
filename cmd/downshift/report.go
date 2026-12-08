@@ -89,6 +89,10 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The exec log is read as a whole and windowed by accounting.Compute, so the
 	// routing and the Compactor share the --days window.
 	execEvents, _ := accounting.ReadExecEvents()
+	// Post-run cuts the harness did not show the model are not savings: the
+	// report checks them against the transcripts (stats and the panel stay
+	// gross of it, the transcript read is too heavy for a refreshed panel).
+	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(portReaderFor))
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
 	nums := accounting.Compute(events, execEvents, scope)
 

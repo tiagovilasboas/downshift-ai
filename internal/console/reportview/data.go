@@ -52,7 +52,10 @@ type Row struct {
 	// SavedBytes / 4, net of what retrieve read back.
 	RawBytes, SavedBytes, RetrievedBytes int64
 	// AddedBytes is the context Downshift added, already subtracted.
-	AddedBytes           int64
+	AddedBytes int64
+	// Honor is the ready text of the post-run honor counts ("5 honored · 2 not
+	// found · 3 unverified"), "" when the check did not run.
+	Honor                string
 	CutPct               float64
 	Commands, Compacted  int64
 	HookRuns, DirectRuns int64

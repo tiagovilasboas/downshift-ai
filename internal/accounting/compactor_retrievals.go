@@ -49,18 +49,20 @@ func applyWindowedRetrievals(scopedExec []execwrap.Event, retrievals []execwrap.
 func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor {
 	sum := execwrap.SummarizeEvents(evs)
 	return Compactor{
-		Commands:       sum.Commands,
-		Compacted:      sum.Compacted,
-		RawBytes:       sum.RawBytes,
-		SavedBytes:     sum.SavedBytes,
-		Tokens:         cal.Tokens(sum.SavedBytes),
-		RetrievedBytes: sum.RetrievedBytes,
-		RetrievedPct:   sum.RetrievedPct,
-		AddedBytes:     sum.AddedBytes,
-		AddedTokens:    cal.Tokens(sum.AddedBytes),
-		GrossCutBytes:  sum.GrossCutBytes,
-		Refused:        sum.Refused,
-		Retrieves:      sum.Retrieves,
+		Commands:        sum.Commands,
+		Compacted:       sum.Compacted,
+		RawBytes:        sum.RawBytes,
+		SavedBytes:      sum.SavedBytes,
+		Tokens:          cal.Tokens(sum.SavedBytes),
+		RetrievedBytes:  sum.RetrievedBytes,
+		RetrievedPct:    sum.RetrievedPct,
+		AddedBytes:      sum.AddedBytes,
+		AddedTokens:     cal.Tokens(sum.AddedBytes),
+		GrossCutBytes:   sum.GrossCutBytes,
+		Honor:           sum.Honor,
+		NotHonoredBytes: sum.NotHonoredBytes,
+		Refused:         sum.Refused,
+		Retrieves:       sum.Retrieves,
 	}
 }
 
@@ -78,6 +80,9 @@ func compactorText(c Compactor) string {
 	}
 	if c.AddedBytes > 0 {
 		text += fmt.Sprintf(" · Added context: %d bytes", c.AddedBytes)
+	}
+	if h := HonorText(c); h != "" {
+		text += " · " + h
 	}
 	return text
 }

@@ -5,7 +5,9 @@ package main
 
 import (
 	"sort"
+	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/console/reportview"
 )
 
@@ -23,6 +25,7 @@ func fillCompactor(row *reportview.Row, d reportOut) {
 		}
 		row.RawBytes, row.SavedBytes, row.RetrievedBytes, row.CutPct = p.RawBytes, p.SavedBytes, p.RetrievedBytes, p.CutPct
 		row.AddedBytes = p.AddedBytes
+		row.Honor = strings.TrimPrefix(accounting.HonorText(accounting.Compactor{Honor: p.Honor, NotHonoredBytes: p.NotHonoredBytes}), "Post-run honor: ")
 		row.Commands, row.Compacted, row.HookRuns, row.DirectRuns = p.Commands, p.Compacted, p.HookCommands, p.DirectCommands
 		row.ModelSwitched, row.EffortChanged, row.Held, row.HeldGuardrail = p.ModelSwitched, p.EffortChanged, p.Held, p.HeldGuardrail
 	}

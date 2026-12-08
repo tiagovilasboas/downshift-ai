@@ -56,6 +56,33 @@ func (c HonorCounts) Add(o HonorCounts) HonorCounts {
 // its id is simply not found.
 func ClassifyHonor(rows []HonorRow, read hookport.ReadToolResultsFunc) HonorCounts {
 	var out HonorCounts
+	for _, v := range HonorVerdicts(rows, read) {
+		switch v {
+		case VerdictHonored:
+			out.Honored++
+		case VerdictNotFound:
+			out.NotFound++
+		case VerdictMismatch:
+			out.Mismatch++
+		default:
+			out.Unverified++
+		}
+	}
+	return out
+}
+
+// Verdicts of one row, the per-row form of HonorCounts.
+const (
+	VerdictHonored    = "honored"
+	VerdictNotFound   = "not_found"
+	VerdictMismatch   = "mismatch"
+	VerdictUnverified = "unverified"
+)
+
+// HonorVerdicts is ClassifyHonor row by row: the verdict of rows[i] is the
+// i-th element. One call makes one read, however many rows it classifies.
+func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string {
+	out := make([]string, 0, len(rows))
 	var ids []string
 	seen := map[string]bool{}
 	for _, r := range rows {
@@ -78,15 +105,15 @@ func ClassifyHonor(rows []HonorRow, read hookport.ReadToolResultsFunc) HonorCoun
 	for _, r := range rows {
 		switch {
 		case !verifiable(r) || !res.Readable || outsideCoverage(r, res):
-			out.Unverified++
+			out = append(out, VerdictUnverified)
 		case takeResult(avail[r.KeptID], r.EmittedBytes):
-			out.Honored++
+			out = append(out, VerdictHonored)
 		case len(avail[r.KeptID]) > 0:
-			out.Mismatch++
+			out = append(out, VerdictMismatch)
 		case res.Truncated:
-			out.Unverified++
+			out = append(out, VerdictUnverified)
 		default:
-			out.NotFound++
+			out = append(out, VerdictNotFound)
 		}
 	}
 	return out
