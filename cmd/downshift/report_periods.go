@@ -66,7 +66,7 @@ func runReportPeriods(req periodsRequest, asJSON bool, stdout, stderr io.Writer,
 		return 1
 	}
 	execEvents, _ := accounting.ReadExecEvents()
-	opts := accounting.PeriodOptions{Per: req.per, Now: now, Loc: now.Location()}
+	opts := accounting.PeriodOptions{Per: req.per, Now: now, Loc: now.Location(), Calibration: loadTokenCalibration()}
 	if !req.history {
 		opts.Days, opts.Fill = req.days, true
 	}

@@ -49,8 +49,12 @@ func (m Model) summaryLines() []string {
 			out = append(out, m.textRow("Quota used", r.Quota, "5h · week"))
 		}
 	}
+	estimate := m.data.Header.Estimate
+	if estimate == "" {
+		estimate = "estimate: saved bytes / 4"
+	}
 	return append(out, "",
-		m.compose(m.width, seg{"* estimate: saved bytes / 4, net of what retrieve read back.", m.th.Muted}),
+		m.compose(m.width, seg{"* " + estimate + ", net of what retrieve read back.", m.th.Muted}),
 		m.compose(m.width, seg{"Per harness, never summed. Tokens on a cheaper model still ran:", m.th.Muted}),
 		m.compose(m.width, seg{"they are never added to tokens saved.", m.th.Muted}))
 }

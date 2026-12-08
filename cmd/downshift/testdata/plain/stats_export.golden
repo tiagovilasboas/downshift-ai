@@ -26,7 +26,12 @@ exit: 0
   "note": "Single-user dogfood: directional only, not billing. Compare your provider dashboard before/after deploying downshift.",
   "token_ledger": {
     "compactor_saved": 0,
-    "compactor_estimate": "estimate: saved bytes / 4"
+    "compactor_estimate": "estimate: saved bytes / 4, not calibrated",
+    "token_ratio": {
+      "bytes_per_token": 4,
+      "calibrated": false,
+      "source": "assumed"
+    }
   }
 }
 --- stderr ---

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // The stats headline opens with the token ledger: spent, on a lower tier and
@@ -33,7 +35,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	}
 	lines := strings.Split(out, "\n")
 	first := lines[0]
-	want := "Token ledger (last 7 days): 1.0k cut by the compactor (estimate: saved bytes / 4)"
+	want := "Token ledger (last 7 days): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
 	if first != want {
 		t.Fatalf("headline = %q, want %q", first, want)
 	}
@@ -50,12 +52,39 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 		Ledger struct {
 			CompactorSaved int64  `json:"compactor_saved"`
 			Estimate       string `json:"compactor_estimate"`
+			Ratio          struct {
+				BytesPerToken float64 `json:"bytes_per_token"`
+				Calibrated    bool    `json:"calibrated"`
+				Steps         int     `json:"steps"`
+				Source        string  `json:"source"`
+			} `json:"token_ratio"`
 		} `json:"token_ledger"`
 	}
 	if err := json.Unmarshal([]byte(out), &exp); err != nil {
 		t.Fatalf("--export is not JSON: %v\n%s", err, out)
 	}
-	if exp.Total == nil || exp.Ledger.CompactorSaved != 1000 || exp.Ledger.Estimate != "estimate: saved bytes / 4" {
+	if exp.Total == nil || exp.Ledger.CompactorSaved != 1000 || exp.Ledger.Estimate != "estimate: saved bytes / 4, not calibrated" || exp.Ledger.Ratio.BytesPerToken != 4 || exp.Ledger.Ratio.Calibrated {
 		t.Errorf("--export = %s, want the summary keys plus token_ledger", out)
+	}
+
+	// A calibrated cache in the state dir changes the figure and its label.
+	cachePath, err := paths.Join(tokencalib.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cal := tokencalib.Calibration{BytesPerToken: 2, Steps: 40, Source: "claude-jsonl", At: time.Now().UTC()}
+	if err := tokencalib.Save(cachePath, cal); err != nil {
+		t.Fatal(err)
+	}
+	out = captureStdout(func() { rc = runStats([]string{"--days=7"}) })
+	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 2.0k cut by the compactor (calibrated: 2.0 bytes/token on 40 of your steps)" {
+		t.Fatalf("calibrated headline = %q", first)
+	}
+	out = captureStdout(func() { rc = runStats([]string{"--days=7", "--export"}) })
+	if err := json.Unmarshal([]byte(out), &exp); err != nil {
+		t.Fatal(err)
+	}
+	if r := exp.Ledger.Ratio; exp.Ledger.CompactorSaved != 2000 || !r.Calibrated || r.BytesPerToken != 2 || r.Steps != 40 || r.Source != "claude-jsonl" {
+		t.Errorf("calibrated --export = %s", out)
 	}
 }

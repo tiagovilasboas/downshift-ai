@@ -33,11 +33,12 @@ func styledReportData(d reportOut, events []telemetry.Event, days int, scope acc
 		Header: reportview.Header{
 			Label: "Downshift report", Days: rd.Header.Days,
 			Commands: rd.Header.Commands, Compacted: rd.Header.Compacted,
+			Estimate: scope.Calibration.Label(),
 		},
 		Harnesses: rows,
 		Tabs: []reportview.Tab{
 			tabOf("Savings", func(w io.Writer) {
-				printSummaryText(w, d.Summary, scope.Label())
+				printSummaryText(w, d.Summary, scope)
 				printCompactionDetailText(w, d.CompactionDetail)
 			}),
 			tabOf("Routing", func(w io.Writer) {

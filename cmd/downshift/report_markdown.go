@@ -18,7 +18,7 @@ import (
 func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	fmt.Fprintf(w, "# Downshift report (%s)\n\n", scope)
 	printReportHead(w, out)
-	printSummaryMarkdown(w, out.Summary)
+	printSummaryMarkdown(w, out.Summary, out.Numbers.Ledger.CompactorEstimate)
 	if n := out.Numbers.Compactor.RetrievedBytes; n > 0 {
 		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, already subtracted from the savings above._\n\n", n)
 	}

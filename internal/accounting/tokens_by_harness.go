@@ -39,7 +39,7 @@ type QuotaUsed struct {
 // Routing does not remove tokens; it runs them on a lower tier.
 type HarnessTokens struct {
 	Harness string `json:"harness"`
-	// CompactorAvoided is saved bytes / execwrap.BytesPerToken: an estimate. It
+	// CompactorAvoided is saved bytes / Scope.Calibration's ratio: an estimate. It
 	// is left out of this row's JSON: `report --json` prints the Compactor
 	// tokens once, under compaction_by_harness.
 	CompactorAvoided int64 `json:"-"`
@@ -103,7 +103,7 @@ func TokensByHarness(events []telemetry.Event, execEvents []execwrap.Event, scop
 	}
 	out := make([]HarnessTokens, 0, len(rows))
 	for h, r := range rows {
-		r.CompactorAvoided = saved[h] / execwrap.BytesPerToken
+		r.CompactorAvoided = scope.Calibration.Tokens(saved[h])
 		out = append(out, *r)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Harness < out[j].Harness })
