@@ -52,8 +52,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.30.1
+## New in v0.31.0
 
+- **Fixed context per turn (`#389`)**: `downshift doctor` reports how many tokens of system prompt and tool definitions are resent on every turn and their share of input tokens, measured from the Claude Code session log and calibrated on your own sessions.
+- **Honest compactor totals (`#387`, `#388`)**: direct runs with no session leave the headline for their own line, every byte read back is subtracted, and a subagent no longer gets an "already read" pointer for a file only its parent read.
+- **`setup --undo` takes back one run (`#386`)**: `--all` keeps the full restore.
+- **Plan roles and tier agents (`#377`, `#378`, `#379`)**: optional planner, executor and verifier roles per plan part, economy and strong agent files for Antigravity, and re-planning advice after a task fails twice.
 - **Wider compaction (`#359`, `#365`, `#366`)**: more safe shell forms are wrapped (read-only single commands, `cd ~/...`, safe globs on `ls`/`grep`/`rg`/`head`/`tail`, stdin-only `cat`/`tr` pipes); after a run, a repeated `Read` of the same content is trimmed, `sed -n`/`grep`/`rg` slices and piped `git log`/`diff`/`show`/`status` fold, and a large `git show <sha>` prints a per-file patch digest.
 - **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results still get the JSON prune from 512 B and repeated doc results are deduplicated, but the balanced cut waits for 64 KiB, where the agent rarely reads them back.
 - **One time window for `report`, `stats` and `discover` (`#358`)**: all three take `--days=N` or `--since=D` (`24h`, `7d`, `2w`); both together exit 2.
@@ -72,7 +76,7 @@ downshift update
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 - **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
 
-[v0.30.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.30.1.md)
+[v0.31.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.0.md)
 
 ## New in v0.25.0
 
