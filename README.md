@@ -52,8 +52,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.31.1
+## New in v0.31.2
 
+- **Net savings you can trust (`#397`, `#398`)**: `downshift report` subtracts the text Downshift itself adds to the context and every cut the harness did not use, checked against the harness transcript for the whole window. On one operator's 30-day log, cuts above Claude Code's ~30 KB limit were replaced by its own file preview, so 2.4 MB of claimed cuts are no longer counted as saved.
 - **Token figures calibrated on your sessions (`#392`, `#394`)**: `downshift doctor` measures how many bytes of tool output make one input token in your own session logs, and every token figure uses that ratio instead of 4, with a label that says so. On one real 30-day log the measured ratio was 2.3 bytes per token and the compactor ledger went from 4.8M to 8.4M tokens; byte figures are unchanged.
 - **Downshift's own MCP cuts are logged (`#391`)**: `collect`, `status`, `diff` and the info tools now write a ledger row when they cut, counted as direct runs.
 - **Fixed context per turn (`#389`)**: `downshift doctor` reports how many tokens of system prompt and tool definitions are resent on every turn and their share of input tokens, measured from the Claude Code session log and calibrated on your own sessions.
@@ -78,7 +79,7 @@ downshift update
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 - **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
 
-[v0.31.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.1.md)
+[v0.31.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.2.md)
 
 ## New in v0.25.0
 

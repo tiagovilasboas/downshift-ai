@@ -52,8 +52,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.31.1
+## Novo na v0.31.2
 
+- **Economia líquida confiável (`#397`, `#398`)**: `downshift report` desconta o texto que o próprio Downshift acrescenta ao contexto e todo corte que o harness não usou, checado no transcript do harness em todo o período. No log de 30 dias de um operador, cortes acima do limite de ~30 KB do Claude Code foram trocados pela prévia em arquivo do próprio Claude Code, então 2,4 MB de cortes deixam de contar como economia.
 - **Tokens calibrados nas suas sessões (`#392`, `#394`)**: o `downshift doctor` mede quantos bytes de saída de ferramenta viram um token de entrada nos seus próprios logs de sessão, e todo número de tokens usa essa razão em vez de 4, com um rótulo que diz isso. Num log real de 30 dias a razão medida foi 2,3 bytes por token e o ledger do compactador passou de 4,8M para 8,4M tokens; os números em bytes não mudam.
 - **Cortes das ferramentas MCP do próprio Downshift registrados (`#391`)**: `collect`, `status`, `diff` e as ferramentas de informação gravam uma linha no ledger quando cortam, contadas como execuções diretas.
 - **Contexto fixo por turno (`#389`)**: o `downshift doctor` mostra quantos tokens de system prompt e definições de ferramentas são reenviados a cada turno e que fatia da entrada isso representa, medidos no log de sessão do Claude Code e calibrados nas suas próprias sessões.
@@ -78,7 +79,7 @@ downshift update
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 - **Uso real** ([estudos](../evidence/real-usage-studies-2026-12-06.md), [correção](../evidence/real-usage-2026-12-06.md)): no uso do próprio autor no Claude Code ao longo de 30 dias, o compactor cortou cerca de metade da saída das execuções que compactou (50,5%, já descontada a releitura), 16% de toda a saída de comandos; o agente releu 4% do que foi cortado. No contexto, é uma fatia pequena: menos de 1% dos tokens de entrada da sessão principal e cerca de 1,5% a 2,3% nos subagentes (duas análises independentes). O Downshift reescreveu 157 de 682 spawns de subagentes (23%). Um único operador, não um estudo controlado; um número anterior de 37% incluía tráfego de benchmark e foi aposentado. Rode `downshift stats` para ver o seu.
 
-[Notas da v0.31.1](../releases/v0.31.1.md)
+[Notas da v0.31.2](../releases/v0.31.2.md)
 
 ## Novo na v0.25.0
 
