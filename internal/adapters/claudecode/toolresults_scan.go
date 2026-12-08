@@ -145,50 +145,6 @@ func (a *resultAccumulator) hasWantedHint(s string) bool {
 	return forEachHint(s, a.want, func(string) bool { return true })
 }
 
-// hasWantedToolUse reports whether a wanted tool-call id is a tool_use_id on
-// the raw line.
-func (a *resultAccumulator) hasWantedToolUse(s string) bool {
-	if a.hash == nil {
-		return false
-	}
-	const key = `"tool_use_id":"`
-	for {
-		i := strings.Index(s, key)
-		if i < 0 {
-			return false
-		}
-		s = s[i+len(key):]
-		j := strings.IndexByte(s, '"')
-		if j < 0 {
-			return false
-		}
-		if _, ok := a.want[a.hash(s[:j])]; ok {
-			return true
-		}
-	}
-}
-
-// addToolUse counts a result by its hashed call id when that id is wanted. A
-// call counts once, so a transcript that repeats another's history adds
-// nothing.
-func (a *resultAccumulator) addToolUse(useID, text string) {
-	if a.hash == nil || useID == "" {
-		return
-	}
-	h := a.hash(useID)
-	if _, ok := a.want[h]; !ok || h == "" {
-		return
-	}
-	if _, dup := a.seen["tu:"+h]; dup {
-		return
-	}
-	a.seen["tu:"+h] = struct{}{}
-	if a.counts[h] == nil {
-		a.counts[h] = map[int]int{}
-	}
-	a.counts[h][len(text)]++
-}
-
 // addResult counts one tool result's text once per id it names.
 func (a *resultAccumulator) addResult(useID, text string) {
 	var ids []string
