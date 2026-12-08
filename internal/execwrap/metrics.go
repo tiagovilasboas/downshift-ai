@@ -82,7 +82,8 @@ type Event struct {
 	// etc.) when one can be identified from the adapter's environment, or
 	// "unknown" when none is detected. Always present in new rows.
 	Harness string `json:"harness,omitempty"`
-	// Entry is "hook" when the call arrived through a harness hook
+	// Entry is EntryContextCompress when `downshift context compress` cut its
+	// stdin; otherwise "hook" when the call arrived through a harness hook
 	// (--session= was set by the adapter), "direct" when the agent or user ran
 	// downshift compactor directly, or "unknown" for rows written before this
 	// field was added (old readers can ignore it; new readers treat absence as
@@ -142,6 +143,9 @@ func (e Event) NetSavedBytes() int64 {
 func (e Event) NotARun() bool {
 	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve
 }
+
+// EntryContextCompress is the Entry of a `downshift context compress` cut.
+const EntryContextCompress = "context_compress"
 
 // EventFrom builds the log record for a Result.
 func EventFrom(r Result, now time.Time) Event {

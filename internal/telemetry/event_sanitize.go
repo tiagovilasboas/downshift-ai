@@ -119,3 +119,17 @@ func HashSessionID(sessionID string) string {
 	sum := sha256.Sum256([]byte("harness-downshift-session-v1:" + sessionID))
 	return hex.EncodeToString(sum[:])
 }
+
+// HashAgentID hashes a subagent id for the dedup keys, like HashSessionID but
+// with its own salt. Any non-empty id yields a hash (a pattern miss must not
+// fall back to the parent's scope); "" stays "" (the main session).
+func HashAgentID(agentID string) string {
+	if agentID == "" {
+		return ""
+	}
+	if len(agentID) > 256 {
+		agentID = agentID[:256]
+	}
+	sum := sha256.Sum256([]byte("harness-downshift-agent-v1:" + agentID))
+	return hex.EncodeToString(sum[:])
+}

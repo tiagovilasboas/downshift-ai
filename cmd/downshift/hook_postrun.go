@@ -5,7 +5,6 @@ package main
 
 import (
 	"os"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -42,6 +41,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any) {
 		Balanced:         bal.on,
 		BalanceThreshold: bal.postThreshold,
 		Session:          telemetry.HashSessionID(in.Session),
+		Agent:            telemetry.HashAgentID(in.Agent),
 		PreWrapped:       wouldPreWrap(port.ID, raw),
 	})
 	if res.Considered {
@@ -75,28 +75,24 @@ func postRunOn() bool {
 // recordPostRun appends the exec row of one post-run compaction: family, byte
 // counts, exit class and the CCR id, like a wrapped run; never the text.
 func recordPostRun(harness, session string, res postrun.Result) {
-	path, err := execwrap.EventsPath()
-	if err != nil {
-		return
-	}
 	class := execwrap.ExitClassZero
 	if res.ExitCode != 0 {
 		class = execwrap.ExitClassNonZero
 	}
-	ev := execwrap.EventFrom(execwrap.Result{
+	hashed := ""
+	if session != "" {
+		hashed = telemetry.HashSessionID(session)
+	}
+	_ = appendExecRow(execwrap.Result{
 		ExitCode: res.ExitCode, ExitClass: class, Family: res.Family,
 		RawBytes: res.RawBytes, EmittedBytes: res.EmittedBytes,
 		Compacted: res.Compacted, Folded: res.Folded,
 		Passthrough: res.Passthrough, PassthroughDetail: res.Detail, KeptID: res.KeptID,
 		KeptIDs: res.ExtraKeptIDs,
-	}, time.Now())
-	if session != "" {
-		ev.Session = telemetry.HashSessionID(session)
-	}
-	ev.Harness, ev.Entry, ev.Client = harness, postrun.Entry, envClient()
-	ev.Inner, ev.Kind = res.Inner, res.Kind
-	ev.Head, ev.LineBucket, ev.Prog = res.Head, res.LineBucket, res.Prog
-	_ = execwrap.Append(path, ev)
+	}, hashed, harness, postrun.Entry, func(ev *execwrap.Event) {
+		ev.Inner, ev.Kind = res.Inner, res.Kind
+		ev.Head, ev.LineBucket, ev.Prog = res.Head, res.LineBucket, res.Prog
+	})
 }
 
 // Payload caps of the honor runner. Every hook reads at most 1 MiB, so a
