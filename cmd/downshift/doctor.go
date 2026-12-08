@@ -224,6 +224,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkCatalog(rep, env)
 	checkContext(rep, env)
 	checkFixedContext(rep, env)
+	checkLedgerWrites(rep)
 	checkTokenCalibration(rep, env)
 	checkSecurityAuditSkill(rep, env)
 	checkGateways(rep, env)

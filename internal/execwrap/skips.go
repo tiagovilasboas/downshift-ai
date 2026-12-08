@@ -31,6 +31,10 @@ const (
 	SkipDisabled = "disabled"
 	// SkipAbsPath: the binary is allowlisted but was given by absolute path.
 	SkipAbsPath = "abs_path"
+	// SkipAdvised: the harness cannot rewrite in place, so the first call was
+	// blocked with advice to re-run wrapped. Bytes holds the advice length:
+	// text Downshift added, not a cut.
+	SkipAdvised = "advised"
 )
 
 // SkipEvent is one declined wrap. It holds a reason code and the harness name,
@@ -51,6 +55,8 @@ type SkipEvent struct {
 	// (substitution, cd_form, quoted_kept_segment, ... see SkipRefusedStage).
 	// Optional: older rows and other reasons carry none.
 	Stage string `json:"stage,omitempty"`
+	// Bytes is the length of the text Downshift added (advised skips only).
+	Bytes int `json:"bytes,omitempty"`
 }
 
 // SkipsPath is exec-skips.jsonl in the state directory.

@@ -13,12 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Token ratio calibrated on your sessions.** `downshift doctor` has a `token ratio` row: the median bytes of tool output per input token over the clean tool-result steps of your newest session logs (Claude Code today; 30 steps minimum, 1.5-6 band). Only the numbers are cached, in `token-calibration.json`, and measured again after 7 days or with `downshift stats --recalibrate`. Hooks never measure.
 
+- **`downshift doctor` warns on failed ledger writes.** An append to the exec ledger that fails no longer vanishes: the failure is counted (numbers only, `ledger-write-failures.json`) and a `ledger writes` row warns with the count and a fix. The hook still fails open.
+
 ### Changed
 
 - **Token estimates use the calibrated ratio.** The token ledger, `tokens_saved_estimate`, the per-harness, per-period and per-family tables, `report` (text and JSON), `stats` and `session --panel` divide saved bytes by the calibrated bytes per token instead of 4, and every label says which ratio was used (`calibrated: 2.3 bytes/token on 621 of your steps` or `estimate: saved bytes / 4, not calibrated`). The JSON ledger and the panel add `token_ratio`. Byte figures are unchanged. A measurement that did not calibrate is measured again after a day, not a week.
 
 ### Fixed
 
+- **The sensor log stays out of the totals.** `context-compactions.jsonl` holds potential bytes (nothing is cut there). Its summary rows now carry `basis: "potential"`, `accounting` and `execwrap` may not import the sensor (architecture test), and a parity test shows a sensor record leaves the accounting totals unchanged.
+- **The advise path is logged.** On harnesses that cannot rewrite in place (Cursor, KiroCrew) the blocked first call now writes a skip row with reason `advised` and the advice length in `bytes`, so the text Downshift added is counted. No command text is stored.
 - **Downshift's own MCP cuts are logged.** `collect` (16,000-byte report cap, plus the bytes the worker tail dropped), `status` (240-byte summaries), `diff` (48,000-byte cap) and the info tools' 64 KiB shrink now write a ledger row (entry `mcp_tool`) when they cut. The server does not know the session, so these rows count as direct runs, outside the headline.
 
 ## [0.31.0] - 2026-12-08
