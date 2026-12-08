@@ -90,6 +90,15 @@ type Compactor struct {
 	// RetrievedBytes is what `downshift retrieve` pulled back into context from
 	// the runs counted here. SavedBytes and Tokens are already net of it.
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
+	// AddedBytes is the text Downshift put into the model's context (advice
+	// notes, the nudge, the session-start line, the shell advise block), and
+	// AddedTokens the same at the scope's ratio. SavedBytes and Tokens are
+	// already net of it and may be negative.
+	AddedBytes  int64 `json:"added_bytes,omitempty"`
+	AddedTokens int64 `json:"added_tokens,omitempty"`
+	// GrossCutBytes is the cut before read-back and added context:
+	// SavedBytes + RetrievedBytes + AddedBytes.
+	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via retrieve.
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
 	// Refused and Retrieves are the rows that ran no program, apart from

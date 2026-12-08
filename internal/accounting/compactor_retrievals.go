@@ -56,6 +56,9 @@ func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor
 		Tokens:         cal.Tokens(sum.SavedBytes),
 		RetrievedBytes: sum.RetrievedBytes,
 		RetrievedPct:   sum.RetrievedPct,
+		AddedBytes:     sum.AddedBytes,
+		AddedTokens:    cal.Tokens(sum.AddedBytes),
+		GrossCutBytes:  sum.GrossCutBytes,
 		Refused:        sum.Refused,
 		Retrieves:      sum.Retrieves,
 	}
@@ -72,6 +75,9 @@ func compactorText(c Compactor) string {
 		} else {
 			text += fmt.Sprintf(" · Read back with retrieve: %d bytes", c.RetrievedBytes)
 		}
+	}
+	if c.AddedBytes > 0 {
+		text += fmt.Sprintf(" · Added context: %d bytes", c.AddedBytes)
 	}
 	return text
 }

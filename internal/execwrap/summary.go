@@ -62,6 +62,12 @@ type Summary struct {
 	// Commands, RawBytes or any other figure above.
 	Refused   int64 `json:"refused,omitempty"`
 	Retrieves int64 `json:"retrieves,omitempty"`
+	// AddedBytes is the text Downshift added to the model's context (added
+	// rows, Event.AddedBytes). SavedBytes is already net of it, so it can be
+	// negative. GrossCutBytes is the cut before read-back and added context:
+	// SavedBytes + RetrievedBytes + AddedBytes.
+	AddedBytes    int64 `json:"added_bytes,omitempty"`
+	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 }
 
 // PassthroughNotRecorded is the PassthroughByReason key of a not-compacted row
@@ -93,11 +99,15 @@ func (s *Summary) addPassthrough(ev Event) {
 
 // addNotARun counts a row that ran no program apart from the runs.
 func (s *Summary) addNotARun(ev Event) {
-	if ev.Passthrough == PassthroughRefused {
+	switch ev.Passthrough {
+	case PassthroughRefused:
 		s.Refused++
-		return
+	case PassthroughAdded:
+		s.AddedBytes += ev.AddedBytes
+		s.SavedBytes += ev.NetSavedBytes()
+	default:
+		s.Retrieves++
 	}
-	s.Retrieves++
 }
 
 // addFailure counts a failing run, apart by family and by whether it was
@@ -190,6 +200,7 @@ func SummarizeEvents(evs []Event) Summary {
 	if s.RetrievedBytes > 0 && grossCut > 0 {
 		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(grossCut))
 	}
+	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken
 	return s
 }

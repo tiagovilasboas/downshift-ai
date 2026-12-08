@@ -46,6 +46,10 @@ const (
 	// PassthroughHoldTimeout: the output was held longer than HoldBound and
 	// streamed raw.
 	PassthroughHoldTimeout = "hold_timeout"
+	// PassthroughAdded: the row is text Downshift added to the model's context
+	// (an advice note, a nudge, the session-start line), not a command. It
+	// ran no program; AddedBytes is its length and NetSavedBytes subtracts it.
+	PassthroughAdded = "added"
 	// PassthroughRetrieve: the call retrieved already-stored CCR output
 	// (`downshift retrieve` or `mcp__downshift__retrieve`), which must never
 	// be re-compacted or re-stored.
@@ -112,6 +116,10 @@ type Event struct {
 	// that retrievals of Kept pulled back into context, matched to this run.
 	// NetSavedBytes subtracts them.
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
+	// AddedBytes is the length of the text Downshift put into the model's
+	// context on an added row (Passthrough "added"): bytes only, never the
+	// text. NetSavedBytes subtracts it, so it is a cost against the savings.
+	AddedBytes int64 `json:"added_bytes,omitempty"`
 	// Inner and Kind are set only on a post-run row of a compound command
 	// (Family "other"): Inner is InnerFamily, the first allowlisted program
 	// inside it ("" when none), Kind its MetacharKind. Codes, never text.
@@ -128,20 +136,42 @@ type Event struct {
 }
 
 // NetSavedBytes is what the run saved after the agent read part of the raw
-// output back with retrieve: the cut (raw minus emitted, never below zero)
-// minus RetrievedBytes. It is negative when more was read back than the run
+// output back with retrieve and after the text Downshift added to the context
+// (AddedBytes, on added rows): the cut (raw minus emitted, never below zero)
+// minus RetrievedBytes minus AddedBytes. It is negative when more was read back than the run
 // cut (a full read-back costs the emitted bytes again), so a total over runs
 // is always the gross cut minus every byte read back. This is the one per-run
 // savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
-	return max(0, e.RawBytes-e.EmittedBytes) - e.RetrievedBytes
+	return max(0, e.RawBytes-e.EmittedBytes) - e.RetrievedBytes - e.AddedBytes
 }
 
 // NotARun reports a row that ran no program: a refused command (not
-// allowlisted, never started) or a retrieve of already-stored output. Such
+// allowlisted, never started), a retrieve of already-stored output, or an
+// added-context row (text Downshift put in the context). Such
 // rows are counted apart and never as commands or output bytes.
 func (e Event) NotARun() bool {
-	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve
+	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve || e.Passthrough == PassthroughAdded
+}
+
+// Entries of added-context rows, one per source of text Downshift puts in the
+// model's context. Advised is the shell advise block, converted from the
+// skips log (SkipAdvised) so it is not written twice.
+const (
+	EntryAddedAdvice       = "added_advice"
+	EntryAddedNudge        = "added_nudge"
+	EntryAddedSessionStart = "added_session_start"
+	EntryAddedShellAdvise  = "added_shell_advise"
+)
+
+// AddedEvent is the row of text Downshift added to the model's context: its
+// byte count and labels, never the text.
+func AddedEvent(entry, harness, session string, n int, now time.Time) Event {
+	return Event{
+		TS: now.UTC().Format(time.RFC3339), Family: "other", ExitClass: ExitClassZero,
+		Passthrough: PassthroughAdded, Entry: entry, Harness: harness, Session: session,
+		AddedBytes: int64(n),
+	}
 }
 
 // EntryContextCompress is the Entry of a `downshift context compress` cut.

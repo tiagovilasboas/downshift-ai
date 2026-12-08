@@ -67,6 +67,9 @@ func CompactorScopeLine(c Compactor, scope Scope) string {
 	if c.RetrievedBytes > 0 {
 		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
 	}
+	if c.AddedBytes > 0 {
+		line += fmt.Sprintf(" · %s added context", FormatBytes(c.AddedBytes))
+	}
 	return line + notRunsText(c) + " (use `downshift report` for per-harness)"
 }
 

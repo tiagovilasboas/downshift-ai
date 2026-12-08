@@ -298,7 +298,8 @@
       "compacted": 1,
       "raw_bytes": 4400,
       "saved_bytes": 4000,
-      "tokens": 1000
+      "tokens": 1000,
+      "gross_cut_bytes": 4000
     },
     "direct": {
       "commands": 0,

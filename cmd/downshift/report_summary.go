@@ -30,6 +30,11 @@ type paneRow struct {
 	Compacted      int64   `json:"compactor_compacted"`
 	RetrievedBytes int64   `json:"compactor_retrieved_bytes"`
 	RetrievedPct   float64 `json:"compactor_retrieved_pct,omitempty"`
+	// AddedBytes and AddedTokens are the text Downshift put in the model's
+	// context (notes, nudge, session-start line); SavedBytes and TokensSaved are
+	// already net of them.
+	AddedBytes  int64 `json:"compactor_added_bytes,omitempty"`
+	AddedTokens int64 `json:"compactor_added_tokens,omitempty"`
 	// HookCommands ran through the harness hook (session-tagged);
 	// DirectCommands ran with no session (a typed `downshift compact`).
 	HookCommands   int64 `json:"compactor_hook_commands"`
@@ -75,6 +80,7 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
+		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens,
 		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
@@ -121,7 +127,7 @@ var paneHeader = []string{
 // is the ratio label (tokencalib.Calibration.Label).
 func summaryNote(estimate string) string {
 	return "Per harness, never summed. Tokens saved are the Compactor's (" + estimate + ", " +
-		"net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+		"net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
 }
 
 func printSummaryMarkdown(w io.Writer, rows []paneRow, estimate string) {
