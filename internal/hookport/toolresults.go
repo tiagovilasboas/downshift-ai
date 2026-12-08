@@ -31,6 +31,37 @@ type ToolResults struct {
 	// Truncated is true when a size, file or time cap cut the read short. A row
 	// not found in a truncated read is unverified, not "not found".
 	Truncated bool
+	// FilesUnread is how many transcript files the read left out for a time or
+	// count cap or because they could not be opened; rows only they hold stay
+	// unverified. UnreadReason names the first such cause ("deadline", "file
+	// cap", "byte cap" or "unreadable"); both are empty/zero for a complete read.
+	FilesUnread  int
+	UnreadReason string
+}
+
+// ReadOptions are the limits of one transcript read. A zero field means the
+// adapter's hook-time default, so the zero value is the bounded read a hook can
+// afford. The caller (shared code) chooses wider limits for a report.
+type ReadOptions struct {
+	MaxFiles      int
+	MaxFileBytes  int64
+	MaxTotalBytes int64
+	Timeout       time.Duration
+	// ModifiedSince skips transcript files last modified before it: they cannot
+	// hold a result from the window. Zero reads every file.
+	ModifiedSince time.Time
+}
+
+// ReadToolResultsWithFunc is a harness's transcript reader taking its limits as
+// a parameter. Bind the options to get a ReadToolResultsFunc.
+type ReadToolResultsWithFunc func(ids []string, opts ReadOptions) ToolResults
+
+// Bind fixes the limits of a reader. A nil reader stays nil.
+func (f ReadToolResultsWithFunc) Bind(opts ReadOptions) ReadToolResultsFunc {
+	if f == nil {
+		return nil
+	}
+	return func(ids []string) ToolResults { return f(ids, opts) }
 }
 
 // ReadToolResultsFunc looks for the given CCR ids in the tool results the

@@ -34,6 +34,8 @@ type readLimits struct {
 	// maxFileBytes, so the read overshoots by one file at most.
 	timeout time.Duration
 	now     func() time.Time // nil means time.Now
+	// modifiedSince skips files last modified before it; zero reads all.
+	modifiedSince time.Time
 }
 
 // ReadToolResults is Claude Code's hookport.ReadToolResultsFunc: it looks for
@@ -44,17 +46,38 @@ type readLimits struct {
 // Known limits, all conservative: a result the harness spilled to a file, an
 // image block, or text that is not valid UTF-8 can make a row read as
 // mismatch or not found though the model got it.
-func ReadToolResults(ids []string) hookport.ToolResults {
+//
+// opts widens or narrows the hook-time bounds; a zero field keeps its default.
+func ReadToolResults(ids []string, opts hookport.ReadOptions) hookport.ToolResults {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return hookport.ToolResults{}
 	}
-	return readToolResults(filepath.Join(home, ".claude", "projects"), ids, readLimits{
+	return readToolResults(filepath.Join(home, ".claude", "projects"), ids, limitsOf(opts))
+}
+
+// limitsOf lays the caller's options over the hook-time defaults.
+func limitsOf(o hookport.ReadOptions) readLimits {
+	lim := readLimits{
 		maxFiles:      maxToolResultFiles,
 		maxFileBytes:  maxToolResultFileBytes,
 		maxTotalBytes: maxToolResultTotalBytes,
 		timeout:       toolResultTimeout,
-	})
+		modifiedSince: o.ModifiedSince,
+	}
+	if o.MaxFiles > 0 {
+		lim.maxFiles = o.MaxFiles
+	}
+	if o.MaxFileBytes > 0 {
+		lim.maxFileBytes = o.MaxFileBytes
+	}
+	if o.MaxTotalBytes > 0 {
+		lim.maxTotalBytes = o.MaxTotalBytes
+	}
+	if o.Timeout > 0 {
+		lim.timeout = o.Timeout
+	}
+	return lim
 }
 
 type transcriptFile struct {
@@ -76,20 +99,34 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 	}
 	deadline := now().Add(lim.timeout)
 	files := listTranscripts(root)
+	if !lim.modifiedSince.IsZero() {
+		kept := files[:0]
+		for _, f := range files { // newest first, so the rest is older
+			if f.mtime.Before(lim.modifiedSince) {
+				break
+			}
+			kept = append(kept, f)
+		}
+		files = kept
+	}
 	acc := newResultAccumulator(ids)
 	budget := lim.maxTotalBytes
 	var res hookport.ToolResults
 	var oldest, gap time.Time // oldest line read; newest moment left unread
 	for i, f := range files {
-		if i >= lim.maxFiles || budget <= 0 || !now().Before(deadline) {
+		if reason := stopReason(i, lim, budget, now, deadline); reason != "" {
 			res.Truncated = true
 			gap = laterOf(gap, f.mtime) // files are newest first
+			res.FilesUnread += len(files) - i
+			res.UnreadReason = firstReason(res.UnreadReason, reason)
 			break
 		}
 		scan := acc.scanFile(f.path, min(lim.maxFileBytes, budget))
 		if !scan.ok { // unreadable: what it holds is unseen
 			res.Truncated = true
 			gap = laterOf(gap, f.mtime)
+			res.FilesUnread++
+			res.UnreadReason = firstReason(res.UnreadReason, "unreadable")
 			continue
 		}
 		res.Readable = true
@@ -113,6 +150,26 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 	res.Since = laterOf(oldest, gap)
 	res.Samples = acc.samples()
 	return res
+}
+
+// stopReason says why the read stops before file i, or "" to go on.
+func stopReason(i int, lim readLimits, budget int64, now func() time.Time, deadline time.Time) string {
+	switch {
+	case i >= lim.maxFiles:
+		return "file cap"
+	case budget <= 0:
+		return "byte cap"
+	case !now().Before(deadline):
+		return "deadline"
+	}
+	return ""
+}
+
+func firstReason(have, next string) string {
+	if have != "" {
+		return have
+	}
+	return next
 }
 
 func laterOf(a, b time.Time) time.Time {
