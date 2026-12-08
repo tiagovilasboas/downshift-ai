@@ -156,7 +156,8 @@ where `scope` is `"this session"`. Bytes are measured; `estimated_tokens_saved` 
 Two other figures have a different scope and say so:
 
 - `tokens_saved_estimate` (the bar) and `report` cover the report window over **all
-  sessions**, including runs with no session; `tokens_saved_scope` names it
+  sessions**: the runs a harness hook routed or a session owns. Direct runs are not in
+  them (`report.direct` holds their totals); `tokens_saved_scope` names it
   (`"last 30 days, all sessions"`).
 - `compactor.direct` is the runs of that window with **no session tag** (a direct
   `downshift compact -- ...`), which the session figures never include:

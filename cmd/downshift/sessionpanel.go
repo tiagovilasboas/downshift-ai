@@ -155,7 +155,8 @@ type panelOut struct {
 	Compactor           *compactorPanel    `json:"compactor,omitempty"`
 	TokensSavedEstimate int64              `json:"tokens_saved_estimate"`
 	// TokensSavedScope says what TokensSavedEstimate (and Report) cover, so the
-	// bar is not read as this session: "last 30 days, all sessions".
+	// bar is not read as this session: "last 30 days, all sessions". Direct
+	// runs are not in it (Report.Direct, Compactor.Direct).
 	TokensSavedScope string `json:"tokens_saved_scope"`
 	// BelowSession is, per harness of this session, the billable tokens that
 	// ran below the session model plus the requested-model fallback apart
@@ -203,7 +204,7 @@ func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event,
 		out.AdoptionLine = accounting.AdoptionLine(adoption)
 	}
 	c := sessionNums.Compactor
-	direct := accounting.DirectCompactor(execEvents, scope, time.Now())
+	direct := nums.Direct
 	if c.Commands == 0 && direct.Commands == 0 {
 		return out
 	}

@@ -141,6 +141,13 @@ func (e Event) NetSavedBytes() int64 {
 	return saved
 }
 
+// NotARun reports a row that ran no program: a refused command (not
+// allowlisted, never started) or a retrieve of already-stored output. Such
+// rows are counted apart and never as commands or output bytes.
+func (e Event) NotARun() bool {
+	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve
+}
+
 // EventFrom builds the log record for a Result.
 func EventFrom(r Result, now time.Time) Event {
 	family := r.Family

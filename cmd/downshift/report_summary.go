@@ -9,7 +9,6 @@ import (
 	"io"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -47,53 +46,36 @@ type paneRow struct {
 
 // buildPaneRows computes each harness with events in scope from its own
 // events only, through the same accounting.Compute every surface uses.
+// Direct runs are one row of their own (accounting.DirectHarness), never inside
+// a harness's figures.
 func buildPaneRows(events []telemetry.Event, execEvents []execwrap.Event, scope accounting.Scope) []paneRow {
-	tel := map[string][]telemetry.Event{}
-	for _, ev := range events {
-		if ev.Harness != "" {
-			tel[ev.Harness] = append(tel[ev.Harness], ev)
-		}
+	byHarness := accounting.ByHarness(events, execEvents, scope)
+	names := make([]string, 0, len(byHarness))
+	for h := range byHarness {
+		names = append(names, h)
 	}
-	exe := map[string][]execwrap.Event{}
-	for _, ev := range execEvents {
-		h := ev.Harness
-		if h == "" {
-			h = accounting.UnknownHarness
-		}
-		exe[h] = append(exe[h], ev)
-	}
+	sort.Strings(names)
 	out := []paneRow{}
-	for _, h := range paneHarnesses(tel, exe) {
-		if s, ok := paneRowOf(h, accounting.Compute(tel[h], exe[h], scope), accounting.DirectCompactor(exe[h], scope, time.Now())); ok {
+	for _, h := range names {
+		if s, ok := paneRowOf(h, byHarness[h]); ok {
 			out = append(out, s)
 		}
 	}
 	return out
 }
 
-func paneHarnesses(tel map[string][]telemetry.Event, exe map[string][]execwrap.Event) []string {
-	seen := map[string]bool{}
-	for h := range tel {
-		seen[h] = true
+// paneRowOf reports false for a harness with nothing in the window. The
+// direct row carries the direct runs (Numbers.Direct); every other row its
+// hook-routed runs.
+func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
+	c, hook, direct := n.Compactor, n.Compactor.Commands, int64(0)
+	if h == accounting.DirectHarness {
+		c, hook, direct = n.Direct, 0, n.Direct.Commands
 	}
-	for h := range exe {
-		seen[h] = true
-	}
-	names := make([]string, 0, len(seen))
-	for h := range seen {
-		names = append(names, h)
-	}
-	sort.Strings(names)
-	return names
-}
-
-// paneRowOf reports false for a harness with nothing in the window.
-func paneRowOf(h string, n accounting.Numbers, direct accounting.Compactor) (paneRow, bool) {
-	c := n.Compactor
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
-		HookCommands: c.Commands - direct.Commands, DirectCommands: direct.Commands,
+		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
 	if c.RawBytes > 0 {

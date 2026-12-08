@@ -56,6 +56,11 @@ type Summary struct {
 	// RetrievedPct is the share of gross compacted bytes pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
+	// Refused and Retrieves count the rows that ran no program (Event.NotARun):
+	// a refused command and a retrieve of stored output. They are not in
+	// Commands, RawBytes or any other figure above.
+	Refused   int64 `json:"refused,omitempty"`
+	Retrieves int64 `json:"retrieves,omitempty"`
 }
 
 // PassthroughNotRecorded is the PassthroughByReason key of a not-compacted row
@@ -83,6 +88,15 @@ func (s *Summary) addPassthrough(ev Event) {
 		s.PassthroughByDetail[ev.PassthroughDetail]++
 	}
 	s.PassthroughRawBytesByFamily[ev.Family] += ev.RawBytes
+}
+
+// addNotARun counts a row that ran no program apart from the runs.
+func (s *Summary) addNotARun(ev Event) {
+	if ev.Passthrough == PassthroughRefused {
+		s.Refused++
+		return
+	}
+	s.Retrieves++
 }
 
 // addFailure counts a failing run, apart by family and by whether it was
@@ -131,6 +145,10 @@ func SummarizeEvents(evs []Event) Summary {
 	s := Summary{TokenEstimate: "estimated: saved_bytes / 4"}
 	var grossCut int64
 	for _, ev := range evs {
+		if ev.NotARun() {
+			s.addNotARun(ev)
+			continue
+		}
 		s.Commands++
 		if ev.Compacted {
 			s.Compacted++

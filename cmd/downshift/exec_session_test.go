@@ -20,7 +20,8 @@ import (
 // A direct call (no --session flag) records entry="direct" and carries no
 // session even when a harness env var is present; this prevents attributing
 // a direct `downshift compactor -- …` call to whatever harness happened to be
-// running in the same terminal.
+// running in the same terminal. Nor does a direct call take its harness from
+// that variable: it is "unknown" unless --harness names one.
 func TestRunExec_EntryAndHarness(t *testing.T) {
 	flagHash := telemetry.HashSessionID("flag-session")
 	cases := []struct {
@@ -46,7 +47,7 @@ func TestRunExec_EntryAndHarness(t *testing.T) {
 			args:        []string{"--"},
 			wantSession: "",
 			wantEntry:   "direct",
-			wantHarness: "claude-code",
+			wantHarness: "unknown",
 		},
 		{
 			name:        "direct — no env no flag",
@@ -62,16 +63,16 @@ func TestRunExec_EntryAndHarness(t *testing.T) {
 			args:        []string{"--session=not-hex", "--"},
 			wantSession: "",
 			wantEntry:   "direct",
-			wantHarness: "claude-code",
+			wantHarness: "unknown",
 		},
 		{
-			name:        "kirocrew — detected via KIRO_SESSION_ID",
+			name:        "kirocrew env on a direct run is not a harness",
 			env:         "70156318-1c75-44f0-ab31-e6adb7ebe0f5",
 			envVar:      "KIRO_SESSION_ID",
 			args:        []string{"--"},
 			wantSession: "",
 			wantEntry:   "direct",
-			wantHarness: "kirocrew",
+			wantHarness: "unknown",
 		},
 		{
 			name:        "kirocrew hook — session from flag",

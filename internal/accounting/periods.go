@@ -171,7 +171,7 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 	saved := map[[2]string]int64{}
 	for _, ev := range execEvents {
 		t, ok := parseStamp(ev.TS)
-		if !ok || !in(t) {
+		if !ok || !in(t) || ev.NotARun() {
 			continue
 		}
 		h := ev.Harness
