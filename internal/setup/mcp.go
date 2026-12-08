@@ -182,7 +182,7 @@ func runSetupMcp(o Options, files []Plan, steps []mcpClaudeStep, confirmed, fail
 			return true
 		}
 	}
-	stamp := o.Now().UTC().Format("20060102T150405.000000")
+	stamp := o.runStamp()
 	for _, p := range files {
 		p.Bases = o.LinkBases()
 		bak, err := Write(p, stamp)
@@ -216,6 +216,7 @@ func runSetupMcp(o Options, files []Plan, steps []mcpClaudeStep, confirmed, fail
 			bad = true
 			continue
 		}
+		o.keepCLIStamp(s.target, stamp)
 		fmt.Fprintf(o.Out, "%s: MCP server %q registered (%s)\n", s.target.Name, McpServerName, Display(o.Home, file))
 	}
 	return bad
