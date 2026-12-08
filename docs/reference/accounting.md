@@ -93,10 +93,27 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 | `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
 
-Text Downshift adds is not a cut and never reaches the exec ledger. On a harness that cannot
-rewrite in place (Cursor, KiroCrew), the blocked first call writes one row to the skip log
-(`exec-skips.jsonl`) with reason `advised`, the harness and `bytes`, the length of the advice.
-No command text is stored. Only the later wrapped run writes an exec row.
+Text Downshift adds is a cost against the savings. Each source writes one exec row with
+`passthrough: added` and `added_bytes` (bytes and labels only, never the text), and the
+headline subtracts it like read-back: net = gross cut - read back - added context. The net
+may be negative and is not clamped. Report shows `added_bytes` / `added_tokens` and
+`gross_cut_bytes` in the Compactor figures. Entries: `added_advice` (PreToolUse advice
+note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line; no
+session, the hook reads no input) and `added_shell_advise`. The last one is not written
+to the exec log: on a harness that cannot rewrite in place (Cursor, KiroCrew), the blocked
+first call writes one skip row (`exec-skips.jsonl`, reason `advised`, `bytes` the length
+of the advice) and accounting reads that row as added context once. It has no session, so
+a session scope leaves it out. Repeat-read and dedup pointers are already net in the cut
+they replace and are not counted again.
+
+`report` also checks every compacted `post_tool_use` row against the harness's own
+transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one bounded read per
+harness through the port's `ReadToolResults`). The Compactor figures carry
+`honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
+harness with no transcript reader, or a row outside the read's coverage, is unverified).
+The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
+(`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
+honored. Only `report` runs the check; `stats` and the session panel stay gross of it.
 
 ### Why a row is under the `unknown` harness
 

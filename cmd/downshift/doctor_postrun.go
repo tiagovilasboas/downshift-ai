@@ -6,7 +6,6 @@ package main
 import (
 	"fmt"
 	"sort"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
@@ -25,9 +24,7 @@ func checkPostRunReplacementFromLog(rep *doctorReport) {
 		return
 	}
 	rows, _ := execwrap.ReadEvents(path)
-	checkPostRunReplacement(rep, rows, func(harness string) hookport.ReadToolResultsFunc {
-		return portFor(harness).ReadToolResults
-	})
+	checkPostRunReplacement(rep, rows, portReaderFor)
 }
 
 // checkPostRunReplacement tells, per harness, whether it used what the
@@ -53,8 +50,7 @@ func checkPostRunReplacement(rep *doctorReport, events []execwrap.Event, readerF
 	}
 	byHarness := map[string][]postrun.HonorRow{}
 	for _, ev := range rows {
-		at, _ := time.Parse(time.RFC3339, ev.TS) // zero when unparsable: unverified
-		byHarness[ev.Harness] = append(byHarness[ev.Harness], postrun.HonorRow{KeptID: ev.Kept, EmittedBytes: ev.EmittedBytes, At: at})
+		byHarness[ev.Harness] = append(byHarness[ev.Harness], honorRowsOf([]execwrap.Event{ev})...)
 	}
 	harnesses := make([]string, 0, len(byHarness))
 	for h := range byHarness {

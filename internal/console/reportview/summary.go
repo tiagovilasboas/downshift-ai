@@ -75,6 +75,12 @@ func (m Model) compactorLines(r Row, bars bool) []string {
 	if r.RetrievedBytes > 0 {
 		out = append(out, m.textRow("Read back", Bytes(r.RetrievedBytes), "with retrieve, already subtracted"))
 	}
+	if r.AddedBytes > 0 {
+		out = append(out, m.textRow("Added context", Bytes(r.AddedBytes), "by Downshift, already subtracted"))
+	}
+	if r.Honor != "" {
+		out = append(out, m.textRow("Post-run honor", r.Honor, ""))
+	}
 	if len(r.Families) > 0 {
 		parts := make([]string, 0, len(r.Families))
 		for _, f := range r.Families {

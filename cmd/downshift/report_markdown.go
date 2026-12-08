@@ -22,6 +22,16 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	if n := out.Numbers.Compactor.RetrievedBytes; n > 0 {
 		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, already subtracted from the savings above._\n\n", n)
 	}
+	for _, s := range out.Summary {
+		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes}); line != "" {
+			fmt.Fprintf(w, "_%s: %s_\n\n", s.Harness, line)
+		}
+	}
+	if n := out.Numbers.Compactor.AddedBytes; n > 0 {
+		c := out.Numbers.Compactor
+		fmt.Fprintf(w, "_Added context: %d bytes (~%s tokens) Downshift put in the model's context, already subtracted. Gross cut %d bytes, read back %d, net %d._\n\n",
+			n, readout.ShortTokens(c.AddedTokens), c.GrossCutBytes, c.RetrievedBytes, c.SavedBytes)
+	}
 	fmt.Fprintln(w)
 	printCompactionDetailMarkdown(w, out.CompactionDetail)
 	readout.PrintRoutingSectionMarkdown(w, out.Report.Routing)

@@ -6,7 +6,8 @@ COMPACTION SAVINGS PER HARNESS (all time; tokens kept out of the context, per ha
       read back                            -
       subagents: model · effort · held     3 · 0 · 0 (0 guardrail)
       subagent tokens on a cheaper model   unobserved
-   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
+      Post-run honor: 0 honored · 0 not found · 1 unverified
+   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
    no events: antigravity, codex, cursor, kiro, kirocrew, opencode
 
 Current harness: claude-code
@@ -52,7 +53,7 @@ Routing tokens, by harness (billable = input + output + cache write)
   tokens not observed in this window
 
 📦 COMPACTOR (all time)
-   Commands: 1 · Compacted: 1
+   Commands: 1 · Compacted: 1 · Post-run honor: 0 honored · 0 not found · 1 unverified
 
 COMPACTION DETAIL PER HARNESS (tokens are bytes / 4, an estimate)
    claude-code: 1 commands, 1 compacted

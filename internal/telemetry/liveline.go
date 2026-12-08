@@ -80,6 +80,9 @@ func ChildEndLine(ev Event) string {
 
 // FormatTokens formats a token count into a compact human string (e.g. 1.2k, 12k, 1.5M).
 func FormatTokens(n int64) string {
+	if n < 0 {
+		return "-" + FormatTokens(-n)
+	}
 	switch {
 	case n >= 1_000_000:
 		return fmt.Sprintf("%.1fM", float64(n)/1e6)
