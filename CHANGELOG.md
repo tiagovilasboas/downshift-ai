@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.3] - 2026-12-08
+
+### Added
+
+- `downshift report` names the binary that built it: a `version` and `commit` field in `--json`, and a `downshift <version> (commit <sha>)` line in the text, markdown and styled forms (`#401`).
+
 ### Fixed
+
 - Claude Code `auto` permission mode now counts as a prompting mode for the pre-run rewrite: its classifier reviews the rewritten command, so `git push`, `git -C <dir> ...` and other non-read-only allowlisted commands are wrapped there instead of being left as `not_read_only`. `bypassPermissions`, `dontAsk` and unknown modes still wrap only one read-only command.
 
 ## [0.31.2] - 2026-12-08
