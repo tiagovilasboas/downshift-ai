@@ -119,6 +119,14 @@ type noted struct {
 
 func (n *noted) Report() string { return n.Process.Report() + "\n\n" + n.note }
 
+// TailDropped forwards the wrapped process's dropped-byte count.
+func (n *noted) TailDropped() int {
+	if d, ok := n.Process.(droppedReporter); ok {
+		return d.TailDropped()
+	}
+	return 0
+}
+
 // worktreeInfo satisfies worktreeReporter: the queue records these when the job
 // starts, and Diff reads them.
 func (n *noted) worktreeInfo() (string, string) { return n.path, n.base }

@@ -31,10 +31,16 @@ func splitDirect(evs []execwrap.Event) (hook, direct []execwrap.Event) {
 // "direct", or a legacy row with no entry and no session. Hook and
 // post-tool-use rows are not direct even when their session is empty.
 func isDirectExec(ev execwrap.Event) bool {
-	if ev.Entry == "direct" || (ev.Entry == execwrap.EntryContextCompress && ev.Session == "") {
+	if ev.Entry == "direct" || (sessionlessEntry(ev.Entry) && ev.Session == "") {
 		return true
 	}
 	return ev.Entry == "" && ev.Session == ""
+}
+
+// sessionlessEntry names the entries of cuts made outside any hook: the
+// context compress command and Downshift's own MCP tools.
+func sessionlessEntry(entry string) bool {
+	return entry == execwrap.EntryContextCompress || entry == execwrap.EntryMCPTool
 }
 
 // DirectLine is "direct calls, no session: 3, ~1.2k tokens saved"; the tokens
