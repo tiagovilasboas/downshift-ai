@@ -12,6 +12,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 func ago(d time.Duration) string { return time.Now().UTC().Add(-d).Format(time.RFC3339Nano) }
@@ -220,7 +221,7 @@ func TestComputeCompactorIsNetOfRetrievals(t *testing.T) {
 		{Family: "go-test", RawBytes: 1000, EmittedBytes: 100, Compacted: true, Kept: "aaaaaaaaaaaa"},
 	}
 	evs = execwrap.ApplyRetrievals(evs, map[string]int64{"aaaaaaaaaaaa": 300})
-	c := compactorTotals(evs)
+	c := compactorTotals(evs, tokencalib.Calibration{})
 	if c.SavedBytes != 600 || c.RetrievedBytes != 300 || c.Tokens != 150 {
 		t.Fatalf("compactor = %+v, want saved 600, retrieved 300, tokens 150", c)
 	}

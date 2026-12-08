@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // OtherTop is how many labels the `other` breakdown lists before "rest".
@@ -30,9 +31,11 @@ type OtherBreakdown struct {
 // nothing was measured. LineBuckets counts runs per LineBucket code; rows
 // written before head telemetry carry no bucket and are not counted there.
 type OtherRow struct {
-	Label       string           `json:"label"`
-	Runs        int64            `json:"runs"`
-	RawBytes    int64            `json:"raw_bytes"`
+	Label    string `json:"label"`
+	Runs     int64  `json:"runs"`
+	RawBytes int64  `json:"raw_bytes"`
+	// RawTokens is RawBytes at the scope's bytes per token, an estimate.
+	RawTokens   int64            `json:"raw_tokens"`
 	NetSavedPct float64          `json:"net_saved_pct"`
 	LineBuckets map[string]int64 `json:"line_buckets,omitempty"`
 	savedBytes  int64
@@ -75,7 +78,7 @@ func (o otherAcc) add(ev execwrap.Event) {
 }
 
 // breakdown sorts by raw bytes, then runs, then label; nil when empty.
-func (o otherAcc) breakdown() *OtherBreakdown {
+func (o otherAcc) breakdown(cal tokencalib.Calibration) *OtherBreakdown {
 	if len(o) == 0 {
 		return nil
 	}
@@ -105,11 +108,13 @@ func (o otherAcc) breakdown() *OtherBreakdown {
 			}
 		}
 		rest.NetSavedPct = savedPct(rest.savedBytes, rest.RawBytes)
+		rest.RawTokens = cal.Tokens(rest.RawBytes)
 		out.Rest = &rest
 		rows = rows[:OtherTop]
 	}
 	for i := range rows {
 		rows[i].NetSavedPct = savedPct(rows[i].savedBytes, rows[i].RawBytes)
+		rows[i].RawTokens = cal.Tokens(rows[i].RawBytes)
 	}
 	out.Top = rows
 	return out

@@ -63,6 +63,7 @@ var rules = []rule{
 	{"setup/configfile", []string{"core", "adapters", "telemetry", "catalog"}, "config-file primitives are the leaf of setup: no routing, harness or telemetry knowledge"},
 	{"fixedcontext", []string{"core", "adapters", "telemetry", "setup", "catalog", "quota", "accounting"}, "read-out domain: lengths in, summary out"},
 	{"accounting", []string{"adapters"}, "L3: Compute serves the surfaces, so it cannot depend on them"},
+	{"tokencalib", []string{"core", "adapters", "telemetry", "execwrap", "catalog", "quota", "accounting"}, "leaf: step numbers in, ratio out; accounting reads it as data"},
 }
 
 // violations returns the entries of deps (import paths) that match a forbidden

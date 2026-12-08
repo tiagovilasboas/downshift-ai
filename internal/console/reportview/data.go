@@ -21,6 +21,9 @@ type Header struct {
 	Days      int
 	Commands  int64
 	Compacted int64
+	// Estimate is the token ratio label, e.g. "estimate: saved bytes / 4,
+	// not calibrated"; empty means that one.
+	Estimate string
 }
 
 // Row is one harness. Figures are never summed across rows.

@@ -90,10 +90,10 @@ func refreshTokenCalibration(home string, force bool) tokencalib.Calibration {
 // tokenCalibrationText is the doctor row and the `stats --recalibrate` line.
 func tokenCalibrationText(c tokencalib.Calibration) string {
 	if c.Calibrated() {
-		return fmt.Sprintf("tool output averages %.1f bytes per token over %d steps in your sessions (was assumed %g); measured %s, refreshed after 7 days",
+		return fmt.Sprintf("tool output averages %.1f bytes per token over %d steps in your sessions (was assumed %g); measured %s, measured again after 7 days",
 			c.BytesPerToken, c.Steps, tokencalib.Fallback, c.At.Format("2006-01-02"))
 	}
-	return fmt.Sprintf("not calibrated: %d usable steps in your recent sessions (needs %d, ratio within %g-%g); token estimates use saved bytes / %g",
+	return fmt.Sprintf("not calibrated: %d usable steps in your recent sessions (needs %d, ratio within %g-%g); token estimates use saved bytes / %g until it is measured again, after a day",
 		c.Steps, tokencalib.MinSteps, tokencalib.MinRatio, tokencalib.MaxRatio, tokencalib.Fallback)
 }
 

@@ -117,11 +117,14 @@ var paneHeader = []string{
 	"subagents: model · effort · held", "subagent tokens on a cheaper model",
 }
 
-// summaryNote says what the table covers and what it never does.
-const summaryNote = "Per harness, never summed. Tokens saved are the Compactor's (saved bytes / 4, an estimate, " +
-	"net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+// summaryNote says what the table covers and what it never does; estimate
+// is the ratio label (tokencalib.Calibration.Label).
+func summaryNote(estimate string) string {
+	return "Per harness, never summed. Tokens saved are the Compactor's (" + estimate + ", " +
+		"net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+}
 
-func printSummaryMarkdown(w io.Writer, rows []paneRow) {
+func printSummaryMarkdown(w io.Writer, rows []paneRow, estimate string) {
 	fmt.Fprint(w, "## Compaction savings per harness\n\nTokens kept out of the context by the Compactor, with the run, read-back and subagent figures, per harness.\n\n")
 	if len(rows) == 0 {
 		fmt.Fprintf(w, "No compaction events in this window.\n\n%s\n", noEventsLine(nil))
@@ -139,7 +142,7 @@ func printSummaryMarkdown(w io.Writer, rows []paneRow) {
 		}
 		fmt.Fprintln(w)
 	}
-	fmt.Fprintf(w, "\n_%s_\n\n%s\n", summaryNote, noEventsLine(paneNames(rows)))
+	fmt.Fprintf(w, "\n_%s_\n\n%s\n", summaryNote(estimate), noEventsLine(paneNames(rows)))
 }
 
 // paneNames is the set of harnesses with a row, for the no-events line.
@@ -151,8 +154,8 @@ func paneNames(rows []paneRow) map[string]bool {
 	return have
 }
 
-func printSummaryText(w io.Writer, rows []paneRow, scope string) {
-	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, per harness, never summed)\n", scope)
+func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
+	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, per harness, never summed)\n", scope.Label())
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No compaction events in this window.")
 		if rest := harnessesWithoutEvents(nil); len(rest) > 0 {
@@ -168,7 +171,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope string) {
 			fmt.Fprintf(w, "      %-36s %s\n", paneHeader[i], cells[i])
 		}
 	}
-	fmt.Fprintf(w, "   %s\n", summaryNote)
+	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))
 	if rest := harnessesWithoutEvents(paneNames(rows)); len(rest) > 0 {
 		fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
 	}
