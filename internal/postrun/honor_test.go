@@ -158,3 +158,29 @@ func TestClassifyHonorAsksOnlyForKeptIDs(t *testing.T) {
 		t.Fatalf("read must not be called without ids, got %v", asked)
 	}
 }
+
+func TestHonorVerdictsJoinByToolUse(t *testing.T) {
+	const tu = "hashed-call"
+	call := func(emitted int64) HonorRow {
+		return HonorRow{ToolUse: tu, EmittedBytes: emitted, RawBytes: 5000, At: t0}
+	}
+	cases := []struct {
+		name string
+		row  HonorRow
+		read hookport.ReadToolResultsFunc
+		want string
+	}{
+		{"result at the emitted length is honored", call(400), found(sample(tu, 400)), VerdictHonored},
+		{"one byte shorter is honored", call(400), found(sample(tu, 399)), VerdictHonored},
+		{"another length is a mismatch", call(400), found(sample(tu, 4000)), VerdictMismatch},
+		{"read, call absent: not found", call(400), found(sample("other", 400)), VerdictNotFound},
+		{"no key at all stays unverified", HonorRow{EmittedBytes: 400, At: t0}, found(sample(tu, 400)), VerdictUnverified},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := HonorVerdicts([]HonorRow{c.row}, c.read); got[0] != c.want {
+				t.Errorf("got %q, want %q", got[0], c.want)
+			}
+		})
+	}
+}

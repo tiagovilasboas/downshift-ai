@@ -421,3 +421,26 @@ func TestTranscriptSessionNamesTheSessionOfMainAndSubagentLogs(t *testing.T) {
 		}
 	}
 }
+
+func TestReadToolResultsByToolUseID(t *testing.T) {
+	root := t.TempDir()
+	fakeHash := func(s string) string { return "h-" + s }
+	text := strings.Repeat("x", 321)
+	writeResultTranscript(t, root, "p1", "a.jsonl", trBase,
+		resultLine(t, "user", "toolu_A", trBase, text),
+		resultLine(t, "user", "toolu_B", trBase, "other"),
+	)
+	lim := testLimits
+	lim.hashID = fakeHash
+	res := readToolResults(root, []string{"h-toolu_A", "h-toolu_missing"}, lim)
+	if !res.Readable || countFor(res, "h-toolu_A", 321) != 1 {
+		t.Fatalf("length by tool_use_id: %+v", res)
+	}
+	if anyFor(res, "h-toolu_B") || anyFor(res, "h-toolu_missing") {
+		t.Errorf("only wanted ids are reported: %+v", res.Samples)
+	}
+	lim.hashID = nil
+	if res := readToolResults(root, []string{"h-toolu_A"}, lim); anyFor(res, "h-toolu_A") {
+		t.Errorf("no hash function, no tool-call match: %+v", res.Samples)
+	}
+}

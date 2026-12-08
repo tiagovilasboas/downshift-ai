@@ -13,7 +13,10 @@ import (
 // CCR id it kept ("" when raw output was not stored), the bytes it emitted to
 // the model and when it was logged (zero when unknown).
 type HonorRow struct {
-	KeptID       string
+	KeptID string
+	// ToolUse is the hashed harness tool-call id; it joins a row with no kept
+	// id to the transcript's result of that call.
+	ToolUse      string
 	EmittedBytes int64
 	// RawBytes is the output before the cut (0 when unknown). A result at or
 	// above it is the uncut output, never a decorated cut.
@@ -91,9 +94,9 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 	var ids []string
 	seen := map[string]bool{}
 	for _, r := range rows {
-		if verifiable(r) && !seen[r.KeptID] {
-			seen[r.KeptID] = true
-			ids = append(ids, r.KeptID)
+		if k := joinKey(r); verifiable(r) && !seen[k] {
+			seen[k] = true
+			ids = append(ids, k)
 		}
 	}
 	var res hookport.ToolResults
@@ -112,9 +115,9 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 		switch {
 		case !verifiable(r) || !res.Readable || outsideCoverage(r, res) || unreadSession(r, covered):
 			out = append(out, VerdictUnverified)
-		case takeResult(avail[r.KeptID], r.EmittedBytes, r.RawBytes):
+		case takeResult(avail[joinKey(r)], r.EmittedBytes, r.RawBytes):
 			out = append(out, VerdictHonored)
-		case len(avail[r.KeptID]) > 0:
+		case len(avail[joinKey(r)]) > 0:
 			out = append(out, VerdictMismatch)
 		case res.Truncated:
 			out = append(out, VerdictUnverified)
@@ -146,7 +149,16 @@ func unreadSession(r HonorRow, read map[string]bool) bool {
 	return read != nil && r.Session != "" && !read[r.Session]
 }
 
-func verifiable(r HonorRow) bool { return r.KeptID != "" && r.EmittedBytes > 0 }
+func verifiable(r HonorRow) bool { return joinKey(r) != "" && r.EmittedBytes > 0 }
+
+// joinKey is what a row is looked up by in the transcript: its kept id, else
+// the hashed tool-call id of its call.
+func joinKey(r HonorRow) string {
+	if r.KeptID != "" {
+		return r.KeptID
+	}
+	return r.ToolUse
+}
 
 // outsideCoverage reports whether the read cannot have seen row r.
 func outsideCoverage(r HonorRow, res hookport.ToolResults) bool {

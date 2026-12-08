@@ -20,7 +20,7 @@ import (
 // harness that exposes none, whose post-run rows then stay unverified. It is
 // the one place the honor check reaches an adapter.
 func portReaderFor(harness string) hookport.ReadToolResultsFunc {
-	return hashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{}))
+	return hashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{HashID: telemetry.HashToolUseID}))
 }
 
 // hashSessions hashes the session ids a read covered the way exec rows store
@@ -55,6 +55,7 @@ func reportReadOptions(days int, now time.Time) hookport.ReadOptions {
 		MaxFileBytes:  math.MaxInt64,
 		MaxTotalBytes: math.MaxInt64,
 		Timeout:       reportReadTimeout,
+		HashID:        telemetry.HashToolUseID,
 	}
 	if days > 0 {
 		opts.ModifiedSince = now.Add(-time.Duration(days) * 24 * time.Hour)
@@ -104,7 +105,7 @@ func honorRowsOf(rows []execwrap.Event) []postrun.HonorRow {
 	out := make([]postrun.HonorRow, 0, len(rows))
 	for _, ev := range rows {
 		at, _ := time.Parse(time.RFC3339, ev.TS) // zero when unparsable: unverified
-		out = append(out, postrun.HonorRow{KeptID: ev.Kept, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, Session: ev.Session, At: at})
+		out = append(out, postrun.HonorRow{KeptID: ev.Kept, ToolUse: ev.ToolUse, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, Session: ev.Session, At: at})
 	}
 	return out
 }

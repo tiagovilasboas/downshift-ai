@@ -46,7 +46,7 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	by := accounting.ByHarness(nil, out, accounting.Scope{Kind: accounting.ScopeAll})
 
 	c := by["claude-code"].Compactor
-	if c.Honor == nil || *c.Honor != (execwrap.HonorCounts{Honored: 1, NotFound: 1, Unverified: 1}) {
+	if c.Honor == nil || *c.Honor != (execwrap.HonorCounts{Honored: 1, NotFound: 1, Unverified: 1, UnverifiedNoKey: 1}) {
 		t.Fatalf("claude-code honor = %+v, want 1 honored, 1 not found, 1 unverified", c.Honor)
 	}
 	if c.GrossCutBytes != 6000 || c.NotHonoredBytes != 2000 || c.SavedBytes != 4000 {

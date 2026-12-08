@@ -45,7 +45,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any) {
 		PreWrapped:       wouldPreWrap(port.ID, raw),
 	})
 	if res.Considered {
-		recordPostRun(port.ID, in.Session, res)
+		recordPostRun(port.ID, in.Session, in.ToolUse, res)
 		maybeSample(sampleSink(), res, in.Stdout)
 	}
 	if !res.Replaced {
@@ -74,7 +74,7 @@ func postRunOn() bool {
 
 // recordPostRun appends the exec row of one post-run compaction: family, byte
 // counts, exit class and the CCR id, like a wrapped run; never the text.
-func recordPostRun(harness, session string, res postrun.Result) {
+func recordPostRun(harness, session, toolUse string, res postrun.Result) {
 	class := execwrap.ExitClassZero
 	if res.ExitCode != 0 {
 		class = execwrap.ExitClassNonZero
@@ -91,6 +91,7 @@ func recordPostRun(harness, session string, res postrun.Result) {
 		KeptIDs: res.ExtraKeptIDs,
 	}, hashed, harness, postrun.Entry, func(ev *execwrap.Event) {
 		ev.Inner, ev.Kind = res.Inner, res.Kind
+		ev.ToolUse = telemetry.HashToolUseID(toolUse)
 		ev.Head, ev.LineBucket, ev.Prog = res.Head, res.LineBucket, res.Prog
 	})
 }

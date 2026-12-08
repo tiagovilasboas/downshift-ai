@@ -37,6 +37,8 @@ type readLimits struct {
 	now     func() time.Time // nil means time.Now
 	// modifiedSince skips files last modified before it; zero reads all.
 	modifiedSince time.Time
+	// hashID hashes a tool_use_id like an exec row; nil matches none.
+	hashID func(string) string
 }
 
 // ReadToolResults is Claude Code's hookport.ReadToolResultsFunc: it looks for
@@ -65,6 +67,7 @@ func limitsOf(o hookport.ReadOptions) readLimits {
 		maxTotalBytes: maxToolResultTotalBytes,
 		timeout:       toolResultTimeout,
 		modifiedSince: o.ModifiedSince,
+		hashID:        o.HashID,
 	}
 	if o.MaxFiles > 0 {
 		lim.maxFiles = o.MaxFiles
@@ -110,7 +113,7 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 		}
 		files = kept
 	}
-	acc := newResultAccumulator(ids)
+	acc := newResultAccumulator(ids, lim.hashID)
 	budget := lim.maxTotalBytes
 	var res hookport.ToolResults
 	var oldest, gap time.Time // oldest line read; newest moment left unread

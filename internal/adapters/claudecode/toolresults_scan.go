@@ -32,17 +32,18 @@ const retrieveHint = "downshift retrieve "
 // Only counts are kept, never text.
 type resultAccumulator struct {
 	want      map[string]struct{}
+	hash      func(string) string // hashes a tool_use_id like an exec row; nil: none matched
 	counts    map[string]map[int]int
 	seen      map[string]struct{}
 	truncated bool // a cap above dropped something
 }
 
-func newResultAccumulator(ids []string) *resultAccumulator {
+func newResultAccumulator(ids []string, hash func(string) string) *resultAccumulator {
 	want := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
 		want[id] = struct{}{}
 	}
-	return &resultAccumulator{want: want, counts: map[string]map[int]int{}, seen: map[string]struct{}{}}
+	return &resultAccumulator{want: want, hash: hash, counts: map[string]map[int]int{}, seen: map[string]struct{}{}}
 }
 
 // fileScan is what reading one transcript showed.
@@ -111,7 +112,7 @@ func lineStamp(line string) time.Time {
 // without such a hint add nothing. The hint test runs on the raw line first,
 // in one pass, so most lines are never parsed.
 func (a *resultAccumulator) addLine(line string) {
-	if !a.hasWantedHint(line) {
+	if !a.hasWantedHint(line) && !a.hasWantedToolUse(line) {
 		return
 	}
 	var row struct {
@@ -133,13 +134,59 @@ func (a *resultAccumulator) addLine(line string) {
 	}
 	for _, b := range blocks {
 		if b.Type == "tool_result" {
-			a.addResult(b.ToolUseID, resultText(b.Content))
+			text := resultText(b.Content)
+			a.addResult(b.ToolUseID, text)
+			a.addToolUse(b.ToolUseID, text)
 		}
 	}
 }
 
 func (a *resultAccumulator) hasWantedHint(s string) bool {
 	return forEachHint(s, a.want, func(string) bool { return true })
+}
+
+// hasWantedToolUse reports whether a wanted tool-call id is a tool_use_id on
+// the raw line.
+func (a *resultAccumulator) hasWantedToolUse(s string) bool {
+	if a.hash == nil {
+		return false
+	}
+	const key = `"tool_use_id":"`
+	for {
+		i := strings.Index(s, key)
+		if i < 0 {
+			return false
+		}
+		s = s[i+len(key):]
+		j := strings.IndexByte(s, '"')
+		if j < 0 {
+			return false
+		}
+		if _, ok := a.want[a.hash(s[:j])]; ok {
+			return true
+		}
+	}
+}
+
+// addToolUse counts a result by its hashed call id when that id is wanted. A
+// call counts once, so a transcript that repeats another's history adds
+// nothing.
+func (a *resultAccumulator) addToolUse(useID, text string) {
+	if a.hash == nil || useID == "" {
+		return
+	}
+	h := a.hash(useID)
+	if _, ok := a.want[h]; !ok || h == "" {
+		return
+	}
+	if _, dup := a.seen["tu:"+h]; dup {
+		return
+	}
+	a.seen["tu:"+h] = struct{}{}
+	if a.counts[h] == nil {
+		a.counts[h] = map[int]int{}
+	}
+	a.counts[h][len(text)]++
 }
 
 // addResult counts one tool result's text once per id it names.

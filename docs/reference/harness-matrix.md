@@ -37,6 +37,8 @@ stage behind it.
 | claude-desktop-chat, claude-desktop-cowork | Experimental | No hook reaches these surfaces (status rows below). | n/a without a hook channel |
 | grok | not tiered | Config only: no hook runs. | n/a |
 
+**Post-run honor join key.** A compacted post-run row is checked against the transcript by its kept CCR id, or, when it kept none (lossless cuts), by a hashed copy of the harness's tool-call id (`tool_use` on the exec row). Only Claude Code supplies the call id (`tool_use_id`); other harnesses leave it empty, so their id-less rows stay unverified and are counted in `unverified_no_key`.
+
 ## Status per harness
 
 Each harness carries exactly one of four status words (owner decision 2026-10-17; Beta added 2026-10-18); the table below it keeps the per-plan facts.

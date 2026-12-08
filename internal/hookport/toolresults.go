@@ -55,6 +55,10 @@ type ReadOptions struct {
 	// ModifiedSince skips transcript files last modified before it: they cannot
 	// hold a result from the window. Zero reads every file.
 	ModifiedSince time.Time
+	// HashID hashes a harness tool-call id the way exec rows store it. A reader
+	// that is asked for tool-call ids (rows with no kept id) matches each
+	// transcript result's call id through it. Nil: such ids are not matched.
+	HashID func(string) string
 }
 
 // ReadToolResultsWithFunc is a harness's transcript reader taking its limits as
