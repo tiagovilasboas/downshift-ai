@@ -52,8 +52,12 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.30.1
+## Novo na v0.31.0
 
+- **Contexto fixo por turno (`#389`)**: o `downshift doctor` mostra quantos tokens de system prompt e definições de ferramentas são reenviados a cada turno e que fatia da entrada isso representa, medidos no log de sessão do Claude Code e calibrados nas suas próprias sessões.
+- **Totais do compactador honestos (`#387`, `#388`)**: execuções diretas sem sessão saem do número principal para uma linha própria, todo byte relido é descontado, e um subagente não recebe mais o ponteiro "já lido" de um arquivo que só o pai leu.
+- **`setup --undo` desfaz uma execução (`#386`)**: `--all` mantém a restauração completa.
+- **Papéis no plano e agentes por tier (`#377`, `#378`, `#379`)**: papéis opcionais de planner, executor e verifier por parte do plano, arquivos de agente econômico e forte para o Antigravity, e aviso de re-planejamento quando uma tarefa falha duas vezes.
 - **Mais compactação (`#359`, `#365`, `#366`)**: mais formas seguras de shell são envolvidas (comandos só de leitura, `cd ~/...`, globs seguros em `ls`/`grep`/`rg`/`head`/`tail`, pipes `cat`/`tr` só de stdin); depois da execução, um `Read` repetido do mesmo conteúdo é aparado, recortes de `sed -n`/`grep`/`rg` e `git log`/`diff`/`show`/`status` em pipe viram resumo, e um `git show <sha>` grande imprime um resumo do patch por arquivo.
 - **Falhas de `go test -v` mantêm suas linhas (`#364`)**: o corte balanceado não descarta mais as linhas `file.go:N:` que o `go test -v` imprime acima do `--- FAIL:`. Resultados de MCP continuam passando pela poda de JSON a partir de 512 B e resultados de documentação repetidos são deduplicados, mas o corte balanceado só entra acima de 64 KiB, onde o agente raramente os relê.
 - **Uma janela de tempo para `report`, `stats` e `discover` (`#358`)**: os três aceitam `--days=N` ou `--since=D` (`24h`, `7d`, `2w`); os dois juntos saem com código 2.
@@ -72,7 +76,7 @@ downshift update
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 - **Uso real** ([estudos](../evidence/real-usage-studies-2026-12-06.md), [correção](../evidence/real-usage-2026-12-06.md)): no uso do próprio autor no Claude Code ao longo de 30 dias, o compactor cortou cerca de metade da saída das execuções que compactou (50,5%, já descontada a releitura), 16% de toda a saída de comandos; o agente releu 4% do que foi cortado. No contexto, é uma fatia pequena: menos de 1% dos tokens de entrada da sessão principal e cerca de 1,5% a 2,3% nos subagentes (duas análises independentes). O Downshift reescreveu 157 de 682 spawns de subagentes (23%). Um único operador, não um estudo controlado; um número anterior de 37% incluía tráfego de benchmark e foi aposentado. Rode `downshift stats` para ver o seu.
 
-[Notas da v0.30.1](../releases/v0.30.1.md)
+[Notas da v0.31.0](../releases/v0.31.0.md)
 
 ## Novo na v0.25.0
 
