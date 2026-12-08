@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-08
+
+### Changed
+
+- **Net savings subtract what Downshift adds and what never reached the model.** Text Downshift injects (advice notes, the main-work nudge, SessionStart context, the shell advise text) is logged in bytes per emission and subtracted. `report` checks every compacted post-run cut against the harness transcript and subtracts the cuts the harness did not use. Net = gross cut - read back - added context - not honored; it may be negative. Report text and JSON show `added_bytes`, `gross_cut_bytes`, `not_honored_bytes` and `honor: {honored, not_found, unverified, unverified_no_key}`. (#397, #398)
+- **The honor check reads every transcript in the window.** `report` reads all transcripts modified inside it with no size cap and a 30 s deadline; hooks and `doctor` keep their bounded read. A cut delivered with harness decoration (Claude Code's Read line numbers, appended reminders) counts as honored; a row is not found only when its own session's transcript was read; rows with no kept id join by the hashed harness tool-call id. (#398)
+- **Added-context rows carry their session.** SessionStart reads the payload's session id and the shell advise row keeps the session the adapter parsed, so a session-scoped report nets them. (#398)
+- **`stats` and the session panel say they skip the honor check** and point at `downshift report` (`honor_checked: false` in the panel JSON). (#398)
+
 ## [0.31.1] - 2026-12-08
 
 ### Added
