@@ -11,7 +11,7 @@ It clarifies the boundary between vendor-published benchmark results (such as la
 evaluations) and Downshift's own empirical observations across 46 runs on Claude Code, KiroCrew real-use trials, and the
 CCR compactor corpus. It addresses cache pricing nuances, parent token overhead, subscription realities, subagent
 completion versus functional task acceptance, and links existing repository gaps ([GAP-SUITE](evaluation-suite-inventory.md),
-[GAP-CHILD-FAILURE](billing-gap-audit.md), [GAP-WORKFLOW-AGENTS](workflow-agents-bypass-pretooluse-2026-10-11.md)).
+[GAP-CHILD-FAILURE](billing-gap-audit.md), GAP-WORKFLOW-AGENTS).
 
 Downshift is an independent open-source tool. Anthropic has not validated, tested, or endorsed Downshift.
 
@@ -177,7 +177,7 @@ Downshift explicitly tracks open architectural boundaries and technical gaps:
    Harness hook payloads on Claude Code and other platforms do not deliver the `PostToolUseFailure` error payload to
    external hooks. Downshift detects child failure through `SubagentStop` exit status, but cannot inspect failure stack
    traces directly.
-3. **[GAP-WORKFLOW-AGENTS](workflow-agents-bypass-pretooluse-2026-10-11.md) (Local Workflow Bypass):**
+3. **GAP-WORKFLOW-AGENTS (Local Workflow Bypass):**
    Spawns created by local Claude Code `Workflow` scripts bypass `PreToolUse` hooks entirely, triggering only
    `SubagentStart` without prompt or model rewrite channels. Users must set `agent({model: ...})` directly inside
    workflow scripts.
@@ -207,6 +207,6 @@ To preserve scientific rigor, Downshift explicitly documents what has not been m
 - [Canonical harness and capabilities matrix](../reference/harness-matrix.md)
 - [Evaluation suite inventory (Issue #23)](evaluation-suite-inventory.md)
 - [Delegation boundaries and coordination overhead (Issue #24)](delegation-boundaries-and-overhead-2026-11-07.md)
-- [Claude Code execution and workflow reconciliation (Issue #26)](claude-execution-workflow-reconciliation-2026-11-07.md)
+- Claude Code execution and workflow reconciliation (Issue #26)
 - [Four-arm mechanical battery (2026-10-21)](four-arm-mechanical-2026-10-21.md)
 - [Post-O8 benchmark smoke protocol (Issue #22)](post-o8-benchmark-protocol-2026-11-07.md)
