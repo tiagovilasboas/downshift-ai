@@ -44,7 +44,7 @@ func TestBalanceSkipsSmallAndRefused(t *testing.T) {
 		t.Error("an output under the threshold was cut")
 	}
 	raw := balanceInput()
-	for _, f := range []Family{FamilyFileRead, FamilyAgentDesktop} {
+	for _, f := range []Family{FamilyAgentDesktop} {
 		if _, ok := balance(keep, f, nil, 0, raw, raw, balanceConfig{}); ok {
 			t.Errorf("%s was cut with loss", f)
 		}

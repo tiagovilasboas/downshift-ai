@@ -31,7 +31,7 @@ func fallbackCut(keep func([]byte) (string, bool), family Family, argv []string,
 			res, ok = nil, false
 		}
 	}()
-	if keep == nil || (exitCode != 0 && cfg.bypassFail) || (family == FamilyNone && exitCode == 0) || balanceRefused[family] || rawStoreRefused[family] || len(raw) <= cfg.limit() {
+	if keep == nil || (exitCode != 0 && cfg.bypassFail) || (family == FamilyNone && exitCode == 0) || balanceRefused[family] || family == FamilyFileRead || rawStoreRefused[family] || len(raw) <= cfg.limit() {
 		return nil, false
 	}
 	kind := balanceKindOf(family, argv)
