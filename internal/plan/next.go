@@ -31,6 +31,7 @@ type Step struct {
 	Playbook     string `json:"playbook"`
 	Route        string `json:"route"`
 	Mode         string `json:"mode,omitempty"`
+	Role         string `json:"role,omitempty"`
 	Prompt       string `json:"prompt"`
 }
 
@@ -38,7 +39,7 @@ type Step struct {
 func nextSteps(parts []FilledPart) []Step {
 	steps := make([]Step, 0, len(parts))
 	for _, q := range parts {
-		s := Step{Wave: q.Wave, Part: q.ID, Tier: q.Tier, Playbook: q.Playbook, Route: q.Route, Prompt: promptOf(q)}
+		s := Step{Wave: q.Wave, Part: q.ID, Tier: q.Tier, Playbook: q.Playbook, Route: q.Route, Role: q.Role, Prompt: promptOf(q)}
 		if q.Worker == WorkerNative {
 			s.Kind, s.SubagentType = KindSpawn, "downshift:"+q.Agent
 		} else {
@@ -85,18 +86,22 @@ func nextMarkdown(steps []Step) string {
 	}
 	var b strings.Builder
 	b.WriteString("\n## Next steps\n")
-	wave, usesWorker := 0, false
+	wave, usesWorker, namesFrontier := 0, false, false
 	for _, s := range steps {
 		if s.Wave != wave {
 			wave = s.Wave
 			fmt.Fprintf(&b, "\nWave %d (run its parts in parallel):\n", wave)
 		}
 		if s.Kind == KindSpawn {
+			namesFrontier = namesFrontier || s.Role == RolePlanner || s.Role == RoleVerifier
 			fmt.Fprintf(&b, "- %s: Agent tool, subagent_type `%s`, tier %s, prompt: %s\n", s.Part, s.SubagentType, s.Tier, s.Prompt)
 			continue
 		}
 		usesWorker = true
 		fmt.Fprintf(&b, "- %s: MCP `delegate` %s (tier %s, playbook %s, route %s)\n", s.Part, delegateArgs(s), s.Tier, s.Playbook, s.Route)
+	}
+	if namesFrontier {
+		b.WriteString("\nPlanner and verifier spawns: name a frontier model on the call (see `providers`). A hint never raises a spawn.\n")
 	}
 	if usesWorker {
 		b.WriteString("\nDelegate steps route through the gateway only when it is on. Read results with `collect`.\n")

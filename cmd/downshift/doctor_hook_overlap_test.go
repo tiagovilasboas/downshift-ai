@@ -213,10 +213,10 @@ func TestMatchersOverlap(t *testing.T) {
 		{"Bash", "[unclosed", false},
 		{"*", "Task", true},
 	} {
-		if got := matchersOverlap(c.a, c.b); got != c.want {
+		if got := setup.MatchersOverlap(c.a, c.b); got != c.want {
 			t.Errorf("matchersOverlap(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
 		}
-		if got := matchersOverlap(c.b, c.a); got != c.want {
+		if got := setup.MatchersOverlap(c.b, c.a); got != c.want {
 			t.Errorf("matchersOverlap(%q, %q) = %v, want %v (symmetry)", c.b, c.a, got, c.want)
 		}
 	}

@@ -12,8 +12,10 @@ changes a model, prompt, tool result or routing decision.
 
 - **A band above the prompt**: one line with the brand and version (and the
   newer release when there is one), the task meter, the agents running and
-  failed, the task in progress, and the tokens saved this session (only when
-  there are some). Segments drop as the terminal narrows. The band yields to a
+  failed, the task in progress, blocked tasks (only when there are some), and
+  the Compactor's estimated tokens saved this session (before any saving, the
+  compacted runs out of all runs, such as `Compact 3/10`, or `Compact —`; `Downshift n/a` when Downshift cannot be
+  read). Segments drop as the terminal narrows. The band yields to a
   survey and keeps any other mod's band beneath its own row.
   `/ds-agents band` hides it and shows it again.
 - **A dashboard pane** that opens by itself whenever a subagent is spawned.
@@ -24,7 +26,8 @@ changes a model, prompt, tool result or routing decision.
     an update is available or Downshift cannot be read.
   - **Tasks**: done of total, the meter, the task in progress, and the counts
     that need a look (blocked, failed, stale) only when they are not zero.
-  - **Agents**: active and total, then one row per agent: status mark,
+  - **Agents**: active and total, then the orchestrator (the main session) as
+    the root row and one row per agent under it: status mark,
     type · task, the model in short form with `⇄` when Downshift moved the
     spawn to another model than the one asked for, and the elapsed time.
     Running and failed agents come first, at most five rows; the rest are
@@ -75,7 +78,9 @@ carry the same keys.
 
 ## Install
 
-Requires Claude Code 2.1.309 or later (the mod API this was built against).
+Needs a Claude Code build with the mod API. No minimum version is pinned:
+the tests run against the mod API declarations, and the only live check
+recorded in them was on Claude Code 2.1.328 (`hooks/shared/i18n/speak.test.tsx`).
 The `downshift` binary on `PATH` is optional: without it, the pane says
 Downshift is unavailable and why, draws no savings, and everything else still
 works.
@@ -162,7 +167,10 @@ was deliberately deferred.
   characters.
 - The mod runs one process: `downshift session --panel --session=<this
   session id>`, at most once every 3 s and always with a 4 s timeout. The mod
-  makes no network request.
+  makes no network request itself; the update notice comes from the binary's
+  release cache, which `downshift session --panel` refreshes in a detached
+  background process when it is missing or over 24 h old (at most one attempt an hour,
+  none with `DOWNSHIFT_NO_NETWORK=1`).
 
 ## Limitations
 

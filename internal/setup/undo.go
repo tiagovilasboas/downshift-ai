@@ -8,17 +8,25 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/routing/policy"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup/configfile"
 )
 
+// Undo restores the files setup wrote: the last run, or every one with o.All.
 func Undo(o Options, targets []Target) int {
+	code, _ := undoFiles(o, targets)
+	return code
+}
+
+func undoFiles(o Options, targets []Target) (int, string) {
 	type restore struct {
 		t      Target
 		path   string
 		backup string
 		marker bool
+		stamp  string
 		cur    []byte
 		want   []byte
 		prune  int // folder levels emptied by removing it to drop (a skill, a mod)
@@ -37,7 +45,7 @@ func Undo(o Options, targets []Target) int {
 			fmt.Fprintf(o.Out, "%s: %v; nothing was restored there\n", t.Name, err)
 			return
 		}
-		r := restore{t: t, path: path, backup: b, marker: marker}
+		r := restore{t: t, path: path, backup: b, marker: marker, stamp: o.stampOf(path, b)}
 		r.cur, _ = os.ReadFile(path)
 		if whole && len(r.cur) > 0 && !configfile.Owns(r.cur) {
 			fmt.Fprintf(o.Out, "%s: %s was edited after setup, left as it is\n", t.Name, Display(o.Home, path))
@@ -86,6 +94,13 @@ func Undo(o Options, targets []Target) int {
 				todo[n].prune = f.Depth
 			}
 		}
+		for _, a := range agentPathsFor(o, t) {
+			n := len(todo)
+			addRestore(t, a.Path, true)
+			if len(todo) > n {
+				todo[n].prune = a.Depth
+			}
+		}
 		for _, p := range modProfilePathsFor(o, t) {
 			addRestore(t, p, false)
 		}
@@ -103,10 +118,24 @@ func Undo(o Options, targets []Target) int {
 		}
 	}
 	if readErr {
-		return 1
+		return 1, ""
+	}
+	lastRun := ""
+	if !o.All {
+		for _, s := range mcpFileStamps(o, targets) {
+			lastRun = max(lastRun, s)
+		}
+		for _, r := range todo {
+			lastRun = max(lastRun, r.stamp)
+		}
+		n := len(todo)
+		todo = slices.DeleteFunc(todo, func(r restore) bool { return r.stamp != lastRun })
+		if older := n - len(todo); older > 0 {
+			fmt.Fprintf(o.Out, "%d file(s) from earlier runs are left alone; `downshift setup --undo --all` restores them too\n\n", older)
+		}
 	}
 	if len(todo) == 0 {
-		return 0
+		return 0, lastRun
 	}
 	for _, r := range todo {
 		shown := Display(o.Home, r.path)
@@ -124,11 +153,11 @@ func Undo(o Options, targets []Target) int {
 	}
 	if o.DryRun {
 		fmt.Fprintln(o.Out, "Dry run: nothing was written.")
-		return 0
+		return 0, lastRun
 	}
 	if !Confirm(o, "Restore these files? [y/N] ") {
 		fmt.Fprintln(o.Out, "Not applied. Re-run with --yes to skip this question.")
-		return 1
+		return 1, lastRun
 	}
 	code := 0
 	for _, r := range todo {
@@ -158,5 +187,5 @@ func Undo(o Options, targets []Target) int {
 		}
 		fmt.Fprintf(o.Out, "%s: restored %s\n", r.t.Name, Display(o.Home, r.path))
 	}
-	return code
+	return code, lastRun
 }

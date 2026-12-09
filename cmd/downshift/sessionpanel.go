@@ -14,6 +14,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // panelOptions are the `session --panel` flags that trim the answer.
@@ -21,7 +22,7 @@ type panelOptions struct {
 	// NoReport skips the 30-day report: no report, compactor or
 	// tokens_saved_estimate, and the full logs are not read (the tail only).
 	NoReport bool
-	// Brief prints only what the agents band draws (panelBrief).
+	// Brief prints a smaller panel: routing fields and the saving line (panelBrief).
 	Brief bool
 }
 
@@ -109,10 +110,6 @@ type panelNoReport struct {
 	UpdateAvailable bool `json:"update_available,omitempty"`
 }
 
-// compactorTokenEstimate names how Compactor tokens are estimated; it is the
-// same text execwrap.Summarize gives.
-const compactorTokenEstimate = "estimated: saved_bytes / 4"
-
 // compactorPanel is the Compactor block of the panel: accounting.Compute's
 // Compactor for the session scope (the runs tagged with the session's hashed
 // id), since the pane sits beside one session. `downshift report` keeps every
@@ -155,8 +152,17 @@ type panelOut struct {
 	Compactor           *compactorPanel    `json:"compactor,omitempty"`
 	TokensSavedEstimate int64              `json:"tokens_saved_estimate"`
 	// TokensSavedScope says what TokensSavedEstimate (and Report) cover, so the
-	// bar is not read as this session: "last 30 days, all sessions".
+	// bar is not read as this session: "last 30 days, all sessions". Direct
+	// runs are not in it (Report.Direct, Compactor.Direct).
 	TokensSavedScope string `json:"tokens_saved_scope"`
+	// TokenRatio is the bytes per token behind every estimated token figure of
+	// the panel, and whether it is calibrated on the user's sessions.
+	TokenRatio tokencalib.View `json:"token_ratio"`
+	// HonorChecked is always false: the panel does not read the transcripts
+	// (too heavy for a refreshed view), so post-run cuts count as saved here.
+	// HonorHint says where the verified net is.
+	HonorChecked bool   `json:"honor_checked"`
+	HonorHint    string `json:"honor_hint"`
 	// BelowSession is, per harness of this session, the billable tokens that
 	// ran below the session model plus the requested-model fallback apart
 	// (readout.RoutingTokens). Never summed.
@@ -184,11 +190,13 @@ type panelOut struct {
 // session and no direct call there is no Compactor block; with only direct
 // calls the block carries them and zero session commands.
 func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event, execEvents []execwrap.Event) panelOut {
-	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: defaultReportDays}
+	cal := loadTokenCalibration()
+	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: defaultReportDays, Calibration: cal}
 	nums := accounting.Compute(events, execEvents, scope)
-	session := accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash}
+	session := accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: cal}
 	out := panelOut{
-		PanelView: v, Report: nums, TokensSavedEstimate: nums.TokensSavedEstimate,
+		PanelView: v, Report: nums, TokensSavedEstimate: nums.TokensSavedEstimate, TokenRatio: cal.View(),
+		HonorChecked: false, HonorHint: accounting.HonorUncheckedNote,
 		TokensSavedScope: scope.Label() + ", all sessions",
 		BelowSession:     belowSessionRows(events, execEvents, session),
 		Efficiency:       accounting.BuildEfficiency(events, scope),
@@ -203,13 +211,13 @@ func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event,
 		out.AdoptionLine = accounting.AdoptionLine(adoption)
 	}
 	c := sessionNums.Compactor
-	direct := accounting.DirectCompactor(execEvents, scope, time.Now())
+	direct := nums.Direct
 	if c.Commands == 0 && direct.Commands == 0 {
 		return out
 	}
 	out.Compactor = &compactorPanel{
 		Scope: session.Label(), Commands: c.Commands, Compacted: c.Compacted, RawBytes: c.RawBytes,
-		SavedBytes: c.SavedBytes, EstimatedTokensSaved: c.Tokens, TokenEstimate: compactorTokenEstimate,
+		SavedBytes: c.SavedBytes, EstimatedTokensSaved: c.Tokens, TokenEstimate: cal.Label(),
 		Families: sessionFamilies(execEvents, session),
 	}
 	if direct.Commands > 0 {

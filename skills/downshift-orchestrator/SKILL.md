@@ -176,7 +176,10 @@ Evaluate whether delegation saves tokens or adds overhead before splitting.
 2. Estimate each part in story points (1, 2, 3, 5, 8, 13). Split any part of 8 or more.
 3. Parts are independent when they share no file, generated artifact or pending decision. Fan out
    one wave of min(ready independent parts, cap). Dependent parts go in a later wave.
-4. Write the parts as plan JSON (`goal`, `parts[]` with `id`, `title`, `agent`, `points`, `depends_on`, `files`) and call the MCP `plan` tool (fallback: pipe it to `downshift plan` in the shell). It returns every problem if the plan is invalid; otherwise it fills tier, wave and route. Follow its Next steps wave by wave.
+4. Write the parts as plan JSON (`goal`, `parts[]` with `id`, `title`, `agent`, `points`, `depends_on`, `files`, optional `role`) and call the MCP `plan` tool (fallback: pipe it to `downshift plan` in the shell). It returns every problem if the plan is invalid; otherwise it fills tier, wave and route. Follow its Next steps wave by wave.
+   Roles: a `planner` goes first (read-only, writes the replan conditions), then the `executor`
+   parts, then a `verifier` (one per 2–4 executors, `depends_on` them) before delivery. Name a
+   frontier model when you spawn a planner or verifier: a hint never raises a spawn.
 5. Do 1–2 point parts yourself: a spawn pays for its own context.
 6. Read the cap before fanning out: `playbook` (no name) returns `max_parallel[<your harness>]`
    (default 6). Call `status`: if a provider is `rate_limited` or its headroom is not `ok`, use
@@ -235,6 +238,8 @@ decomposition and the design. A worker does not split work or choose the archite
 ## 5. Work with a running worker
 
 - `collect` reads results; pass the `ack` back. A worker that ran several turns delivers one result per turn.
+- A result with `next` means the same task text failed twice: hand it back to the planner and re-plan it instead
+  of sending it again. It is advice; nothing changes a model or blocks a spawn.
 - `diff` shows what a write worker changed in its worktree. Review that instead of asking it to paste code.
 - `send` gives the same worker a related follow-up, reusing its context. Unrelated work goes to a new `delegate`.
 - `steer` corrects a worker that is going the wrong way, without losing its context. It stops the live turn and

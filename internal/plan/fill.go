@@ -11,8 +11,8 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/playbook"
 )
 
-// fill applies the defaults: tier and playbook from the agent, route from the
-// worker and the gateway. The part is already validated. A worker part the
+// fill applies the defaults: tier and playbook from the agent (the role may
+// change the tier), route from the worker and the gateway. The part is already validated. A worker part the
 // worker state cannot run becomes native, with a warning saying why.
 func fill(p Part, gw Gateway, w Workers) (FilledPart, string) {
 	info := agentInfo()[lowerTrim(p.Agent)]
@@ -33,7 +33,7 @@ func fill(p Part, gw Gateway, w Workers) (FilledPart, string) {
 			mode = WorkersWrite
 		}
 	}
-	return FilledPart{Part: p, Tier: info.Tier, Route: routeOf(p.Worker, gw), Mode: mode}, warn
+	return FilledPart{Part: p, Tier: roleTier(p.Role, info.Tier), Route: routeOf(p.Worker, gw), Mode: mode}, warn
 }
 
 // routeOf is "native" for the harness's own subagents; claude and codex

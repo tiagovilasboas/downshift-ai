@@ -3,6 +3,8 @@
 
 package accounting
 
+import "github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+
 // entryPostToolUse mirrors postrun.Entry; accounting may not import postrun.
 const entryPostToolUse = "post_tool_use"
 
@@ -28,7 +30,7 @@ const (
 // UnknownHarnessReason says why an exec row has no harness, from its entry.
 func UnknownHarnessReason(entry string) string {
 	switch entry {
-	case "direct":
+	case "direct", execwrap.EntryContextCompress, execwrap.EntryMCPTool:
 		return UnknownNoHarnessEnv
 	case entryPostToolUse:
 		return UnknownPostToolUse

@@ -1,12 +1,14 @@
+downshift dev
+
 COMPACTION SAVINGS PER HARNESS (all time; tokens kept out of the context, per harness, never summed)
    claude-code    1.0k tokens saved
-      output cut                           91% (3.9 KB of 4.3 KB)
+      output cut                           91% (3.9 KiB of 4.3 KiB)
       runs · compacted                     1 · 1
-      hook · direct                        0 · 1
+      hook · direct                        1 · 0
       read back                            -
       subagents: model · effort · held     3 · 0 · 0 (0 guardrail)
       subagent tokens on a cheaper model   unobserved
-   Per harness, never summed. Tokens saved are the Compactor's (saved bytes / 4, an estimate, net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
+   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
    no events: antigravity, codex, cursor, kiro, kirocrew, opencode
 
 Current harness: claude-code

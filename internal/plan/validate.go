@@ -78,6 +78,11 @@ func validatePart(label string, p Part, agents map[string]agenttier.Entry, known
 	default:
 		errs = append(errs, fmt.Sprintf("%s: unknown worker %q (native, claude or codex)", label, p.Worker))
 	}
+	switch p.Role {
+	case "", RolePlanner, RoleExecutor, RoleVerifier:
+	default:
+		errs = append(errs, fmt.Sprintf("%s: unknown role %q (planner, executor or verifier)", label, p.Role))
+	}
 	if p.Playbook != "" && !known[playbook.Slug(p.Playbook)] {
 		errs = append(errs, fmt.Sprintf("%s: playbook %q does not exist", label, p.Playbook))
 	}

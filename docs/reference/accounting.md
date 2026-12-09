@@ -11,7 +11,7 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 ```text
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
-Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / 4     # estimate: one token per 4 bytes, per harness
+Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / r     # estimate: r bytes per token, per harness
 (no sum of the two, and no sum across harnesses)
 ```
 
@@ -23,6 +23,19 @@ Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / 4     # estimate: on
   what the baseline model would have used.
 - Routing tokens come from each child's usage record. Compactor tokens are an
   estimate from the bytes of command output.
+- **The ratio r** is calibrated on the user's own session logs: the median
+  bytes of tool output per input token over clean tool-result steps (see
+  `token ratio` in [cli.md](cli.md#downshift-doctor)), cached in
+  `token-calibration.json`. Every surface only reads the cache; `downshift
+  doctor` and `downshift stats --recalibrate` measure it, never a hook. With
+  no valid calibration (under 30 steps, a ratio outside 1.5-6, or no Claude
+  Code log) r is 4. The same r applies to every harness, since it is the
+  model's tokenizer, labelled with its source. Byte figures do not change.
+- Every token label names r: `calibrated: 2.3 bytes/token on 621 of your
+  steps` or `estimate: saved bytes / 4, not calibrated`. The JSON ledger
+  (`report --json`, `stats --export`) and `session --panel` carry
+  `token_ratio`: `{bytes_per_token, calibrated, steps, source}`, where
+  `source` is the log format or `assumed`.
 
 ## What the account does not measure
 
@@ -38,6 +51,13 @@ against it. Of those, the tokens whose spawn a Downshift rewrite moved are count
 (`rewritten_spawns`, `rewritten_billable`; the line `of which by a Downshift rewrite`): a
 spawn that already ran lower, by the caller's or the session's choice, is in the first figure
 and not in the second.
+
+- **The context sensor.** `context-compactions.jsonl` (`internal/sensor`) records what a cut
+  could save on Claude Code and Kiro tool output. Nothing is cut there, so its bytes are
+  potential: every summary row carries `basis: "potential"`, and they never join the totals.
+  `internal/archtest` forbids `accounting` and `execwrap` from importing the sensor, and
+  `TestSensorLogNeverReachesAccountingTotals` checks that a sensor record leaves `Compute`
+  unchanged. The exec ledger is the only source of cut bytes.
 
 ## Scopes
 
@@ -69,7 +89,44 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 | `hook` | the pre-run hook wrapped the command (`--session=` set by the adapter) |
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
+| `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (apart from the headline) and files under `no_harness_env` |
+| `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
+
+Text Downshift adds is a cost against the savings. Each source writes one exec row with
+`passthrough: added` and `added_bytes` (bytes and labels only, never the text), and the
+headline subtracts it like read-back: net = gross cut - read back - added context. The net
+may be negative and is not clamped. Report shows `added_bytes` / `added_tokens` and
+`gross_cut_bytes` in the Compactor figures. Entries: `added_advice` (PreToolUse advice
+note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line; no
+session, the hook reads no input) and `added_shell_advise`. The last one is not written
+to the exec log: on a harness that cannot rewrite in place (Cursor, KiroCrew), the blocked
+first call writes one skip row (`exec-skips.jsonl`, reason `advised`, `bytes` the length
+of the advice) and accounting reads that row as added context once. It has no session, so
+a session scope leaves it out. Repeat-read and dedup pointers are already net in the cut
+they replace and are not counted again.
+
+`report` also checks every compacted `post_tool_use` row against the harness's own
+transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one read per harness
+through the port's `ReadToolResults`). A hook or `doctor` read is bounded (8 MiB per file,
+64 MiB, 3 s); `report` passes wider `ReadOptions`: every transcript modified inside the
+window, streamed with no size cap, a 30 s deadline. Files left unread are counted on
+stderr with the reason, and their rows stay unverified. The Compactor figures carry
+`honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
+harness with no transcript reader, or a row outside the read's coverage, is unverified).
+A row is honored when a result naming its kept id has the emitted length, or is up to
+1,024 bytes longer and still below the raw size: Claude Code numbers the lines of a Read
+result and appends system reminders, and the kept id exists only in the emitted text. A
+row is not found only when the transcript of its own session was read (the reader returns
+the sessions it covered); a row whose session transcript is gone, such as a throwaway A/B
+workspace, is unverified. On Claude Code the common real case is an output above its
+~30 KB limit: Claude Code saves the original to a file and shows the model a ~2 KB
+preview, so the PostToolUse replacement is not used.
+The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
+(`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
+honored. Only `report` runs the check; `stats` and the session panel stay gross of it and
+say so: `stats` prints a one-line note when the log has post-run cuts, and the panel JSON
+carries `honor_checked: false` with an `honor_hint` pointing at `downshift report`.
 
 ### Why a row is under the `unknown` harness
 
@@ -79,7 +136,7 @@ Markdown) to the `unknown` harness's compaction detail. Codes, derived from
 
 | Code | Meaning |
 |---|---|
-| `no_harness_env` | `entry` is `direct`: compact ran outside any hook |
+| `no_harness_env` | `entry` is `direct`, `context_compress` or `mcp_tool`: the cut ran outside any hook |
 | `post_tool_use` | `entry` is `post_tool_use`: the post-run hook found no harness |
 | `hook_no_harness` | `entry` is `hook`, yet no harness was identified |
 | `legacy_row` | no `entry`: written before the field existed |
@@ -118,7 +175,7 @@ summary := accounting.AggregateByHarness(execEvents)
 
 When publishing a token figure, include:
 
-1. **Compactor caveat:** "Compactor tokens are an estimate: bytes saved divided by four."
+1. **Compactor caveat:** "Compactor tokens are an estimate: bytes saved divided by the bytes per token calibrated on your sessions, or by four when not calibrated."
 2. **Routing caveat:** "Routing tokens are tokens that ran below the session model. They count the whole child, without modelling its extra turns."
 3. **Scope caveat:** "Tokens only, no money. Excludes quota, overage and quality trade-offs."
 

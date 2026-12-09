@@ -17,7 +17,7 @@ func TestDoctor_CompletionMeasurablePerHarness(t *testing.T) {
 	f := newDoctorFixture(t)
 	writeFile(t, filepath.Join(f.home, ".claude", "settings.json"), claudeSettings(f.bin))
 	writeFile(t, filepath.Join(f.home, ".codex", "hooks.json"),
-		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"x","hooks":[{"type":"command","command":"%s codex"}]}]}}`, f.bin))
+		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"(^Agent$|.*spawn_agent$)","hooks":[{"type":"command","command":"%s codex"}]}]}}`, f.bin))
 	ts := f.started.Add(-time.Hour).Format(time.RFC3339Nano)
 	writeFile(t, filepath.Join(f.home, ".downshift", "events.jsonl"),
 		fmt.Sprintf(`{"correlation_id":"u1","timestamp":%q,"harness":"claude-code","outcome":"usage","final_model":"sonnet","input_tokens":10}`, ts)+"\n"+
@@ -36,7 +36,7 @@ func TestDoctor_CompletionMeasurablePerHarness(t *testing.T) {
 	}
 	// The end hook setup now writes for codex is reported as missing, with the fix.
 	hooks := f.check(t, rep, "codex", "hooks wired")
-	if !strings.Contains(hooks.Detail, "missing: PostToolUse end codex") {
+	if !strings.Contains(hooks.Detail, "PostToolUse end codex") {
 		t.Errorf("codex hooks: %q", hooks.Detail)
 	}
 }

@@ -66,14 +66,14 @@ func writeFile(t *testing.T, path, body string) {
 // claudeSettings is a fixture settings.json with every expected hook, each
 // running command prefix.
 func claudeSettings(prefix string) string {
-	prefix = strings.ReplaceAll(prefix, `\`, `\\`) // a Windows path inside JSON
-	hook := func(sub string) string {
-		return fmt.Sprintf(`[{"matcher":"Agent|Task","hooks":[{"type":"command","command":"%s %s"}]}]`, prefix, sub)
+	events := map[string][]any{}
+	w, _ := doctorWiringFor("claude-code")
+	for _, h := range w.Hooks {
+		events[h.Event] = append(events[h.Event], map[string]any{"matcher": h.Matcher,
+			"hooks": []any{map[string]any{"type": "command", "command": prefix + " " + h.Args}}})
 	}
-	return fmt.Sprintf(`{"hooks":{"PreToolUse":%s,"PostToolUse":%s,"PostToolUseFailure":%s,
-"SessionStart":[{"hooks":[{"type":"command","command":"%s claude-code-session-start"}]}],
-"SubagentStop":[{"hooks":[{"type":"command","command":"%s claude-code-subagent-stop"}]}]}}`,
-		hook("claude-code"), hook("claude-code-post-tool-use"), hook("claude-code-post-tool-use"), prefix, prefix)
+	raw, _ := json.Marshal(map[string]any{"hooks": events})
+	return string(raw)
 }
 
 // eventLines writes a fresh claude-code shift that a later spawn confirms.
@@ -160,7 +160,7 @@ func TestDoctor_HookMissing(t *testing.T) {
 	// PreToolUse only: the observation hooks are missing, and no routing hook
 	// for a second harness whose file has no downshift entry at all.
 	writeFile(t, filepath.Join(f.home, ".claude", "settings.json"),
-		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"Task","hooks":[{"type":"command","command":"%s claude-code"}]}]}}`, f.bin))
+		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"Agent|Task","hooks":[{"type":"command","command":"%s claude-code"}]}]}}`, f.bin))
 	writeFile(t, filepath.Join(f.home, ".codex", "hooks.json"), `{"hooks":{"PreToolUse":[{"matcher":"x","hooks":[{"type":"command","command":"/bin/other"}]}]}}`)
 
 	rep := buildDoctorReport(f.env)
@@ -169,7 +169,7 @@ func TestDoctor_HookMissing(t *testing.T) {
 	if !strings.Contains(claude.Detail, "configuration only, execution not verified") {
 		t.Errorf("wiring must not claim runtime proof: %q", claude.Detail)
 	}
-	if !strings.Contains(claude.Detail, "missing: PostToolUse") || claude.Fix != "downshift setup claude-code" {
+	if !strings.Contains(claude.Detail, "PostToolUse claude-code-post-tool-use") || claude.Fix != "downshift setup claude-code" {
 		t.Errorf("claude: %+v", claude)
 	}
 	codex := f.check(t, rep, "codex", "hooks wired")

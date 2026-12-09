@@ -9,7 +9,6 @@ import (
 	"io"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -31,6 +30,19 @@ type paneRow struct {
 	Compacted      int64   `json:"compactor_compacted"`
 	RetrievedBytes int64   `json:"compactor_retrieved_bytes"`
 	RetrievedPct   float64 `json:"compactor_retrieved_pct,omitempty"`
+	// AddedBytes and AddedTokens are the text Downshift put in the model's
+	// context (notes, nudge, session-start line); SavedBytes and TokensSaved are
+	// already net of them.
+	AddedBytes  int64 `json:"compactor_added_bytes,omitempty"`
+	AddedTokens int64 `json:"compactor_added_tokens,omitempty"`
+	// Honor is how many post-run rows the harness's transcript shows the model
+	// received; NotHonoredBytes is the cut of the not-found ones, already left
+	// out of SavedBytes. A harness with no transcript shows them unverified.
+	Honor           *execwrap.HonorCounts `json:"honor,omitempty"`
+	NotHonoredBytes int64                 `json:"compactor_not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified rows, also left out of
+	// SavedBytes and shown apart.
+	UnverifiedBytes int64 `json:"compactor_unverified_bytes,omitempty"`
 	// HookCommands ran through the harness hook (session-tagged);
 	// DirectCommands ran with no session (a typed `downshift compact`).
 	HookCommands   int64 `json:"compactor_hook_commands"`
@@ -47,53 +59,37 @@ type paneRow struct {
 
 // buildPaneRows computes each harness with events in scope from its own
 // events only, through the same accounting.Compute every surface uses.
+// Direct runs are one row of their own (accounting.DirectHarness), never inside
+// a harness's figures.
 func buildPaneRows(events []telemetry.Event, execEvents []execwrap.Event, scope accounting.Scope) []paneRow {
-	tel := map[string][]telemetry.Event{}
-	for _, ev := range events {
-		if ev.Harness != "" {
-			tel[ev.Harness] = append(tel[ev.Harness], ev)
-		}
+	byHarness := accounting.ByHarness(events, execEvents, scope)
+	names := make([]string, 0, len(byHarness))
+	for h := range byHarness {
+		names = append(names, h)
 	}
-	exe := map[string][]execwrap.Event{}
-	for _, ev := range execEvents {
-		h := ev.Harness
-		if h == "" {
-			h = accounting.UnknownHarness
-		}
-		exe[h] = append(exe[h], ev)
-	}
+	sort.Strings(names)
 	out := []paneRow{}
-	for _, h := range paneHarnesses(tel, exe) {
-		if s, ok := paneRowOf(h, accounting.Compute(tel[h], exe[h], scope), accounting.DirectCompactor(exe[h], scope, time.Now())); ok {
+	for _, h := range names {
+		if s, ok := paneRowOf(h, byHarness[h]); ok {
 			out = append(out, s)
 		}
 	}
 	return out
 }
 
-func paneHarnesses(tel map[string][]telemetry.Event, exe map[string][]execwrap.Event) []string {
-	seen := map[string]bool{}
-	for h := range tel {
-		seen[h] = true
+// paneRowOf reports false for a harness with nothing in the window. The
+// direct row carries the direct runs (Numbers.Direct); every other row its
+// hook-routed runs.
+func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
+	c, hook, direct := n.Compactor, n.Compactor.Commands, int64(0)
+	if h == accounting.DirectHarness {
+		c, hook, direct = n.Direct, 0, n.Direct.Commands
 	}
-	for h := range exe {
-		seen[h] = true
-	}
-	names := make([]string, 0, len(seen))
-	for h := range seen {
-		names = append(names, h)
-	}
-	sort.Strings(names)
-	return names
-}
-
-// paneRowOf reports false for a harness with nothing in the window.
-func paneRowOf(h string, n accounting.Numbers, direct accounting.Compactor) (paneRow, bool) {
-	c := n.Compactor
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
-		HookCommands: c.Commands - direct.Commands, DirectCommands: direct.Commands,
+		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes, UnverifiedBytes: c.UnverifiedBytes,
+		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
 	if c.RawBytes > 0 {
@@ -135,12 +131,15 @@ var paneHeader = []string{
 	"subagents: model · effort · held", "subagent tokens on a cheaper model",
 }
 
-// summaryNote says what the table covers and what it never does.
-const summaryNote = "Per harness, never summed. Tokens saved are the Compactor's (saved bytes / 4, an estimate, " +
-	"net of what `retrieve` read back). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+// summaryNote says what the table covers and what it never does; estimate
+// is the ratio label (tokencalib.Calibration.Label).
+func summaryNote(estimate string) string {
+	return "Per harness, never summed. Tokens saved are the Compactor's (" + estimate + ", " +
+		"net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+}
 
-func printSummaryMarkdown(w io.Writer, rows []paneRow) {
-	fmt.Fprint(w, "## Compaction savings per harness\n\nTokens kept out of the context by the Compactor, with the rest of what the agents pane shows, per harness.\n\n")
+func printSummaryMarkdown(w io.Writer, rows []paneRow, estimate string) {
+	fmt.Fprint(w, "## Compaction savings per harness\n\nTokens kept out of the context by the Compactor, with the run, read-back and subagent figures, per harness.\n\n")
 	if len(rows) == 0 {
 		fmt.Fprintf(w, "No compaction events in this window.\n\n%s\n", noEventsLine(nil))
 		return
@@ -157,7 +156,7 @@ func printSummaryMarkdown(w io.Writer, rows []paneRow) {
 		}
 		fmt.Fprintln(w)
 	}
-	fmt.Fprintf(w, "\n_%s_\n\n%s\n", summaryNote, noEventsLine(paneNames(rows)))
+	fmt.Fprintf(w, "\n_%s_\n\n%s\n", summaryNote(estimate), noEventsLine(paneNames(rows)))
 }
 
 // paneNames is the set of harnesses with a row, for the no-events line.
@@ -169,8 +168,8 @@ func paneNames(rows []paneRow) map[string]bool {
 	return have
 }
 
-func printSummaryText(w io.Writer, rows []paneRow, scope string) {
-	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, per harness, never summed)\n", scope)
+func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
+	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, per harness, never summed)\n", scope.Label())
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No compaction events in this window.")
 		if rest := harnessesWithoutEvents(nil); len(rest) > 0 {
@@ -185,8 +184,14 @@ func printSummaryText(w io.Writer, rows []paneRow, scope string) {
 		for i := 2; i < len(cells); i++ {
 			fmt.Fprintf(w, "      %-36s %s\n", paneHeader[i], cells[i])
 		}
+		if s.AddedBytes > 0 {
+			fmt.Fprintf(w, "      %-36s %s (~%s tokens, already subtracted)\n", "added context", humanBytes(s.AddedBytes), readout.ShortTokens(s.AddedTokens))
+		}
+		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
+			fmt.Fprintf(w, "      %s\n", line)
+		}
 	}
-	fmt.Fprintf(w, "   %s\n", summaryNote)
+	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))
 	if rest := harnessesWithoutEvents(paneNames(rows)); len(rest) > 0 {
 		fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
 	}

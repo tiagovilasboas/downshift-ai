@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // CompactionDetail breaks the Compactor down per harness: by command family,
@@ -40,7 +41,7 @@ type HarnessCompaction struct {
 
 // FamilyCompaction is one command family in one harness. RawTokens is the
 // output the commands printed and AvoidedTokens what the Compactor kept out of
-// the context; both are bytes / execwrap.BytesPerToken, an estimate.
+// the context; both are bytes / Scope.Calibration's ratio, an estimate.
 type FamilyCompaction struct {
 	Family        string `json:"family"`
 	Commands      int64  `json:"commands"`
@@ -71,6 +72,9 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 		return acc[h]
 	}
 	for _, ev := range scopeExec(execEvents, scope, now) {
+		if ev.Passthrough == execwrap.PassthroughAdded {
+			continue // added context is netted in the totals, it is not a run
+		}
 		a := get(ev.Harness)
 		a.addRun(ev)
 		if isUnknownHarness(ev.Harness) {
@@ -89,7 +93,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 	}
 	out := CompactionDetail{Harnesses: []HarnessCompaction{}}
 	for h, a := range acc {
-		out.Harnesses = append(out.Harnesses, a.row(h))
+		out.Harnesses = append(out.Harnesses, a.row(h, scope.Calibration))
 	}
 	sort.Slice(out.Harnesses, func(i, j int) bool {
 		a, b := out.Harnesses[i], out.Harnesses[j]
@@ -144,13 +148,13 @@ func (a *detailAcc) addRun(ev execwrap.Event) {
 	}
 }
 
-func (a *detailAcc) row(h string) HarnessCompaction {
+func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction {
 	r := HarnessCompaction{Harness: h, Commands: a.commands, Compacted: a.compacted, Families: []FamilyCompaction{}}
 	for name, f := range a.families {
 		f.RawBytes = a.rawBytes[name]
 		f.SavedBytes = a.savedBytes[name]
-		f.RawTokens = f.RawBytes / execwrap.BytesPerToken
-		f.AvoidedTokens = f.SavedBytes / execwrap.BytesPerToken
+		f.RawTokens = cal.Tokens(f.RawBytes)
+		f.AvoidedTokens = cal.Tokens(f.SavedBytes)
 		r.Families = append(r.Families, *f)
 	}
 	sort.Slice(r.Families, func(i, j int) bool {
@@ -160,7 +164,7 @@ func (a *detailAcc) row(h string) HarnessCompaction {
 		}
 		return a.Family < b.Family
 	})
-	r.Other = a.other.breakdown()
+	r.Other = a.other.breakdown(cal)
 	r.NotCompacted = sortedReasons(a.notCompacted)
 	r.Skipped = sortedReasons(a.skipped)
 	if len(a.details) > 0 {

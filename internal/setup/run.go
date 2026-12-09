@@ -18,13 +18,15 @@ func Run(o Options) int {
 		return code
 	}
 	if o.Undo {
-		code := Undo(o, targets)
+		code, lastRun := undoFiles(o, targets)
+		o.lastRun = lastRun
 		if mcpCode := mcpUndo(o, targets); mcpCode != 0 {
 			code = mcpCode
 		}
 		return code
 	}
 
+	o.stamp = o.runStamp()
 	plans := planTargets(&o, targets)
 
 	if p, ok := PlanPolicyInit(o); ok {
@@ -65,7 +67,7 @@ func Run(o Options) int {
 	}
 
 	fmt.Fprint(o.Out, Summary(plans))
-	fmt.Fprintln(o.Out, "Undo with: downshift setup --undo")
+	fmt.Fprintln(o.Out, "Undo this run with: downshift setup --undo")
 	if o.ProjectDir == "" {
 		fmt.Fprintln(o.Out, "Send read-only Explore spawns to the small tier in a project: downshift policy init (shows the file first)")
 	}

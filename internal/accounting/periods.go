@@ -10,6 +10,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // Period granularities of `downshift report --daily` and `--history`.
@@ -23,7 +24,7 @@ const (
 // only runs billable tokens below the session model.
 type PeriodHarness struct {
 	Harness string `json:"harness"`
-	// CompactionTokens is the Compactor's saved bytes / execwrap.BytesPerToken.
+	// CompactionTokens is the Compactor's saved bytes / PeriodOptions.Calibration's ratio.
 	CompactionTokens int64 `json:"compaction_tokens"`
 	// RoutingBelowTokens is the billable tokens of spawns that ran below the
 	// session model; unobserved spawns are not counted.
@@ -49,8 +50,10 @@ type PeriodOptions struct {
 	Days int
 	// Fill emits a row for every day of the window, even without activity.
 	Fill bool
-	Now  time.Time
-	Loc  *time.Location
+	// Calibration is the bytes per token of CompactionTokens; zero divides by 4.
+	Calibration tokencalib.Calibration
+	Now         time.Time
+	Loc         *time.Location
 }
 
 func (o PeriodOptions) loc() *time.Location {
@@ -171,7 +174,8 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 	saved := map[[2]string]int64{}
 	for _, ev := range execEvents {
 		t, ok := parseStamp(ev.TS)
-		if !ok || !in(t) {
+		added := ev.Passthrough == execwrap.PassthroughAdded
+		if !ok || !in(t) || (ev.NotARun() && !added) {
 			continue
 		}
 		h := ev.Harness
@@ -180,6 +184,10 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 		}
 		k := [2]string{o.periodKey(t), h}
 		c := cell(k[0], k[1])
+		if added {
+			saved[k] += ev.NetSavedBytes()
+			continue
+		}
 		c.Commands++
 		if ev.Compacted {
 			c.Compacted++
@@ -187,7 +195,7 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 		saved[k] += ev.NetSavedBytes()
 	}
 	for k, b := range saved {
-		cell(k[0], k[1]).CompactionTokens = b / execwrap.BytesPerToken
+		cell(k[0], k[1]).CompactionTokens = o.Calibration.Tokens(b)
 	}
 }
 

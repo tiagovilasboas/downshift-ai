@@ -39,7 +39,7 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 	asJSON := fs.Bool("json", false, "tree as JSON")
 	panel := fs.Bool("panel", false, "prompt-free per-spawn state and session savings as JSON, for a panel mod")
 	noReport := fs.Bool("no-report", false, "with --panel: skip the 30-day report (fast; no report, compactor or tokens_saved_estimate)")
-	brief := fs.Bool("brief", false, "with --panel: only the fields the agents band draws")
+	brief := fs.Bool("brief", false, "with --panel: a smaller panel: routing fields and the saving line")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -99,7 +99,7 @@ type sessionTreeJSON struct {
 // by the tree, never a multi-session total: the tree is one session's view.
 func sessionWorkingMemory(events []telemetry.Event, hash string) accounting.WorkingMemory {
 	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash})
+	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: loadTokenCalibration()})
 	return accounting.BuildWorkingMemory(nums)
 }
 

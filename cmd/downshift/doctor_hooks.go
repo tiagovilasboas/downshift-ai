@@ -33,6 +33,7 @@ type doctorHook struct {
 type doctorWiring struct {
 	File   string // relative to HOME
 	Nested bool   // entry shape, see setup.Target.Nested
+	Group  string // named-hook file, see setup.Target.Group
 	Setup  bool   // `downshift setup <harness>` can write the file
 	Plugin string // plugin id that can carry the same hooks (setup.Target.Plugin)
 	// Registry is an informational hook list (setup.Target.Registry). A Downshift
@@ -50,7 +51,7 @@ func doctorWiringFor(harness string) (doctorWiring, bool) {
 		if t.Name != harness || t.File == "" {
 			continue
 		}
-		w := doctorWiring{File: t.File, Nested: t.Nested, Setup: true, Plugin: t.Plugin, Registry: t.Registry,
+		w := doctorWiring{File: t.File, Nested: t.Nested, Group: t.Group, Setup: true, Plugin: t.Plugin, Registry: t.Registry,
 			FeatureFlags: t.FeatureFlags, Activate: t.Activate}
 		for i, h := range t.Hooks {
 			w.Hooks = append(w.Hooks, doctorHook{Event: h.Event, Matcher: h.Matcher, Args: h.Args, Wrapper: h.Wrapper, Rewrites: h.Rewrites, Required: i == 0})
@@ -64,21 +65,29 @@ func doctorWiringFor(harness string) (doctorWiring, bool) {
 type foundCommand struct {
 	Path    []string
 	Command string
+	Matcher string // of the entry or group that holds the command
 }
 
 func collectCommands(v any, path []string, out *[]foundCommand) {
+	collectMatched(v, path, "", out)
+}
+
+func collectMatched(v any, path []string, matcher string, out *[]foundCommand) {
 	switch t := v.(type) {
 	case map[string]any:
+		if m, ok := t["matcher"].(string); ok {
+			matcher = m
+		}
 		for k, child := range t {
 			if s, ok := child.(string); ok && k == "command" {
-				*out = append(*out, foundCommand{Path: path, Command: s})
+				*out = append(*out, foundCommand{Path: path, Command: s, Matcher: matcher})
 				continue
 			}
-			collectCommands(child, append(append([]string(nil), path...), k), out)
+			collectMatched(child, append(append([]string(nil), path...), k), matcher, out)
 		}
 	case []any:
 		for _, child := range t {
-			collectCommands(child, path, out)
+			collectMatched(child, path, matcher, out)
 		}
 	}
 }
@@ -90,6 +99,18 @@ func underEvent(path []string, event string) bool {
 		}
 	}
 	return false
+}
+
+// namedHookCommands keeps the commands sitting at <name>.<event>[].hooks[],
+// the only place a harness with named hooks reads them from.
+func namedHookCommands(cmds []foundCommand) []foundCommand {
+	var out []foundCommand
+	for _, c := range cmds {
+		if len(c.Path) == 3 && c.Path[2] == "hooks" {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // matchHook reports whether command is the expected hook, and the binary token
@@ -147,12 +168,19 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	}
 	var cmds []foundCommand
 	collectCommands(raw, nil, &cmds)
+	if w.Group != "" {
+		cmds = namedHookCommands(cmds)
+	}
 	checkMainPolicy(add, h, raw)
 	checkModelForce(add, nc.Caps, raw, file, env.Getenv)
 	execOn := env.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()
 	viaPlugin := w.Plugin != "" && setup.PluginEnabled(raw, w.Plugin)
 
-	found, missing := matchWiredHooks(cmds, w.Hooks)
+	specs := w.Hooks
+	if viaPlugin { // any settings entry doubles the plugin, whatever its matcher
+		specs = anyMatcher(specs)
+	}
+	found, missing := matchWiredHooks(cmds, specs)
 	reportWiring(add, h, w, file, pathBin, viaPlugin, found, missing)
 	checkInstalledPluginHooks(add, env.Home, h, viaPlugin) // reads the plugin's own hooks.json
 	checkHookOverlap(add, env.Verbose, w, file, raw, viaPlugin, execOn)

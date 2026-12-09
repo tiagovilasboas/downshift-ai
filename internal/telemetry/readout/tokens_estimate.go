@@ -17,11 +17,9 @@ func share(part, whole int64) float64 {
 // caller, who owns the exec log. Only these are tokens that were not spent.
 // The tokens routing moved to a lower tier ran all the same, so they are not
 // part of it (owner decision 2026-10-31: a lower tier is not fewer tokens);
-// RoutingTokens names them apart. Zero when the Compactor saved nothing.
+// RoutingTokens names them apart. It is net of read-back and of the context
+// Downshift added, so it is negative when those cost more than the cut saved.
 func TokensSavedEstimate(compactorTokens int64) int64 {
-	if compactorTokens < 0 {
-		return 0
-	}
 	return compactorTokens
 }
 

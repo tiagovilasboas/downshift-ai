@@ -87,7 +87,7 @@ Labels: `opus → sonnet (mid)`, `held: original model kept`, `kept`,
 `tool_use` is `telemetry.ToolUseKey(tool_use_id)`: sha256 of
 `harness-downshift-session-v1:` + the harness tool call id.
 
-`summary` is the band's one line, composed in Go (`telemetry.PanelSummary`):
+`summary` is a one-line routing summary, composed in Go (`telemetry.PanelSummary`):
 `Downshift · N model · M effort · K held`, a zero count left out, `""` when
 nothing was changed or held. A panel prints it verbatim and does no arithmetic.
 
@@ -108,15 +108,15 @@ whole panel above and is unchanged.
 - `--no-report` skips the 30-day report. The full logs are not read, only the
   tail, so the call stays flat as the log grows. The output has no `report`,
   `compactor` or `tokens_saved_estimate`; the session fields are the same.
-- `--brief` prints only what the agents band draws:
+- `--brief` prints only the routing fields (the downshift-agents mod does not use it; it reads the full panel):
   `{session, summary, switched, model_switched, effort_changed, held,
   held_guardrail, upshift_not_applied, observed, spawns[]}`, where each spawn is
   `{tool_use, state, from_model, to_model, observed_model, label, below_billable,
   below_short, baseline}` (`baseline` is `session`, `requested_fallback` or `""`). It drops `tokens`, `tokens_line`, `by_agent_type` and each
   spawn's `tokens` and `tokens_label`. Without `--no-report` it adds
-  `tokens_saved_estimate` (the report's figure, a number) and
-  `tokens_saved_short` (`74k`, `1.2M`, `""` when 0). With `--no-report` neither
-  appears.
+  `tokens_saved_estimate` (the report's figure, a number),
+  `tokens_saved_short` (`74k`, `1.2M`, `""` when 0) and `working_memory_line`
+  when the report has one. With `--no-report` none of them appears.
 
 The counts, `summary` and spawn rows of `--brief` equal the full panel's
 (`TestPanelBrief_FieldsMatchFullPanel`).
@@ -156,7 +156,8 @@ where `scope` is `"this session"`. Bytes are measured; `estimated_tokens_saved` 
 Two other figures have a different scope and say so:
 
 - `tokens_saved_estimate` (the bar) and `report` cover the report window over **all
-  sessions**, including runs with no session; `tokens_saved_scope` names it
+  sessions**: the runs a harness hook routed or a session owns. Direct runs are not in
+  them (`report.direct` holds their totals); `tokens_saved_scope` names it
   (`"last 30 days, all sessions"`).
 - `compactor.direct` is the runs of that window with **no session tag** (a direct
   `downshift compact -- ...`), which the session figures never include:

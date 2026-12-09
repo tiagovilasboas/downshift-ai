@@ -40,6 +40,8 @@ type DiffResult struct {
 	Text         string `json:"diff"`
 	Truncated    bool   `json:"truncated"`
 	DroppedBytes int    `json:"dropped_bytes,omitempty"`
+	// Raw is the diff size before the cap; never sent.
+	Raw int `json:"-"`
 }
 
 // Diff returns the unified diff a worker produced in its own worktree, plus the
@@ -66,7 +68,7 @@ func (q *Queue) Diff(id string) (DiffResult, error) {
 		return DiffResult{}, err
 	}
 	capped, dropped := capDiff(text)
-	return DiffResult{Job: id, State: state, Text: capped, Truncated: dropped > 0, DroppedBytes: dropped}, nil
+	return DiffResult{Job: id, State: state, Text: capped, Truncated: dropped > 0, DroppedBytes: dropped, Raw: len(text)}, nil
 }
 
 // worktreeDiff builds the unified diff of a worktree against base: the tracked

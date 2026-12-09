@@ -37,3 +37,11 @@ func TestParseToolOutput_PopulatesToolNameForMCPRetrieve(t *testing.T) {
 		t.Fatalf("Content length = %d, want %d", len(parsed.Content), len(largeBody))
 	}
 }
+
+func TestParseToolOutputExposesToolUseID(t *testing.T) {
+	raw := []byte(`{"hook_event_name":"PostToolUse","session_id":"s","tool_use_id":"toolu_01ABC","tool_name":"Bash","tool_response":{"stdout":"hi"}}`)
+	got, ok := claudecode.ParseToolOutput(raw)
+	if !ok || got.ToolUse != "toolu_01ABC" {
+		t.Fatalf("ToolUse = %q (ok=%v), want toolu_01ABC", got.ToolUse, ok)
+	}
+}

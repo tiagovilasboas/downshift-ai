@@ -89,9 +89,15 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The exec log is read as a whole and windowed by accounting.Compute, so the
 	// routing and the Compactor share the --days window.
 	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: days})
+	// Post-run cuts the harness did not show the model are not savings: the
+	// report checks them against the transcripts (stats and the panel stay
+	// gross of it, the transcript read is too heavy for a refreshed panel).
+	var honorNote honorReadNote
+	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(reportReaderFor(days, time.Now(), &honorNote)))
+	honorNote.print(stderr)
+	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
+	nums := accounting.Compute(events, execEvents, scope)
 
-	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
 	data := buildReportOut(events, execEvents, nums, days, scope)
 
 	if styledReportWanted && !asJSON && !asText {
@@ -117,7 +123,8 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The Compactor leads: it runs on every harness and OS with no
 	// model-rewrite channel, so it carries no platform risk. Per harness, in
 	// tokens, from the same exec-log rows the routing table reuses below.
-	printSummaryText(stdout, data.Summary, scope.Label())
+	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
+	printSummaryText(stdout, data.Summary, scope)
 
 	// The routed row, the rework per verdict, the plan lens and the per-harness
 	// completion lines are the canonical report; telemetry owns their wording
@@ -145,8 +152,12 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 // reportOut is the `--json` report: the comparison and its keys as before,
 // plus the Numbers every surface shares.
 type reportOut struct {
+	// Version and Commit name the binary that built the report, the same
+	// values `downshift version` prints.
+	Version string `json:"version"`
+	Commit  string `json:"commit,omitempty"`
 	readout.Report
-	// Summary is the head of the report: what the agents pane shows, for the window.
+	// Summary is the head of the report: the per-harness compaction table for the window.
 	Summary        []paneRow               `json:"summary_by_harness"`
 	Numbers        accounting.Numbers      `json:"numbers"`
 	CurrentHarness string                  `json:"current_harness,omitempty"`
@@ -184,7 +195,9 @@ func buildReportOut(events []telemetry.Event, execEvents []execwrap.Event, nums 
 	efficiency := accounting.BuildEfficiency(events, scope)
 	perHarness := accounting.TokensByHarness(events, execEvents, scope, quotaByHarness(time.Now()))
 
+	version, commit := currentBuild()
 	return reportOut{
+		Version: version, Commit: commit,
 		Report: rep, Numbers: nums, CurrentHarness: currentHarness, ByHarness: segments,
 		WhySpawnsChanged: why, TokensByHarness: perHarness, CompactionByHarness: compactionRows(perHarness),
 		MainSessionWork: mainWork, CompactionDetail: detail, Efficiency: efficiency,

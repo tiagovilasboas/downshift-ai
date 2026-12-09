@@ -34,7 +34,7 @@ Same harness version, same plan, same repository state, same prompts, same `.dow
 ## Tasks
 
 Build the task set once, freeze it, and keep it private if it contains repository text (the A/B runner and its
-tasks live in downshift-labs; the two public samples are `internal/outcome/testdata/t01-clamp` and `t02-reverse`).
+tasks live in downshift-labs, maintainer evidence, not public; the two public samples are `internal/outcome/testdata/t01-clamp` and `t02-reverse`).
 Each task is a base commit, a prompt, and a hidden acceptance check that fails on the base and passes with a known
 fix; validate that pair before the first run, as the A/B did for all eight of its tasks.
 

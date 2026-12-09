@@ -6,7 +6,6 @@ package accounting
 import (
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
@@ -15,29 +14,33 @@ import (
 // `downshift compactor -- ...` by an agent or a script.
 const DirectLabel = "direct calls, no session"
 
-// DirectCompactor totals the exec runs of the window that arrived as direct
-// invocations (`entry == "direct"` or legacy rows with empty `entry` and empty
-// `session`). Hook and post-tool-use rows are excluded even when `session` is
-// empty. Only a day window applies: a session scope has no direct runs by
-// definition, so it returns zero.
-func DirectCompactor(execEvents []execwrap.Event, scope Scope, now time.Time) Compactor {
-	if scope.Kind == ScopeSession {
-		return Compactor{}
-	}
-	var untagged []execwrap.Event
-	for _, ev := range scopeExec(execEvents, scope, now) {
+// splitDirect splits exec events into the runs a harness hook routed or a
+// session owns and the direct runs (isDirectExec), in log order.
+func splitDirect(evs []execwrap.Event) (hook, direct []execwrap.Event) {
+	for _, ev := range evs {
 		if isDirectExec(ev) {
-			untagged = append(untagged, ev)
+			direct = append(direct, ev)
+		} else {
+			hook = append(hook, ev)
 		}
 	}
-	return compactorTotals(untagged)
+	return hook, direct
 }
 
+// isDirectExec reports a run that arrived as a direct invocation: entry
+// "direct", or a legacy row with no entry and no session. Hook and
+// post-tool-use rows are not direct even when their session is empty.
 func isDirectExec(ev execwrap.Event) bool {
-	if ev.Entry == "direct" {
+	if ev.Entry == "direct" || (sessionlessEntry(ev.Entry) && ev.Session == "") {
 		return true
 	}
 	return ev.Entry == "" && ev.Session == ""
+}
+
+// sessionlessEntry names the entries of cuts made outside any hook: the
+// context compress command and Downshift's own MCP tools.
+func sessionlessEntry(entry string) bool {
+	return entry == execwrap.EntryContextCompress || entry == execwrap.EntryMCPTool
 }
 
 // DirectLine is "direct calls, no session: 3, ~1.2k tokens saved"; the tokens
