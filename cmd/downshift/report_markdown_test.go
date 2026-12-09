@@ -86,8 +86,8 @@ func TestReport_ReadBackBytesAreSubtractedAndShown(t *testing.T) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	const id = "0123456789ab"
 	for _, ev := range []execwrap.Event{
-		{TS: now, Harness: "claude-code", Entry: "post_tool_use", RawBytes: 4400, EmittedBytes: 400, Compacted: true, Kept: id},
-		{TS: now, Harness: "claude-code", Entry: "post_tool_use", RawBytes: 2400, EmittedBytes: 400, Compacted: true},
+		{TS: now, Harness: "claude-code", Entry: "hook", RawBytes: 4400, EmittedBytes: 400, Compacted: true, Kept: id},
+		{TS: now, Harness: "claude-code", Entry: "hook", RawBytes: 2400, EmittedBytes: 400, Compacted: true},
 	} {
 		if err := execwrap.Append(path, ev); err != nil {
 			t.Fatal(err)

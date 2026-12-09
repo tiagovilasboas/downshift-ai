@@ -21,7 +21,7 @@ func reportGoldenFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev := execwrap.Event{TS: "2026-10-01T12:00:00Z", Harness: "claude-code", Entry: "post_tool_use", RawBytes: 4400, EmittedBytes: 400, Compacted: true}
+	ev := execwrap.Event{TS: "2026-10-01T12:00:00Z", Harness: "claude-code", Entry: "hook", RawBytes: 4400, EmittedBytes: 400, Compacted: true}
 	if err := execwrap.Append(path, ev); err != nil {
 		t.Fatal(err)
 	}

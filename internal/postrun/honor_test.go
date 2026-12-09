@@ -184,3 +184,28 @@ func TestHonorVerdictsJoinByToolUse(t *testing.T) {
 		})
 	}
 }
+
+// A keyed row whose session transcript was not read (none on this machine) and
+// a keyed row with no readable transcript at all say no_transcript; a row with
+// no key stays plain unverified, and a row before the read's coverage too.
+func TestHonorVerdictsNoTranscript(t *testing.T) {
+	now := time.Now()
+	rows := []HonorRow{
+		{KeptID: "a", EmittedBytes: 10, Session: "gone", At: now},
+		{EmittedBytes: 10, Session: "read", At: now},
+		{KeptID: "b", EmittedBytes: 10, Session: "read", At: now.Add(-48 * time.Hour)},
+	}
+	read := func([]string) hookport.ToolResults {
+		return hookport.ToolResults{Readable: true, Sessions: []string{"read"}, Since: now.Add(-time.Hour)}
+	}
+	got := HonorVerdicts(rows, read)
+	want := []string{VerdictNoTranscript, VerdictUnverified, VerdictUnverified}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("row %d verdict = %q, want %q", i, got[i], want[i])
+		}
+	}
+	if v := HonorVerdicts(rows[:1], nil); v[0] != VerdictNoTranscript {
+		t.Errorf("no reader: verdict = %q, want %q", v[0], VerdictNoTranscript)
+	}
+}

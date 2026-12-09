@@ -167,7 +167,15 @@ where the harness keeps a transcript of what the model received.
   join key) or no emitted bytes, when its harness has no transcript reader
   (layering rule 5; see the harness matrix), when no transcript could be read,
   when it was logged before the read's coverage, and, when a cap or the
-  deadline cut the read short, when its id is simply not found.
+  deadline cut the read short, when its id is simply not found. A keyed row
+  whose session transcript was not read (none on this machine, or none the
+  harness exposes) is the *no transcript* part of unverified; a row with no key
+  at all is the *no key* part.
+- **No proof, no saving.** `report` counts the cut of a not-found row and of an
+  unverified row as not saved: both are left out of the net and shown apart
+  ("not counted as saved: N bytes of not-found cuts, M bytes of unverified
+  cuts"), so every byte the report calls saved was seen by the model. `stats`
+  and the session panel skip the transcript read and say so.
 - **One result, one row.** Each transcript result honors at most one row, so two
   rows that kept the same output need two results. Results are told apart by
   their `tool_use_id`, so a resumed session that copies another transcript's
