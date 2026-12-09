@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.4] - 2026-12-09
+
+### Changed
+
+- Large file reads (`cat`, `sed -n`, `head`, `tail`, `git show <rev>:<path>`) run through `downshift compact` are cut with loss once CCR stored the original, the same way as other large outputs; `downshift retrieve` returns the file byte-identical. Small reads, reads CCR did not store and secret-looking paths stay unchanged, and the cut is counted under the `file-read` family in `downshift report` (`#403`).
+
 ## [0.31.3] - 2026-12-08
 
 ### Added
