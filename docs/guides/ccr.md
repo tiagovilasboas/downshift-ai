@@ -127,7 +127,8 @@ On a harness whose hook can replace a tool's result after it ran (Claude Code,
 see the [harness matrix](../reference/harness-matrix.md#replace-tool-output-after-the-run-2026-11-10)),
 the same store backs a second path. A shell command the pre-run rewrite did not
 wrap (a pipe, a redirect, a long command) and a large Grep or Glob result are
-cut after the run, and only when CCR stored the raw text first: a log to its
+cut after the run (a shell `cat`, `sed`, `head` or `tail` of a file is not cut on this
+path, only checked for a repeat, see [Repeated file reads](#repeated-file-reads)), and only when CCR stored the raw text first: a log to its
 head, tail and failure lines, a search to the first matches of each file and a
 count of the rest, a file list to its head. The last line names the
 `downshift retrieve` id, as for a wrapped run. A Read result over 64 KiB (8 KiB
@@ -282,7 +283,7 @@ raw output is not written: the run keeps the raw text.
 ## Repeated file reads
 
 When a session reads the same text again (the Read tool, or a shell `cat`, `sed`, `head`,
-`tail` or `bat`), and it is at least 2 KiB, byte-identical, and the harness can replace
+`tail` or `bat`), and it is at least 512 bytes, byte-identical, and the harness can replace
 tool output, the post-run hook replaces it with one line naming the earlier handle:
 "unchanged ... downshift retrieve --session=<ref> <id>". The record is keyed by hashed
 session plus a hash of the bytes (no path, no text) under `~/.downshift/read-seen`, and
