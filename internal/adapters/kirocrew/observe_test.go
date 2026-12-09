@@ -13,7 +13,7 @@ import (
 
 // The kiro-cli 3.x subagent spawn names no model, so it is observed: a
 // decision is recorded for telemetry and the spawn is never blocked. Shape from
-// docs/evidence/kirocrew-hook-payloads-2026-11-11.md.
+// the maintainer's private research notes.
 func TestHandleObservesModelLessSubagent(t *testing.T) {
 	writeSessionFile(t, []string{smallID, midID, frontierID})
 	cases := []struct {

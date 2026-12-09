@@ -10,7 +10,6 @@ caching accounting, and retry economics in agentic coding workflows.
 
 This document resolves Issue #25 ("Evaluate effort and retry strategies against quality and cache", parent spike #21),
 reconciling [`harness-matrix.md`](../reference/harness-matrix.md), [`capability-matrix.md`](../reference/capability-matrix.md),
-[`claude-execution-workflow-reconciliation-2026-11-07.md`](claude-execution-workflow-reconciliation-2026-11-07.md),
 and [`delegation-boundaries-and-overhead-2026-11-07.md`](delegation-boundaries-and-overhead-2026-11-07.md).
 
 ---
@@ -56,7 +55,7 @@ flowchart TD
 
 | Harness | Status | Wire reasoning effort (`CanApplyEffort`) | Cache token observability (`UsageSource`) | Evidence / Code reference |
 |---|---|---|---|---|
-| **Claude Code** | Completed | **None / Unsupported** (`CanApplyEffort: false`). Settings hooks ignore `updatedInput.reasoning_effort`. Global env `CLAUDE_CODE_EFFORT_LEVEL` takes precedence. Per-call `effort` on `Agent` tool is documented in vendor docs (v2.1.292+), but hook mutation is unobserved without internal mods. | **Supported** (`UsageTranscript`). Captured at `SubagentStop` from the child transcript. Parses `cache_creation_input_tokens` (cache write) and `cache_read_input_tokens` (cache read). | [`internal/core/capabilities.go:160`](../../internal/core/capabilities.go#L160), [`docs/evidence/claude-execution-workflow-reconciliation-2026-11-07.md`](claude-execution-workflow-reconciliation-2026-11-07.md) |
+| **Claude Code** | Completed | **None / Unsupported** (`CanApplyEffort: false`). Settings hooks ignore `updatedInput.reasoning_effort`. Global env `CLAUDE_CODE_EFFORT_LEVEL` takes precedence. Per-call `effort` on `Agent` tool is documented in vendor docs (v2.1.292+), but hook mutation is unobserved without internal mods. | **Supported** (`UsageTranscript`). Captured at `SubagentStop` from the child transcript. Parses `cache_creation_input_tokens` (cache write) and `cache_read_input_tokens` (cache read). | [`internal/core/capabilities.go:160`](../../internal/core/capabilities.go#L160), the maintainer's private research notes |
 | **OpenAI Codex** (`multi_agent_v2`) | Functional | **Supported** (`CanApplyEffort: true`). PreToolUse on `spawn_agent` accepts `hookSpecificOutput.updatedInput.reasoning_effort` (`low`, `medium`, `high`). | **None / Unknown** (`UsageSource: UsageNone`). Codex hook payloads and rollout transcripts do not expose a reliable child prompt cache breakdown. | [`internal/adapters/codex/codex.go:234`](../../internal/adapters/codex/codex.go#L234), [`docs/evidence/native-quota-routing-2026-10-09.md`](native-quota-routing-2026-10-09.md) |
 | **Cursor** | Functional | **None / Unsupported** (`CanApplyEffort: false`). `cursor.go` reads `reasoning_effort` for future-compatible telemetry, but wire output has no effort channel. | **None / Unsupported** (`UsageSource: UsageNone`). No child usage or cache tokens exposed at `subagentStop`. | [`internal/limits/registry.go:81`](../../internal/limits/registry.go#L81), [`internal/core/capabilities.go:168`](../../internal/core/capabilities.go#L168) |
 | **Google Antigravity** | Experimental | **None / Unsupported** (`CanApplyEffort: false`). Wire format carries tier aliases (`pro`, `flash`, `flash_lite`) without reasoning effort fields. | **None / Unsupported** (`UsageSource: UsageNone`). `PostToolUse` result fields are undocumented; no child usage recorded. | [`internal/adapters/antigravity/`](../../internal/adapters/antigravity/), [`docs/evidence/antigravity-executor-ack.md`](antigravity-executor-ack.md) |
@@ -277,7 +276,7 @@ Based on the evidence established in this analysis, the following rules govern e
 
 ## Related documentation
 
-- [Claude Code execution, model honor, and workflow reconciliation (2026-11-07)](claude-execution-workflow-reconciliation-2026-11-07.md)
+- Claude Code execution, model honor, and workflow reconciliation (2026-11-07)
 - [Benchmark delegation boundaries and coordination overhead (2026-11-07)](delegation-boundaries-and-overhead-2026-11-07.md)
 - [Post-O8 three-arm benchmark smoke protocol (2026-11-07)](post-o8-benchmark-protocol-2026-11-07.md)
 - [Evaluation suite inventory: development tasks, held-out smoke set, and post-O8 verification](evaluation-suite-inventory.md)

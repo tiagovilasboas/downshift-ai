@@ -201,7 +201,7 @@ you spawn; write the brief as the bounded task, not the whole context.
   agents with `model` log `unknown`.
 - **Workflow-created agents never reach PreToolUse**: only `SubagentStart` fires, with no task text
   or model; they run on the session model. Set `model` on the workflow call instead (2026-10-11,
-  [evidence](../evidence/workflow-agents-bypass-pretooluse-2026-10-11.md)).
+  evidence).
 - **Plan-mode spawn on Opus**: follows from the code path, not observed live (session-models.md).
 - **Honored evidence**: one session, two spawns (2026-10-06); linked usage 5 of 15, P3.4 open
   (2026-10-09). `rewrite_honored` is read from `tool_response.resolvedModel`, a harness report, and

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The vendor hooks page (see docs/evidence/vendor-hook-docs-2026-10-11.md)
+// The vendor hooks page (see the maintainer's private research notes)
 // documents these camelCase PreToolUse fields. Unknown documented fields must
 // not break parsing, and the project dir must come from workspacePaths.
 func TestEvent_ParsesDocumentedPreToolUseFields(t *testing.T) {

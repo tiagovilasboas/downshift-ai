@@ -7,7 +7,7 @@ Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 What this document establishes: a reproducible, small, directional post-O8 benchmark smoke protocol comparing fixed
 Opus, native `opusplan`, and Downshift O8 on Claude Code. It reconciles Issue #22 (parent spike #21),
 [`benchmark-protocol.md`](../guides/benchmark-protocol.md), [`evaluation-suite-inventory.md`](evaluation-suite-inventory.md),
-and [`claude-execution-workflow-reconciliation-2026-11-07.md`](claude-execution-workflow-reconciliation-2026-11-07.md).
+and the maintainer's private Claude Code reconciliation notes.
 
 ---
 
@@ -248,7 +248,7 @@ defect before any further tokens are spent.
 
 - [Benchmark protocol: Opus fixed, native opusplan, opusplan with Downshift](../guides/benchmark-protocol.md)
 - [Evaluation suite inventory: development tasks, held-out smoke set, and post-O8 verification](evaluation-suite-inventory.md)
-- [Claude Code execution, model honor, and workflow reconciliation (2026-11-07)](claude-execution-workflow-reconciliation-2026-11-07.md)
+- Claude Code execution, model honor, and workflow reconciliation (2026-11-07)
 - [Benchmark delegation boundaries and coordination overhead (2026-11-07)](delegation-boundaries-and-overhead-2026-11-07.md)
 - [Controlled suite: routed versus control on Claude Code (2026-10-29)](controlled-suite-opusplan-natural-2026-10-29.md)
 - [Evidence ladder: what each saving figure means](../guides/evidence.md)

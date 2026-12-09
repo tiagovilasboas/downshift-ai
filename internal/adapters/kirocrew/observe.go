@@ -11,7 +11,7 @@ import (
 // observedSpawnTools are spawn tools whose call names no model, so there is
 // nothing to block on and no model a respawn could name. kiro-cli 3.x spawns
 // through "subagent" with subAgentName, prompt and explanation; the child model
-// is set by the named agent (docs/evidence/kirocrew-hook-payloads-2026-11-11.md).
+// is set by the named agent (the maintainer's private research notes).
 var observedSpawnTools = map[string]bool{
 	"subagent": true,
 }
