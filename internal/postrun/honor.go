@@ -85,6 +85,10 @@ const (
 	VerdictNotFound   = "not_found"
 	VerdictMismatch   = "mismatch"
 	VerdictUnverified = "unverified"
+	// VerdictNoTranscript is an unverified row with a join key whose session
+	// transcript could not be read: none on this machine, none readable, or
+	// the harness exposes none.
+	VerdictNoTranscript = "no_transcript"
 )
 
 // HonorVerdicts is ClassifyHonor row by row: the verdict of rows[i] is the
@@ -113,7 +117,11 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 	covered := sessionSet(res.Sessions)
 	for _, r := range rows {
 		switch {
-		case !verifiable(r) || !res.Readable || outsideCoverage(r, res) || unreadSession(r, covered):
+		case !verifiable(r):
+			out = append(out, VerdictUnverified)
+		case !res.Readable || unreadSession(r, covered):
+			out = append(out, VerdictNoTranscript)
+		case outsideCoverage(r, res):
 			out = append(out, VerdictUnverified)
 		case takeResult(avail[joinKey(r)], r.EmittedBytes, r.RawBytes):
 			out = append(out, VerdictHonored)

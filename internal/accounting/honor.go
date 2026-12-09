@@ -5,6 +5,7 @@ package accounting
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
@@ -48,6 +49,8 @@ func ApplyHonor(evs []execwrap.Event, classify HonorClassifier) []execwrap.Event
 				out[i].Honor = execwrap.HonorHonored
 			} else if k < len(verdicts) && (verdicts[k] == execwrap.HonorNotFound || verdicts[k] == "mismatch") {
 				out[i].Honor = execwrap.HonorNotFound
+			} else if k < len(verdicts) && verdicts[k] == execwrap.HonorNoTranscript {
+				out[i].Honor = execwrap.HonorNoTranscript
 			}
 		}
 	}
@@ -78,8 +81,31 @@ func HonorText(c Compactor) string {
 		return ""
 	}
 	text := fmt.Sprintf("Post-run honor: %d honored · %d not found · %d unverified", c.Honor.Honored, c.Honor.NotFound, c.Honor.Unverified)
+	if parts := unverifiedParts(c.Honor); parts != "" {
+		text += " (" + parts + ")"
+	}
+	var apart []string
 	if c.NotHonoredBytes > 0 {
-		text += fmt.Sprintf(" (%d bytes of not-found cuts not counted as saved)", c.NotHonoredBytes)
+		apart = append(apart, fmt.Sprintf("%d bytes of not-found cuts", c.NotHonoredBytes))
+	}
+	if c.UnverifiedBytes > 0 {
+		apart = append(apart, fmt.Sprintf("%d bytes of unverified cuts", c.UnverifiedBytes))
+	}
+	if len(apart) > 0 {
+		text += "; not counted as saved: " + strings.Join(apart, ", ")
 	}
 	return text
+}
+
+// unverifiedParts names why unverified rows could not be checked: "3 no key,
+// 2 no transcript". Empty when neither part is known.
+func unverifiedParts(h *execwrap.HonorCounts) string {
+	var parts []string
+	if h.UnverifiedNoKey > 0 {
+		parts = append(parts, fmt.Sprintf("%d no key", h.UnverifiedNoKey))
+	}
+	if h.UnverifiedNoTranscript > 0 {
+		parts = append(parts, fmt.Sprintf("%d no transcript", h.UnverifiedNoTranscript))
+	}
+	return strings.Join(parts, ", ")
 }
