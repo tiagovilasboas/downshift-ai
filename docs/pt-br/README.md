@@ -27,7 +27,7 @@ Instale um binário de release compatível, escolha seu harness, revise a config
 
 Os pacotes de release atendem macOS e Linux em arm64 e amd64, e Windows em amd64. A disponibilidade dos arquivos varia conforme o release; confira a página de releases para sua plataforma e os arquivos de verificação. Há suporte a Homebrew (`tiagovilasboas/tap`), instalador shell (`install.sh`) e Windows PowerShell (`install.ps1`).
 
-[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Instalação](../guides/install.md) · [Início rápido](../guides/quickstart.md) · [Configuração](../guides/config.md) · [Desfazer configuração](../reference/cli.md#downshift-setup) · [Desinstalar](../reference/cli.md#downshift-uninstall)
+[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Instalação](../guides/install.md) · [Início rápido](../guides/quickstart.md) · [Configuração](../guides/config.md) · [Atualizar](../reference/cli.md#downshift-update) · [Desfazer configuração](../reference/cli.md#downshift-setup) · [Desinstalar](../reference/cli.md#downshift-uninstall)
 
 ```bash
 # macOS & Linux (Homebrew)
@@ -52,10 +52,22 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.30.1
+## Novo na v0.31.5
 
+- **Só conta corte comprovado (`#405`)**: o `downshift report` deixa fora da economia líquida o corte pós-execução que o transcript do harness não mostra ter chegado ao modelo, e mostra o resto à parte com o motivo: sem chave (registros antigos) ou sem transcript (sessão fora desta máquina). Num log de 30 dias isso tirou 408 KB (cerca de 1,7%) da economia líquida.
+- **Leituras grandes de arquivo cortadas (`#403`)**: um `cat`, `sed -n` ou `git show <rev>:<path>` grande rodado via `downshift compact` é cortado depois que o CCR guardou o original, e o `downshift retrieve` devolve o arquivo idêntico byte a byte. Uma leitura de 121 KB caiu para 3,6 KB, contada em `file-read` no `downshift report`.
+- **Report mostra a versão (`#401`)**: o `downshift report` diz qual build o gerou, com `version` e `commit` no `--json`.
+- **Economia líquida confiável (`#397`, `#398`)**: `downshift report` desconta o texto que o próprio Downshift acrescenta ao contexto e todo corte que o harness não usou, checado no transcript do harness em todo o período. No log de 30 dias de um operador, cortes acima do limite de ~30 KB do Claude Code foram trocados pela prévia em arquivo do próprio Claude Code, então 2,4 MB de cortes deixam de contar como economia.
+- **Tokens calibrados nas suas sessões (`#392`, `#394`)**: o `downshift doctor` mede quantos bytes de saída de ferramenta viram um token de entrada nos seus próprios logs de sessão, e todo número de tokens usa essa razão em vez de 4, com um rótulo que diz isso. Num log real de 30 dias a razão medida foi 2,3 bytes por token e o ledger do compactador passou de 4,8M para 8,4M tokens; os números em bytes não mudam.
+- **Uso real** ([estudos](../evidence/real-usage-studies-2026-12-06.md), [correção](../evidence/real-usage-2026-12-06.md)): no uso do próprio autor no Claude Code ao longo de 30 dias, o compactor cortou cerca de metade da saída das execuções que compactou (50,5%, já descontada a releitura), 16% de toda a saída de comandos; o agente releu 4% do que foi cortado. No contexto, é uma fatia pequena: menos de 1% dos tokens de entrada da sessão principal e cerca de 1,5% a 2,3% nos subagentes (duas análises independentes). O Downshift reescreveu 157 de 682 spawns de subagentes (23%). Um único operador, não um estudo controlado; um número anterior de 37% incluía tráfego de benchmark e foi aposentado. Rode `downshift stats` para ver o seu.
+- **Contexto fixo por turno (`#389`)**: o `downshift doctor` mostra quantos tokens de system prompt e definições de ferramentas são reenviados a cada turno e que fatia da entrada isso representa, medidos no log de sessão do Claude Code e calibrados nas suas próprias sessões.
+- **Totais do compactador honestos (`#387`, `#388`)**: execuções diretas sem sessão saem do número principal para uma linha própria, todo byte relido é descontado, e um subagente não recebe mais o ponteiro "já lido" de um arquivo que só o pai leu.
+- **`setup --undo` desfaz uma execução (`#386`)**: `--all` mantém a restauração completa.
+- **Papéis no plano e agentes por tier (`#377`, `#378`, `#379`)**: papéis opcionais de planner, executor e verifier por parte do plano, arquivos de agente econômico e forte para o Antigravity, e aviso de re-planejamento quando uma tarefa falha duas vezes.
 - **Mais compactação (`#359`, `#365`, `#366`)**: mais formas seguras de shell são envolvidas (comandos só de leitura, `cd ~/...`, globs seguros em `ls`/`grep`/`rg`/`head`/`tail`, pipes `cat`/`tr` só de stdin); depois da execução, um `Read` repetido do mesmo conteúdo é aparado, recortes de `sed -n`/`grep`/`rg` e `git log`/`diff`/`show`/`status` em pipe viram resumo, e um `git show <sha>` grande imprime um resumo do patch por arquivo.
-- **Falhas de `go test -v` mantêm suas linhas (`#364`)**: o corte balanceado não descarta mais as linhas `file.go:N:` que o `go test -v` imprime acima do `--- FAIL:`. Resultados de MCP só são cortados acima de 64 KiB, onde o agente raramente os relê.
+- **Falhas de `go test -v` mantêm suas linhas (`#364`)**: o corte balanceado não descarta mais as linhas `file.go:N:` que o `go test -v` imprime acima do `--- FAIL:`. Resultados de MCP continuam passando pela poda de JSON a partir de 512 B e resultados de documentação repetidos são deduplicados, mas o corte balanceado só entra acima de 64 KiB, onde o agente raramente os relê.
+- **Uma janela de tempo para `report`, `stats` e `discover` (`#358`)**: os três aceitam `--days=N` ou `--since=D` (`24h`, `7d`, `2w`); os dois juntos saem com código 2.
+- **Aviso na sessão principal, nota de cota e fallback do catálogo (`#361`, `#362`, `#360`)**: uma sessão principal de fronteira que repete trabalho mecânico sem subagente recebe uma dica por sessão (`DOWNSHIFT_MAINWORK_NUDGE=0` desliga); `downshift stats --detail` diz por que a cota segue desconhecida; modelos com prefixo que não são de gateway, como `opencode/big-pickle`, passam a ser resolvidos pelo catálogo em vez de ficarem `unknown`.
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 - **`go test` com falha fica mais curto (`#350`)**: a saída mantém as falhas byte a byte e deixa de contar os testes aprovados; `go test -v ./...` com uma falha vai de 161 para 131 bytes (tokf: 137, rtk: 186).
@@ -69,11 +81,11 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.30.1](../releases/v0.30.1.md)
+[Notas da v0.31.5](../releases/v0.31.5.md)
 
 ## Novo na v0.25.0
 
-- **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (`*.lock`, `go.sum`, `*.jsonl`, `*.log`, `*.min.*`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
+- **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (os lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` pelo nome exato, não qualquer `*.lock`, e os arquivos terminados em `.jsonl`, `.log`, `.min.js`, `.min.css` ou `.map`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
 - **Aviso de plugin defasado e atribuição fiel (`#244`)**: `doctor` alerta quando o commit do plugin instalado está atrás do binário e `downshift compact` infere o harness via `core.AllHarnessCaps()` apenas quando há correspondência única.
 
 [Notas da v0.25.0](../releases/v0.25.0.md)
@@ -135,7 +147,7 @@ O Downshift também aplica escolhas de modelo e nível de esforço de raciocíni
 Mesmo quando o fluxo já separa planejamento de execução ou usa subagentes, as sessões diárias ainda desperdiçam cota e contexto de forma previsível. O Downshift ataca quatro pontos práticos direto no fluxo do harness:
 
 - **Guardar cota de fronteira para decisões difíceis:** buscas e checagens mecânicas delegadas a subagentes rodam em tiers menores e proporcionais, mantendo intacto o cache de prompt da sessão principal; `downshift stats`, `downshift report` e o painel `downshift-agents` também mostram estimativas relativas em unidades de cota (assumindo tokens iguais, por harness — nunca como fatura).
-- **Cortar ruído sem perder o dado bruto:** suítes limpas, listas do `git`, `WebFetch`/`mcp__*` (> 4 KB no Claude Code) e `Read` grandes (> 64 KB) chegam enxutos para o agente não perder o foco nas regras do sistema, enquanto códigos de saída permanecem intactos e o CCR guarda a saída elegível localmente por 24 h para leitura sob demanda via `downshift retrieve <id>`.
+- **Cortar ruído sem perder o dado bruto:** suítes limpas, listas do `git`, `WebFetch` (> 4 KiB no Claude Code), `mcp__*` (JSON podado a partir de 512 B, resultados de documentação repetidos deduplicados, corte balanceado > 64 KiB) e `Read` grandes (> 64 KiB, ou > 8 KiB em arquivos de lock, gerados ou de log; `Read` repetidos aparados) chegam enxutos para o agente não perder o foco nas regras do sistema, enquanto códigos de saída permanecem intactos e o CCR guarda a saída elegível localmente por 24 h para leitura sob demanda via `downshift retrieve <id>`.
 - **Revelar delegação perdida e volume fora da compactação:** o `downshift report` aponta chamadas mecânicas que continuam rodando direto na sessão principal de fronteira, e `downshift discover --dedup` mostra o volume de Bash e não-Bash elegível por harness.
 - **Zero latência extra de LLM com skills leves:** roteamento e compactação rodam localmente em código Go determinístico (fail-open, `events.jsonl` sem prompts), enquanto `downshift setup --yes` instala skills concisas como `ponytail` nos harnesses compatíveis (`SkillsDir`) e acompanha a adoção em 30 dias localmente.
 
@@ -203,7 +215,7 @@ O Downshift inclui perfis de agentes e playbooks de orquestração para pesquisa
 ### Orquestração de agentes (gatilhos contextuais)
 
 No chat do seu harness de programação, descreva sua tarefa e digite:
-- `downshift full-power` (alias `potência total` / `potencia-total`): ativa os especialistas necessários respeitando o teto de capacidade da sessão.
+- `downshift full-power` (alias `potencia-total`): ativa os líderes de domínio respeitando o teto de capacidade da sessão.
 - `downshift shift <squad>`: ativa um domínio específico (`core`, `quality`, `security`, `leadership`).
 
 <p align="center"><img src="../brand/readme-media/agents-panel-illustration.png" width="420" alt="Ilustração sanitizada baseada em um painel Downshift Agents"></p>
@@ -224,7 +236,7 @@ O Downshift foi criado com Claude Code e oferece suporte a outros harnesses em d
 | KiroCrew | Beta | Bloqueio por política e nova tentativa observados; sem reescrita de modelo no lugar. |
 | Kiro IDE | Beta | Payload do hook capturado ao vivo; só observação, sem reescrita. |
 | Cursor | Experimental | Reescrita emitida; aplicação pelo executor não confirmada. |
-| Antigravity | Experimental | Um subagente observado em uma versão. |
+| Antigravity | Experimental | Um subagente observado em uma versão (2.21.1); troca de modelo não verificada no 2.38. |
 
 Os modelos disponíveis para um harness ou sessão não são considerados disponíveis automaticamente em outro. Consulte a [matriz completa de harnesses](../reference/harness-matrix.md) para detalhes de integração, evidências e limites.
 
@@ -233,11 +245,11 @@ Os modelos disponíveis para um harness ou sessão não são considerados dispon
 | Medição | Resultado | Escopo |
 | --- | --- | --- |
 | Compactação de saída sem perda | **57,5% menos bytes** | 131 fixtures sem perda em um corpus sintético. |
-| Compactação de saída com CCR | **72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada. |
+| Compactação de saída com CCR | **72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada, menos a de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada. |
 | Compactação balanced, saídas grandes | **80,9% menos bytes** | 4 saídas reais deste repositório acima de 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45,2% só com o compressor sem perda. As linhas cortadas voltam com `downshift retrieve`. |
 | Roteamento de subagentes | **24,1% menos tokens por execução aceita** | Estudo controlado com 46 execuções no Claude Code para tarefas mecânicas, realizado antes da decisão O8. |
 
-São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano. O número da v0.18.0 acima (3,5 a 4,5 vezes) é uma projeção a partir de transcripts gravados, não uma destas medições.
+São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano.
 
 [Benchmark de compactação](../reference/bench.md) · [Estudo de roteamento](../evidence/four-arm-mechanical-2026-10-21.md) · [Guia de evidências](../guides/evidence.md)
 
@@ -249,7 +261,7 @@ Valide compactação, recuperação sem perdas no CCR, preservação de falhas e
 make bench-proof
 ```
 
-Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis, `cache hit %` e estimativa em preço de lista de API), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
+Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis e `cache hit %`), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
 
 O projeto também publica estudos com resultado negativo ao lado dos positivos: dois lotes controlados pré-v0.20 no Claude Code não mostraram queda nos tokens faturáveis quando os comandos já vinham curtos ou encadeados ([estudo de compactação](../evidence/compaction-token-study-2026-11-16.md), [estudo pós-O8](../evidence/post-o8-mechanical-study-2026-11-16.md)) — o que motivou as expansões de corte pós-execução (4 KiB), pipes/cadeias e saída não classificada na `v0.18`–`v0.20`.
 
@@ -275,7 +287,7 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 | Comando | Descrição e Finalidade |
 |---|---|
 | `downshift setup [--dry-run]` | Configura hooks nos harnesses detectados com prévia |
-| `downshift doctor` | Diagnóstico de integridade do ambiente com correções automáticas |
+| `downshift doctor` | Diagnóstico de integridade do ambiente; cada verificação com falha traz a correção sugerida (`fix`) |
 | `downshift compact -- <cmd>` | Executa comando permitido com compactação de saída limpa |
 | `downshift retrieve <id>` | Recupera saída bruta mantida no buffer seguro do CCR |
 | `downshift session [--why]` | Exibe a árvore de subagentes da sessão e a justificativa das decisões |
@@ -320,7 +332,7 @@ A estrutura abaixo detalha cada etapa do ciclo de vida da requisição, combinan
 | [03 · Gestão de Marchas](arquitetura/03-marcha.md) | Política | As faixas de capacidade (Small/Mid/Frontier), regras de downshift e upshift seguro |
 | [04 · Fallbacks e Tolerância](arquitetura/04-fallbacks.md) | Resiliência | O contrato fail-open: como o sistema reage a erros sem quebrar o fluxo do dev |
 | [05 · Catálogo e Sessão](arquitetura/05-catalogo-e-sessao.md) | Permissões | Preço de lista versus modelos realmente autorizados na sessão ativa (`session-models.json`) e, desde `downshift models discover`, os modelos que o próprio harness informa ([session-discovery](../reference/session-discovery.md), em inglês) |
-| [06 · Adapters de Harness](arquitetura/06-harnesses.md) | Integração | Especificidades de integração: Claude Code, Codex e Cursor; Antigravity e KiroCrew (Experimental) |
+| [06 · Adapters de Harness](arquitetura/06-harnesses.md) | Integração | Especificidades de integração: Claude Code (Suportado); Codex, OpenCode, KiroCrew e Kiro IDE (Beta); Cursor e Antigravity (Experimental) |
 | [07 · Boost semântico por hash](arquitetura/07-minilm.md) | Classificação | FNV em processo, centróides, condições de subida e privacidade; o nome do arquivo é histórico |
 | [08 · Telemetria e Métricas](arquitetura/08-telemetria.md) | Observabilidade | Estrutura do `events.jsonl`, métricas normalizadas e auditoria sem vazamento de prompt |
 | [09 · Decisões Técnicas e Trade-offs](arquitetura/09-decisoes.md) | Engenharia | Racional de arquitetura, compensações técnicas e próximos passos do projeto |

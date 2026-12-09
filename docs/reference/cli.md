@@ -96,6 +96,8 @@ downshift doctor [flags]
 - State directory
 - Catalog validity
 - `post-run replacement`: one row per harness, on whether it used the output the post-run hook offered. Over the latest 200 compacted `post_tool_use` rows it counts honored, not found, mismatch and unverified (see [post-run compaction](../design/post-run-compaction.md#honor-check)). Warns only when the harness has checked rows and none was honored; unverified rows (no kept id, no transcript reader, outside the transcript coverage) are never a failure. No such rows, no check
+- `token ratio`: how many bytes of tool output make one input token in your own sessions. It is measured on the newest session logs of 30 days (up to 100, in 3 s) of each harness with a readable log (Claude Code today): consecutive API turns of one chain where only tool results were added (no user text, attachment, image or compact boundary), each step adding at least 4096 bytes; the ratio is the median of bytes / tokens. Valid with at least 30 steps and a ratio within 1.5-6; else token estimates keep saved bytes / 4 and the row says so. The numbers (ratio, steps, source, date) are cached in `token-calibration.json` in the state directory and measured again after 7 days (after a day when it did not calibrate), or with `downshift stats --recalibrate`. The stats, report and session panel token figures divide saved bytes by this ratio and say which one they used. Hooks never measure. Information only, never a failure
+- `ledger writes`: appears only when an append to the exec ledger failed. The cut was delivered but no row counts it, so savings run low. Warns with the count and the time of the last failure, and a fix line. The count is kept as numbers only in `ledger-write-failures.json` in the state directory; delete the file to reset it. Hooks never fail on it.
 
 ---
 
@@ -155,7 +157,7 @@ downshift session [flags]
 - `--json` — Output as JSON
 - `--panel` — Per-spawn state and session savings as JSON, for a panel mod
 - `--no-report` — With `--panel`: skip the 30-day report
-- `--brief` — With `--panel`: only the fields the agents band draws
+- `--brief` — With `--panel`: a smaller panel, the routing fields (counts, `summary`, spawn rows) plus `tokens_saved_estimate`, `tokens_saved_short` and `working_memory_line` when present; the downshift-agents mod reads the full panel
 
 ### `downshift stats`
 
@@ -167,9 +169,11 @@ downshift stats [flags]
 
 **Flags:**
 - `--days=N` — Look back N days (default: 30; `--days=0` is all time)
+- `--since=D` — Look back a window such as `24h`, `7d` or `2w`, instead of `--days`; both together exit 2
 - `--by-harness` — Markdown table of spawns, tier and effort per harness
 - `--detail` — Full report: units, honor, quota, usage and per-session tokens
 - `--export` — Print a pasteable JSON summary without prompts
+- `--recalibrate` — Measure bytes per token on your recent session logs now and cache it (see `token ratio` under `downshift doctor`), then print the stats
 
 ### `downshift accept`
 
@@ -232,16 +236,17 @@ quits). A harness with no routing evidence takes one line. `--text`, `--json`, `
 (markdown by default).
 
 ```bash
-downshift report [--days=N] [--json|--text|--markdown]
-downshift report --daily [--days=N] [--json]
+downshift report [--days=N | --since=D] [--json|--text|--markdown]
+downshift report --daily [--days=N | --since=D] [--json]
 downshift report --history [--by=day|week] [--json]
 downshift report clear [--dry-run] [--yes]
 ```
 
 **Flags:**
 - `--days=N` — Window in days (default: 30, the same window as the Agents panel)
+- `--since=D` — Window as `24h`, `7d` or `2w`, instead of `--days`; both together exit 2
 - `--daily` — One row per calendar day of the window (local time zone, today included), with per harness the Compactor runs (`runs`, `compacted`), the tokens it kept out of the context (`saved`, net of what `retrieve` read back) and the billable tokens that ran below the session model (`below`). Tokens only, never summed across columns or harnesses
-- `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days` or `--daily`
+- `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days`, `--since` or `--daily`
 - `--json` — Output JSON instead of text
 - `--text` — Plain text columns
 - `--markdown` — Markdown (the default when output is not a terminal)
@@ -269,11 +274,15 @@ the `held_after_failure` row. `--json` carries the rows as `rework_by_verdict`, 
 rework, so the misrouted spawns can be found in the event log.
 
 The report opens with **COMPACTION SAVINGS PER HARNESS**, per harness and never summed, before the
-routed table. Each harness carries what the agents pane shows for a session, here for the whole window:
-tokens saved, the share of raw output cut (bytes), runs and compacted, hook runs against direct calls,
-bytes read back with `retrieve` (already subtracted), the spawns whose model or effort changed or that
+routed table. Each harness carries, for the whole window:
+tokens saved, the share of raw output cut (bytes, KiB and MiB), runs and compacted, hook runs against direct calls,
+bytes read back with `retrieve` (already subtracted; a read-back larger than a run's cut makes that run's
+net negative), the spawns whose model or effort changed or that
 were held, and the share of subagent billable tokens that ran below the session model. `--json` carries
-these rows as `summary_by_harness`. Then it ends with more sections. They carry no money and no `$`. There is no cross-harness total line.
+these rows as `summary_by_harness`. Direct runs (a typed or scripted `downshift compact` with no
+hook) are one `direct` row of their own, never inside a harness's row; `downshift stats` prints them on
+their own `Direct runs (...)` line, apart from the ledger and the Compactor line. Refused commands and
+`retrieve` calls ran no program: they are not runs and are counted apart (`not runs: N refused, M retrieve`). Then it ends with more sections. They carry no money and no `$`. There is no cross-harness total line.
 
 - **Why spawns changed**, per harness: the spawns in the window counted by routing verdict
   (`kept`, `profile`, `rule`, `hint_down`, `class`, `class_up`, `default`, `agent_default`, `guard_floor`, `held_unknown`, `refused_config`)
@@ -411,13 +420,15 @@ or expired, 2 on bad arguments.
 Find shell commands the compactor would have changed but that ran bare.
 
 ```bash
-downshift discover [--since 7d] [--harness claude-code|codex|all] [--top N] [--json]
+downshift discover [--since 7d | --days 7] [--harness claude-code|codex|all] [--top N] [--dedup] [--json]
 ```
 
 **Flags:**
-- `--since` — Window to scan: `7d`, `36h`, `90m` (default `7d`)
+- `--since` — Window to scan: `7d`, `36h`, `90m`, `2w` (default `7d`)
+- `--days` — Window in days, instead of `--since`; both together exit 2
 - `--harness` — `claude-code`, `codex` or `all` (default `all`)
 - `--top` — How many missed command groups to list (default 10)
+- `--dedup` — Deduplicate `tool_use` and `tool_result` records by `tool_use_id`
 - `--json` — Print the report as JSON
 
 It streams the Claude Code transcripts (`~/.claude/projects`) and Codex sessions (`~/.codex/sessions`) in memory,
@@ -545,7 +556,7 @@ Budget evidence for a harness: show it, import it, or collect it from a local tr
 ```bash
 downshift quota status --harness=ID [--model=M]
 downshift quota import --harness=ID [--source=S] [--ttl=D]    # JSON on stdin, at most 1 MiB
-downshift quota collect --harness=codex --transcript=PATH
+downshift quota collect --harness=codex [--transcript=PATH]
 downshift quota claude-statusline                             # statusLine bridge, reads stdin
 ```
 
@@ -553,7 +564,7 @@ downshift quota claude-statusline                             # statusLine bridg
 - `--harness` — Harness whose quota is observed (required except for `claude-statusline`)
 - `--source` — `codex-usage`, `claude-statusline`, `cursor-usage` or `normalized`
 - `--ttl` — Observation lifetime, at most 15m (default 5m)
-- `--transcript` — Explicit local Codex transcript (`collect` only)
+- `--transcript` — Local Codex transcript (`collect` only); without it, `collect` reads the newest `rollout-*.jsonl` under the Codex sessions directory
 - `--model` — Exact model to inspect (`status` only)
 
 See the [quota guide](../guides/quota.md).
@@ -595,7 +606,8 @@ removed until `restore`. A playbook file that is a symbolic link is refused. `ch
 
 Reads a delegation plan (JSON on stdin) written by the lead LLM, checks ids,
 agents, points (1, 2, 3, 5), dependencies and cycles, fills tier, playbook, wave
-and route, and prints a markdown table (`--json` for JSON). See [plan](../guides/plan.md).
+and route, and prints a markdown table (`--json` for JSON). A part may name a
+`role` (`planner`, `executor`, `verifier`). See [plan](../guides/plan.md).
 
 ### `downshift gateway`
 

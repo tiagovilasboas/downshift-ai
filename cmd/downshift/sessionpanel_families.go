@@ -12,7 +12,7 @@ import (
 )
 
 // compactorFamilyPanel is one command family of the session's Compactor runs.
-// Tokens are estimates (bytes / execwrap.BytesPerToken).
+// Tokens are estimates (bytes / the session scope's bytes per token).
 type compactorFamilyPanel struct {
 	Family        string `json:"family"`
 	Commands      int64  `json:"commands"`

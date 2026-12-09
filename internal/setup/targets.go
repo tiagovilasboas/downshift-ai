@@ -221,12 +221,24 @@ var Targets = []Target{
 		ConfigDir: ".gemini",
 		SkillsDir: ".gemini/config/skills",
 		File:      ".gemini/config/hooks.json",
+		// https://antigravity.google/docs/hooks: hook name, event, nested entries.
+		Group:  "downshift-model-router",
+		Nested: true,
 		Hooks: []Hook{
 			{Event: "PreToolUse", Matcher: "invoke_subagent", Args: "antigravity", Rewrites: RewritesModel},
 			{Event: "PreToolUse", Matcher: "run_command", Args: "antigravity", Rewrites: RewritesShell},
 		},
 		Steering: &Steering{Path: ".gemini/AGENTS.md", Content: HarnessSteering, Managed: true},
-		Mcp:      &Mcp{Kind: McpJSONMap, File: ".gemini/config/mcp_config.json"},
+		// invoke_subagent takes the child model from the agent definition.
+		Agents: &Agents{Dir: ".gemini/config/agents", List: []Agent{
+			{Name: "downshift-economy", Model: "flash",
+				Description: "Economy subagent for mechanical, well-specified work such as search, reading, renames, one command or a small edit.",
+				Prompt:      "You do mechanical, well-specified work. Do only what the task asks and report the result briefly. If the task needs design judgement or you are stuck, say so instead of guessing."},
+			{Name: "downshift-strong", Model: "pro",
+				Description: "Strong subagent for ambiguous or high-risk work such as debugging with competing causes, architecture and security review.",
+				Prompt:      "You handle ambiguous or high-risk work. Investigate before you change anything, verify your result, and report the evidence and what is still uncertain."},
+		}},
+		Mcp: &Mcp{Kind: McpJSONMap, File: ".gemini/config/mcp_config.json"},
 	},
 	{
 		Name:      "kirocrew",

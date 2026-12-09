@@ -6,8 +6,7 @@ package accounting
 import (
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
-
-	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // Ledger is the token ledger every surface shows over one Scope, tokens only,
@@ -16,10 +15,17 @@ import (
 // routing: the Compactor estimate and the delegate workers.
 type Ledger struct {
 	// CompactorSaved is the output `downshift compactor` kept out of the
-	// context: saved bytes / execwrap.BytesPerToken. An estimate.
+	// context: saved bytes / Scope.Calibration's ratio. An estimate.
 	CompactorSaved int64 `json:"compactor_saved"`
-	// CompactorEstimate names how CompactorSaved was derived.
+	// DirectSaved is the same estimate for the direct runs (Numbers.Direct),
+	// apart from CompactorSaved and never added to it.
+	DirectSaved int64 `json:"direct_saved,omitempty"`
+	// CompactorEstimate names how CompactorSaved was derived: the ratio and
+	// whether it is calibrated (tokencalib.Calibration.Label).
 	CompactorEstimate string `json:"compactor_estimate"`
+	// TokenRatio is the bytes per token used, whether it is calibrated, on how
+	// many steps and from which log format.
+	TokenRatio tokencalib.View `json:"token_ratio"`
 	// Workers is the tokens the MCP delegate workers spent, per CLI. They are
 	// additional to the routed spawns, never part of them (see WorkerTokens). Absent when no
 	// worker ended in the scope; worker events carry no session, so a session
@@ -27,15 +33,14 @@ type Ledger struct {
 	Workers []WorkerTokens `json:"workers,omitempty"`
 }
 
-// compactorEstimateNote is the method behind Ledger.CompactorSaved.
-var compactorEstimateNote = fmt.Sprintf("estimate: saved bytes / %d", execwrap.BytesPerToken)
-
 // ledgerOf builds the Ledger from the Numbers Compute already holds, so the
 // ledger and every other figure share one window.
 func ledgerOf(n Numbers) Ledger {
 	return Ledger{
 		CompactorSaved:    n.Compactor.Tokens,
-		CompactorEstimate: compactorEstimateNote,
+		DirectSaved:       n.Direct.Tokens,
+		CompactorEstimate: n.Scope.Calibration.Label(),
+		TokenRatio:        n.Scope.Calibration.View(),
 		Workers:           n.workers,
 	}
 }
@@ -53,30 +58,62 @@ func LedgerLine(l Ledger, scope Scope) string {
 // CompactorScopeLine formats the Compactor's net cut percentage, byte totals,
 // run counts, and window/harness scope for `downshift stats`, matching the
 // byte-basis net cut shown in `downshift report`. Returns "" when no commands
-// ran in scope.
+// ran in scope. Direct runs are not in c (DirectScopeLine prints them).
 func CompactorScopeLine(c Compactor, scope Scope) string {
 	if c.Commands == 0 {
 		return ""
 	}
+	line := fmt.Sprintf("Compactor (%s, all harnesses): %s", scope.Label(), cutFigures(c))
+	if c.RetrievedBytes > 0 {
+		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+	}
+	if c.AddedBytes > 0 {
+		line += fmt.Sprintf(" · %s added context", FormatBytes(c.AddedBytes))
+	}
+	return line + notRunsText(c) + " (use `downshift report` for per-harness)"
+}
+
+// DirectScopeLine is the direct runs of the window on their own line, e.g.
+// "Direct runs (last 30 days, no session, not in the figures above): 40%
+// (1.0 MiB of 2.5 MiB) net cut, 12 · 9 runs · compacted, ~262k tokens".
+// Returns "" when there was none.
+func DirectScopeLine(c Compactor, scope Scope) string {
+	if c.Commands == 0 && c.Refused == 0 && c.Retrieves == 0 {
+		return ""
+	}
+	line := fmt.Sprintf("Direct runs (%s, no session, not in the figures above): %s, ~%s tokens",
+		scope.Label(), cutFigures(c), readout.ShortTokens(c.Tokens))
+	if c.RetrievedBytes > 0 {
+		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+	}
+	return line + notRunsText(c)
+}
+
+// cutFigures is "37% (88.0 MiB of 236.2 MiB) net cut, 35606 · 5092 runs · compacted".
+func cutFigures(c Compactor) string {
 	cut := "-"
 	if c.RawBytes > 0 {
 		pct := 100 * float64(c.SavedBytes) / float64(c.RawBytes)
-		cut = fmt.Sprintf("%.0f%% (%s of %s)", pct, formatBytes(c.SavedBytes), formatBytes(c.RawBytes))
+		cut = fmt.Sprintf("%.0f%% (%s of %s)", pct, FormatBytes(c.SavedBytes), FormatBytes(c.RawBytes))
 	}
-	line := fmt.Sprintf("Compactor (%s, all harnesses): %s net cut, %d · %d runs · compacted",
-		scope.Label(), cut, c.Commands, c.Compacted)
-	if c.RetrievedBytes > 0 {
-		line += fmt.Sprintf(" · %s read back", formatBytes(c.RetrievedBytes))
-	}
-	return line + " (use `downshift report` for per-harness)"
+	return fmt.Sprintf("%s net cut, %d · %d runs · compacted", cut, c.Commands, c.Compacted)
 }
 
-func formatBytes(n int64) string {
+// notRunsText names the rows that ran no program, counted apart.
+func notRunsText(c Compactor) string {
+	if c.Refused == 0 && c.Retrieves == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" · not runs: %d refused, %d retrieve", c.Refused, c.Retrieves)
+}
+
+// FormatBytes divides by 1024 and labels the unit KiB or MiB.
+func FormatBytes(n int64) string {
 	switch {
-	case n >= 1<<20:
-		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
-	case n >= 1<<10:
-		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
+	case n >= 1<<20 || n <= -(1<<20):
+		return fmt.Sprintf("%.1f MiB", float64(n)/(1<<20))
+	case n >= 1<<10 || n <= -(1<<10):
+		return fmt.Sprintf("%.1f KiB", float64(n)/(1<<10))
 	}
 	return fmt.Sprintf("%d B", n)
 }

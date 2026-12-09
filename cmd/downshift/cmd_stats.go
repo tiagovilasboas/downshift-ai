@@ -22,9 +22,10 @@ import (
 // --since=D          look back window: 24h, 7d, 2w (alternative to --days)
 // --export           print a pasteable JSON summary for multi-user evidence
 // --by-harness       Markdown review table: spawns, tier, effort and linked tokens per harness
+// --recalibrate      measure bytes per token on your session logs now and cache it
 func runStats(args []string) int {
 	opts := readout.StatsOptions{Days: 30}
-	export := false
+	export, recalibrate := false, false
 	byHarness := false
 	daysSet, sinceSet := false, false
 	for _, arg := range args {
@@ -35,6 +36,8 @@ func runStats(args []string) int {
 			byHarness = true
 		case arg == "--detail":
 			opts.Detail = true
+		case arg == "--recalibrate":
+			recalibrate = true
 		case strings.HasPrefix(arg, "--days=") && len(arg) > len("--days="):
 			n, err := parseDaysFlag(strings.TrimPrefix(arg, "--days="))
 			if err != nil {
@@ -60,6 +63,10 @@ func runStats(args []string) int {
 		return 2
 	}
 
+	if recalibrate {
+		home, _ := os.UserHomeDir()
+		fmt.Fprintln(os.Stdout, "Token ratio: "+tokenCalibrationText(refreshTokenCalibration(home, true)))
+	}
 	events, err := telemetry.ReadEvents()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error reading event log: %v\n", err)
@@ -73,7 +80,7 @@ func runStats(args []string) int {
 	// The token ledger comes from the shared accounting layer, over the same
 	// window as the routing figures below.
 	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days})
+	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days, Calibration: loadTokenCalibration()})
 
 	if export {
 		sum := readout.ExportSummary(events, opts.Days, time.Now().UTC())
@@ -85,7 +92,7 @@ func runStats(args []string) int {
 		fmt.Println(string(out))
 		return 0
 	}
-	if len(events) == 0 && nums.Compactor.Commands == 0 {
+	if len(events) == 0 && nums.Compactor.Commands == 0 && nums.Direct.Commands == 0 {
 		fmt.Fprintln(os.Stderr, "no events recorded yet: spawn a subagent in a new harness session, or run `downshift doctor` to check the hooks.")
 		return 0
 	}
@@ -93,8 +100,13 @@ func runStats(args []string) int {
 	if line := accounting.WorkersLine(nums.Ledger.Workers); line != "" {
 		fmt.Fprintln(os.Stdout, line)
 	}
-	if line := accounting.CompactorScopeLine(nums.Compactor, nums.Scope); line != "" {
-		fmt.Fprintln(os.Stdout, line)
+	for _, line := range []string{accounting.CompactorScopeLine(nums.Compactor, nums.Scope), nums.Display.Direct} {
+		if line != "" {
+			fmt.Fprintln(os.Stdout, line)
+		}
+	}
+	if accounting.HasPostRunCuts(execEvents) {
+		fmt.Fprintln(os.Stdout, accounting.HonorUncheckedNote)
 	}
 	fmt.Fprintln(os.Stdout, accounting.AdoptionLine(accounting.BuildAdoption(events, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days})))
 	if len(events) > 0 {

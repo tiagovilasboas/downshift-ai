@@ -57,7 +57,7 @@ func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteS
 		}
 	}
 	if balanced && !h.compacted {
-		if exitCode != 0 && bal.bypassFail && keep != nil && !balanceRefused[family] && !rawStoreRefused[family] && len(data) > bal.limit() {
+		if exitCode != 0 && bal.bypassFail && keep != nil && !balanceRefused[family] && family != FamilyFileRead && !rawStoreRefused[family] && len(data) > bal.limit() {
 			h.detail = DetailAntiLoopBypass
 		} else if cut, ok := fallbackCut(keep, family, argv, exitCode, data, h.detail, bal); ok {
 			h = held{out: cut, compacted: true, folded: true, detail: DetailFallbackCut}

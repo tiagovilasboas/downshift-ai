@@ -156,12 +156,12 @@ func TestSummarize_PassthroughAndFailureSplit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Commands != 8 || s.Compacted != 2 {
-		t.Fatalf("commands/compacted = %d/%d, want 8/2", s.Commands, s.Compacted)
+	if s.Commands != 7 || s.Compacted != 2 || s.Refused != 1 {
+		t.Fatalf("commands/compacted/refused = %d/%d/%d, want 7/2/1", s.Commands, s.Compacted, s.Refused)
 	}
 	wantReasons := map[string]int64{
 		PassthroughSmallOutput: 1, PassthroughNonZeroExit: 1, PassthroughUnrecognized: 2,
-		PassthroughRefused: 1, PassthroughNotRecorded: 1,
+		PassthroughNotRecorded: 1,
 	}
 	var total int64
 	for reason, want := range wantReasons {
@@ -179,8 +179,9 @@ func TestSummarize_PassthroughAndFailureSplit(t *testing.T) {
 			t.Errorf("passthrough raw bytes %s = %d, want %d", fam, got, want)
 		}
 	}
-	if s.FailuresCompacted != 1 || s.FailuresPassedRaw != 2 || s.Failures != 3 {
-		t.Errorf("failures = %d (compacted %d, raw %d), want 3 (1, 2)", s.Failures, s.FailuresCompacted, s.FailuresPassedRaw)
+	// The refused row never ran, so it is no failure.
+	if s.FailuresCompacted != 1 || s.FailuresPassedRaw != 1 || s.Failures != 2 {
+		t.Errorf("failures = %d (compacted %d, raw %d), want 2 (1, 1)", s.Failures, s.FailuresCompacted, s.FailuresPassedRaw)
 	}
 	// The totals that already existed do not move.
 	if s.RawBytes != 8720 || s.EmittedBytes != 2060 || s.SavedBytes != 6660 || s.EstimatedTokensSaved != 1665 {

@@ -16,4 +16,4 @@ The full analysis of both applications, with the code paths read, is kept in the
 
 **Conclusion:** neither Kiro IDE nor KiroCrew can rewrite a subagent's model at runtime, so Downshift observes there and does not rewrite. See [Kiro IDE: how Downshift works here](../guides/kiro-ide.md) and the [harness matrix](../reference/harness-matrix.md).
 
-The live-probe evidence for the Kiro IDE support tier is in [kiro-observation-only-rea-2026-11-10.md](kiro-observation-only-rea-2026-11-10.md).
+The live-probe evidence for the Kiro IDE support tier is in the maintainer's private research notes.

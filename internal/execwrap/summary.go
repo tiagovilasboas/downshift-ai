@@ -51,11 +51,74 @@ type Summary struct {
 	FoldedRuns       int64 `json:"folded_runs,omitempty"`
 	FoldedSavedBytes int64 `json:"folded_saved_bytes,omitempty"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context for
-	// the runs counted here. SavedBytes is already net of it.
+	// the runs counted here. SavedBytes is already net of all of it: it is the
+	// gross cut minus RetrievedBytes (see Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
+	// Refused and Retrieves count the rows that ran no program (Event.NotARun):
+	// a refused command and a retrieve of stored output. They are not in
+	// Commands, RawBytes or any other figure above.
+	Refused   int64 `json:"refused,omitempty"`
+	Retrieves int64 `json:"retrieves,omitempty"`
+	// AddedBytes is the text Downshift added to the model's context (added
+	// rows, Event.AddedBytes). SavedBytes is already net of it, so it can be
+	// negative. GrossCutBytes is the cut before read-back and added context:
+	// SavedBytes + RetrievedBytes + AddedBytes.
+	AddedBytes    int64 `json:"added_bytes,omitempty"`
+	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
+	// Honor counts the post-run rows the transcript check classified (nil when
+	// none was). NotHonoredBytes is the cut of the not-found rows, already left
+	// out of SavedBytes; GrossCutBytes adds it back.
+	Honor           *HonorCounts `json:"honor,omitempty"`
+	NotHonoredBytes int64        `json:"not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified rows: no proof the model got
+	// it, so it is left out of SavedBytes and shown apart; GrossCutBytes adds
+	// it back.
+	UnverifiedBytes int64 `json:"unverified_bytes,omitempty"`
+}
+
+// HonorCounts is how many classified post-run rows the harness honored (the
+// model got the cut output), did not (not found in the transcript) or could
+// not be checked (no transcript, no kept id, outside the read's coverage).
+type HonorCounts struct {
+	Honored    int64 `json:"honored"`
+	NotFound   int64 `json:"not_found"`
+	Unverified int64 `json:"unverified"`
+	// UnverifiedNoKey is the part of Unverified with no join key at all: no
+	// kept id and no tool-call id (rows logged before the tool-call id, or by a
+	// harness that names none).
+	UnverifiedNoKey int64 `json:"unverified_no_key,omitempty"`
+	// UnverifiedNoTranscript is the part of Unverified with a join key whose
+	// session transcript could not be read (none on this machine).
+	UnverifiedNoTranscript int64 `json:"unverified_no_transcript,omitempty"`
+}
+
+// addHonor counts one row's verdict.
+func (s *Summary) addHonor(ev Event) {
+	if ev.Honor == "" {
+		return
+	}
+	if s.Honor == nil {
+		s.Honor = &HonorCounts{}
+	}
+	switch ev.Honor {
+	case HonorHonored:
+		s.Honor.Honored++
+	case HonorNotFound:
+		s.Honor.NotFound++
+		s.NotHonoredBytes += ev.NotHonoredBytes()
+	default:
+		s.Honor.Unverified++
+		s.UnverifiedBytes += ev.UnverifiedBytes()
+		switch {
+		case ev.Kept == "" && ev.ToolUse == "":
+			s.Honor.UnverifiedNoKey++
+		case ev.Honor == HonorNoTranscript:
+			s.Honor.UnverifiedNoTranscript++
+		}
+	}
 }
 
 // PassthroughNotRecorded is the PassthroughByReason key of a not-compacted row
@@ -83,6 +146,19 @@ func (s *Summary) addPassthrough(ev Event) {
 		s.PassthroughByDetail[ev.PassthroughDetail]++
 	}
 	s.PassthroughRawBytesByFamily[ev.Family] += ev.RawBytes
+}
+
+// addNotARun counts a row that ran no program apart from the runs.
+func (s *Summary) addNotARun(ev Event) {
+	switch ev.Passthrough {
+	case PassthroughRefused:
+		s.Refused++
+	case PassthroughAdded:
+		s.AddedBytes += ev.AddedBytes
+		s.SavedBytes += ev.NetSavedBytes()
+	default:
+		s.Retrieves++
+	}
 }
 
 // addFailure counts a failing run, apart by family and by whether it was
@@ -131,7 +207,12 @@ func SummarizeEvents(evs []Event) Summary {
 	s := Summary{TokenEstimate: "estimated: saved_bytes / 4"}
 	var grossCut int64
 	for _, ev := range evs {
+		if ev.NotARun() {
+			s.addNotARun(ev)
+			continue
+		}
 		s.Commands++
+		s.addHonor(ev)
 		if ev.Compacted {
 			s.Compacted++
 			if s.CompactedByFamily == nil {
@@ -153,7 +234,7 @@ func SummarizeEvents(evs []Event) Summary {
 			s.FoldedRuns++
 		}
 		s.RetrievedBytes += ev.RetrievedBytes
-		if saved := ev.NetSavedBytes(); saved > 0 {
+		if saved := ev.NetSavedBytes(); saved != 0 {
 			s.SavedBytes += saved
 			if ev.Folded {
 				s.FoldedSavedBytes += saved
@@ -171,6 +252,7 @@ func SummarizeEvents(evs []Event) Summary {
 	if s.RetrievedBytes > 0 && grossCut > 0 {
 		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(grossCut))
 	}
+	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes + s.NotHonoredBytes + s.UnverifiedBytes
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken
 	return s
 }

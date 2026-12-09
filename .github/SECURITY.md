@@ -68,15 +68,23 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the contribution workflow.
 
 ## Dependencies
 
-`downshift` has **zero external Go dependencies**. The binary is statically linked and safe to download and run offline.
+`downshift` has a small set of direct Go dependencies, listed in `go.mod`:
+
+- `charm.land/bubbletea/v2`
+- `charm.land/lipgloss/v2`
+- `github.com/charmbracelet/x/term`
+- `github.com/mattn/go-isatty`
+- `github.com/modelcontextprotocol/go-sdk`
+- `github.com/pelletier/go-toml/v2`
+
+Every other module in `go.mod` is marked `// indirect`: transitive dependencies of these, or modules only the lefthook tool directive pulls in. The module graph selects each version and `go.sum` records its checksum. `github.com/evilmartians/lefthook/v2` is a development tool (`tool` directive), not part of the binary. Release builds use `CGO_ENABLED=0`, so the binary is statically linked.
 
 ```bash
 # View dependency graph
 go mod graph
-# Output: empty (no external modules)
 ```
 
-Python test helpers may have dependencies—see `tests/requirements.txt`.
+The Python tests and benchmark scripts under `tests/` and `scripts/` use only the standard library, except the optional `scripts/bench-proof/headroom_compare.py` named below. CI runs two Python suites with no install step: `python3 -m unittest discover -s tests/ds04_observer_contract` on Python 3.12, and the end-to-end battery `scripts/e2e/battery.py` (`make e2e`) on the runner's `python3`. The other Python tests are not run in CI. The two optional scripts import third-party packages: `docs/design/architecture-diagram.py` (matplotlib, numpy) and `scripts/bench-proof/headroom_compare.py` (headroom, run with that tool's own Python). There is no `requirements.txt`.
 
 ## License implications
 

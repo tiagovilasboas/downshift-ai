@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/cascade"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -37,7 +36,11 @@ const allowlistedFlag = "--allowlisted"
 // unless --session is given. This avoids attributing direct calls to a harness
 // they did not originate from (audit A22). --harness=<name> names the harness
 // when its shell exports no session variable: the hook rewrite and the
-// steering setup writes both add it; an unknown name is ignored.
+// steering setup writes both add it; an unknown name is ignored. Only a hook
+// run (--session given) falls back to the harness environment for its
+// harness; a direct run without --harness is "unknown", because a script
+// started from a harness shell inherits that shell's variables and is not
+// that harness's traffic.
 func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	session, harness, entry := "", "", "direct"
 	for len(args) > 0 {
@@ -54,7 +57,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		args = args[1:]
 	}
-	if harness == "" {
+	if harness == "" && entry == "hook" {
 		harness = inferExecHarness(os.Getenv)
 	}
 	if harness == "" {
@@ -80,15 +83,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	opts.Desktop = desktopStep(session, argv)
 	res := execwrap.Run(argv, opts)
 	if len(args) > 1 {
-		if path, err := execwrap.EventsPath(); err == nil {
-			ev := execwrap.EventFrom(res, time.Now())
-			ev.Session = session
-			ev.Harness = harness
-			ev.Model = envModel(ev.Harness)
-			ev.Entry = entry
-			ev.Client = envClient()
-			_ = execwrap.Append(path, ev)
-		}
+		_ = appendExecRow(res, session, harness, entry, func(ev *execwrap.Event) { ev.Model = envModel(harness) })
 		if res.ExitCode != 0 {
 			cascade.RecordFailure(session, strings.Join(args[1:], " "), envModel(harness), fmt.Sprintf("command exited with code %d", res.ExitCode))
 		}

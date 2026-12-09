@@ -3,7 +3,7 @@
 //
 // Which agents the pane lists, and what one row says: the type and task, the
 // model in short form with a ⇄ when Downshift moved the spawn, and the time.
-// Everything else about an agent lives in the report.
+// Everything else about an agent lives under Details.
 
 import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
@@ -12,7 +12,7 @@ import { t } from '../../shared/i18n/i18n'
 import { spawnOf, visibleAgents } from './normalize'
 import type { ModelClaim } from './normalize'
 
-/** At most this many agent rows; the rest are counted and left to the report. */
+/** At most this many agent rows; the rest are counted, and All agents lists them. */
 export const MAX_AGENT_ROWS = 5
 
 export type AgentRows = {

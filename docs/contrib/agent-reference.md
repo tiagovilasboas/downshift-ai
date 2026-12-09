@@ -46,7 +46,7 @@ Commands for agents and operators to audit savings, costs, and optimization:
 
 2. `~/.downshift/catalog.json` (legacy: `~/.harness-downshift/`) — the **user override**, personal data
    that lives outside the repo. This is excluded by `.gitignore`. The user
-   creates it via `downshift models pull` or by copying `catalog.sample.json`.
+   creates it via `downshift models pull` or by copying `examples/catalog.sample.json`.
 
 When the agent says "do not commit catalog.json", it means the **user override**
 (under the state dir; see `docs/guides/config.md`), not the embedded default.
@@ -85,7 +85,7 @@ in `docs/reference/beta-exit.md` (P1, P3), so keep the seam.
 - `stats` prints "How children ended" and the export carries `child_status`, both from `Aggregate` (shared layer, only when non-zero).
 - `child_ended` (`internal/telemetry/child_outcome.go`): a closed `ChildStatus` from
   `ClassifyChildEnd(event, tool_response.status, is_interrupt)`. The error text is
-  never read. Recorded by `recordChildEnd` in the Claude Code adapter for Agent/Task
+  never read. Recorded by `recordChildEnd` in the shared layer (`internal/childend`) for Agent/Task
   calls only. It is in `IsCostOnlyOutcome` and skipped in `Aggregate` before the
   decision count, so it can never move `total`.
 - `baseline_source`: set to `requested` wherever a baseline cost is computed. The

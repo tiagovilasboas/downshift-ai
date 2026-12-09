@@ -9,6 +9,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.5] - 2026-12-09
+
+### Changed
+
+- `downshift report` no longer counts an unverified post-run cut as saved: like a not-found cut, it is left out of the net and shown apart (`unverified_bytes`, "not counted as saved: … bytes of unverified cuts"). Unverified rows are split into `unverified_no_key` (logged before rows carried a join key) and `unverified_no_transcript` (the session transcript is not on this machine), so every unverified row says why (`#405`).
+
+## [0.31.4] - 2026-12-09
+
+### Changed
+
+- Large file reads (`cat`, `sed -n`, `head`, `tail`, `git show <rev>:<path>`) run through `downshift compact` are cut with loss once CCR stored the original, the same way as other large outputs; `downshift retrieve` returns the file byte-identical. Small reads, reads CCR did not store and secret-looking paths stay unchanged, and the cut is counted under the `file-read` family in `downshift report` (`#403`).
+
+## [0.31.3] - 2026-12-08
+
+### Added
+
+- `downshift report` names the binary that built it: a `version` and `commit` field in `--json`, and a `downshift <version> (commit <sha>)` line in the text, markdown and styled forms (`#401`).
+
+### Fixed
+
+- Claude Code `auto` permission mode now counts as a prompting mode for the pre-run rewrite: its classifier reviews the rewritten command, so `git push`, `git -C <dir> ...` and other non-read-only allowlisted commands are wrapped there instead of being left as `not_read_only`. `bypassPermissions`, `dontAsk` and unknown modes still wrap only one read-only command.
+
+## [0.31.2] - 2026-12-08
+
+### Changed
+
+- **Net savings subtract what Downshift adds and what never reached the model.** Text Downshift injects (advice notes, the main-work nudge, SessionStart context, the shell advise text) is logged in bytes per emission and subtracted. `report` checks every compacted post-run cut against the harness transcript and subtracts the cuts the harness did not use. Net = gross cut - read back - added context - not honored; it may be negative. Report text and JSON show `added_bytes`, `gross_cut_bytes`, `not_honored_bytes` and `honor: {honored, not_found, unverified, unverified_no_key}`. (#397, #398)
+- **The honor check reads every transcript in the window.** `report` reads all transcripts modified inside it with no size cap and a 30 s deadline; hooks and `doctor` keep their bounded read. A cut delivered with harness decoration (Claude Code's Read line numbers, appended reminders) counts as honored; a row is not found only when its own session's transcript was read; rows with no kept id join by the hashed harness tool-call id. (#398)
+- **Added-context rows carry their session.** SessionStart reads the payload's session id and the shell advise row keeps the session the adapter parsed, so a session-scoped report nets them. (#398)
+- **`stats` and the session panel say they skip the honor check** and point at `downshift report` (`honor_checked: false` in the panel JSON). (#398)
+
+## [0.31.1] - 2026-12-08
+
+### Added
+
+- **Token ratio calibrated on your sessions.** `downshift doctor` has a `token ratio` row: the median bytes of tool output per input token over the clean tool-result steps of your newest session logs (Claude Code today; 30 steps minimum, 1.5-6 band). Only the numbers are cached, in `token-calibration.json`, and measured again after 7 days or with `downshift stats --recalibrate`. Hooks never measure.
+- **`downshift doctor` warns on failed ledger writes.** An append to the exec ledger that fails no longer vanishes: the failure is counted (numbers only, `ledger-write-failures.json`) and a `ledger writes` row warns with the count and a fix. The hook still fails open.
+
+### Changed
+
+- **Token estimates use the calibrated ratio.** The token ledger, `tokens_saved_estimate`, the per-harness, per-period and per-family tables, `report` (text and JSON), `stats` and `session --panel` divide saved bytes by the calibrated bytes per token instead of 4, and every label says which ratio was used (`calibrated: 2.3 bytes/token on 621 of your steps` or `estimate: saved bytes / 4, not calibrated`). The JSON ledger and the panel add `token_ratio`. Byte figures are unchanged. A measurement that did not calibrate is measured again after a day, not a week.
+
+### Fixed
+
+- **The sensor log stays out of the totals.** `context-compactions.jsonl` holds potential bytes (nothing is cut there). Its summary rows now carry `basis: "potential"`, `accounting` and `execwrap` may not import the sensor (architecture test), and a parity test shows a sensor record leaves the accounting totals unchanged.
+- **The advise path is logged.** On harnesses that cannot rewrite in place (Cursor, KiroCrew) the blocked first call now writes a skip row with reason `advised` and the advice length in `bytes`, so the text Downshift added is counted. No command text is stored.
+- **Downshift's own MCP cuts are logged.** `collect` (16,000-byte report cap, plus the bytes the worker tail dropped), `status` (240-byte summaries), `diff` (48,000-byte cap) and the info tools' 64 KiB shrink now write a ledger row (entry `mcp_tool`) when they cut. The server does not know the session, so these rows count as direct runs, outside the headline.
+
+## [0.31.0] - 2026-12-08
+
+### Added
+
+- **Fixed context per turn in `downshift doctor`.** A new `fixed context` row reports how many tokens of system prompt and tool definitions are resent on every turn, split by kind, and their share of input tokens over the newest 20 main sessions. Sizes come from the Claude Code session log; tokens use a chars-per-token ratio calibrated on the user's own fresh sessions, and the row shows characters when nothing calibrates. Information only; nothing is stored (#389).
+- **Hand back to the planner.** When the same delegated task text fails or times out twice in one server session, the `collect` delivery carries a `next` line that advises re-planning it. Advice only: no model, tier or spawn changes, and the count lives in memory.
+- **Tier agent files.** `downshift setup` writes an economy and a strong custom agent for Antigravity, and `downshift doctor` flags a hook block whose matcher misses a tool; setup adds only the missing hooks.
+- **Plan part roles.** `downshift plan` and the MCP `plan` tool take an optional `role` per part (`planner`, `executor`, `verifier`) that sets the suggested tier, and warn when a wave with 2 or more executors lacks verifiers. Advice only: the spawn guard is unchanged.
+
+### Fixed
+
+- **Compactor accounting.** The headline, the token ledger and `tokens_saved_estimate` count only hook-routed and session runs; direct runs with no session get their own `Direct runs` line. Every byte read back with `retrieve` is subtracted, refused and retrieve rows no longer count as runs, a resumed child counts as below per record, and sizes print in KiB/MiB (#387).
+- **Repeat-read pointers per agent.** The "already read in this session" pointer is keyed on session plus agent, so a subagent no longer gets a pointer to a file only its parent read (Read, shell reads, output pointers and MCP doc dedup; Claude Code). `downshift context compress safe` now writes a ledger row, counted as a direct run (#388).
+- **`setup --undo` takes back one run.** It used to restore the newest backup of every file, however old, across all harnesses. It now restores only the last run that changed the selected files and says what it left alone; `--undo --all` keeps the old behaviour for uninstalling. An MCP registration made through a harness CLI before this version is removed only by `--all`.
+- **Antigravity hook file shape.** `downshift setup antigravity` now writes the documented named-hook shape (`downshift-model-router`, event, `matcher` with a `hooks` array), moves the flat entries an earlier setup wrote into it, and `downshift doctor` reports the flat shape as not wired. Run `downshift setup antigravity` again.
+- **`scripts/bench-ab` off arm, loud failures and a verbose task.** On Claude Code the `off` arm passes `--settings` with `disableAllHooks: true`, empty `hooks` and the `downshift@downshift` plugin disabled, and both arms allow `Bash`; a `claude` run that exits non-zero with no usage raises `RuntimeError` instead of scoring zero tokens; `prepare_workspace` and `run_judge` handle subdirectories; and the new `debug-verbose-suite` task joins `refactor-clamp` and `debug-reverse` in `scripts/bench-ab/tasks.json`. In one operator run (n=3 per task, `claude-sonnet-5-5`, no evidence file) acceptance was 9/9 in both arms and cache reads fell 5.6% (95% CI [-13.9%, -0.4%]); the billable-token CI [-0.3%, +2.1%] includes zero, so that difference is not significant (#369).
+
+### Documentation
+
+- **Synced English docs with `v0.30.1`.** `mcp__*` post-run cut at 64 KiB, `Read` read-only threshold and repeat-`Read` dedup, `--since`/`--days` on `report`, `stats` and `discover`, optional `--transcript` for `quota collect --harness codex`, the single size-rotated `events.jsonl`, and removed command names (`try`, `why`, `--period`).
+
 ## [0.30.1] - 2026-12-06
 
 ### Added
@@ -1178,7 +1247,7 @@ First public beta, tagged but not published (its release job failed at signing).
   in exec-events is populated via `InferKiroCrewModel()`, which reads the session model from
   `~/.kiro/crew/sessions/<id>/state.json`. PRs #559, #560, #561.
 - **REA curation:** reverse engineering analysis content moved to
-  [downshift-labs](https://github.com/tiagovilasboas/downshift-labs); integration evidence
+  `downshift-labs` (private); integration evidence
   (rewrite-honored, executor-ack, benchmarks) stays in Downshift. Added a curation script
   (since removed). PR #562.
 - **Cursor adapter:** composer baseline cache (`downshift cursor-touch` on

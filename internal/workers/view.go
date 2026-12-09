@@ -40,6 +40,9 @@ type WorkerView struct {
 	// Summary is a short, trimmed copy of the result or error once the worker
 	// ends; empty while it runs. The full text comes through collect.
 	Summary string
+	// SummaryRaw is the size of the text before the status cut; the MCP edge
+	// accounts the cut when it is above len(Summary).
+	SummaryRaw int
 	// SessionID is the opaque id the worker's CLI wrote, so a later turn can
 	// resume the same conversation; empty while it runs and empty when the CLI
 	// wrote none. The status view shows it so a caller can see which workers are
@@ -74,16 +77,17 @@ func (q *Queue) Workers() []WorkerView {
 // viewOf copies one job into a view. The caller holds the lock.
 func (q *Queue) viewOf(j *job) WorkerView {
 	return WorkerView{
-		ID:        j.id,
-		State:     j.state,
-		Agent:     j.spec.Agent,
-		Harness:   HarnessFor(j.spec.Agent),
-		Write:     j.spec.Write,
-		Elapsed:   q.elapsed(j),
-		Tokens:    j.tokens,
-		Summary:   j.summary,
-		SessionID: j.sessionID,
-		Pending:   len(j.inbox),
+		ID:         j.id,
+		State:      j.state,
+		Agent:      j.spec.Agent,
+		Harness:    HarnessFor(j.spec.Agent),
+		Write:      j.spec.Write,
+		Elapsed:    q.elapsed(j),
+		Tokens:     j.tokens,
+		Summary:    j.summary,
+		SummaryRaw: j.summaryRaw,
+		SessionID:  j.sessionID,
+		Pending:    len(j.inbox),
 	}
 }
 
@@ -147,21 +151,22 @@ func WorkerHarnesses() []string {
 	return out
 }
 
-// trimSummary keeps the first maxSummary bytes of a worker's text, cut on a
+// trimSummaryRaw keeps the first maxSummary bytes of a worker's text, cut on a
 // character boundary and collapsed onto one glance: leading and trailing space
 // gone and inner runs of blank space squeezed to a single space, so a status
-// view stays compact. It says when it cut.
-func trimSummary(s string) string {
+// view stays compact. It says when it cut and returns the size of the squeezed
+// text before the cut.
+func trimSummaryRaw(s string) (string, int) {
 	s = strings.Join(strings.Fields(s), " ")
 	if s == "" {
-		return ""
+		return "", 0
 	}
 	if len(s) <= maxSummary {
-		return s
+		return s, len(s)
 	}
 	cut := maxSummary
 	for cut > 0 && !utf8.RuneStart(s[cut]) {
 		cut--
 	}
-	return s[:cut] + "…"
+	return s[:cut] + "…", len(s)
 }

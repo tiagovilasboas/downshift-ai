@@ -76,7 +76,7 @@ func TestSetupSummaryStatesWhatChanges(t *testing.T) {
 }
 
 func TestSetupFlatShapes(t *testing.T) {
-	e := newSetupEnv(t, ".cursor", ".gemini")
+	e := newSetupEnv(t, ".cursor")
 	e.write(".cursor/hooks.json", `{"version":1,"hooks":{"preToolUse":[{"command":"downshift cursor","matcher":"Task"},{"command":"other"}]}}`)
 	if code, out, _ := e.run("--yes"); code != 0 {
 		t.Fatalf("exit %d\n%s", code, out)
@@ -84,10 +84,6 @@ func TestSetupFlatShapes(t *testing.T) {
 	cur := parseDoc(t, e.read(".cursor/hooks.json"))["hooks"].(map[string]any)["preToolUse"].([]any)
 	if len(cur) != 3 || cur[0].(map[string]any)["command"] != testBin+" cursor" || cur[1].(map[string]any)["command"] != "other" || cur[2].(map[string]any)["matcher"] != "Shell" {
 		t.Errorf("cursor = %v", cur)
-	}
-	ag := parseDoc(t, e.read(".gemini/config/hooks.json"))["PreToolUse"].([]any)
-	if len(ag) != 2 || ag[1].(map[string]any)["matcher"] != "run_command" || ag[0].(map[string]any)["matcher"] != "invoke_subagent" || ag[0].(map[string]any)["command"] != testBin+" antigravity" {
-		t.Errorf("antigravity = %v", ag)
 	}
 }
 

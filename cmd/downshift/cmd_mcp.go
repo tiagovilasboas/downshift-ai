@@ -112,6 +112,7 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 	deps.WriteEnabled = mode.Mode == policy.WorkersWrite
 	deps.Workers = tools.WorkerState{Mode: mode.Mode, Agents: mode.Agents, Source: mode.Source, Notes: mode.Notes}
 	deps.OnCall = recordMCPCall
+	deps.Cut = recordMCPCut
 	deps.Root = root
 	deps.WorkerEnv = gatewayWorkerEnv
 	deps.Broad = broad

@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -59,6 +58,12 @@ type readSnapshot struct {
 // is set. Modified files, non-matching ranges, missing sessions, stat failures,
 // and storage errors fail open and return (rawOutput, false).
 func DedupRead(sessionID string, toolInput json.RawMessage, rawOutput string, ccrID string) (compacted string, changed bool) {
+	return DedupReadAgent(sessionID, "", toolInput, rawOutput, ccrID)
+}
+
+// DedupReadAgent is DedupRead scoped to one agent (a hashed id, "" for the
+// main session): a repeat read is a pointer only for the agent that saw it.
+func DedupReadAgent(sessionID, agent string, toolInput json.RawMessage, rawOutput string, ccrID string) (compacted string, changed bool) {
 	defer func() {
 		if recover() != nil {
 			compacted, changed = rawOutput, false
@@ -68,10 +73,14 @@ func DedupRead(sessionID string, toolInput json.RawMessage, rawOutput string, cc
 	if err != nil {
 		return rawOutput, false
 	}
-	return dedupReadAt(sessionID, toolInput, rawOutput, ccrID, dir, time.Now())
+	return dedupReadScoped(sessionID, agent, toolInput, rawOutput, ccrID, dir, time.Now())
 }
 
 func dedupReadAt(sessionID string, toolInput json.RawMessage, rawOutput string, ccrID string, dir string, now time.Time) (string, bool) {
+	return dedupReadScoped(sessionID, "", toolInput, rawOutput, ccrID, dir, now)
+}
+
+func dedupReadScoped(sessionID, agent string, toolInput json.RawMessage, rawOutput string, ccrID string, dir string, now time.Time) (string, bool) {
 	if sessionID == "" || rawOutput == "" {
 		return rawOutput, false
 	}
@@ -79,7 +88,7 @@ func dedupReadAt(sessionID string, toolInput json.RawMessage, rawOutput string, 
 	if !ok {
 		return rawOutput, false
 	}
-	keyPath := dedupKeyPath(dir, sessionID, cleanPath, offset, limit)
+	keyPath := dedupKeyPath(dir, sessionID+agentScope(agent), cleanPath, offset, limit)
 	info, err := os.Stat(cleanPath)
 	if err != nil || info.IsDir() {
 		_ = os.Remove(keyPath)
@@ -194,87 +203,6 @@ func dedupKeyPath(dir, sessionID, cleanPath string, _, _ int) string {
 	sessSum := sha256.Sum256([]byte("downshift-read-dedup-session-v1:" + sessionID))
 	keySum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%s", hex.EncodeToString(sessSum[:]), cleanPath)))
 	return filepath.Join(dir, hex.EncodeToString(keySum[:])[:24]+".json")
-}
-
-func readDedupSnapshot(path string, ttl time.Duration, now time.Time) (readSnapshot, bool) {
-	if _, err := paths.RegularFile(path); err != nil {
-		return readSnapshot{}, false
-	}
-	data, err := os.ReadFile(path)
-	var snap readSnapshot
-	if err != nil || json.Unmarshal(data, &snap) != nil || snap.Size < 0 || snap.At <= 0 {
-		return readSnapshot{}, false
-	}
-	if age := now.Sub(time.Unix(0, snap.At)); age < 0 || (ttl > 0 && age > ttl) {
-		_ = os.Remove(path)
-		return readSnapshot{}, false
-	}
-	return snap, true
-}
-
-func writeDedupSnapshot(path string, snap readSnapshot, now time.Time) {
-	dir := filepath.Dir(path)
-	data, err := json.Marshal(snap)
-	if err != nil || paths.PrivateDir(dir) != nil {
-		return
-	}
-	tmp, err := os.CreateTemp(dir, ".dedup-*.tmp")
-	if err != nil {
-		return
-	}
-	tmpName := tmp.Name()
-	_, werr := tmp.Write(data)
-	if cerr := tmp.Close(); werr == nil {
-		werr = cerr
-	}
-	if werr == nil {
-		werr = os.Chmod(tmpName, paths.FilePerm)
-	}
-	if werr == nil {
-		werr = os.Rename(tmpName, path)
-	}
-	if werr != nil {
-		_ = os.Remove(tmpName)
-		return
-	}
-	_ = os.Chtimes(path, now, now)
-}
-
-func pruneDedupDir(dir, keepPath string, ttl time.Duration, now time.Time) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
-	type item struct {
-		path  string
-		mtime time.Time
-	}
-	var live []item
-	for _, e := range entries {
-		name := e.Name()
-		info, err := e.Info()
-		if err != nil || !info.Mode().IsRegular() {
-			continue
-		}
-		p := filepath.Join(dir, name)
-		if (strings.HasPrefix(name, ".dedup-") && now.Sub(info.ModTime()) > readDedupTempAge) ||
-			(strings.HasSuffix(name, ".json") && p != keepPath && ttl > 0 && now.Sub(info.ModTime()) > ttl) {
-			_ = os.Remove(p)
-			continue
-		}
-		if strings.HasSuffix(name, ".json") {
-			live = append(live, item{path: p, mtime: info.ModTime()})
-		}
-	}
-	if len(live) <= readDedupMaxFiles {
-		return
-	}
-	sort.Slice(live, func(i, j int) bool { return live[i].mtime.Before(live[j].mtime) })
-	for i := 0; i < len(live)-readDedupMaxFiles; i++ {
-		if live[i].path != keepPath {
-			_ = os.Remove(live[i].path)
-		}
-	}
 }
 
 func countLines(s string) int {

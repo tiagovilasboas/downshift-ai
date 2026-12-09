@@ -52,10 +52,22 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.30.1
+## New in v0.31.5
 
+- **Only proven cuts count (`#405`)**: `downshift report` leaves a post-run cut out of the net savings unless the harness transcript shows the model got it, and shows the rest apart with the reason: no key (old rows) or no transcript (session not on this machine). On one 30-day log that moved 408 KB (about 1.7%) out of the net.
+- **Large file reads cut (`#403`)**: a large `cat`, `sed -n` or `git show <rev>:<path>` run through `downshift compact` is cut once CCR stored the original, and `downshift retrieve` gives the file back byte-identical. A 121 KB read went to 3.6 KB, counted under `file-read` in `downshift report`.
+- **Report names its version (`#401`)**: `downshift report` says which build made it, with `version` and `commit` in `--json`.
+- **Net savings you can trust (`#397`, `#398`)**: `downshift report` subtracts the text Downshift itself adds to the context and every cut the harness did not use, checked against the harness transcript for the whole window. On one operator's 30-day log, cuts above Claude Code's ~30 KB limit were replaced by its own file preview, so 2.4 MB of claimed cuts are no longer counted as saved.
+- **Token figures calibrated on your sessions (`#392`, `#394`)**: `downshift doctor` measures how many bytes of tool output make one input token in your own session logs, and every token figure uses that ratio instead of 4, with a label that says so. On one real 30-day log the measured ratio was 2.3 bytes per token and the compactor ledger went from 4.8M to 8.4M tokens; byte figures are unchanged.
+- **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
+- **Fixed context per turn (`#389`)**: `downshift doctor` reports how many tokens of system prompt and tool definitions are resent on every turn and their share of input tokens, measured from the Claude Code session log and calibrated on your own sessions.
+- **Honest compactor totals (`#387`, `#388`)**: direct runs with no session leave the headline for their own line, every byte read back is subtracted, and a subagent no longer gets an "already read" pointer for a file only its parent read.
+- **`setup --undo` takes back one run (`#386`)**: `--all` keeps the full restore.
+- **Plan roles and tier agents (`#377`, `#378`, `#379`)**: optional planner, executor and verifier roles per plan part, economy and strong agent files for Antigravity, and re-planning advice after a task fails twice.
 - **Wider compaction (`#359`, `#365`, `#366`)**: more safe shell forms are wrapped (read-only single commands, `cd ~/...`, safe globs on `ls`/`grep`/`rg`/`head`/`tail`, stdin-only `cat`/`tr` pipes); after a run, a repeated `Read` of the same content is trimmed, `sed -n`/`grep`/`rg` slices and piped `git log`/`diff`/`show`/`status` fold, and a large `git show <sha>` prints a per-file patch digest.
-- **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results are cut only above 64 KiB, where the agent rarely reads them back.
+- **`go test -v` failures keep their lines (`#364`)**: the balanced cut no longer drops the `file.go:N:` lines `go test -v` prints above a `--- FAIL:` header. MCP results still get the JSON prune from 512 B and repeated doc results are deduplicated, but the balanced cut waits for 64 KiB, where the agent rarely reads them back.
+- **One time window for `report`, `stats` and `discover` (`#358`)**: all three take `--days=N` or `--since=D` (`24h`, `7d`, `2w`); both together exit 2.
+- **Main-session nudge, quota note and catalog fallback (`#361`, `#362`, `#360`)**: a frontier main session doing repeated mechanical work with no subagent gets one hint per session (`DOWNSHIFT_MAINWORK_NUDGE=0` turns it off); `downshift stats --detail` says why quota stays unknown; prefixed non-gateway models such as `opencode/big-pickle` resolve through the catalog instead of staying `unknown`.
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
@@ -68,13 +80,12 @@ downshift update
 - **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
-- **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
 
-[v0.30.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.30.1.md)
+[v0.31.5 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.5.md)
 
 ## New in v0.25.0
 
-- **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only lock/log/minified files with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
+- **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only files (the lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` by exact name, not every `*.lock`, and files ending in `.jsonl`, `.log`, `.min.js`, `.min.css` or `.map`) with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
 - **Stale plugin detection & cleaner attribution (`#244`)**: `doctor` warns when an installed plugin's commit lags behind the binary, and `downshift compact` infers the harness via `core.AllHarnessCaps()` when unambiguous.
 
 [v0.25.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.25.0.md)
@@ -136,7 +147,7 @@ Downshift also applies model choices and reasoning effort for delegated work wit
 Even when teams already separate planning from execution or delegate work to subagents, daily agent sessions burn quota and context in predictable ways. Downshift targets four practical gaps directly in the harness flow:
 
 - **Keep frontier quota for hard decisions:** mechanical searches and checks delegated to subagents run on lighter, proportional tiers while keeping your main session's prompt cache intact; `downshift stats`, `downshift report`, and the `downshift-agents` pane also show relative quota-unit estimates (assuming equal tokens, per harness — not a billing invoice).
-- **Cut noisy bloat without losing the raw trace:** noisy test runs, `git` lists, `WebFetch`/`mcp__*` (> 4 KB on Claude Code), and large `Read` (> 64 KB) outputs stay compact so the model keeps earlier system rules in view, while exit codes stay intact and CCR retains eligible raw output locally for 24 h via `downshift retrieve <id>`.
+- **Cut noisy bloat without losing the raw trace:** noisy test runs, `git` lists, `WebFetch` (> 4 KiB on Claude Code), `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut > 64 KiB), and large `Read` (> 64 KiB, or > 8 KiB for lock/generated/log files; repeated reads trimmed) outputs stay compact so the model keeps earlier system rules in view, while exit codes stay intact and CCR retains eligible raw output locally for 24 h via `downshift retrieve <id>`.
 - **Spot missed delegation and uncompacted volume:** `downshift report` highlights mechanical tool calls still running directly inside the main frontier session, and `downshift discover --dedup` surfaces shell and non-shell volume per harness.
 - **Zero extra LLM latency plus lightweight skills:** routing and compaction execute in local deterministic Go code (fail-open, prompt-free `events.jsonl`), while `downshift setup --yes` installs concise workflow skills such as `ponytail` across supported harnesses (`SkillsDir`) and tracks 30-day adoption locally.
 
@@ -237,11 +248,11 @@ Models available to one harness or session are not assumed to be available to an
 | Measurement | Result | Scope |
 | --- | --- | --- |
 | Lossless output compaction | **57.5% fewer bytes** | 131 lossless fixtures in a synthetic corpus. |
-| Output compaction with CCR | **72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable. |
+| Output compaction with CCR | **72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. |
 | Balanced compaction, large outputs | **80.9% fewer bytes** | 4 real outputs of this repository over 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45.2% with the lossless compressor alone. Cut lines stay retrievable with `downshift retrieve`. |
 | Subagent routing | **24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
 
-These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits. The v0.18.0 figure above (3.5x to 4.5x) is a projection from recorded transcripts, not one of these measurements.
+These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
 
 [Compaction benchmark](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/bench.md) · [Routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/four-arm-mechanical-2026-10-21.md) · [Evidence guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/evidence.md)
 
@@ -253,7 +264,7 @@ Verify compaction, lossless CCR retrieval, failing-test signal retention, active
 make bench-proof
 ```
 
-For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens, cache hit %, and reference API list-rate estimates), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
+For live paired **Off vs. Downshift** runs on Claude Code or Codex (measuring acceptance on hidden `go test` checks alongside billable tokens and cache hit %), use the reproducible harness in [`scripts/bench-ab/`](docs/guides/reproduce-benchmark.md).
 
 Downshift also publishes negative studies alongside positive ones: two pre-v0.20 controlled Claude Code batches found no billable-token drop when verbose outputs were already piped or small ([compaction study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/compaction-token-study-2026-11-16.md), [post-O8 routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/post-o8-mechanical-study-2026-11-16.md)), which is why `v0.18`–`v0.20` added post-run 4 KiB cuts, piped/chained extraction, and unclassified passes.
 
@@ -284,7 +295,7 @@ How each finding maps to a design principle, and what it does not show: [True no
 | Command | What it does |
 |---|---|
 | `downshift setup [--dry-run]` | Configure hooks for detected harnesses with preview |
-| `downshift doctor` | Diagnostic health check and automated repair |
+| `downshift doctor` | Diagnostic health check; each failed check carries a suggested `fix` |
 | `downshift compact -- <cmd>` | Run allowlisted command with compacted clean output |
 | `downshift retrieve <id>` | Retrieve raw output from local CCR storage |
 | `downshift session [--why]` | Show session subagent tree and decision reasons |

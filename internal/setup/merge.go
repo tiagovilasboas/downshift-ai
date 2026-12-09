@@ -102,43 +102,70 @@ func MergeTarget(doc *configfile.Object, t Target, binary, stateDir string, skip
 	}
 	holder := doc
 	for _, key := range t.HooksPath {
-		v, ok := holder.Get(key)
-		if !ok || v == nil {
-			next := configfile.NewObject()
-			holder.Set(key, next)
-			holder = next
-			continue
-		}
-		next, isObj := configfile.AsObject(v)
-		if !isObj {
-			return nil, fmt.Errorf("%q is not a JSON object, left untouched", key)
+		next, err := childObject(holder, key)
+		if err != nil {
+			return nil, err
 		}
 		holder = next
 	}
-	for _, h := range t.Hooks {
-		var list []any
-		if v, ok := holder.Get(h.Event); ok && v != nil {
-			arr, isArr := v.([]any)
-			if !isArr {
-				return nil, fmt.Errorf("%q is not a JSON array, left untouched", h.Event)
-			}
-			list = arr
+	if t.Group != "" {
+		if err := adoptFlatHooks(holder, t, binary); err != nil {
+			return nil, err
 		}
+	}
+	for _, h := range t.Hooks {
 		cmd := QuoteCommand(binary, h.Args)
 		if h.Wrapper != "" {
 			cmd = WrapperPath(stateDir, h)
 		}
-		if repointElsewhere(holder, h, cmd) {
+		home, wired := locateHook(holder, h, cmd)
+		if wired {
 			continue
+		}
+		if t.Group != "" && home == holder {
+			group, err := childObject(holder, t.Group)
+			if err != nil {
+				return nil, err
+			}
+			home = group
+		}
+		list, err := eventList(home, h.Event)
+		if err != nil {
+			return nil, err
 		}
 		if t.Nested {
 			list = ensureNestedHook(list, h, cmd, ownedMatchers(t.Hooks, h.Event))
 		} else {
 			list = ensureFlatHook(list, h, cmd, ownedMatchers(t.Hooks, h.Event))
 		}
-		holder.Set(h.Event, list)
+		home.Set(h.Event, list)
 	}
 	return mergeStatusLine(doc, t, binary, notes)
+}
+
+// childObject returns the object under key, creating it when absent.
+func childObject(parent *configfile.Object, key string) (*configfile.Object, error) {
+	v, ok := parent.Get(key)
+	if !ok || v == nil {
+		next := configfile.NewObject()
+		parent.Set(key, next)
+		return next, nil
+	}
+	next, isObj := configfile.AsObject(v)
+	if !isObj {
+		return nil, fmt.Errorf("%q is not a JSON object, left untouched", key)
+	}
+	return next, nil
+}
+
+// eventList returns the hook list under event; nil when absent.
+func eventList(o *configfile.Object, event string) ([]any, error) {
+	v := o.Value(event)
+	list, isArr := v.([]any)
+	if v != nil && !isArr {
+		return nil, fmt.Errorf("%q is not a JSON array, left untouched", event)
+	}
+	return list, nil
 }
 
 // mergeStatusLine applies the optional statusline default and returns the notes.
@@ -155,36 +182,46 @@ func mergeStatusLine(doc *configfile.Object, t Target, binary string, notes []st
 	return notes, nil
 }
 
-// repointElsewhere finds a Downshift hook for h outside holder's own h.Event
-// list, such as inside an Antigravity named group, and points it at cmd. It
-// reports whether one was found, so setup does not add a duplicate.
-func repointElsewhere(holder *configfile.Object, h Hook, cmd string) bool {
-	found := false
-	var walk func(v any, under bool)
-	walk = func(v any, under bool) {
+// locateHook looks for h under its event anywhere in holder, its own list or a
+// named group (Antigravity), and points every Downshift command found at cmd.
+// wired reports that one of them sits on a matcher covering the tools of h, so
+// setup adds nothing and keeps that matcher. Otherwise home is the object whose
+// list setup edits: the first that carries the hook, or holder.
+func locateHook(holder *configfile.Object, h Hook, cmd string) (home *configfile.Object, wired bool) {
+	var walk func(v any, in *configfile.Object, under bool, matcher string)
+	walk = func(v any, in *configfile.Object, under bool, matcher string) {
 		switch x := v.(type) {
 		case *configfile.Object:
-			if c, ok := x.Value("command").(string); ok && under && ownsCommand(c, h) {
+			if m, ok := x.Value("matcher").(string); ok {
+				matcher = m
+			}
+			if c := HookCommand(x); under && runsHook(c, h, cmd) {
 				if c != cmd {
 					x.Set("command", cmd)
 				}
-				found = true
+				if home == nil {
+					home = in
+				}
+				wired = wired || MatcherCovers(matcher, h.Matcher)
 			}
 			for _, k := range x.Keys() {
-				walk(x.Value(k), under || k == h.Event)
+				if k == h.Event {
+					walk(x.Value(k), x, true, matcher)
+				} else {
+					walk(x.Value(k), in, under, matcher)
+				}
 			}
 		case []any:
 			for _, item := range x {
-				walk(item, under)
+				walk(item, in, under, matcher)
 			}
 		}
 	}
-	for _, k := range holder.Keys() {
-		if k != h.Event {
-			walk(holder.Value(k), false)
-		}
+	walk(holder, holder, false, "")
+	if home == nil {
+		home = holder
 	}
-	return found
+	return home, wired
 }
 
 func HookCommand(o *configfile.Object) string {

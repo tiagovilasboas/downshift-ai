@@ -11,6 +11,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // Scope kinds. Every surface (report, Agents panel, progress bar) asks Compute
@@ -28,6 +29,9 @@ type Scope struct {
 	Kind        string `json:"kind"`
 	Days        int    `json:"days,omitempty"`
 	SessionHash string `json:"session_hash,omitempty"`
+	// Calibration is the bytes per token behind every token estimate of the
+	// scope; the zero value is not calibrated and divides by 4.
+	Calibration tokencalib.Calibration `json:"-"`
 }
 
 // Label names the window for people: "last 30 days", "this session", "all time".
@@ -48,8 +52,13 @@ type Numbers struct {
 	// Routing is, per harness, the billable tokens that ran below the session
 	// model, from readout.RoutingTokens over the scoped events. No total.
 	Routing readout.RoutingView `json:"routing"`
-	// Compactor is the shell-output compression over the same scope.
+	// Compactor is the shell-output compression over the same scope: the runs
+	// a harness hook routed or a session owns. Direct runs are never in it.
 	Compactor Compactor `json:"compactor"`
+	// Direct is the direct runs of the scope (isDirectExec: a typed or scripted
+	// `downshift compact` with no hook), totalled apart and never added to
+	// Compactor, the ledger or TokensSavedEstimate. A session scope has none.
+	Direct Compactor `json:"direct"`
 	// ModelSwitched and EffortChanged split the spawns Downshift changed.
 	ModelSwitched int `json:"model_switched"`
 	EffortChanged int `json:"effort_changed"`
@@ -71,7 +80,7 @@ type Numbers struct {
 }
 
 // Compactor totals the exec log over one scope. Bytes are measured; Tokens is
-// SavedBytes / execwrap.BytesPerToken and is an estimate.
+// SavedBytes / Scope.Calibration's bytes per token and is an estimate.
 type Compactor struct {
 	Commands   int64 `json:"commands"`
 	Compacted  int64 `json:"compacted"`
@@ -81,8 +90,32 @@ type Compactor struct {
 	// RetrievedBytes is what `downshift retrieve` pulled back into context from
 	// the runs counted here. SavedBytes and Tokens are already net of it.
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
+	// AddedBytes is the text Downshift put into the model's context (advice
+	// notes, the nudge, the session-start line, the shell advise block), and
+	// AddedTokens the same at the scope's ratio. SavedBytes and Tokens are
+	// already net of it and may be negative.
+	AddedBytes  int64 `json:"added_bytes,omitempty"`
+	AddedTokens int64 `json:"added_tokens,omitempty"`
+	// GrossCutBytes is the cut before read-back, added context, cuts the
+	// harness did not honor and cuts the check could not confirm: SavedBytes +
+	// RetrievedBytes + AddedBytes + NotHonoredBytes + UnverifiedBytes.
+	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
+	// Honor is how many post-run rows the harness's transcript shows the model
+	// received (honored), did not receive (not_found) or could not be checked
+	// (unverified: no transcript for the harness, or outside its coverage); nil
+	// when the report did not run the check. NotHonoredBytes is the cut of the
+	// not-found rows: it reached the model uncut, so SavedBytes leaves it out.
+	Honor           *execwrap.HonorCounts `json:"honor,omitempty"`
+	NotHonoredBytes int64                 `json:"not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified post-run rows: no proof the
+	// model got it, so SavedBytes leaves it out and it is shown apart.
+	UnverifiedBytes int64 `json:"unverified_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via retrieve.
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
+	// Refused and Retrieves are the rows that ran no program, apart from
+	// Commands and RawBytes (execwrap.Summary).
+	Refused   int64 `json:"refused,omitempty"`
+	Retrieves int64 `json:"retrieves,omitempty"`
 }
 
 // Display is the final text of the figures, so no surface formats them again.
@@ -96,6 +129,8 @@ type Display struct {
 	Compactor  string `json:"compactor"`
 	// Ledger is LedgerLine(Numbers.Ledger, Scope).
 	Ledger string `json:"ledger"`
+	// Direct is DirectScopeLine(Numbers.Direct, Scope); "" with no direct run.
+	Direct string `json:"direct,omitempty"`
 }
 
 // Compute returns the Numbers for scope. It is pure: the caller reads the
@@ -103,7 +138,7 @@ type Display struct {
 //
 // Exec events carry a session only from #433 on. For ScopeSession, an exec
 // event with no session belongs to no session and is left out; for the other
-// scopes every exec event in the window counts. Telemetry decisions with no
+// scopes every exec event in the window counts, the direct ones in Direct. Telemetry decisions with no
 // session id count in Routing but not in the spawn counts, because
 // readout.BuildPanel reads one session at a time.
 func Compute(events []telemetry.Event, execEvents []execwrap.Event, scope Scope) Numbers {
@@ -117,13 +152,20 @@ func ComputeWithRetrievals(events []telemetry.Event, execEvents []execwrap.Event
 }
 
 func computeAt(events []telemetry.Event, execEvents []execwrap.Event, retrievals []execwrap.Retrieval, scope Scope, now time.Time) Numbers {
+	scopedExec := scopeExec(execEvents, scope, now)
+	return computeApplied(events, applyWindowedRetrievals(scopedExec, retrievals, scope, now), scope)
+}
+
+// computeApplied is Compute over exec events already scoped and already
+// carrying their RetrievedBytes, so a caller that splits one window (per
+// harness) applies the retrieval log once.
+func computeApplied(events []telemetry.Event, scopedExec []execwrap.Event, scope Scope) Numbers {
 	scoped := scopeTelemetry(events, scope)
 	n := Numbers{Scope: scope}
 	n.Routing = routingForScope(scoped, events, scope)
 	n.ModelSwitched, n.EffortChanged, n.Held, n.HeldGuardrail, n.UpshiftNotApplied = countSpawns(scoped)
-	scopedExec := scopeExec(execEvents, scope, now)
-	scopedExec = applyWindowedRetrievals(scopedExec, retrievals, scope, now)
-	n.Compactor = compactorTotals(scopedExec)
+	hook, direct := splitDirect(scopedExec)
+	n.Compactor, n.Direct = compactorTotals(hook, scope.Calibration), compactorTotals(direct, scope.Calibration)
 	n.TokensSavedEstimate = readout.TokensSavedEstimate(n.Compactor.Tokens)
 	n.workers = workerTokensOf(scoped)
 	n.Ledger = ledgerOf(n)
@@ -192,6 +234,7 @@ func displayOf(n Numbers) Display {
 		Routing:          routingText(n.Routing),
 		Compactor:        compactorText(n.Compactor),
 		Ledger:           LedgerLine(n.Ledger, n.Scope),
+		Direct:           DirectScopeLine(n.Direct, n.Scope),
 	}
 }
 

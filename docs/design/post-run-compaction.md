@@ -49,7 +49,7 @@ Rules:
   `grep -l` lists and `uniq -c` counts stay whole), never past an explicit
   `head -n N` or `tail -n N` the output fits, and it skips a leading `cd`. stdout is compacted; stderr is cut only
   when it alone is over 16 KB.
-- **Search (M2).** A Grep or Glob result over 16 KB is cut once CCR stored it:
+- **Search (M2).** A Grep or Glob result over 16 KB (since `v0.30.1`: over 2 KiB or 40 lines) is cut once CCR stored it:
   matches keep the first 20 of each file and a count per file of the rest
   (`compressor.BalanceMatches`), held to 12 KB; a file list keeps its head
   within 12 KB. The last line, or the last list entry, names the retrieve id.
@@ -58,11 +58,16 @@ Rules:
   included, is sent back as received. An interrupted run, an image, a
   `filenames` that is not a list of strings, or a `tool_response` that is not
   an object is never replaced.
-- **Read is never touched** (M3 is a later task: an edit needs the exact text).
+- **Read is never touched** in this spike (M3 is a later task: an edit needs the exact text).
+  Since then (current code, `v0.30.1`): a Read over 64 KiB (`ReadThreshold`), or over
+  8 KiB for lock, generated and log files (`ReadOnlyFileThreshold`), keeps its head and
+  tail and cuts middle line ranges, and a repeated Read of the same content from 512 B is
+  checked by SHA-256 and trimmed (`internal/postrun/read*.go`).
 - **Switches.** On by default where the capability is declared.
   `DOWNSHIFT_POST_COMPACT=0` turns it off; `DOWNSHIFT_EXEC=0` and
   `"exec": false` turn it off with the rest of the Compactor. Without CCR
-  nothing is cut with loss.
+  only an allowlisted command's family summary and the lossless pass run;
+  no other cut is made.
 - **Fail open.** A payload over the post-run cap (16 MiB; every other hook
   keeps 1 MiB), a parse error, a store
   error or a panic leaves the hook's usual answer (`{}`).
@@ -128,9 +133,9 @@ redirected forms of the same `go test` run reach the model at 12 KB instead of
 592 KB, within 2 KB of the wrapper's own figure, and a 2,000-match Grep at under
 13 KB. It does **not** replace the wrapper on Claude Code yet:
 
-- the wrapper sees output before the harness caps it, and its family
-  compressors are lossless without CCR; the post-run path cuts with loss and
-  only with CCR on;
+- the wrapper sees output before the harness caps it; past the family
+  summary, which runs on both paths with or without CCR, the post-run path
+  cuts only with CCR on;
 - the post-run hook reads up to 16 MiB, while the wrapper holds up to 2 MB and
   spools the rest;
 - whether Claude Code puts the whole output in `tool_response` for a result it
@@ -162,7 +167,15 @@ where the harness keeps a transcript of what the model received.
   join key) or no emitted bytes, when its harness has no transcript reader
   (layering rule 5; see the harness matrix), when no transcript could be read,
   when it was logged before the read's coverage, and, when a cap or the
-  deadline cut the read short, when its id is simply not found.
+  deadline cut the read short, when its id is simply not found. A keyed row
+  whose session transcript was not read (none on this machine, or none the
+  harness exposes) is the *no transcript* part of unverified; a row with no key
+  at all is the *no key* part.
+- **No proof, no saving.** `report` counts the cut of a not-found row and of an
+  unverified row as not saved: both are left out of the net and shown apart
+  ("not counted as saved: N bytes of not-found cuts, M bytes of unverified
+  cuts"), so every byte the report calls saved was seen by the model. `stats`
+  and the session panel skip the transcript read and say so.
 - **One result, one row.** Each transcript result honors at most one row, so two
   rows that kept the same output need two results. Results are told apart by
   their `tool_use_id`, so a resumed session that copies another transcript's

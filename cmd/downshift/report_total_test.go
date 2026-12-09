@@ -56,8 +56,8 @@ func TestReport_CompactorUsesTheReportWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := execwrap.Event{TS: time.Now().UTC().Add(-40 * 24 * time.Hour).Format(time.RFC3339), RawBytes: 4000, Compacted: true}
-	recent := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), RawBytes: 400, EmittedBytes: 100, Compacted: true}
+	old := execwrap.Event{TS: time.Now().UTC().Add(-40 * 24 * time.Hour).Format(time.RFC3339), Entry: "hook", RawBytes: 4000, Compacted: true}
+	recent := execwrap.Event{TS: time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), Entry: "hook", RawBytes: 400, EmittedBytes: 100, Compacted: true}
 	for _, ev := range []execwrap.Event{old, recent} {
 		if err := execwrap.Append(path, ev); err != nil {
 			t.Fatal(err)

@@ -21,6 +21,9 @@ type Header struct {
 	Days      int
 	Commands  int64
 	Compacted int64
+	// Estimate is the token ratio label, e.g. "estimate: saved bytes / 4,
+	// not calibrated"; empty means that one.
+	Estimate string
 }
 
 // Row is one harness. Figures are never summed across rows.
@@ -48,9 +51,14 @@ type Row struct {
 	// Compactor: measured bytes and counts of the window. TokensSaved is
 	// SavedBytes / 4, net of what retrieve read back.
 	RawBytes, SavedBytes, RetrievedBytes int64
-	CutPct                               float64
-	Commands, Compacted                  int64
-	HookRuns, DirectRuns                 int64
+	// AddedBytes is the context Downshift added, already subtracted.
+	AddedBytes int64
+	// Honor is the ready text of the post-run honor counts ("5 honored · 2 not
+	// found · 3 unverified"), "" when the check did not run.
+	Honor                string
+	CutPct               float64
+	Commands, Compacted  int64
+	HookRuns, DirectRuns int64
 	// Families is the Compactor by command family, most tokens first.
 	Families []Family
 
