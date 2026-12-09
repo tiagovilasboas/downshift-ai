@@ -52,8 +52,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.31.3
+## Novo na v0.31.4
 
+- **Leituras grandes de arquivo cortadas (`#403`)**: um `cat`, `sed -n` ou `git show <rev>:<path>` grande rodado via `downshift compact` é cortado depois que o CCR guardou o original, e o `downshift retrieve` devolve o arquivo idêntico byte a byte. Uma leitura de 121 KB caiu para 3,6 KB, contada em `file-read` no `downshift report`.
 - **Report mostra a versão (`#401`)**: o `downshift report` diz qual build o gerou, com `version` e `commit` no `--json`.
 - **Modo auto compacta mais (`#400`)**: no modo de permissão `auto` do Claude Code a reescrita antes de rodar passa a envolver todo comando da lista permitida, não só os de leitura, então `git push`, `git -C <dir> push` e `go test` são compactados antes de rodar. Uma saída de 36 KB do hook de pre-push cai para 220 bytes, com erros e refs rejeitadas mantidos linha a linha. `bypassPermissions` e `dontAsk` continuam só leitura.
 - **Economia líquida confiável (`#397`, `#398`)**: `downshift report` desconta o texto que o próprio Downshift acrescenta ao contexto e todo corte que o harness não usou, checado no transcript do harness em todo o período. No log de 30 dias de um operador, cortes acima do limite de ~30 KB do Claude Code foram trocados pela prévia em arquivo do próprio Claude Code, então 2,4 MB de cortes deixam de contar como economia.
@@ -79,9 +80,8 @@ downshift update
 - **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
-- **Uso real** ([estudos](../evidence/real-usage-studies-2026-12-06.md), [correção](../evidence/real-usage-2026-12-06.md)): no uso do próprio autor no Claude Code ao longo de 30 dias, o compactor cortou cerca de metade da saída das execuções que compactou (50,5%, já descontada a releitura), 16% de toda a saída de comandos; o agente releu 4% do que foi cortado. No contexto, é uma fatia pequena: menos de 1% dos tokens de entrada da sessão principal e cerca de 1,5% a 2,3% nos subagentes (duas análises independentes). O Downshift reescreveu 157 de 682 spawns de subagentes (23%). Um único operador, não um estudo controlado; um número anterior de 37% incluía tráfego de benchmark e foi aposentado. Rode `downshift stats` para ver o seu.
 
-[Notas da v0.31.3](../releases/v0.31.3.md)
+[Notas da v0.31.4](../releases/v0.31.4.md)
 
 ## Novo na v0.25.0
 

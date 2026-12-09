@@ -52,8 +52,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.31.3
+## New in v0.31.4
 
+- **Large file reads cut (`#403`)**: a large `cat`, `sed -n` or `git show <rev>:<path>` run through `downshift compact` is cut once CCR stored the original, and `downshift retrieve` gives the file back byte-identical. A 121 KB read went to 3.6 KB, counted under `file-read` in `downshift report`.
 - **Report names its version (`#401`)**: `downshift report` says which build made it, with `version` and `commit` in `--json`.
 - **Auto mode compacts more (`#400`)**: in Claude Code's `auto` permission mode the pre-run rewrite now wraps every allowlisted command, not only read-only ones, so `git push`, `git -C <dir> push` and `go test` get compacted before they run. A 36 KB pre-push hook output goes to 220 bytes with errors and rejected refs kept line for line. `bypassPermissions` and `dontAsk` stay read-only.
 - **Net savings you can trust (`#397`, `#398`)**: `downshift report` subtracts the text Downshift itself adds to the context and every cut the harness did not use, checked against the harness transcript for the whole window. On one operator's 30-day log, cuts above Claude Code's ~30 KB limit were replaced by its own file preview, so 2.4 MB of claimed cuts are no longer counted as saved.
@@ -79,9 +80,8 @@ downshift update
 - **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
-- **Real use** ([studies](docs/evidence/real-usage-studies-2026-12-06.md), [correction](docs/evidence/real-usage-2026-12-06.md)): in the author's own Claude Code use over 30 days, the compactor cut about half of the output of the runs it compacted (50.5%, net of read-back), 16% of all command output; the agent read back 4% of what was cut. In context that is a small share: under 1% of main-session input tokens and about 1.5-2.3% in subagents (two independent analyses). Downshift rewrote 157 of 682 subagent spawns (23%). One operator, not a controlled study; an earlier 37% figure included bench traffic and is retired. Run `downshift stats` to see yours.
 
-[v0.31.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.3.md)
+[v0.31.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.31.4.md)
 
 ## New in v0.25.0
 
