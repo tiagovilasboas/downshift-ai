@@ -53,7 +53,7 @@ the same one `postrun` applies before it replaces an output.
 | Source | Range | Reasoning |
 |---|--:|---|
 | Baseline (input 1) | 3.8 MiB | Already cut before the release. |
-| Bash results over 4 KiB | +8 to 11 MiB | 50% to 70% of the 16.1 MiB ceiling. Not every large result is cut: a failed run (exit ≠ 0) and a file read (`cat`, `sed -n`, `head`) are never cut, and some results were already compacted before the run. |
+| Bash results over 4 KiB | +8 to 11 MiB | 50% to 70% of the 16.1 MiB ceiling. Not every large result is cut: a failed run (exit ≠ 0) is never cut; a file read (`cat`, `sed -n`, `head`) was never cut either until 2026-12-09, when it began to be cut with loss once CCR stores the raw output (the exec path only), and some results were already compacted before the run. |
 | `mcp__*` and WebFetch results over 4 KiB | +1.5 to 2.6 MiB | 60% to 100% of the 2.6 MiB ceiling. Error results and image or other non-text blocks stay whole. |
 | **Total** | **13.3 to 17.4 MiB** | 13.9 to 18.2 million bytes, about **3.5M to 4.5M tokens**. |
 

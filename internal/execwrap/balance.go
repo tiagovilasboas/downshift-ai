@@ -39,10 +39,13 @@ func (c balanceConfig) limit() int {
 // over the "balanced" key of the config file.
 const BalancedEnv = "DOWNSHIFT_BALANCED"
 
-// balanceRefused families are never cut with loss: a file read is the file
-// itself, and agent-desktop reads have their own delta.
+// balanceRefused families are never cut with loss: agent-desktop reads have
+// their own delta. A file read is cut like any other output once CCR stored
+// the raw text (decision 2026-12-09: the agent's Edit tool needs a prior Read
+// tool call, and a cut cat or sed output is retrievable by id; see
+// docs/internal/gap-tasks.md CMP-FILE-TEXT). The captured path
+// (CompactCaptured) still returns a file read untouched.
 var balanceRefused = map[Family]bool{
-	FamilyFileRead:     true,
 	FamilyAgentDesktop: true,
 }
 
