@@ -188,7 +188,7 @@ var (
 	CursorCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, CanAdviseShellWrap: true, NativeSessionEnv: "DOWNSHIFT_CURSOR_NATIVE_FILE", NativeUsageSource: "cursor-usage", ChildEndEvent: "subagentStop", UsageSource: UsageNone,
 		// Cursor's common hook input; Claude Code sends none of these. A live
 		// preToolUse on 3.13 carried conversation_id, generation_id and
-		// workspace_roots (docs/evidence/vendor-hook-docs-2026-10-11.md).
+		// workspace_roots (the maintainer's private research notes).
 		PayloadMarkers: []string{"cursor_version", "conversation_id", "generation_id", "workspace_roots"}}
 
 	// CodexCaps — PreToolUse hook accepts updatedInput.model + reasoning_effort.

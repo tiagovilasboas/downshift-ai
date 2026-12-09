@@ -6,16 +6,12 @@ kiro-cli session. Tracked in `docs/internal/roadmap.md`, track A.
 **Closed:** 2026-10-26, see [KiroCrew close-out](kirocrew-close-out.md) for the final status and score.
 **Author:** Tiago Vilas Boas
 
-> **Update 2026-10-22.** Two corrections to the text below. (1) The live
-> KiroCrew payload names the shell tool `shell` (`tool_tags: ["shell",
-> "@builtin"]`), not `execute_bash`; the adapter accepts both. (2) The exit-2
-> path only runs on the kiro-cli backend. With `agent.acp_backend = claude`
-> the Claude Code hook already rewrites the command in place. The
-> [Kiro Crew hooks page](https://kiro.dev/docs/crew/capabilities/hooks/) says
-> exit 2 on `PreToolUse` sends stderr to the model, that any other code, a
-> timeout or a crash blocks the call (the gate fails closed), that there is no
-> `updated_input`, and that a hook cannot stop a call the kiro-cli side already
-> approved.
+> **Update 2026-10-22.** The live KiroCrew payload names the shell tool
+> `shell`, not `execute_bash`; the adapter accepts both. The exit-2 path only
+> runs on the kiro-cli backend; with `agent.acp_backend = claude` the Claude
+> Code hook already rewrites the command in place. The analysis of the
+> KiroCrew hook contract behind this lives in the maintainer's private research
+> notes.
 
 ## Finding
 
