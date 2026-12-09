@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `downshift report` no longer counts an unverified post-run cut as saved: like a not-found cut, it is left out of the net and shown apart (`unverified_bytes`, "not counted as saved: … bytes of unverified cuts"). Unverified rows are split into `unverified_no_key` (logged before rows carried a join key) and `unverified_no_transcript` (the session transcript is not on this machine), so every unverified row says why.
+
 ## [0.31.4] - 2026-12-09
 
 ### Changed

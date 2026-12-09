@@ -61,6 +61,7 @@ func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor
 		GrossCutBytes:   sum.GrossCutBytes,
 		Honor:           sum.Honor,
 		NotHonoredBytes: sum.NotHonoredBytes,
+		UnverifiedBytes: sum.UnverifiedBytes,
 		Refused:         sum.Refused,
 		Retrieves:       sum.Retrieves,
 	}

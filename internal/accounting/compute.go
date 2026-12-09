@@ -96,9 +96,9 @@ type Compactor struct {
 	// already net of it and may be negative.
 	AddedBytes  int64 `json:"added_bytes,omitempty"`
 	AddedTokens int64 `json:"added_tokens,omitempty"`
-	// GrossCutBytes is the cut before read-back, added context and cuts the
-	// harness did not honor: SavedBytes + RetrievedBytes + AddedBytes +
-	// NotHonoredBytes.
+	// GrossCutBytes is the cut before read-back, added context, cuts the
+	// harness did not honor and cuts the check could not confirm: SavedBytes +
+	// RetrievedBytes + AddedBytes + NotHonoredBytes + UnverifiedBytes.
 	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 	// Honor is how many post-run rows the harness's transcript shows the model
 	// received (honored), did not receive (not_found) or could not be checked
@@ -107,6 +107,9 @@ type Compactor struct {
 	// not-found rows: it reached the model uncut, so SavedBytes leaves it out.
 	Honor           *execwrap.HonorCounts `json:"honor,omitempty"`
 	NotHonoredBytes int64                 `json:"not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified post-run rows: no proof the
+	// model got it, so SavedBytes leaves it out and it is shown apart.
+	UnverifiedBytes int64 `json:"unverified_bytes,omitempty"`
 	// RetrievedPct is the share of gross compacted bytes pulled back via retrieve.
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
 	// Refused and Retrieves are the rows that ran no program, apart from

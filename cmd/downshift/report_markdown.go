@@ -24,7 +24,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, already subtracted from the savings above._\n\n", n)
 	}
 	for _, s := range out.Summary {
-		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes}); line != "" {
+		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
 			fmt.Fprintf(w, "_%s: %s_\n\n", s.Harness, line)
 		}
 	}

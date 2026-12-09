@@ -246,12 +246,6 @@
       "compactor_commands": 1,
       "compactor_compacted": 1,
       "compactor_retrieved_bytes": 0,
-      "honor": {
-        "honored": 0,
-        "not_found": 0,
-        "unverified": 1,
-        "unverified_no_key": 1
-      },
       "compactor_hook_commands": 1,
       "compactor_direct_commands": 0,
       "spawns_model_switched": 3,
@@ -306,13 +300,7 @@
       "raw_bytes": 4400,
       "saved_bytes": 4000,
       "tokens": 1000,
-      "gross_cut_bytes": 4000,
-      "honor": {
-        "honored": 0,
-        "not_found": 0,
-        "unverified": 1,
-        "unverified_no_key": 1
-      }
+      "gross_cut_bytes": 4000
     },
     "direct": {
       "commands": 0,
@@ -341,7 +329,7 @@
       "tokens_saved_short": "1.0k",
       "scope_label": "all time",
       "routing": "claude-code: 1.5k of 1.5k billable below the requested model (1 spawn, no session model)",
-      "compactor": "Commands: 1 · Compacted: 1 · Post-run honor: 0 honored · 0 not found · 1 unverified",
+      "compactor": "Commands: 1 · Compacted: 1",
       "ledger": "Token ledger (all time): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
     }
   },

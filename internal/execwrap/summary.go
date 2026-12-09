@@ -73,6 +73,10 @@ type Summary struct {
 	// out of SavedBytes; GrossCutBytes adds it back.
 	Honor           *HonorCounts `json:"honor,omitempty"`
 	NotHonoredBytes int64        `json:"not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified rows: no proof the model got
+	// it, so it is left out of SavedBytes and shown apart; GrossCutBytes adds
+	// it back.
+	UnverifiedBytes int64 `json:"unverified_bytes,omitempty"`
 }
 
 // HonorCounts is how many classified post-run rows the harness honored (the
@@ -86,6 +90,9 @@ type HonorCounts struct {
 	// kept id and no tool-call id (rows logged before the tool-call id, or by a
 	// harness that names none).
 	UnverifiedNoKey int64 `json:"unverified_no_key,omitempty"`
+	// UnverifiedNoTranscript is the part of Unverified with a join key whose
+	// session transcript could not be read (none on this machine).
+	UnverifiedNoTranscript int64 `json:"unverified_no_transcript,omitempty"`
 }
 
 // addHonor counts one row's verdict.
@@ -104,8 +111,12 @@ func (s *Summary) addHonor(ev Event) {
 		s.NotHonoredBytes += ev.NotHonoredBytes()
 	default:
 		s.Honor.Unverified++
-		if ev.Kept == "" && ev.ToolUse == "" {
+		s.UnverifiedBytes += ev.UnverifiedBytes()
+		switch {
+		case ev.Kept == "" && ev.ToolUse == "":
 			s.Honor.UnverifiedNoKey++
+		case ev.Honor == HonorNoTranscript:
+			s.Honor.UnverifiedNoTranscript++
 		}
 	}
 }
@@ -241,7 +252,7 @@ func SummarizeEvents(evs []Event) Summary {
 	if s.RetrievedBytes > 0 && grossCut > 0 {
 		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(grossCut))
 	}
-	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes + s.NotHonoredBytes
+	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes + s.NotHonoredBytes + s.UnverifiedBytes
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken
 	return s
 }

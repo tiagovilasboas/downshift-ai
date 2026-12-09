@@ -40,6 +40,9 @@ type paneRow struct {
 	// out of SavedBytes. A harness with no transcript shows them unverified.
 	Honor           *execwrap.HonorCounts `json:"honor,omitempty"`
 	NotHonoredBytes int64                 `json:"compactor_not_honored_bytes,omitempty"`
+	// UnverifiedBytes is the cut of the unverified rows, also left out of
+	// SavedBytes and shown apart.
+	UnverifiedBytes int64 `json:"compactor_unverified_bytes,omitempty"`
 	// HookCommands ran through the harness hook (session-tagged);
 	// DirectCommands ran with no session (a typed `downshift compact`).
 	HookCommands   int64 `json:"compactor_hook_commands"`
@@ -85,7 +88,7 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
-		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes,
+		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes, UnverifiedBytes: c.UnverifiedBytes,
 		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
@@ -184,7 +187,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 		if s.AddedBytes > 0 {
 			fmt.Fprintf(w, "      %-36s %s (~%s tokens, already subtracted)\n", "added context", humanBytes(s.AddedBytes), readout.ShortTokens(s.AddedTokens))
 		}
-		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes}); line != "" {
+		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
 			fmt.Fprintf(w, "      %s\n", line)
 		}
 	}

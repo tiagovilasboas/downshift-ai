@@ -15,8 +15,9 @@ import (
 )
 
 // One honored, one not found and one unverified post-run row, read through a
-// fake transcript reader: the report counts them per harness, and the bytes of
-// the not-found cut are not saved, so net = gross - not honored.
+// fake transcript reader: the report counts them per harness, and neither the
+// not-found cut nor the unverified one is saved (no proof the model got it), so
+// net = gross - not honored - unverified; both are shown apart.
 func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	row := func(harness, kept string, raw int64) execwrap.Event {
@@ -49,16 +50,19 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	if c.Honor == nil || *c.Honor != (execwrap.HonorCounts{Honored: 1, NotFound: 1, Unverified: 1, UnverifiedNoKey: 1}) {
 		t.Fatalf("claude-code honor = %+v, want 1 honored, 1 not found, 1 unverified", c.Honor)
 	}
-	if c.GrossCutBytes != 6000 || c.NotHonoredBytes != 2000 || c.SavedBytes != 4000 {
-		t.Errorf("gross %d, not honored %d, net %d, want 6000, 2000, 4000", c.GrossCutBytes, c.NotHonoredBytes, c.SavedBytes)
+	if c.GrossCutBytes != 6000 || c.NotHonoredBytes != 2000 || c.UnverifiedBytes != 3000 || c.SavedBytes != 1000 {
+		t.Errorf("gross %d, not honored %d, unverified %d, net %d, want 6000, 2000, 3000, 1000", c.GrossCutBytes, c.NotHonoredBytes, c.UnverifiedBytes, c.SavedBytes)
 	}
-	if line := accounting.HonorText(c); !strings.Contains(line, "1 honored · 1 not found · 1 unverified") {
-		t.Errorf("honor text = %q", line)
+	line := accounting.HonorText(c)
+	for _, want := range []string{"1 honored · 1 not found · 1 unverified (1 no key)", "not counted as saved: 2000 bytes of not-found cuts, 3000 bytes of unverified cuts"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("honor text = %q, want %q", line, want)
+		}
 	}
 
 	cur := by["cursor"].Compactor
-	if cur.Honor == nil || cur.Honor.Unverified != 1 || cur.Honor.Honored+cur.Honor.NotFound != 0 || cur.SavedBytes != 4000 {
-		t.Errorf("cursor honor = %+v net %d, want one unverified row counted as saved", cur.Honor, cur.SavedBytes)
+	if cur.Honor == nil || *cur.Honor != (execwrap.HonorCounts{Unverified: 1, UnverifiedNoTranscript: 1}) || cur.SavedBytes != 0 || cur.UnverifiedBytes != 4000 {
+		t.Errorf("cursor honor = %+v net %d unverified %d, want one no-transcript row shown apart, not saved", cur.Honor, cur.SavedBytes, cur.UnverifiedBytes)
 	}
 }
 
