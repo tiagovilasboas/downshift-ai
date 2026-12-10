@@ -63,6 +63,13 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   default. The excess (`over_baseline_bytes`, on `over_baseline_runs` runs) is
   subtracted from the net (`Event.OverBaselineBytes`); a run whose cut was not
   counted adds none.
+- **Known limit: re-runs through the shell.** A model that runs a cut command
+  again with another filter (`| tail`, `| grep`) to see what the cut left out
+  is not charged to the first run: the log holds no command identity to tie
+  the two together. Measured on the author's Claude Code sessions (30 days to
+  2026-12-10): 147 of 8,016 cut results were followed within five calls by
+  the same command with another filter, 271 KB in all, at most 1.6% of that
+  window's net and partly ordinary refinement. One operator, one harness.
 - **Shown apart, never hidden.** The Compactor figures carry the uncapped net
   (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
   (`baseline_bytes`), the runs above the inline limit (`capped_runs`), and the
