@@ -12,9 +12,11 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
 Compactor tokens = Σ net saved bytes / r                       # estimate: one r for every harness
-net saved bytes  = counted cut − read back charged − added      # per run; may be negative
+net saved bytes  = counted cut − read back charged − added − over default   # per run; may be negative
 counted cut      = 0 if not honored or unverified, else cut
-cut              = max(baseline − emitted bytes, 0)
+cut              = max(baseline − seen bytes, 0)
+over default     = max(seen bytes − baseline, 0), 0 when the cut is not counted
+seen bytes       = emitted bytes, or the harness overflow when a shell run emitted over the inline limit
 baseline         = raw bytes                 if raw ≤ inline limit (or no limit is known)
                    overflow bytes            otherwise (the harness's preview or excerpt)
 read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(raw − emitted, 0)
@@ -205,12 +207,13 @@ are netted in the totals and appear in neither.
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
 | `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
-| `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
+| `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
 | absent | written before the field existed |
 
 Text Downshift adds is a cost against the savings. Each source writes one exec row with
 `passthrough: added` and `added_bytes` (bytes and labels only, never the text), and the
-headline subtracts it like read-back: net = gross cut - read back - added context. The net
+headline subtracts it like read-back: net = gross cut - read back - added context - over
+the harness default - not found - unverified. The net
 may be negative and is not clamped. Report shows `added_bytes` / `added_tokens` and
 `gross_cut_bytes` in the Compactor figures. Entries: `added_advice` (PreToolUse advice
 note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line, with
@@ -268,11 +271,10 @@ answer. Adapters only build the answer. A channel not declared counts nothing.
 | opencode | route | stdout `reasonCode`, `action`, `model` | machine codes the plugin applies | unknown: the plugin is not in this repository; no prose | no |
 | any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
 | any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
-| any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | no: the refused row has `emitted_bytes` 0 |
+| any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | `added_compactor_note` (`Result.NoteBytes`, carried as `added_bytes` on the run's row); rows written before it carry none |
 
 Unknown is not counted: a channel enters `HookContextCaps` only from the harness's own
-documentation or a probe. The last row is the compactor's (`internal/execwrap`), still
-open.
+documentation or a probe. The last row is the compactor's own notes (`internal/execwrap`).
 
 `added_mcp` is the text every Downshift MCP tool result puts in the model's context
 (`providers`, `status`, `plan`, `collect`, ... one row per call, bytes only: no tool
@@ -316,7 +318,8 @@ workspace, is unverified. On Claude Code the common real case is an output above
 ~30 KB limit: Claude Code saves the original to a file and shows the model a ~2 KB
 preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
-(`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
+(`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - over the
+harness default - unverified - not
 honored. Only `report` runs the check, because it reads transcripts (about 6 s). A read
 that sees no transcript at all (no directory, an unreadable one, no file; a symlinked root
 is resolved first) is not a check: that harness's post-run rows keep no verdict, so they

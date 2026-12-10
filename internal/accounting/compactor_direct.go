@@ -28,13 +28,13 @@ func splitDirect(evs []execwrap.Event) (hook, direct []execwrap.Event) {
 }
 
 // isDirectExec reports a run that arrived as a direct invocation: entry
-// "direct", or a legacy row with no entry and no session. Hook and
+// "direct", or a legacy row with no entry (or entry "unknown") and no session. Hook and
 // post-tool-use rows are not direct even when their session is empty.
 func isDirectExec(ev execwrap.Event) bool {
 	if ev.Entry == "direct" || (sessionlessEntry(ev.Entry) && ev.Session == "") {
 		return true
 	}
-	return ev.Entry == "" && ev.Session == ""
+	return (ev.Entry == "" || ev.Entry == "unknown") && ev.Session == ""
 }
 
 // sessionlessEntry names the entries of cuts made outside any hook: the
