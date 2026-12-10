@@ -144,3 +144,11 @@ func TestMCPToolRowCountsAsDirect(t *testing.T) {
 		t.Fatal("mcp_tool must file under no_harness_env")
 	}
 }
+
+// A legacy row with entry "unknown" and no session is a direct run, as a row
+// with no entry is, so the strictest-cap rule and the direct split agree.
+func TestUnknownEntryWithoutSessionIsDirect(t *testing.T) {
+	if !isDirectExec(entryExec("unknown", "", "", 100, 10)) || isDirectExec(entryExec("unknown", "s1", "", 100, 10)) {
+		t.Fatal("entry unknown: direct without a session, hook side with one")
+	}
+}
