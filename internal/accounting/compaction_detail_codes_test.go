@@ -18,10 +18,10 @@ func TestBuildCompactionDetail_DetailCodes(t *testing.T) {
 	ts := now.Format(time.RFC3339)
 	un := execwrap.PassthroughUnrecognized
 	evs := []execwrap.Event{
-		{TS: ts, Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailCR},
-		{TS: ts, Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailCR},
-		{TS: ts, Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailANSI},
-		{TS: ts, Harness: "claude-code", Family: "go-test", Passthrough: un},
+		{TS: ts, Session: "s1", Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailCR},
+		{TS: ts, Session: "s1", Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailCR},
+		{TS: ts, Session: "s1", Harness: "claude-code", Family: "go-test", Passthrough: un, PassthroughDetail: execwrap.DetailANSI},
+		{TS: ts, Session: "s1", Harness: "claude-code", Family: "go-test", Passthrough: un},
 	}
 	skips := []execwrap.SkipEvent{
 		{TS: ts, Harness: "claude-code", Reason: execwrap.SkipMetachar, Metachar: execwrap.MetaPipe},

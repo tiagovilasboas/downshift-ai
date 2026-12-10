@@ -46,6 +46,8 @@ type unusedEvidence struct {
 	cands         []fixedcontext.Candidate
 	sessions      int     // sessions with tool definitions
 	charsPerToken float64 // 0 when not calibrated
+	read          int     // sessions kept by the read
+	truncated     bool    // the time budget cut the read short
 }
 
 // collectUnused reads the newest sessions under root (keep, when set, picks
@@ -59,8 +61,8 @@ func collectUnused(root string, protected []string, read func(string) (fixedcont
 			return s, ok && keep(s)
 		}
 	}
-	got, _, _ := fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
-	ev := unusedEvidence{cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions)}
+	got, _, truncated := fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
+	ev := unusedEvidence{cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions), read: len(got), truncated: truncated}
 	var main []fixedcontext.Session
 	for _, s := range got {
 		if len(s.Tools) > 0 {
@@ -78,6 +80,10 @@ func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home st
 	ev := collectUnused(root, caps.ToolDenyProtected, read, nil, fixedContextBudget)
 	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
 	switch {
+	case ev.truncated:
+		// Partial data can call a tool "never called" wrongly: no finding.
+		row.Detail = fmt.Sprintf("read %d of up to %d sessions in %ds before the time budget ran out; no tool is judged unused from a partial read. `downshift tools deny-unused --scope user --dry-run` reads for longer",
+			ev.read, unusedToolsLimit, int(fixedContextBudget/time.Second))
 	case ev.sessions < unusedToolsMinSessions:
 		row.Detail = fmt.Sprintf("%s with tool definitions in the last %d days, fewer than %d; no tool is judged unused",
 			plural(ev.sessions, "session"), fixedContextDays, unusedToolsMinSessions)
@@ -92,9 +98,16 @@ func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home st
 		row.Status = doctorWarn
 		row.Detail = unusedToolsText(left, ev.sessions, ev.charsPerToken) +
 			". Denying them cuts cache reads, not billable tokens (docs/evidence/tools-deny-study-2026-12-09.md)"
-		row.Fix = "downshift tools deny-unused --dry-run, then downshift tools deny-unused --yes"
+		row.Fix = unusedToolsFix(caps)
 	}
 	return row
+}
+
+// unusedToolsFix names the scope that matches the row's evidence: the row reads
+// every session, and only --scope user judges from all of them. Scope user
+// edits the user-level settings file, and only after a yes.
+func unusedToolsFix(caps core.HarnessCapabilities) string {
+	return fmt.Sprintf("downshift tools deny-unused --scope user --dry-run, then downshift tools deny-unused --scope user --yes (edits ~/%s; nothing is written without a yes)", caps.ToolDenyUserFile)
 }
 
 // notYetDenied drops the candidates already in the harness's user-scope or

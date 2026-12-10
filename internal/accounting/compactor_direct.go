@@ -44,7 +44,8 @@ func sessionlessEntry(entry string) bool {
 }
 
 // DirectLine is "direct calls, no session: 3, ~1.2k tokens saved"; the tokens
-// are the saved_bytes / 4 estimate.
+// are the saved bytes divided by the calibrated bytes-per-token ratio (4 when
+// there is no calibration).
 func DirectLine(c Compactor) string {
 	return fmt.Sprintf("%s: %d, %s saved", DirectLabel, c.Commands, "~"+readout.TokensShort(c.Tokens)+" tokens")
 }

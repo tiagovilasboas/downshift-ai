@@ -16,7 +16,7 @@ import (
 var brt = time.FixedZone("BRT", -3*3600)
 
 func execAt(ts, harness string, raw, emitted int64) execwrap.Event {
-	return execwrap.Event{TS: ts, Harness: harness, RawBytes: raw, EmittedBytes: emitted, Compacted: true}
+	return execwrap.Event{TS: ts, Entry: "hook", Harness: harness, RawBytes: raw, EmittedBytes: emitted, Compacted: true}
 }
 
 // routedAt is a decision plus its usage record on the same instant.
@@ -181,7 +181,7 @@ func TestBuildPeriods_SubtractsRetrievedBytes(t *testing.T) {
 // A day with runs and nothing compacted reads apart from a day with no runs.
 func TestBuildPeriods_CountsRunsAndCompacted(t *testing.T) {
 	kept := execAt("2026-11-05T10:00:00Z", "claude-code", 900, 100)
-	short := execwrap.Event{TS: "2026-11-05T11:00:00Z", Harness: "claude-code", RawBytes: 20, EmittedBytes: 20}
+	short := execwrap.Event{TS: "2026-11-05T11:00:00Z", Entry: "hook", Harness: "claude-code", RawBytes: 20, EmittedBytes: 20}
 	rows := BuildPeriods(nil, []execwrap.Event{kept, short}, PeriodOptions{Per: PerDay, Now: time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)})
 	if len(rows) != 1 || len(rows[0].Harnesses) != 1 {
 		t.Fatalf("rows = %+v", rows)
