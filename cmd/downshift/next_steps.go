@@ -39,21 +39,16 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, days int, ho
 	data.NextSteps, data.NextStepsPartial = plan.Steps, plan.Partial
 }
 
-// sessionNextSteps is the session view's block: the steps that need no
-// transcript read, over the report's default window. The tree read only the
-// log's tail, so the effort step reads the whole event log (the main-work
-// summary reads it too); tail is the fallback when that read fails.
-func sessionNextSteps(tail []telemetry.Event, now time.Time) accounting.NextStepsPlan {
+// sessionNextSteps is the session view's block: the steps that need neither a
+// transcript read nor the whole event log, over the report's default window.
+// The session view reads only the log's tail to stay fast, so the effort step
+// (every child's usage record) is the report's.
+func sessionNextSteps(now time.Time) accounting.NextStepsPlan {
 	since := windowStart(defaultReportDays, now)
-	events, err := telemetry.ReadEvents()
-	if err != nil {
-		events = tail
-	}
 	skips, _ := accounting.ReadSkipEvents()
 	return accounting.RankNextSteps(accounting.NextStepsInput{
 		ShellChains: shellChainFacts(skips, since),
 		MainWork:    mainWorkFacts(mainWorkRows(defaultReportDays, now)),
-		Effort:      effortFacts(events, since),
 	})
 }
 
