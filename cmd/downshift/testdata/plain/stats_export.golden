@@ -32,6 +32,18 @@ exit: 0
       "calibrated": false,
       "source": "assumed"
     }
+  },
+  "data_quality": {
+    "honor_check": {
+      "state": "none",
+      "post_run_cuts": 0,
+      "checked": 0
+    },
+    "log_read": {
+      "skipped_lines": 0,
+      "failed_files": 0
+    },
+    "window": "last 30 days"
   }
 }
 --- stderr ---

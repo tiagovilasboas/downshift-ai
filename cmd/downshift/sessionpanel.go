@@ -46,15 +46,16 @@ func writePanelWithVersion(events []telemetry.Event, hash string, opt panelOptio
 	if !opt.NoReport {
 		// The report's window reads the whole logs; the per-session view is from the tail.
 		allEvents, _ := telemetry.ReadEvents()
-		execEvents, _ := accounting.ReadExecEvents()
-		full := panelWithReport(view, hash, allEvents, execEvents)
+		execView := readExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: defaultReportDays})
+		full := panelWithReport(view, hash, allEvents, execView.Events)
+		full.withQuality(execView)
 		full.Why = why
 		full.Version = ver
 		full.Latest = latest
 		full.UpdateAvailable = updateAvail
 		out = full
 		if opt.Brief {
-			out = briefWithTokens(view, full.TokensSavedEstimate, full.WorkingMemoryLine)
+			out = briefWithTokens(view, full.TokensSavedEstimate, full.WorkingMemoryLine).withQuality(full.TokensSavedScope, full.DataQuality)
 		}
 	} else if opt.Brief {
 		out = briefOf(view)
@@ -163,6 +164,8 @@ type panelOut struct {
 	// HonorHint says where the verified net is.
 	HonorChecked bool   `json:"honor_checked"`
 	HonorHint    string `json:"honor_hint"`
+	// DataQuality is the honor check state and log-read completeness.
+	DataQuality accounting.DataQuality `json:"data_quality"`
 	// BelowSession is, per harness of this session, the billable tokens that
 	// ran below the session model plus the requested-model fallback apart
 	// (readout.RoutingTokens). Never summed.

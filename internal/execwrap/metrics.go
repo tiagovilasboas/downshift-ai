@@ -269,12 +269,24 @@ func Append(path string, ev Event) error {
 // Summarize. Callers that only need totals should use Summarize instead. Each
 // run whose Kept id was read back carries its RetrievedBytes.
 func ReadEvents(path string) ([]Event, error) {
+	evs, _, err := ReadEventsStats(path)
+	return evs, err
+}
+
+// ReadEventsStats is ReadEvents plus how complete the read was: malformed and
+// over-long lines skipped, and files that could not be read. A read that lost
+// either is partial, and a surface must not show its totals as complete.
+func ReadEventsStats(path string) ([]Event, ReadStats, error) {
 	var out []Event
-	err := scanLog(path, func(line []byte) {
+	bad := 0
+	st, err := scanLogStats(path, func(line []byte) {
 		var ev Event
 		if json.Unmarshal(line, &ev) == nil {
 			out = append(out, ev)
+		} else {
+			bad++
 		}
 	})
-	return applyLogged(out, path), err
+	st.SkippedLines += bad
+	return applyLogged(out, path), st, err
 }

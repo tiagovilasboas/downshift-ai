@@ -1027,6 +1027,8 @@ From vendor pages, not a live run. The write-up is in the maintainer's private r
 | codex | system part in `session_meta` only; tool definitions are not logged | not available yet (partial reader planned) |
 | cursor, opencode, kiro, kirocrew, antigravity | no readable request log is known | cannot provide it: empty `ContextLogFormat` |
 
+The same read feeds `downshift report`'s `own_context_estimated`: the estimated cache reads of Downshift's own MCP tool definitions in context, next to the tool-deny estimate. It exists wherever the row above does (claude-code); a harness with an empty `ContextLogFormat` is computed as nothing and prints no line. Skills, MCP instructions and mod agents are not measured on any harness.
+
 ### Unused built-in tools (`ToolDenyKey`, 2026-12-09)
 
 `downshift doctor` also prints one `unused-tools` row (a warning with a fix when an unused tool is not yet in the user or current-directory deny list, otherwise `ok`; the [tools-deny study](../evidence/tools-deny-study-2026-12-09.md) found cache reads -32.8%, billable unchanged): the built-in tools the log shows loaded in full but never called in any session of the last 30 days, main and subagent, with their size per turn. It needs at least 10 sessions with a tool list; MCP tools, deferred tools and `ToolDenyProtected` are never listed. Which harnesses have the row is data: `HarnessCapabilities.ToolDenyKey` (`permissions.deny` for claude-code).
@@ -1053,6 +1055,20 @@ A session-scoped report nets the context Downshift added only when the row carri
 | `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
 | `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
 | `added_mcp` | none: the MCP server knows no session or harness | every harness that calls the Downshift MCP tools; counted in all-time and window scopes under harness `unknown` |
+
+## Next steps (`report`, `session`, 2026-12-10)
+
+`downshift report` and `downshift session` print a short Next steps block ([report guide](../guides/report.md#next-steps)). Each step is computed for every harness from shared data and kept only where the harness can honor it, read from `HarnessCapabilities`:
+
+| Step | Needs | claude-code | cursor | codex | kiro | kirocrew | antigravity | opencode |
+|---|---|---|---|---|---|---|---|---|
+| Deny unused built-in tools (report only) | `ContextLogFormat`, `ToolDenyKey` | yes | no | no | no | no | no | no |
+| Unused MCP server (report only) | `ContextLogFormat` | yes | no | no | no | no | no | no |
+| Commands left unwrapped in a pipe or chain | `CanRewriteShellCommand` | yes (post-run still cuts large outputs) | yes | yes | no | no | yes | yes |
+| Main-session work on a frontier model | `MainWorkObserved`, `CanRewriteModel` | yes | no | no | no (no model rewrite) | no | no | no |
+| Child effort | `CanApplyEffort` and a recorded child effort | yes | no | computed, empty: no usage record carries the child's effort | no | no | no | no |
+
+A harness marked no gets no step; Downshift never applies any of them for you.
 
 ## Revalidation
 

@@ -19,6 +19,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	fmt.Fprintf(w, "# Downshift report (%s)\n\n", scope)
 	fmt.Fprintf(w, "_%s_\n\n", reportBuildLine(out.Version, out.Commit))
 	printReportHead(w, out)
+	printNextStepsMarkdown(w, out)
 	printSummaryMarkdown(w, out.Summary, out.Numbers.Ledger.CompactorEstimate)
 	if n := out.Numbers.Compactor.RetrievedBytes; n > 0 {
 		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, already subtracted from the savings above._\n\n", n)
@@ -36,6 +37,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	for _, e := range out.ToolDeny {
 		fmt.Fprintf(w, "_%s._\n\n", toolDenyText(e))
 	}
+	printOwnContextMarkdown(w, out)
 	fmt.Fprintln(w)
 	printCompactionDetailMarkdown(w, out.CompactionDetail)
 	readout.PrintRoutingSectionMarkdown(w, out.Report.Routing)

@@ -1,7 +1,7 @@
 exit: 0
 --- stdout ---
 {
-  "schema": 3,
+  "schema": 4,
   "window_days": 30,
   "generated_at": "<TIME>",
   "routed": {
@@ -15,6 +15,15 @@ exit: 0
     "compactor_avoided": 0
   },
   "harnesses": [],
+  "data_quality": {
+    "window": "last 30 days",
+    "honor_state": "none",
+    "post_run_cuts": 0,
+    "post_run_checked": 0,
+    "checked_at": "",
+    "skipped_lines": 0,
+    "failed_files": 0
+  },
   "note": "Counts and token totals only: no prompts, paths, ids, model names, hostnames or usernames. Single-user dogfood, directional, not billing."
 }
 --- stderr ---

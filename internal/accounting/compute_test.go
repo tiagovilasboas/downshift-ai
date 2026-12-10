@@ -127,7 +127,7 @@ func TestCompute_DisplayNamesTheWindow(t *testing.T) {
 	if !strings.HasPrefix(n.Display.TokensSaved, "Tokens saved (estimate): ") || !strings.Contains(n.Display.TokensSaved, "last 30 days") {
 		t.Errorf("display = %q, want the estimate and its window", n.Display.TokensSaved)
 	}
-	if got := Compute(nil, nil, Scope{Kind: ScopeAll}).Display.TokensSaved; !strings.Contains(got, "all time") {
+	if got := Compute(nil, nil, Scope{Kind: ScopeAll}).Display.TokensSaved; !strings.Contains(got, "retained log") {
 		t.Errorf("all-scope display = %q", got)
 	}
 }
@@ -158,7 +158,7 @@ func TestDisplay_ShortAndScopeLabel(t *testing.T) {
 	}{
 		{Scope{Kind: ScopeDays, Days: 30}, "last 30 days"},
 		{Scope{Kind: ScopeSession, SessionHash: "abc"}, "this session"},
-		{Scope{Kind: ScopeAll}, "all time"},
+		{Scope{Kind: ScopeAll}, "retained log"},
 	}
 	for _, s := range scopes {
 		t.Run(s.want, func(t *testing.T) {

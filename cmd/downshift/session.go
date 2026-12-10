@@ -73,9 +73,9 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 
 	opt := readout.TreeOptions{Paused: telemetry.SessionPaused(hash)}
 	treeView := readout.BuildSessionTree(events, hash, opt)
-	wm := sessionWorkingMemory(events, hash)
+	wm, view := sessionWorkingMemory(events, hash)
 	if *asJSON {
-		out, err := json.MarshalIndent(sessionTreeJSON{SessionTreeView: treeView, WorkingMemory: &wm}, "", "  ")
+		out, err := json.MarshalIndent(sessionTreeJSON{SessionTreeView: treeView, WorkingMemory: &wm, DataQuality: view.Quality(wm.Scope)}, "", "  ")
 		if err != nil {
 			fmt.Fprintf(stderr, "downshift session: %v\n", err)
 			return 1
@@ -86,21 +86,25 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 	fmt.Fprint(stdout, treeView.Render())
 	if wm.Line != "" {
 		fmt.Fprintln(stdout, wm.Line)
+		view.printNotes(stdout, wm.Scope)
 	}
+	printSessionNextSteps(stdout, events)
 	return 0
 }
 
 type sessionTreeJSON struct {
 	readout.SessionTreeView
 	WorkingMemory *accounting.WorkingMemory `json:"working_memory,omitempty"`
+	DataQuality   accounting.DataQuality    `json:"data_quality"`
 }
 
 // sessionWorkingMemory is the working-memory indicator of the session shown
 // by the tree, never a multi-session total: the tree is one session's view.
-func sessionWorkingMemory(events []telemetry.Event, hash string) accounting.WorkingMemory {
-	execEvents, _ := accounting.ReadExecEvents()
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: loadTokenCalibration()})
-	return accounting.BuildWorkingMemory(nums)
+func sessionWorkingMemory(events []telemetry.Event, hash string) (accounting.WorkingMemory, execView) {
+	scope := accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: loadTokenCalibration()}
+	view := readExecView(scope)
+	nums := accounting.Compute(events, view.Events, scope)
+	return accounting.BuildWorkingMemory(nums), view
 }
 
 func sessionPauseResume(hash string, pause bool, stdout, stderr io.Writer) int {

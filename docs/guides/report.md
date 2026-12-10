@@ -110,6 +110,38 @@ section. The quota follows under `QUOTA USED PER HARNESS`.
 The report states no saving and flags no verdict. It describes the routed spawns of the window; a
 small window is small, so read the counts next to every rate.
 
+## Next steps
+
+Right after the Summary (`NEXT STEPS` in `--text`, `next_steps` in `--json`) the report lists at most five actions
+that would save this machine the most tokens, each with the command when one is verified and the gain with its unit
+and basis: `measured here` (counted in your logs), `estimated here` (your logs and the calibrated characters-per-token
+ratio) or `study evidence` (a published result, not your saving). Steps with a token figure come first, largest first;
+counts and study evidence follow. Nothing is invented: a step whose data is missing is left out, and when nothing
+applies one line says so. When a log read was cut short by the time budget, a note says the list may be incomplete
+(`next_steps_partial`).
+
+| Step | Data | Gain shown |
+|---|---|---|
+| Deny unused built-in tools (`downshift tools deny-unused --scope user --dry-run`) | the doctor unused-tools evidence: the newest 100 sessions of 30 days, tools not yet denied | cache-read tokens per turn, estimated; not billable tokens ([study](../evidence/tools-deny-study-2026-12-09.md)) |
+| An MCP server loaded in full and never called | the same read; the largest server carried in at least 10 sessions with zero calls | cache-read tokens per turn, estimated; you disable or defer it in the harness, Downshift does not |
+| Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; no token estimate (run alone, the command is wrapped; on Claude Code the post-run hook still cuts large outputs) |
+| Main-session work on a frontier model | the main-session mechanical work log | calls, measured; delegate with a `[tier=small]` prompt |
+| Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` on two tasks ([study](../evidence/effort-study-2026-12-10.md)); shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
+
+`downshift session` prints the same block under the tree without the two tool steps, which need the transcript
+read and stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
+
+## Checked and partial figures
+
+`report` is the one command that checks post-run cuts against the harness transcripts, and
+it caches the verdicts so `stats`, `session`, the session panel and `export` show the same
+net afterwards and say "checked <when>". Before the first report they show the gross figure
+and say "Not yet checked". With `--days=0` the window is the retained log (rotated
+generations), labelled "retained log, since <date>", not all time. When log lines were
+skipped or a file could not be read, the report prints "Partial totals: ..." on stderr and
+`--json` carries `data_quality` (`honor_check`, `log_read`). Details:
+[accounting](../reference/accounting.md).
+
 ## Compaction detail
 
 The default output is markdown: the same sections as `--text`, as headings and tables a harness
@@ -165,6 +197,19 @@ section, and are not repeated here.
   `premium_preserved_pct` and the tier `pct` shares are 0-100.
 
 Read the shares next to the counts: a small window is small.
+
+## Downshift's own context
+
+Right after the tool-deny line, `downshift report` (text and markdown) prints the cost
+side: `Downshift's own context (estimated)`, the cache-read tokens its MCP tool
+definitions put in the main sessions' context over the turns they covered, and, when
+both sides have a token figure, one net phrase (avoided by deny minus own cost; an
+estimate of estimates). Skills, MCP instructions and mod agents are not measured, and
+the line says so. It is cache reads, not billable tokens, and is in no total. `--json`
+carries it as `own_context_estimated` (`per_turn_chars`, `per_turn_tokens`,
+`cache_read_tokens`, `turns`, `sessions`, `truncated`). `downshift doctor` shows the same
+share in the `fixed context` row; to set Downshift up without the MCP server, use
+`downshift setup --no-mcp`. Method: [accounting.md](../reference/accounting.md#downshifts-own-context-estimated).
 
 ## The JSON report
 

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +37,7 @@ func TestBuildReportData_FromGoldenFixture(t *testing.T) {
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: 0}
 	d := buildReportData(fixtureReportOut(t, scope), scope)
 
-	if d.Header.Label != "all time" || d.Header.Commands != 1 || d.Header.Compacted != 1 {
+	if !strings.HasPrefix(d.Header.Label, "retained log") || d.Header.Commands != 1 || d.Header.Compacted != 1 {
 		t.Errorf("header = %+v", d.Header)
 	}
 	rows := map[string]harnessSummary{}

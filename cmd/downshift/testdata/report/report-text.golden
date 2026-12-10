@@ -1,6 +1,6 @@
 downshift dev
 
-COMPACTION SAVINGS PER HARNESS (all time; tokens kept out of the context, per harness, never summed)
+COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out of the context, per harness, never summed)
    claude-code    1.0k tokens saved
       output cut                           91% (3.9 KiB of 4.3 KiB)
       runs · compacted                     1 · 1
@@ -11,9 +11,12 @@ COMPACTION SAVINGS PER HARNESS (all time; tokens kept out of the context, per ha
    Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
    no events: antigravity, codex, cursor, kiro, kirocrew, opencode
 
+NEXT STEPS (the actions that would save the most here)
+   Nothing to suggest: no step applies to the data in this window.
+
 Current harness: claude-code
 
-Routed spawns, all time
+Routed spawns, retained log
 
 group      spawns   ended  completed  billable/completed    rework
 routed          6       1          1                1.5k      0.0%
@@ -53,7 +56,7 @@ routed          2       0          0                   -         -
 Routing tokens, by harness (billable = input + output + cache write)
   tokens not observed in this window
 
-📦 COMPACTOR (all time)
+📦 COMPACTOR (retained log, since 2026-10-01)
    Commands: 1 · Compacted: 1
 
 COMPACTION DETAIL PER HARNESS (tokens are an estimate, estimate: saved bytes / 4, not calibrated; avoided is gross, before read-back and unverified cuts)
@@ -63,7 +66,7 @@ COMPACTION DETAIL PER HARNESS (tokens are an estimate, estimate: saved bytes / 4
       inside other: program                           runs output tokens net saved  lines per run
                     unknown (before head telemetry)      1          1.1k       91%  -
 
-EFFICIENCY PER HARNESS (all time)
+EFFICIENCY PER HARNESS (retained log, since 2026-10-01)
    More work done, less premium intelligence consumed. Compactor tokens: see the section above.
    claude-code: 6 spawns
       premium preserved: 100% (1 of 1 completed tasks ran below frontier)
@@ -78,7 +81,7 @@ OUTCOMES BY ORIGIN (observational)
    Observational: origins are not randomized, so this does not show that a cheaper model causes fewer or more failures.
    unattributed (small sample, n<30): n=8 accepted=1 checked=0% check_failed=0 reworked+errored=0 unknown=7
 
-WHY SPAWNS CHANGED (all time)
+WHY SPAWNS CHANGED (retained log, since 2026-10-01)
    claude-code: 6 spawns
       by verdict: hint_down 1 · kept 1 · profile 1 · refused_config 1 · rule 1
       top reasons: hint_down 1 · kept 1 · profile:cheap-reader 1 · refused_config:unknown_profile 1 · rule:fast-lane 1
@@ -88,7 +91,7 @@ WHY SPAWNS CHANGED (all time)
       top reasons: held_unknown:no_candidate 1 · kept 1
    no events: antigravity, cursor, kiro, kirocrew, opencode
 
-MAIN SESSION MECHANICAL WORK (all time; read/search/shell calls a small-tier subagent could take, per harness, never added)
+MAIN SESSION MECHANICAL WORK (retained log, since 2026-10-01; read/search/shell calls a small-tier subagent could take, per harness, never added)
    claude-code    main session: 0 read/search/shell calls, 0 on a frontier model
    cursor         unobserved
    codex          unobserved
@@ -97,7 +100,7 @@ MAIN SESSION MECHANICAL WORK (all time; read/search/shell calls a small-tier sub
    antigravity    unobserved
    opencode       unobserved
 
-QUOTA USED PER HARNESS (all time)
+QUOTA USED PER HARNESS (retained log, since 2026-10-01)
    harness        quota used (5h · week)
    claude-code    unknown
    codex          unknown

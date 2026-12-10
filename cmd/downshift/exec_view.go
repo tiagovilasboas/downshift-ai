@@ -1,0 +1,75 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+)
+
+// execView is the exec log as a surface shows it: the rows, how completely
+// they were read, and how far the post-run cuts are verified. Every surface
+// reads the log through it, so they agree on the net and say the same words
+// about what they could not check.
+type execView struct {
+	Events []execwrap.Event
+	Read   execwrap.ReadStats
+	Honor  accounting.HonorState
+	scope  accounting.Scope
+	now    time.Time
+}
+
+// readRawExecView reads the log with no cached verdicts: the report, which runs
+// the real check itself, starts here.
+func readRawExecView(scope accounting.Scope) execView {
+	evs, st, _ := accounting.ReadExecEventsStats()
+	return execView{Events: evs, Read: st, scope: scope, now: time.Now()}
+}
+
+// readExecView reads the log and applies the verdicts the last `report` cached
+// to the rows of scope, the fast path of stats, session, the panel and export.
+func readExecView(scope accounting.Scope) execView {
+	v := readRawExecView(scope)
+	v.Events, v.Honor = accounting.ApplyCachedHonor(v.Events, accounting.LoadHonorCache(), scope, v.now)
+	return v
+}
+
+// withHonorChecked records that the real check ran on evs (days is the report
+// window): its verdicts go to the cache and the state reads "checked".
+func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
+	v.Events = evs
+	var since time.Time
+	if days > 0 {
+		since = v.now.Add(-time.Duration(days) * 24 * time.Hour)
+	}
+	fresh := accounting.HonorVerdictsOf(evs, since, v.now)
+	_ = accounting.SaveHonorCache(fresh, evs) // best effort: a failed write only leaves the fast surfaces unchecked
+	v.Honor = accounting.HonorStateOf(accounting.ScopeExec(evs, v.scope, v.now), fresh)
+	return v
+}
+
+// Quality is the JSON block and note lines of the view's figures.
+func (v execView) Quality(window string) accounting.DataQuality {
+	return accounting.DataQualityOf(v.Honor, v.Read, window)
+}
+
+// printNotes prints the check state and partial-read lines under a surface's
+// totals.
+func (v execView) printNotes(w io.Writer, window string) {
+	for _, line := range v.Quality(window).Lines() {
+		fmt.Fprintln(w, line)
+	}
+}
+
+// printReadNote prints only the partial-read line: the report shows the honor
+// counts itself.
+func (v execView) printReadNote(w io.Writer) {
+	if note := accounting.ReadNote(v.Read); note != "" {
+		fmt.Fprintln(w, note)
+	}
+}

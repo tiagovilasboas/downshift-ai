@@ -9,14 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `downshift report` and `downshift session` print a Next steps block: at most five actions that would save the most tokens here (deny unused built-in tools, an MCP server never called, commands left unwrapped in a chain, main-session work on a frontier model, child effort), each with the command when verified and the gain with its unit and basis (measured here, estimated here or study evidence). `next_steps` in `report --json`. A step with no data is left out.
+- `downshift report` shows the cost side next to the tool-deny estimate: the cache reads Downshift's own MCP tool definitions put in context (`own_context_estimated` in `--json`), labelled as an estimate, kept out of every total, with one net phrase when both sides have a token figure. Skills, MCP server instructions and the agents mod are not measured and the line says so. It shares the tool-deny transcript read.
+
 ### Changed
 
+- `stats`, `session`, the session panel (and `--brief`) and `export` show the same net as `report` once a report has run: `report` caches its post-run verdicts (`honor-cache.json`, hashed row keys only) and the fast surfaces subtract the unproven cuts and say "checked <when>"; before that they say "Not yet checked" in the same words, in `--brief` and `export` too (`data_quality` in the JSON; export schema 4).
+- The label for a whole-log window is "retained log, since <date>", not "all time": the log is trimmed by rotation.
 - The results of Downshift's own MCP tools (for example `providers` before each spawn) are logged as added context (`added_mcp`) and subtracted from net savings; `retrieve` is left out because its read-back is already netted. The added-context line names each kind (`added_by_kind` in `--json`).
 - A `Read(offset, limit)` that brings back lines an earlier cut of the same file omitted, in the same session within 10 minutes, is netted like a `downshift retrieve`, never by more than the cut saved.
 - README evidence table leads with the three December whole-session results, each with its study's caveat.
 
 ### Fixed
 
+- The exec log reader no longer stops at a line over 64 KiB or at an unreadable file, which dropped every newer row; it skips over-long (1 MiB) and malformed lines, keeps reading, and every surface that prints totals says when lines were skipped or a file could not be read (`data_quality.log_read`).
 - A repeated Read of a file that was middle-cut is cut again; it no longer answers "unchanged, already read" for lines the model never received.
 - MCP doc dedup compares content, not only tool and arguments, before answering "already loaded".
 - `downshift report`: direct runs (`downshift compact` called by hand) no longer leak into per-harness figures. The family detail, the styled card (`tokens_by_harness`, `compaction_by_harness`), `--daily` and `--history` now keep them in their own `direct` group, as the per-harness row and the headline already did. On one 30-day log the claude-code family total went from 44.3M to 14.3M tokens, the same as the headline's source.

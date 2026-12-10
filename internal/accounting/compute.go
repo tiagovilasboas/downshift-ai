@@ -32,9 +32,13 @@ type Scope struct {
 	// Calibration is the bytes per token behind every token estimate of the
 	// scope; the zero value is not calibrated and divides by 4.
 	Calibration tokencalib.Calibration `json:"-"`
+	// Since is the date (YYYY-MM-DD) of the oldest row a whole-log scope
+	// covers, set by Compute; it makes the label say how far back the retained
+	// log goes.
+	Since string `json:"since,omitempty"`
 }
 
-// Label names the window for people: "last 30 days", "this session", "all time".
+// Label names the window for people: "last 30 days", "this session", "retained log, since 2026-08-01".
 func (s Scope) Label() string {
 	switch {
 	case s.Kind == ScopeSession:
@@ -42,7 +46,10 @@ func (s Scope) Label() string {
 	case s.Kind == ScopeDays && s.Days > 0:
 		return fmt.Sprintf("last %d days", s.Days)
 	}
-	return "all time"
+	if s.Since != "" {
+		return "retained log, since " + s.Since
+	}
+	return "retained log"
 }
 
 // Numbers is what every surface shows for one Scope. Counts and tokens only:
@@ -125,7 +132,7 @@ type Display struct {
 	TokensSaved string `json:"tokens_saved"`
 	// TokensSavedShort is the estimate in the CLI token format ("20.7M"), "0" when zero.
 	TokensSavedShort string `json:"tokens_saved_short"`
-	// ScopeLabel is Scope.Label(): "last 30 days", "this session", "all time".
+	// ScopeLabel is Scope.Label(): "last 30 days", "this session", "retained log, since 2026-08-01".
 	ScopeLabel string `json:"scope_label"`
 	Routing    string `json:"routing"`
 	Compactor  string `json:"compactor"`
@@ -163,7 +170,7 @@ func computeAt(events []telemetry.Event, execEvents []execwrap.Event, retrievals
 // harness) applies the retrieval log once.
 func computeApplied(events []telemetry.Event, scopedExec []execwrap.Event, scope Scope) Numbers {
 	scoped := scopeTelemetry(events, scope)
-	n := Numbers{Scope: scope}
+	n := Numbers{Scope: withSince(scope, scoped, scopedExec)}
 	n.Routing = routingForScope(scoped, events, scope)
 	n.ModelSwitched, n.EffortChanged, n.Held, n.HeldGuardrail, n.UpshiftNotApplied = countSpawns(scoped)
 	hook, direct := splitDirect(scopedExec)

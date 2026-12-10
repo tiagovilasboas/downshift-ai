@@ -59,6 +59,23 @@ and not in the second.
   `TestSensorLogNeverReachesAccountingTotals` checks that a sensor record leaves `Compute`
   unchanged. The exec ledger is the only source of cut bytes.
 
+## Downshift's own context (estimated)
+
+The ledger has two estimated sides, both cache reads and both kept out of every
+measured total. `tool_deny_estimated` is what denied built-in tools avoided;
+`own_context_estimated` (`accounting.EstimateOwnContext`) is what Downshift's own
+definitions cost by sitting in the main sessions' context. It takes the same single
+`fixedcontext.Collect` read as the tool-deny estimate and sums, over the main
+sessions of the window that carried them, the median length of the parts the adapter
+classified as `KindOwnTools` (for Claude Code the `mcp__downshift__*` and plugin
+`plugin_downshift_*` tool definitions loaded in full) times their turns, over the
+calibrated chars-per-token ratio. A truncated read sets `truncated` (a lower bound);
+no turns, or no own definition in any log, prints nothing; no ratio keeps characters.
+What it cannot see: MCP server instructions (inside the system prompt, not separable),
+installed skills and the agents mod, and tools the harness defers (they cost nothing
+until used). The line says so; no size is guessed. When both sides have a token figure
+the report adds one net phrase, an estimate of estimates over different turns.
+
 ## Scopes
 
 `accounting.Compute` takes one scope for every surface: `ScopeDays` (last N days),
@@ -136,9 +153,44 @@ workspace, is unverified. On Claude Code the common real case is an output above
 preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
-honored. Only `report` runs the check; `stats` and the session panel stay gross of it and
-say so: `stats` prints a one-line note when the log has post-run cuts, and the panel JSON
-carries `honor_checked: false` with an `honor_hint` pointing at `downshift report`.
+honored. Only `report` runs the check, because it reads transcripts (about 6 s). It
+leaves its verdicts in `honor-cache.json` under the state directory: one entry per
+post-run row, keyed by a hash of the row (timestamp, harness, session, tool use, kept id,
+bytes), holding a one-letter verdict and the time checked, never a path or prompt, written
+atomically and pruned to the rows still in the log. `stats`, `session`, the session panel
+(and `--brief`) and `export` read it back with no transcript read
+(`accounting.ApplyCachedHonor`), so over the same window they show the report's net. They
+say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
+the transcripts (<when>)" when every cut in the window has a verdict (<when> is the oldest
+check), "partly checked (<when>): N of M verified" when some do, and "Not yet checked:
+post-run cuts count as saved here until `downshift report` verifies them" when none does
+(the gross figure). A row logged after the last report has no verdict, so it counts as
+saved and the state reads "partly checked" until `report` runs again. The JSON carries the
+same as `data_quality.honor_check` (`state`: `checked`, `partial`, `not_checked` or `none`;
+`post_run_cuts`, `checked`, `checked_at`, `note`); the panel also keeps `honor_checked` and
+`honor_hint`, `--brief` carries `tokens_saved_scope` and `data_quality`, and `export`
+(schema 4) carries `data_quality` (`window`, `honor_state`, `post_run_cuts`,
+`post_run_checked`, `checked_at`, `skipped_lines`, `failed_files`).
+
+### Partial reads
+
+The exec log reader keeps going past what it cannot use: a line longer than 1 MiB is
+skipped (the old reader stopped at 64 KiB and lost every later row and file), a malformed
+line is skipped, and a log file that cannot be read does not stop the newer generations
+or the live log. `execwrap.ReadEventsStats` returns the counts (`skipped_lines`,
+`failed_files`). Every surface that prints totals adds one line when either is above zero
+("Partial totals: N log line(s) skipped, M log file(s) unreadable; the figures may be
+incomplete.") and puts the counts in `data_quality.log_read` (`report --json`,
+`stats --export`, `session --json`, the panel, `export`). `report` prints the line on
+stderr. The event log (`events.jsonl`) is read by `telemetry` and is not covered by these
+counts.
+
+### The window label
+
+A scope with no day limit (`--days=0`) covers the retained log: the rotated generations
+(up to six of 10 MiB) and the live file, not everything ever logged. Its label is
+"retained log, since <oldest row date>" (`Scope.Since`, set by `Compute`), never "all time".
+The telemetry routing tables say "retained log" without a date.
 
 ### Why a row is under the `unknown` harness
 

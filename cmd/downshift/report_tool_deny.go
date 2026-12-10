@@ -27,22 +27,20 @@ const toolDenySessions = 300
 // settings deny a bare tool name, so a machine with no deny pays nothing. Sizes come from sessions up to fixedContextDays back, so a
 // tool denied inside a short window still has one. A harness with nothing to
 // price is left out. Read only; paths stay in memory.
-func toolDenyEstimates(home string, days int, now time.Time, calib tokencalib.Calibration) []accounting.ToolDenyEstimate {
+func toolDenyEstimates(home string, days int, now time.Time, calib tokencalib.Calibration, cache fixedSessionCache) []accounting.ToolDenyEstimate {
 	out := []accounting.ToolDenyEstimate{}
 	if home == "" {
 		return out
 	}
-	back := max(days, fixedContextDays)
 	for _, h := range core.AllHarnessCaps() {
-		read, ok := fixedContextReaders[h.Caps.ContextLogFormat]
+		_, ok := fixedContextReaders[h.Caps.ContextLogFormat]
 		if !ok || h.Caps.ToolDenyKey == "" || !anyToolDenied(h.Caps, home) {
 			continue
 		}
-		root := filepath.Join(home, filepath.FromSlash(h.Caps.ContextLogDir))
-		got, _, truncated := fixedcontext.Collect(root, now.AddDate(0, 0, -back), toolDenySessions, now.Add(fixedContextBudget), read)
+		got := cache.collect(h, home, days, now)
 		est := accounting.EstimateToolDeny(accounting.ToolDenyInput{
-			Harness: h.Harness, Sessions: got, Denied: sessionDenyList(h.Caps, home, got),
-			Since: now.AddDate(0, 0, -days), Calibration: calib, Truncated: truncated || len(got) >= toolDenySessions,
+			Harness: h.Harness, Sessions: got.sessions, Denied: sessionDenyList(h.Caps, home, got.sessions),
+			Since: now.AddDate(0, 0, -days), Calibration: calib, Truncated: got.truncated,
 		})
 		if est.Turns > 0 {
 			out = append(out, est)
