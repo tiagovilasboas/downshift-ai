@@ -13,14 +13,15 @@ var testCaps = OutputCaps{"h": {DeliveryShell: {
 }}}
 
 // oldNet is the formula before the harness limit: the raw cut minus every
-// subtraction. The uncapped figure must equal it.
+// subtraction, the read-back netted only up to the counted cut. The uncapped
+// figure must equal it.
 func oldNet(e Event) int64 {
 	cut := max(0, e.RawBytes-e.EmittedBytes)
 	kept := cut
 	if e.Honor == HonorNotFound || e.Honor == HonorUnverified || e.Honor == HonorNoTranscript {
 		kept = 0
 	}
-	return kept - e.RetrievedBytes - e.AddedBytes
+	return kept - min(e.RetrievedBytes, kept) - e.AddedBytes
 }
 
 func TestBaselineCutAndNet(t *testing.T) {
@@ -45,8 +46,8 @@ func TestBaselineCutAndNet(t *testing.T) {
 		{"context compress is unchanged", Event{Entry: EntryContextCompress, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
 		{"added row is unchanged", Event{Entry: EntryAddedNudge, Harness: "h", Passthrough: PassthroughAdded, AddedBytes: 300}, 0, 0, -300, false},
 		{"small read-back is absorbed by the hidden part", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, RetrievedBytes: 500}, 2000, 1500, 1500, false},
-		{"full read-back: net as negative as before, not more", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, RetrievedBytes: 100000}, 2000, 1500, -500, false},
-		{"not-found row with read-back", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 29000, EmittedBytes: 500, Honor: HonorNotFound, RetrievedBytes: 1000}, 29000, 28500, -1000, false},
+		{"full read-back: netted down to zero, never below", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, RetrievedBytes: 100000}, 2000, 1500, 0, false},
+		{"not-found row with read-back: nothing counted, nothing taken back", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 29000, EmittedBytes: 500, Honor: HonorNotFound, RetrievedBytes: 1000}, 29000, 28500, 0, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -89,7 +90,7 @@ func TestSummarizeEventsBaselineTotals(t *testing.T) {
 	if s.UncappedSavedBytes != old {
 		t.Errorf("UncappedSavedBytes = %d, want the old total %d", s.UncappedSavedBytes, old)
 	}
-	if want := int64(1500 + 0 + 19500 - 500 - 300); s.SavedBytes != want {
+	if want := int64(1500 + 0 + 19500 + 0 - 300); s.SavedBytes != want {
 		t.Errorf("SavedBytes = %d, want %d", s.SavedBytes, want)
 	}
 	if s.CappedRuns != 3 || s.OverBaselineRuns != 1 || s.OverBaselineBytes != 3000 {
@@ -98,8 +99,11 @@ func TestSummarizeEventsBaselineTotals(t *testing.T) {
 	if s.BaselineBytes != 2000+2000+20000+2000 || s.RawCutBytes != 99500+95000+19500+99500 {
 		t.Errorf("baseline %d raw cut %d", s.BaselineBytes, s.RawCutBytes)
 	}
-	// GrossCutBytes = Saved + (Retrieved - RetrievedPastCap) + Added.
-	if got := s.SavedBytes + s.RetrievedBytes - s.RetrievedPastCapBytes + s.AddedBytes; got != s.GrossCutBytes {
+	if s.RetrievedPastCapBytes != 98000 || s.RetrievedPastCutBytes != 500 {
+		t.Errorf("past cap %d past cut %d, want 98000 and 500", s.RetrievedPastCapBytes, s.RetrievedPastCutBytes)
+	}
+	// GrossCutBytes = Saved + (Retrieved - RetrievedPastCap - RetrievedPastCut) + Added.
+	if got := s.SavedBytes + s.RetrievedBytes - s.RetrievedPastCapBytes - s.RetrievedPastCutBytes + s.AddedBytes; got != s.GrossCutBytes {
 		t.Errorf("gross cut identity: %d != %d", got, s.GrossCutBytes)
 	}
 	if s.Limit != (OutputLimit{InlineBytes: 30000, OverflowBytes: 2000}) || s.LimitMixed {

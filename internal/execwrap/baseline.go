@@ -115,25 +115,22 @@ func (e Event) CutBytes() int64 { return max(0, e.BaselineBytes()-e.EmittedBytes
 // cap: the figure every surface showed before the cap was applied.
 func (e Event) RawCutBytes() int64 { return max(0, e.RawBytes-e.EmittedBytes) }
 
-// chargedRetrievedBytes is the read-back counted against the run. Bytes read
-// back first cover the part of the cut the harness's cap would have hidden
-// anyway (the harness keeps that overflow for the model to read too), so a
-// read-back never makes a capped run's net lower than its uncapped net once
-// that net is negative.
-func (e Event) chargedRetrievedBytes() int64 {
-	return max(0, e.RetrievedBytes-(e.RawCutBytes()-e.CutBytes()))
-}
-
 // UncappedNetSavedBytes is NetSavedBytes against the whole raw output (no
 // harness cap): the figure reported before the cap, kept to reconcile.
 func (e Event) UncappedNetSavedBytes() int64 { return e.netAgainst(e.RawCutBytes(), e.RetrievedBytes) }
 
-// netAgainst is the net of one row for a gross cut and the read-back charged
-// to it: a cut the harness did not honor or the check could not confirm
-// counts zero, and read-back and added context are subtracted.
-func (e Event) netAgainst(cut, retrieved int64) int64 {
+// countedCut is the part of a gross cut the row counts as saved: zero when
+// the harness did not honor it or the check could not confirm it.
+func (e Event) countedCut(cut int64) int64 {
 	if e.withheldCut() {
-		cut = 0
+		return 0
 	}
-	return cut - retrieved - e.AddedBytes
+	return cut
+}
+
+// netAgainst is the net of one row for a gross cut and the read-back charged
+// to it: the counted cut minus the read-back netted against it and the added
+// context.
+func (e Event) netAgainst(cut, retrieved int64) int64 {
+	return e.countedCut(cut) - e.nettedRetrieved(cut, retrieved) - e.AddedBytes
 }

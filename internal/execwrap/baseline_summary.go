@@ -28,6 +28,12 @@ type BaselineTotals struct {
 	// cut the harness's limit hid anyway, so it is not charged
 	// (RetrievedBytes still shows all of it).
 	RetrievedPastCapBytes int64 `json:"retrieved_past_cap_bytes,omitempty"`
+	// RetrievedPastCutBytes is the read-back beyond each run's counted cut
+	// (Event.RetrievedPastCutBytes): read back from a run whose cut was zero
+	// after the baseline cap, not honored or unverified, or more than the run
+	// cut. Shown, not netted. Each byte read back is in exactly one of
+	// RetrievedPastCapBytes, RetrievedPastCutBytes and the part netted.
+	RetrievedPastCutBytes int64 `json:"retrieved_past_cut_bytes,omitempty"`
 	// Limit is the success limit of the capped rows, for the text; LimitMixed
 	// is true when rows carried different limits (several harnesses).
 	Limit      OutputLimit `json:"-"`
@@ -45,6 +51,7 @@ func (b *BaselineTotals) addBaseline(ev Event) {
 	b.BaselineBytes += base
 	b.RawCutBytes += ev.RawCutBytes()
 	b.RetrievedPastCapBytes += ev.RetrievedBytes - ev.chargedRetrievedBytes()
+	b.RetrievedPastCutBytes += ev.RetrievedPastCutBytes()
 	if ev.EmittedBytes > base {
 		b.OverBaselineRuns++
 		b.OverBaselineBytes += ev.EmittedBytes - base

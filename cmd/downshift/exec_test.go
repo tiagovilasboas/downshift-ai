@@ -148,12 +148,14 @@ func TestRunExec_CCROnByDefault(t *testing.T) {
 			if part.RetrievedBytes != wantBack || part.SavedBytes != wantNet {
 				t.Fatalf("after head: %+v (saved before %d, want net %d)", part, before.SavedBytes, wantNet)
 			}
-			// Reading everything back costs what was read beyond the cut.
+			// Reading everything back takes the run to zero, never below: the
+			// bytes past its cut are shown apart, not netted.
 			if code, got, errs := retrieve(id); code != 0 || got != rawSuite {
 				t.Fatalf("retrieve rc=%d err=%q\n got %q\nwant %q", code, errs, got, rawSuite)
 			}
 			after, _ := execwrap.Summarize(evPath)
-			if after.RetrievedBytes != part.RetrievedBytes+int64(len(rawSuite)) || after.SavedBytes != before.SavedBytes-after.RetrievedBytes {
+			if after.RetrievedBytes != part.RetrievedBytes+int64(len(rawSuite)) || after.SavedBytes != 0 ||
+				after.RetrievedPastCutBytes != after.RetrievedBytes-before.SavedBytes {
 				t.Fatalf("after full retrieve: %+v", after)
 			}
 		})

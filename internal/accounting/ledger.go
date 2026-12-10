@@ -65,7 +65,7 @@ func CompactorScopeLine(c Compactor, scope Scope) string {
 	}
 	line := fmt.Sprintf("Compactor (%s, all harnesses): %s", scope.Label(), cutFigures(c))
 	if c.RetrievedBytes > 0 {
-		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))
 	}
 	if c.AddedBytes > 0 {
 		line += fmt.Sprintf(" · %s added context%s", FormatBytes(c.AddedBytes), addedKindsText(c.AddedByKind))
@@ -84,7 +84,7 @@ func DirectScopeLine(c Compactor, scope Scope) string {
 	line := fmt.Sprintf("Direct runs (%s, no session, not in the figures above): %s, ~%s tokens",
 		scope.Label(), cutFigures(c), readout.ShortTokens(c.Tokens))
 	if c.RetrievedBytes > 0 {
-		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))
 	}
 	return line + notRunsText(c)
 }

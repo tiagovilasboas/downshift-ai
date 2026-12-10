@@ -51,8 +51,9 @@ type Summary struct {
 	FoldedRuns       int64 `json:"folded_runs,omitempty"`
 	FoldedSavedBytes int64 `json:"folded_saved_bytes,omitempty"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context for
-	// the runs counted here. SavedBytes is already net of all of it: it is the
-	// gross cut minus RetrievedBytes (see Event.NetSavedBytes).
+	// the runs counted here. SavedBytes is net of the part netted against each
+	// run's counted cut: RetrievedBytes - RetrievedPastCapBytes -
+	// RetrievedPastCutBytes (see Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// RetrievedPct is the share of the raw cut (RawCutBytes) pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
@@ -265,7 +266,8 @@ func SummarizeEvents(evs []Event) Summary {
 	if s.RetrievedBytes > 0 && rawCut > 0 {
 		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(rawCut))
 	}
-	// GrossCutBytes = SavedBytes + (RetrievedBytes - RetrievedPastCapBytes) +
+	// GrossCutBytes = SavedBytes + (RetrievedBytes - RetrievedPastCapBytes -
+	// RetrievedPastCutBytes) +
 	// AddedBytes + NotHonoredBytes + UnverifiedBytes.
 	s.GrossCutBytes = grossCut
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken

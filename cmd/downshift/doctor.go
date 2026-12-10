@@ -167,6 +167,9 @@ type doctorReport struct {
 	home    string
 	width   int
 	harness string
+	// wired counts harnesses whose hooks or generated files were checked. A row
+	// tagged with a harness is not proof: context checks carry one too.
+	wired int
 }
 
 func (r *doctorReport) add(c doctorCheck) {
@@ -183,14 +186,7 @@ func (r *doctorReport) add(c doctorCheck) {
 }
 
 // anyHarnessChecked reports whether at least one harness had a hook file.
-func (r *doctorReport) anyHarnessChecked() bool {
-	for _, c := range r.Checks {
-		if c.Harness != "" {
-			return true
-		}
-	}
-	return false
-}
+func (r *doctorReport) anyHarnessChecked() bool { return r.wired > 0 }
 
 // pluginInstallHint names the plugin alternative for every target that
 // declares one (data on setup.Targets; doctor names no harness itself).
@@ -271,6 +267,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 			if !checkGeneratedFiles(add, env.Home, harness) {
 				rep.NotDetected = append(rep.NotDetected, harness)
 			} else {
+				rep.wired++
 				bridgeEvidence(rep, env, nc, pathBin, events)
 			}
 			continue
@@ -279,8 +276,10 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 			rep.Inactive = append(rep.Inactive, nc.Harness)
 			continue
 		}
+		rep.wired++
 		checkHarness(rep, env, nc, wiring, pathBin, events)
 	}
+	checkAnyHooks(rep, env)
 	if env.Cat != nil {
 		unknown := env.Cat.EffortUnknownModels()
 		rep.EffortUnknownCount = len(unknown)

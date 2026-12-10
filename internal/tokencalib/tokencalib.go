@@ -52,12 +52,19 @@ func (s Step) Usable() bool {
 
 // Calibration is the measured ratio, the usable steps behind it, the log
 // format it came from and when it was measured. BytesPerToken is 0 when the
-// steps did not calibrate.
+// steps did not calibrate. Sessions and WindowDays describe the sample (the
+// session logs that gave steps, and how many days back they were read); a
+// cache written before they existed has zero. AsOf is the clock a surface
+// reads the cache at (set when it is loaded, never stored): with it, Label
+// and View carry the ratio's age and whether it is stale.
 type Calibration struct {
 	BytesPerToken float64   `json:"bytes_per_token"`
 	Steps         int       `json:"steps"`
+	Sessions      int       `json:"sessions,omitempty"`
+	WindowDays    int       `json:"window_days,omitempty"`
 	Source        string    `json:"source,omitempty"`
 	At            time.Time `json:"at"`
+	AsOf          time.Time `json:"-"`
 }
 
 // Calibrate is the median bytes per token over the usable steps. It is valid
@@ -125,24 +132,42 @@ func (c Calibration) Tokens(n int64) int64 {
 // calibrated".
 func (c Calibration) Label() string {
 	if c.Calibrated() {
-		return fmt.Sprintf("calibrated: %.1f bytes/token on %d of your steps", c.BytesPerToken, c.Steps)
+		return fmt.Sprintf("calibrated: %.1f bytes/token on %d of your steps%s", c.BytesPerToken, c.Steps, c.agePhrase())
 	}
 	return fmt.Sprintf("estimate: saved bytes / %g, not calibrated", Fallback)
 }
 
-// View is the ratio as surfaces print it in JSON.
+// View is the ratio as surfaces print it in JSON. The sample and age fields
+// are set only for a calibrated ratio: MeasuredAt (RFC 3339), and with a
+// clock (AsOf) AgeDays and Freshness ("fresh", or "stale" past StaleAfter).
 type View struct {
 	BytesPerToken float64 `json:"bytes_per_token"`
 	Calibrated    bool    `json:"calibrated"`
 	Steps         int     `json:"steps,omitempty"`
+	Sessions      int     `json:"sessions,omitempty"`
+	WindowDays    int     `json:"window_days,omitempty"`
 	Source        string  `json:"source"`
+	MeasuredAt    string  `json:"measured_at,omitempty"`
+	AgeDays       *int    `json:"age_days,omitempty"`
+	Freshness     string  `json:"freshness,omitempty"`
 }
 
-// View is c as JSON fields: the ratio used, whether it is calibrated, and its
-// source ("assumed" when it is the fallback).
+// View is c as JSON fields: the ratio used, whether it is calibrated, its
+// source ("assumed" when it is the fallback), its sample and its age.
 func (c Calibration) View() View {
 	if !c.Calibrated() {
 		return View{BytesPerToken: Fallback, Source: "assumed"}
 	}
-	return View{BytesPerToken: c.BytesPerToken, Calibrated: true, Steps: c.Steps, Source: c.Source}
+	v := View{BytesPerToken: c.BytesPerToken, Calibrated: true, Steps: c.Steps, Sessions: c.Sessions,
+		WindowDays: c.WindowDays, Source: c.Source}
+	if !c.At.IsZero() {
+		v.MeasuredAt = c.At.UTC().Format(time.RFC3339)
+	}
+	if days, ok := c.AgeDays(); ok {
+		v.AgeDays, v.Freshness = &days, FreshnessFresh
+		if c.StaleRatio() {
+			v.Freshness = FreshnessStale
+		}
+	}
+	return v
 }

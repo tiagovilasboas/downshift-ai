@@ -73,7 +73,7 @@ func (m Model) compactorLines(r Row, bars bool) []string {
 			fmt.Sprintf("%d via hook · %d direct", r.HookRuns, r.DirectRuns)),
 	}
 	if r.RetrievedBytes > 0 {
-		out = append(out, m.textRow("Read back", Bytes(r.RetrievedBytes), "with retrieve, already subtracted"))
+		out = append(out, m.textRow("Read back", Bytes(r.RetrievedBytes), "with retrieve, subtracted up to each run's counted cut"))
 	}
 	if r.AddedBytes > 0 {
 		out = append(out, m.textRow("Added context", Bytes(r.AddedBytes), "by Downshift, already subtracted"))

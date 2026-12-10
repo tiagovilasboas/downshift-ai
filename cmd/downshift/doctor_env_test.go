@@ -181,6 +181,7 @@ func TestDoctorNextStepWhenNothingWired(t *testing.T) {
 		t.Fatalf("missing next step:\n%s", out)
 	}
 	rep.add(doctorCheck{ID: "hooks wired", Harness: "a", Status: doctorOK, Detail: "x"})
+	rep.wired++
 	b.Reset()
 	rep.writeText(&b, false, false)
 	if strings.Contains(b.String(), "next: downshift setup") {

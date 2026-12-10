@@ -82,6 +82,7 @@ func compactorText(c Compactor) string {
 		} else {
 			text += fmt.Sprintf(" · Read back with retrieve: %d bytes", c.RetrievedBytes)
 		}
+		text += ReadBackApartText(c)
 	}
 	if c.AddedBytes > 0 {
 		text += fmt.Sprintf(" · Added context: %d bytes%s", c.AddedBytes, addedKindsText(c.AddedByKind))
@@ -90,6 +91,19 @@ func compactorText(c Compactor) string {
 		text += " · " + h
 	}
 	return text + prefixed(BaselineText(c))
+}
+
+// ReadBackApartText is ", 120.0 KiB of it not subtracted (past the cut
+// counted as saved or under the harness default)": the read-back the savings
+// figure does not net (RetrievedPastCapBytes + RetrievedPastCutBytes). A run's
+// read-back is netted only against the cut it counts as saved, so a saving
+// never counted is never taken back. "" when all of it was netted.
+func ReadBackApartText(c Compactor) string {
+	n := c.RetrievedPastCapBytes + c.RetrievedPastCutBytes
+	if n <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(", %s of it not subtracted (past the cut counted as saved or under the harness default)", FormatBytes(n))
 }
 
 // addedKindsText is " (added_advice 300, added_mcp 1200)": the added bytes by
