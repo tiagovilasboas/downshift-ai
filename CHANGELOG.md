@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The report headline says "N% of what the harnesses show by default cut", not "of output cut": the share is of the baseline. The family tables say everything their gross figure leaves out, the read-back line says only the charged part is subtracted, and the honor note says pre-run and direct runs are not checked against the transcript.
+- `downshift stats` and `downshift report --text` print the Net line (gross cut minus each subtracted term), as the markdown report does.
+- A run whose raw output fits the harness's inline limit while its emitted output does not is no longer charged a read-back it never had; a row with entry `unknown` is measured like a row with no entry. Neither shape occurs in the author's log.
 - A large output printed through the harness's shell tool is counted as the model saw it: over the inline limit, the harness shows its preview of it too (`Event.SeenBytes`), so such a passthrough is neither a cut nor context over the default.
 
 ## [0.33.0] - 2026-12-10

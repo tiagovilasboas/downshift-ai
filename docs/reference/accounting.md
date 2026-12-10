@@ -74,7 +74,7 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
   (`baseline_bytes`), the runs above the inline limit (`capped_runs`), and the
   read back the limit absorbed (`retrieved_past_cap_bytes`). `gross_cut_bytes` is the capped cut. Cut shares
-  (`cut_pct`, `net_saved_pct`, "N% of output cut") are of the baseline, not of
+  (`cut_pct`, `net_saved_pct`, "N% of what the harnesses show by default cut") are of the baseline, not of
   the raw output.
 
 - **Billable tokens** are a child's input, output and cache write tokens. Cache read is a
