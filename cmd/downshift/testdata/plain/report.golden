@@ -14,7 +14,7 @@ Tokens kept out of the context by the Compactor, with the run, read-back and sub
 
 No compaction events in this window.
 
-_No events: antigravity, claude-code, codex, cursor, kiro, kirocrew, opencode._
+_No hook events: antigravity, claude-code, codex, cursor, kiro, kirocrew, opencode._
 
 
 ## Routing: tokens on a lighter model, per harness
@@ -55,10 +55,10 @@ Read, search and shell calls a small-tier subagent could take.
 
 | harness | calls |
 |---|---|
-| claude-code | main session: 0 read/search/shell calls, 0 on a frontier model |
+| claude-code | unobserved |
 | cursor | unobserved |
 | codex | unobserved |
-| kiro | main session: 0 read/search/shell calls, 0 on a frontier model |
+| kiro | unobserved |
 | kirocrew | unobserved |
 | antigravity | unobserved |
 | opencode | unobserved |

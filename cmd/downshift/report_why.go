@@ -56,7 +56,7 @@ func printRoutingWhy(w io.Writer, why accounting.RoutingWhy) {
 		}
 	}
 	if rest := harnessesWithoutEvents(have); len(rest) > 0 {
-		fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
+		fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(rest, ", "))
 	}
 }
 

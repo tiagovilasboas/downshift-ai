@@ -45,22 +45,20 @@ func TestSummarizeEventsKeepsNonRunsApart(t *testing.T) {
 	}
 }
 
-// Every byte read back is netted against its own run's cut and never past it:
-// a read-back larger than a run's cut takes that run to zero and the rest is
-// RetrievedPastCutBytes, so SavedBytes is always the gross cut minus the
-// read-back netted (RetrievedBytes - RetrievedPastCutBytes).
-func TestSummarizeEventsNetsReadBackPerRun(t *testing.T) {
+// Every byte read back is subtracted: a read-back larger than a run's cut
+// makes that run's net negative instead of being dropped at zero, so
+// SavedBytes is always the gross cut minus RetrievedBytes.
+func TestSummarizeEventsSubtractsEveryReadBack(t *testing.T) {
 	cases := []struct {
 		name      string
 		retrieved map[string]int64
 		saved     int64
 		retrieve  int64
-		pastCut   int64
 	}{
-		{"no read back", nil, 1800, 0, 0},
-		{"part of one cut", map[string]int64{"aaaaaaaaaaaa": 300}, 1500, 300, 0},
-		{"whole raw of one run: the other run's saving stays", map[string]int64{"aaaaaaaaaaaa": 1000}, 900, 1000, 100},
-		{"more than both cuts", map[string]int64{"aaaaaaaaaaaa": 1000, "bbbbbbbbbbbb": 1500}, 0, 2500, 700},
+		{"no read back", nil, 1800, 0},
+		{"part of one cut", map[string]int64{"aaaaaaaaaaaa": 300}, 1500, 300},
+		{"whole raw of one run", map[string]int64{"aaaaaaaaaaaa": 1000}, 800, 1000},
+		{"more than both cuts", map[string]int64{"aaaaaaaaaaaa": 1000, "bbbbbbbbbbbb": 1500}, -700, 2500},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -69,12 +67,12 @@ func TestSummarizeEventsNetsReadBackPerRun(t *testing.T) {
 				{RawBytes: 1000, EmittedBytes: 100, Compacted: true, Kept: "bbbbbbbbbbbb"},
 			}
 			s := SummarizeEvents(ApplyRetrievals(evs, c.retrieved))
-			if s.SavedBytes != c.saved || s.RetrievedBytes != c.retrieve || s.RetrievedPastCutBytes != c.pastCut {
-				t.Fatalf("saved %d retrieved %d past cut %d, want %d %d %d", s.SavedBytes, s.RetrievedBytes, s.RetrievedPastCutBytes, c.saved, c.retrieve, c.pastCut)
+			if s.SavedBytes != c.saved || s.RetrievedBytes != c.retrieve {
+				t.Fatalf("saved %d retrieved %d, want %d %d", s.SavedBytes, s.RetrievedBytes, c.saved, c.retrieve)
 			}
 			var gross int64 = 1800
-			if s.SavedBytes != gross-(s.RetrievedBytes-s.RetrievedPastCutBytes) {
-				t.Fatalf("saved %d is not gross %d minus read back netted %d", s.SavedBytes, gross, s.RetrievedBytes-s.RetrievedPastCutBytes)
+			if s.SavedBytes != gross-s.RetrievedBytes {
+				t.Fatalf("saved %d is not gross %d minus read back %d", s.SavedBytes, gross, s.RetrievedBytes)
 			}
 		})
 	}

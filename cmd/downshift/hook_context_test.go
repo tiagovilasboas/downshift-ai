@@ -87,7 +87,7 @@ func TestHookRunnerLogsTextThatReachesTheModel(t *testing.T) {
 			name: "cursor agent_message on a rewrite", harness: "cursor", wire: cursorWire{rewriteWire: printCursorAllow, nonShell: &nonShell},
 			out:       cursor.Output{Permission: "allow", UpdatedInput: json.RawMessage(`{"model":"haiku"}`), AgentMessage: "downshift: SIMPLE task → haiku"},
 			decision:  routed("cursor"),
-			wantEntry: entryAddedRoute, wantBytes: func(_, _ string) int { return len("downshift: SIMPLE task → haiku") },
+			wantEntry: execwrap.EntryAddedRoute, wantBytes: func(_, _ string) int { return len("downshift: SIMPLE task → haiku") },
 		},
 		{
 			name: "cursor bare allow", harness: "cursor", wire: cursorWire{rewriteWire: printCursorAllow, nonShell: &nonShell},
@@ -97,7 +97,7 @@ func TestHookRunnerLogsTextThatReachesTheModel(t *testing.T) {
 			name: "kirocrew block: all of stderr", harness: "kirocrew", wire: policyWire{},
 			out:       kirocrew.Output{Block: true, Message: "downshift: SIMPLE\nRespawn this subagent with model=m (tier small)."},
 			decision:  routed("kirocrew"),
-			wantEntry: entryAddedRoute, wantBytes: func(_, stderr string) int { return len(stderr) },
+			wantEntry: execwrap.EntryAddedRoute, wantBytes: func(_, stderr string) int { return len(stderr) },
 		},
 		{
 			name: "kirocrew allow: stderr is not relayed on exit 0", harness: "kirocrew", wire: policyWire{},

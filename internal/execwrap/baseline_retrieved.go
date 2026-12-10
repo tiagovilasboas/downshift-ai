@@ -3,34 +3,24 @@
 
 package execwrap
 
-// A row's read-back splits three ways, each byte in exactly one: the part the
-// harness's cap hid anyway (RetrievedBytes - chargedRetrievedBytes, not
-// charged), the part netted against the row's counted cut (nettedRetrieved)
-// and the rest (RetrievedPastCutBytes, shown and never netted).
+// A row's read-back splits in two: the part the harness's cap hid anyway
+// (RetrievedBytes - chargedRetrievedBytes, not charged) and the part charged
+// to the run, all of it subtracted from the run's net, which may go negative.
+// RetrievedPastCutBytes is an "of which" of the charged part.
 
-// chargedRetrievedBytes is the read-back counted against the run. Bytes read
+// chargedRetrievedBytes is the read-back subtracted from the run. Bytes read
 // back first cover the part of the cut the harness's cap would have hidden
-// anyway (the harness keeps that overflow for the model to read too); the rest
-// is netted against the row's counted cut and never past it
-// (nettedRetrieved).
+// anyway (the harness keeps that overflow for the model to read too); every
+// byte past that entered the context because of Downshift and is charged in
+// full, even past the run's own cut and on a run whose cut counts zero.
 func (e Event) chargedRetrievedBytes() int64 {
 	return max(0, e.RetrievedBytes-(e.RawCutBytes()-e.CutBytes()))
 }
 
-// RetrievedPastCutBytes is the read-back of this row beyond the cut it counts
-// as saved: the cut is zero after the baseline cap (Downshift emitted more than
-// the harness would have shown) or a cut the harness did not honor or the
-// check could not confirm, or the agent read back more than was cut. A saving
-// that was never counted cannot be taken back, so these bytes are shown apart
-// and never netted.
+// RetrievedPastCutBytes is the part of the charged read-back beyond the cut
+// the run counts as saved (zero when not honored or unverified): the bytes
+// that took the run's net below zero. Informational: it is already inside the
+// subtraction, never subtracted again.
 func (e Event) RetrievedPastCutBytes() int64 {
-	charged := e.chargedRetrievedBytes()
-	return charged - e.nettedRetrieved(e.CutBytes(), charged)
-}
-
-// nettedRetrieved is the read-back subtracted from a row: what was charged,
-// up to the row's counted cut, so a row's read-back never takes its net below
-// zero and never takes back a saving that was not counted.
-func (e Event) nettedRetrieved(cut, retrieved int64) int64 {
-	return min(max(0, retrieved), e.countedCut(cut))
+	return max(0, e.chargedRetrievedBytes()-e.countedCut(e.CutBytes()))
 }

@@ -28,11 +28,9 @@ type BaselineTotals struct {
 	// cut the harness's limit hid anyway, so it is not charged
 	// (RetrievedBytes still shows all of it).
 	RetrievedPastCapBytes int64 `json:"retrieved_past_cap_bytes,omitempty"`
-	// RetrievedPastCutBytes is the read-back beyond each run's counted cut
-	// (Event.RetrievedPastCutBytes): read back from a run whose cut was zero
-	// after the baseline cap, not honored or unverified, or more than the run
-	// cut. Shown, not netted. Each byte read back is in exactly one of
-	// RetrievedPastCapBytes, RetrievedPastCutBytes and the part netted.
+	// RetrievedPastCutBytes is the part of the charged read-back beyond each
+	// run's counted cut (Event.RetrievedPastCutBytes): what took runs below
+	// zero. An "of which": already subtracted from SavedBytes, never again.
 	RetrievedPastCutBytes int64 `json:"retrieved_past_cut_bytes,omitempty"`
 	// Limit is the success limit of the capped rows, for the text; LimitMixed
 	// is true when rows carried different limits (several harnesses).

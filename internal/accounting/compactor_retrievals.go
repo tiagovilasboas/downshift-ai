@@ -93,17 +93,24 @@ func compactorText(c Compactor) string {
 	return text + prefixed(BaselineText(c))
 }
 
-// ReadBackApartText is ", 120.0 KiB of it not subtracted (past the cut
-// counted as saved or under the harness default)": the read-back the savings
-// figure does not net (RetrievedPastCapBytes + RetrievedPastCutBytes). A run's
-// read-back is netted only against the cut it counts as saved, so a saving
-// never counted is never taken back. "" when all of it was netted.
+// ReadBackApartText is " (of which 581.8 KiB past the runs' own cuts,
+// already subtracted; 33.0 KiB the harness default hid anyway, not charged)":
+// the two parts of the read-back a reader cannot see from the net. Bytes past
+// a run's own cut took it below zero (RetrievedPastCutBytes, inside the
+// subtraction); bytes the harness's cap would have hidden too are not charged
+// (RetrievedPastCapBytes). "" when neither.
 func ReadBackApartText(c Compactor) string {
-	n := c.RetrievedPastCapBytes + c.RetrievedPastCutBytes
-	if n <= 0 {
+	var parts []string
+	if c.RetrievedPastCutBytes > 0 {
+		parts = append(parts, fmt.Sprintf("of which %s past the runs' own cuts, already subtracted", FormatBytes(c.RetrievedPastCutBytes)))
+	}
+	if c.RetrievedPastCapBytes > 0 {
+		parts = append(parts, fmt.Sprintf("%s the harness default hid anyway, not charged", FormatBytes(c.RetrievedPastCapBytes)))
+	}
+	if len(parts) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(", %s of it not subtracted (past the cut counted as saved or under the harness default)", FormatBytes(n))
+	return " (" + strings.Join(parts, "; ") + ")"
 }
 
 // addedKindsText is " (added_advice 300, added_mcp 1200)": the added bytes by

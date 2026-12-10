@@ -16,7 +16,10 @@ import (
 const (
 	ToolsDenyEvidence = "docs/evidence/tools-deny-study-2026-12-09.md"
 	EffortEvidence    = "docs/evidence/effort-study-2026-12-10.md"
-	effortStudyGain   = "a study measured 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` on two tasks"
+	effortStudyGain   = "a study measured 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` session effort on a mid-tier model, two tasks"
+	// effortSmallNotMeasured qualifies the study for small-tier children: it
+	// ran no small-tier model.
+	effortSmallNotMeasured = "the saving on small-tier children is not measured"
 	// DenyUnusedCommand previews the deny; nothing is written without --yes.
 	DenyUnusedCommand = "downshift tools deny-unused --scope user --dry-run"
 )
@@ -69,7 +72,7 @@ func shellChainStep(f ShellChainFact) (NextStep, bool) {
 	if f.Calls < minCountStep {
 		return NextStep{}, false
 	}
-	gain := fmt.Sprintf("%s, %s, no token estimate", stepPlural(f.Calls, "call"), BasisMeasured)
+	gain := fmt.Sprintf("%s, %s; token saving not measured: a command run apart can take more turns", stepPlural(f.Calls, "call"), BasisMeasured)
 	if f.PostRun {
 		gain += "; the post-run hook still cuts their large outputs"
 	}
@@ -89,7 +92,8 @@ func mainWorkStep(f MainWorkFact) (NextStep, bool) {
 		ID: StepMainWork, Harness: f.Harness,
 		Title: fmt.Sprintf("%s: the main session made %d read/search/shell calls on a frontier model; delegate that work to a subagent whose prompt starts with `[tier=small]`",
 			f.Harness, f.Frontier),
-		Gain: fmt.Sprintf("%d calls, %s, no token estimate", f.Frontier, BasisMeasured), Unit: "calls", Basis: BasisMeasured,
+		Gain: fmt.Sprintf("%d calls, %s; token saving not measured: delegating moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost", f.Frontier, BasisMeasured),
+		Unit: "calls", Basis: BasisMeasured,
 	}, true
 }
 
@@ -103,7 +107,7 @@ func effortStep(f EffortFact) (NextStep, bool) {
 			ID: StepEffort, Harness: f.Harness,
 			Title: fmt.Sprintf("%s: %d of %d child runs on a small-tier model ran at medium effort or higher; choose `low` for mechanical spawns through the per-call effort or the agent definition's effort; Downshift applies the effort the orchestrator asks for and never lowers it itself",
 				f.Harness, f.SmallHigh, f.Small),
-			Gain: effortStudyGain + ", " + BasisStudy + ", not this machine's saving", Unit: "billable tokens (study)",
+			Gain: effortStudyGain + "; " + effortSmallNotMeasured + "; " + BasisStudy + ", not this machine's saving", Unit: "billable tokens (study)",
 			Basis: BasisStudy, Evidence: EffortEvidence, Estimate: true,
 		}, true
 	case f.TierKnown == 0 && len(f.ByLevel) > 0:

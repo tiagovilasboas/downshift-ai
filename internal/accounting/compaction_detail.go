@@ -48,9 +48,12 @@ type HarnessCompaction struct {
 }
 
 // FamilyCompaction is one command family in one harness. RawTokens is the
-// output the commands printed and AvoidedTokens what the Compactor kept out of
-// the context; both are gross (before read-back and unproven post-run cuts are
-// subtracted) and are bytes divided by Scope.Calibration's ratio, an estimate.
+// output the commands printed and AvoidedTokens what the Compactor cut from
+// what the harness would have shown (execwrap.Event.CutBytes summed): gross,
+// before read-back, added context and not-honored or unverified post-run cuts
+// are subtracted, so never negative. Both are bytes divided by
+// Scope.Calibration's ratio, an estimate. The net per harness is in
+// TokensByHarness and the headline.
 type FamilyCompaction struct {
 	Family        string `json:"family"`
 	Commands      int64  `json:"commands"`
@@ -58,7 +61,7 @@ type FamilyCompaction struct {
 	RawTokens     int64  `json:"raw_tokens"`
 	AvoidedTokens int64  `json:"avoided_tokens"`
 	RawBytes      int64  `json:"-"`
-	SavedBytes    int64  `json:"-"`
+	CutBytes      int64  `json:"-"`
 	// BaselineBytes is what the harness would have shown of RawBytes by default
 	// (execwrap.Event.BaselineBytes); the cut share is taken against it.
 	BaselineBytes int64 `json:"-"`
@@ -79,7 +82,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 			h = UnknownHarness
 		}
 		if acc[h] == nil {
-			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, baseBytes: map[string]int64{}, savedBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, notRuns: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
+			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, baseBytes: map[string]int64{}, cutBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, notRuns: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
 		}
 		return acc[h]
 	}
@@ -132,7 +135,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 // detailAcc gathers one harness's rows before they are sorted.
 type detailAcc struct {
 	commands, compacted   int64
-	rawBytes, savedBytes  map[string]int64
+	rawBytes, cutBytes    map[string]int64
 	baseBytes             map[string]int64
 	families              map[string]*FamilyCompaction
 	notCompacted, skipped map[string]int64
@@ -159,7 +162,7 @@ func (a *detailAcc) addRun(ev execwrap.Event) {
 	f.Commands++
 	a.rawBytes[fam] += ev.RawBytes
 	a.baseBytes[fam] += ev.BaselineBytes()
-	a.savedBytes[fam] += ev.NetSavedBytes()
+	a.cutBytes[fam] += ev.CutBytes()
 	if ev.Compacted {
 		a.compacted++
 		f.Compacted++
@@ -179,10 +182,10 @@ func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction 
 	r := HarnessCompaction{Harness: h, Commands: a.commands, Compacted: a.compacted, Families: []FamilyCompaction{}}
 	for name, f := range a.families {
 		f.RawBytes = a.rawBytes[name]
-		f.SavedBytes = a.savedBytes[name]
+		f.CutBytes = a.cutBytes[name]
 		f.BaselineBytes = a.baseBytes[name]
 		f.RawTokens = cal.Tokens(f.RawBytes)
-		f.AvoidedTokens = cal.Tokens(f.SavedBytes)
+		f.AvoidedTokens = cal.Tokens(f.CutBytes)
 		r.Families = append(r.Families, *f)
 	}
 	sort.Slice(r.Families, func(i, j int) bool {

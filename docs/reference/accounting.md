@@ -12,13 +12,12 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
 Compactor tokens = Σ net saved bytes / r                       # estimate: one r for every harness
-net saved bytes  = counted cut − read back netted − added       # per run, before the sum
+net saved bytes  = counted cut − read back charged − added      # per run; may be negative
 counted cut      = 0 if not honored or unverified, else cut
 cut              = max(baseline − emitted bytes, 0)
 baseline         = raw bytes                 if raw ≤ inline limit (or no limit is known)
                    overflow bytes            otherwise (the harness's preview or excerpt)
 read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(raw − emitted, 0)
-read back netted = min(read back charged, counted cut)    # never takes a run below zero
 (no sum of the two, and no sum across harnesses)
 ```
 
@@ -41,18 +40,18 @@ read back netted = min(read back charged, counted cut)    # never takes a run be
   and token figures all derive from it.
 - **Read-back.** Bytes read back first cover the part of the raw cut the
   harness's limit hid anyway (the harness keeps that overflow for the model to
-  read too, `retrieved_past_cap_bytes`). The rest is netted against the run's
-  own counted cut and never past it: a run whose cut is zero (it emitted more
-  than the baseline, or the harness did not honor the cut, or the check could
-  not confirm it) has nothing counted to take back, and a run read back past
-  its cut stops at zero. Those bytes are `retrieved_past_cut_bytes`, shown and
-  never netted. Every byte read back is in exactly one of the two `past`
-  fields or the netted part, so `gross_cut_bytes = saved_bytes +
-  (retrieved_bytes − retrieved_past_cap_bytes − retrieved_past_cut_bytes) +
-  added_bytes + not_honored_bytes + unverified_bytes`. Before this rule a
-  read-back on such a run made its net negative and lowered the total; on
-  the author's retained log 108 of 47,411 runs moved (all read back past
-  their cut), +625,548 bytes across hook and direct runs.
+  read too): `retrieved_past_cap_bytes`, not charged. Every other byte read
+  back entered the context because of Downshift and is charged in full, also
+  past the run's own cut and on a run whose cut counts zero (emitted more than
+  the baseline, not honored, unverified): raw 10,000 shown inline, emitted
+  9,000 and the whole 10,000 read back is 19,000 paid where the harness alone
+  shows 10,000, a net of −9,000. `retrieved_past_cut_bytes` says how much of
+  the charged read-back went past the runs' own counted cuts: an "of which",
+  already inside the subtraction and never subtracted again. So
+  `gross_cut_bytes = saved_bytes + (retrieved_bytes − retrieved_past_cap_bytes)
+  + added_bytes + not_honored_bytes + unverified_bytes`, and the report prints
+  that sum term by term ("Net: gross cut … − read back … − added context … −
+  not found … − unverified … = net …").
 - **Shown apart, never hidden.** The Compactor figures carry the uncapped net
   (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
   (`baseline_bytes`), the runs above the inline limit (`capped_runs`), the read
@@ -171,7 +170,11 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 
 The report's `compaction_detail` counts runs with the same test as the totals
 (`execwrap.Event.NotARun`): per harness (and for the `direct` block), `commands` equals
-the sum of `families[].commands` and the headline Compactor (or Direct) `commands`.
+the sum of `families[].commands` and the headline Compactor (or Direct) `commands`. Its
+`families[].avoided_tokens` is gross: the cut against what the harness would have shown
+(`execwrap.Event.CutBytes`), before read-back, added context and not-honored or
+unverified cuts, so it is never negative and does not add up to the net headline; the
+labels say "gross". Until this release it summed the net while its label said gross.
 Refused and `retrieve` rows ran no program, so they are not commands: they are counted
 apart in `not_runs` by code, and `not_compacted` no longer lists them. Added-context rows
 are netted in the totals and appear in neither.
@@ -192,8 +195,8 @@ Text Downshift adds is a cost against the savings. Each source writes one exec r
 headline subtracts it like read-back: net = gross cut - read back - added context. The net
 may be negative and is not clamped. Report shows `added_bytes` / `added_tokens` and
 `gross_cut_bytes` in the Compactor figures. Entries: `added_advice` (PreToolUse advice
-note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line; no
-session, the hook reads no input), `added_route` (routing text of a spawn hook answer,
+note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line, with
+the hashed session when the payload names one), `added_route` (routing text of a spawn hook answer,
 below) and `added_shell_advise`. The last one is not written
 to the exec log: on a harness that cannot rewrite in place (Cursor, KiroCrew), the blocked
 first call writes one skip row (`exec-skips.jsonl`, reason `advised`, `bytes` what reached
@@ -201,6 +204,14 @@ the model: Cursor's `agent_message`, or KiroCrew's whole stderr with the wrapper
 and accounting reads that row as added context once. It carries the hashed session when the
 payload names one. Repeat-read and dedup pointers are already net in the cut
 they replace and are not counted again.
+
+`downshift compact` itself writes a few lines the model reads as tool output and no
+program printed: the refusal of a command that is not allowlisted, "command not found",
+the usage line, the timed-out note and the anti-loop warning. Their bytes go on the row
+of that run (or refusal) as `added_bytes`, under the kind `added_compactor_note` in
+`added_by_kind`, so they are netted once and a refused row stays out of the run counts.
+Rows written before this field carry none (on the author's log, 239 refused rows logged
+the note as 0 bytes); they are not back-filled.
 
 ### What hook answers put in the model's context
 
@@ -288,23 +299,33 @@ workspace, is unverified. On Claude Code the common real case is an output above
 preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
-honored. Only `report` runs the check, because it reads transcripts (about 6 s). It
+honored. Only `report` runs the check, because it reads transcripts (about 6 s). A read
+that sees no transcript at all (no directory, an unreadable one, no file; a symlinked root
+is resolved first) is not a check: that harness's post-run rows keep no verdict, so they
+count as saved and read "not checked", one stderr line names the harness and the reason,
+and `data_quality.transcripts_unread` lists it. Before 2026-12-10 such a read marked every
+row `no_transcript` and subtracted it. It
 leaves its verdicts in `honor-cache.json` under the state directory: one entry per
 post-run row, keyed by a hash of the row (timestamp, harness, session, tool use, kept id,
 bytes), holding a one-letter verdict and the time checked, never a path or prompt, written
-atomically and pruned to the rows still in the log. `stats`, `session`, the session panel
+atomically and pruned to the rows still in the log. A final verdict (honored, not found)
+is sticky: a later check never replaces it, neither one that could not read the transcript
+(unverified, no transcript) nor another final one (a later read of a rotated or compacted
+transcript sees less than the first), and the report itself uses the cached final verdict
+over its fresh one (`accounting.KeepFinalVerdicts`). The cost: a classifier fix does not
+reach rows already cached; delete `honor-cache.json` to check every row again. `stats`, `session`, the session panel
 (and `--brief`) and `export` read it back with no transcript read
 (`accounting.ApplyCachedHonor`), so over the same window they show the report's net. They
 say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
 the transcripts (<when>)" when every cut in the window has a verdict (<when> is the oldest
-check), "partly checked (<when>): N of M verified" when some do, and "Not yet checked:
+check), "partly checked (<when>): N of M have a verdict" when some do, and "Not yet checked:
 post-run cuts count as saved here until `downshift report` verifies them" when none does
 (the gross figure). A row logged after the last report has no verdict, so it counts as
 saved and the state reads "partly checked" until `report` runs again. The JSON carries the
 same as `data_quality.honor_check` (`state`: `checked`, `partial`, `not_checked` or `none`;
 `post_run_cuts`, `checked`, `checked_at`, `note`); the panel also keeps `honor_checked` and
 `honor_hint`, `--brief` carries `tokens_saved_scope` and `data_quality`, and `export`
-(schema 4) carries `data_quality` (`window`, `honor_state`, `post_run_cuts`,
+(schema 5) carries `data_quality` (`window`, `honor_state`, `post_run_cuts`,
 `post_run_checked`, `checked_at`, `skipped_lines`, `failed_files`).
 
 ### Partial reads

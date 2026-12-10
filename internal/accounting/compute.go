@@ -95,9 +95,8 @@ type Compactor struct {
 	SavedBytes int64 `json:"saved_bytes"`
 	Tokens     int64 `json:"tokens"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context from
-	// the runs counted here. SavedBytes and Tokens are net of the part netted
-	// against each run's counted cut; the rest is RetrievedPastCapBytes and
-	// RetrievedPastCutBytes, shown apart.
+	// the runs counted here. SavedBytes and Tokens are net of it but the part
+	// the harness's cap hid anyway (RetrievedPastCapBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// AddedBytes is the text Downshift put into the model's context (advice
 	// notes, the nudge, the session-start line, the shell advise block), and
@@ -110,7 +109,7 @@ type Compactor struct {
 	// GrossCutBytes is the cut against what the harness would have shown, before
 	// read-back, added context, cuts the harness did not honor and cuts the
 	// check could not confirm: SavedBytes + RetrievedBytes - RetrievedPastCapBytes
-	// - RetrievedPastCutBytes + AddedBytes + NotHonoredBytes + UnverifiedBytes.
+	// + AddedBytes + NotHonoredBytes + UnverifiedBytes.
 	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 	// Honor is how many post-run rows the harness's transcript shows the model
 	// received (honored), did not receive (not_found) or could not be checked

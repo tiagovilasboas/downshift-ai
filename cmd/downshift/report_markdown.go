@@ -22,7 +22,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	printNextStepsMarkdown(w, out)
 	printSummaryMarkdown(w, out.Summary, out.Numbers.Ledger.CompactorEstimate)
 	if n := out.Numbers.Compactor.RetrievedBytes; n > 0 {
-		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, subtracted from the savings above up to each run's counted cut%s._\n\n", n, accounting.ReadBackApartText(out.Numbers.Compactor))
+		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes, subtracted from the savings above%s._\n\n", n, accounting.ReadBackApartText(out.Numbers.Compactor))
 	}
 	for _, s := range out.Summary {
 		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
@@ -34,8 +34,11 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	}
 	if n := out.Numbers.Compactor.AddedBytes; n > 0 {
 		c := out.Numbers.Compactor
-		fmt.Fprintf(w, "_Added context: %d bytes%s (~%s tokens) Downshift put in the model's context, already subtracted. Gross cut %d bytes, read back netted %d, net %d._\n\n",
-			n, accounting.AddedKindsText(c.AddedByKind), readout.ShortTokens(c.AddedTokens), c.GrossCutBytes, c.RetrievedBytes-c.RetrievedPastCapBytes-c.RetrievedPastCutBytes, c.SavedBytes)
+		fmt.Fprintf(w, "_Added context: %d bytes%s (~%s tokens) Downshift put in the model's context, already subtracted._\n\n",
+			n, accounting.AddedKindsText(c.AddedByKind), readout.ShortTokens(c.AddedTokens))
+	}
+	if line := accounting.NetArithmeticText(out.Numbers.Compactor); line != "" {
+		fmt.Fprintf(w, "_Net: %s._\n\n", line)
 	}
 	for _, e := range out.ToolDeny {
 		fmt.Fprintf(w, "_%s._\n\n", toolDenyText(e))
@@ -77,11 +80,12 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	fmt.Fprintf(w, "\n## Planner and workers\n\n%s\n", accounting.AdoptionLine(out.Adoption))
 }
 
-// noEventsLine names the known harnesses with nothing in the window.
+// noEventsLine names the known harnesses with no hook event in the window
+// (they may still have direct or skip rows).
 func noEventsLine(have map[string]bool) string {
 	rest := harnessesWithoutEvents(have)
 	if len(rest) == 0 {
 		return ""
 	}
-	return "_No events: " + strings.Join(rest, ", ") + "._\n"
+	return "_No hook events: " + strings.Join(rest, ", ") + "._\n"
 }

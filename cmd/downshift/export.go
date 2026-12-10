@@ -46,7 +46,7 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
 	view := readExecView(scope)
 
-	e := operatorexport.Build(events, view.Events, days, time.Now().UTC())
+	e := operatorexport.Build(events, view.Events, days, time.Now().UTC(), loadTokenCalibration())
 	e.Quality = operatorexport.QualityOf(view.Quality(e.Quality.Window))
 
 	// Runtime sensor: never emit an export the allowlist cannot vouch for. The

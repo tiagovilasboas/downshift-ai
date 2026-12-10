@@ -129,8 +129,8 @@ func (e Event) countedCut(cut int64) int64 {
 }
 
 // netAgainst is the net of one row for a gross cut and the read-back charged
-// to it: the counted cut minus the read-back netted against it and the added
-// context.
+// to it: the counted cut minus the read-back and the added context. It is
+// negative when more was read back than the run counts as cut.
 func (e Event) netAgainst(cut, retrieved int64) int64 {
-	return e.countedCut(cut) - e.nettedRetrieved(cut, retrieved) - e.AddedBytes
+	return e.countedCut(cut) - retrieved - e.AddedBytes
 }

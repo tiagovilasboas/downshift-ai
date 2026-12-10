@@ -20,23 +20,69 @@ import (
 type fixedSessions struct {
 	sessions  []fixedcontext.Session
 	truncated bool
+	// fresh and cached count the logs read now and taken from the per-log
+	// cache; oldestCached is when the oldest cached one was read (zero: none).
+	fresh, cached int
+	oldestCached  time.Time
+	unread        int // new or changed logs the budget left unread
 }
 
-// fixedSessionCache holds, per harness, the single fixedcontext.Collect read the
-// report does, shared by the tool-deny and own-context estimates so no
-// transcript is read twice.
-type fixedSessionCache map[string]fixedSessions
+// reportFixedContextBudget bounds the logs a report reads afresh. Logs the
+// cache already holds (unchanged mtime and size) cost no budget, so a report
+// after a complete one gives the same facts however short the budget.
+var reportFixedContextBudget = 10 * time.Second
+
+// fixedSessionCache holds, per harness, the single read of its context log the
+// report does, shared by the tool-deny, own-context and Next steps facts so no
+// transcript is read twice. disk is the per-log cache across reports
+// (fixed_context_cache.go); nil reads every log.
+type fixedSessionCache struct {
+	reads map[string]fixedSessions
+	disk  *fixedContextCache
+}
+
+// newFixedSessionCache is the report's cache, backed by the on-disk per-log cache.
+func newFixedSessionCache() fixedSessionCache {
+	return fixedSessionCache{reads: map[string]fixedSessions{}, disk: loadFixedContextCache()}
+}
 
 func (c fixedSessionCache) collect(h core.NamedCaps, home string, days int, now time.Time) fixedSessions {
-	if got, ok := c[h.Harness]; ok {
+	if got, ok := c.reads[h.Harness]; ok {
 		return got
 	}
 	read := fixedContextReaders[h.Caps.ContextLogFormat]
 	root := filepath.Join(home, filepath.FromSlash(h.Caps.ContextLogDir))
 	back := max(days, fixedContextDays)
-	got, _, truncated := fixedcontext.Collect(root, now.AddDate(0, 0, -back), toolDenySessions, now.Add(fixedContextBudget), read)
-	r := fixedSessions{sessions: got, truncated: truncated || len(got) >= toolDenySessions}
-	c[h.Harness] = r
+	deadline := now.Add(reportFixedContextBudget)
+	var r fixedSessions
+	for _, f := range fixedcontext.List(root, now.AddDate(0, 0, -back)) {
+		if len(r.sessions) >= toolDenySessions {
+			r.truncated = true
+			break
+		}
+		if e, ok := c.disk.lookupOrNil(h.Harness, f); ok {
+			r.cached++
+			if t := time.Unix(e.ReadAt, 0); r.oldestCached.IsZero() || t.Before(r.oldestCached) {
+				r.oldestCached = t
+			}
+			if e.OK {
+				r.sessions = append(r.sessions, e.Session)
+			}
+			continue
+		}
+		if time.Now().After(deadline) {
+			r.truncated = true // a new or changed log left unread
+			r.unread++
+			continue
+		}
+		r.fresh++
+		s, ok := read(f.Path)
+		c.disk.storeOrNil(h.Harness, f, s, ok, now)
+		if ok {
+			r.sessions = append(r.sessions, s)
+		}
+	}
+	c.reads[h.Harness] = r
 	return r
 }
 

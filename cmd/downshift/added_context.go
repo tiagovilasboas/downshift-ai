@@ -42,12 +42,6 @@ func recordAddedContext(harness, session string, out any) {
 	_ = appendAddedRow(entry, harness, session, len(text))
 }
 
-// entryAddedRoute is the added row of a spawn-time hook answer whose text
-// names no other source: a routing message such as Cursor's agent_message on a
-// rewrite or KiroCrew's block-and-respawn stderr. Belongs with the other
-// added_* entries in internal/execwrap/metrics.go.
-const entryAddedRoute = "added_route"
-
 // recordHookContext logs the n bytes of a spawn-time hook answer that reached
 // the model (wireTap.modelBytes), as one added row: under the source the
 // answer names (advice, nudge), else added_route. Nothing when n is 0.
@@ -56,7 +50,7 @@ func recordHookContext(harness, session string, out any, n int) {
 	if n <= 0 {
 		return
 	}
-	entry := entryAddedRoute
+	entry := execwrap.EntryAddedRoute
 	if ac, ok := out.(addedContexter); ok {
 		if source, text := ac.AddedContext(); text != "" && addedEntries[source] != "" {
 			entry = addedEntries[source]
