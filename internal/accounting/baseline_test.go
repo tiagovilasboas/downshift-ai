@@ -11,8 +11,9 @@ import (
 )
 
 // TestBaselineSurfacesAgree: on a mixed log every surface reports the same
-// capped total for a harness with a known shell limit, direct runs and
-// post-run Read rows stay unadjusted, and the uncapped figure is the old total.
+// capped total for a harness with a known shell limit, direct runs in that
+// harness are capped too, post-run Read rows stay unadjusted, and the uncapped
+// figure is the old total.
 func TestBaselineSurfacesAgree(t *testing.T) {
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	ts := now.Add(-time.Hour).Format(time.RFC3339)
@@ -27,18 +28,18 @@ func TestBaselineSurfacesAgree(t *testing.T) {
 		{TS: ts, Entry: execwrap.EntryHook, Session: "s1", Harness: "h", Family: execwrap.FamilyGitDiff, ExitClass: ok, RawBytes: 90000, EmittedBytes: 6000, Compacted: true},
 		{TS: ts, Entry: execwrap.EntryPostToolUse, Session: "s1", Harness: "h", Family: execwrap.FamilyReadTool, ExitClass: ok, RawBytes: 80000, EmittedBytes: 1000, Compacted: true},
 		{TS: ts, Entry: execwrap.EntryAddedNudge, Session: "s1", Harness: "h", Family: "other", ExitClass: ok, Passthrough: execwrap.PassthroughAdded, AddedBytes: 200},
-		{TS: ts, Entry: "direct", Harness: "h", Family: execwrap.FamilyGoTest, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, Compacted: true},
+		{TS: ts, Entry: execwrap.EntryDirect, Harness: "h", Family: execwrap.FamilyGoTest, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, Compacted: true},
 	}, caps)
-	// Hook side: 1,500 + 19,600 + 0 (emitted above the preview) + 79,000 (Read,
-	// unadjusted) - 200 added. Uncapped: 99,500 + 19,600 + 84,000 + 79,000 - 200.
-	const wantSaved, wantUncapped = int64(1500 + 19600 + 0 + 79000 - 200), int64(99500 + 19600 + 84000 + 79000 - 200)
+	// Hook side: 1,500 + 19,600 - 4,000 (emitted 6,000 above the 2,000 preview)
+	// + 79,000 (Read, unadjusted) - 200 added. Uncapped: 99,500 + 19,600 + 84,000 + 79,000 - 200.
+	const wantSaved, wantUncapped = int64(1500 + 19600 - 4000 + 79000 - 200), int64(99500 + 19600 + 84000 + 79000 - 200)
 	scope := Scope{Kind: ScopeAll}
 	n := Compute(nil, evs, scope)
 	if n.Compactor.SavedBytes != wantSaved || n.Compactor.UncappedSavedBytes != wantUncapped {
 		t.Fatalf("Compute saved %d uncapped %d, want %d and %d", n.Compactor.SavedBytes, n.Compactor.UncappedSavedBytes, wantSaved, wantUncapped)
 	}
-	if n.Direct.SavedBytes != 99500 || n.Direct.UncappedSavedBytes != 99500 {
-		t.Errorf("direct saved %d uncapped %d, want 99500 both", n.Direct.SavedBytes, n.Direct.UncappedSavedBytes)
+	if n.Direct.SavedBytes != 1500 || n.Direct.UncappedSavedBytes != 99500 {
+		t.Errorf("direct saved %d uncapped %d, want 1500 and 99500", n.Direct.SavedBytes, n.Direct.UncappedSavedBytes)
 	}
 	if n.Compactor.OverBaselineRuns != 1 || n.Compactor.CappedRuns != 2 {
 		t.Errorf("over baseline %d capped %d, want 1 and 2", n.Compactor.OverBaselineRuns, n.Compactor.CappedRuns)
@@ -54,8 +55,10 @@ func TestBaselineSurfacesAgree(t *testing.T) {
 			}
 		}
 	}
-	if detail != wantSaved+200 { // the detail is the gross cut: added context is netted in the totals only
-		t.Errorf("BuildCompactionDetail gross cut %d, want %d", detail, wantSaved+200)
+	// The detail is the gross cut: added context (200) and the bytes over the
+	// default (4,000) are netted in the totals only.
+	if detail != wantSaved+200+4000 {
+		t.Errorf("BuildCompactionDetail gross cut %d, want %d", detail, wantSaved+200+4000)
 	}
 	cal := scope.Calibration
 	for _, r := range TokensByHarness(nil, evs, scope, nil) {

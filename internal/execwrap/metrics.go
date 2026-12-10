@@ -162,7 +162,7 @@ type Event struct {
 // read-back costs the emitted bytes again (RetrievedPastCutBytes says how
 // much). This is the one per-run savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
-	return e.netAgainst(e.CutBytes(), e.chargedRetrievedBytes())
+	return e.netAgainst(e.CutBytes(), e.chargedRetrievedBytes()) - e.OverBaselineBytes()
 }
 
 // NotARun reports a row that ran no program: a refused command (not

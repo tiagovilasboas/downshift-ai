@@ -29,9 +29,14 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   result whole up to 30,000 characters, else a file path and a 2,000-character
   preview, and a failed one up to 10,000. Characters are read as bytes. Values
   and sources per harness: [harness-matrix.md](harness-matrix.md#default-output-limits).
-  It applies to rows a harness's shell tool would have delivered (pre-run
-  rewrite and post-run shell rows); direct runs, Read, search and MCP rows,
-  added context and retrieve rows are measured against their raw output. The
+  It applies to rows a harness's shell tool would have delivered: pre-run
+  rewrite and post-run shell rows, and direct runs (`downshift compact` typed
+  inside a harness's shell tool) whose row names a harness with a known limit.
+  A direct run with no known harness, Read, search and MCP rows, added context
+  and retrieve rows are measured against their raw output. What Downshift
+  prints through the shell tool meets the same limit (`Event.SeenBytes`): an
+  emitted output over the inline limit is seen as the harness's overflow, so a
+  large passthrough is neither a cut nor extra context. The
   limit is applied when the log is read, so old rows are corrected too; a user
   who raised `BASH_MAX_OUTPUT_LENGTH` or `bashOutputMaxChars` is still measured
   against the default, and the text says "harness default".
@@ -49,16 +54,26 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   the charged read-back went past the runs' own counted cuts: an "of which",
   already inside the subtraction and never subtracted again. So
   `gross_cut_bytes = saved_bytes + (retrieved_bytes − retrieved_past_cap_bytes)
-  + added_bytes + not_honored_bytes + unverified_bytes`, and the report prints
-  that sum term by term ("Net: gross cut … − read back … − added context … −
-  not found … − unverified … = net …").
+  + added_bytes + over_baseline_bytes + not_honored_bytes + unverified_bytes`,
+  and the report prints that sum term by term ("Net: gross cut … − read back …
+  − added context … − over the harness default … − not found … − unverified …
+  = net …").
+- **Over the default.** A run whose output, as the model saw it, was larger
+  than what the harness would have shown by default put context in beyond that
+  default. The excess (`over_baseline_bytes`, on `over_baseline_runs` runs) is
+  subtracted from the net (`Event.OverBaselineBytes`); a run whose cut was not
+  counted adds none.
+- **Known limit: re-runs through the shell.** A model that runs a cut command
+  again with another filter (`| tail`, `| grep`) to see what the cut left out
+  is not charged to the first run: the log holds no command identity to tie
+  the two together. Measured on the author's Claude Code sessions (30 days to
+  2026-12-10): 147 of 8,016 cut results were followed within five calls by
+  the same command with another filter, 271 KB in all, at most 1.6% of that
+  window's net and partly ordinary refinement. One operator, one harness.
 - **Shown apart, never hidden.** The Compactor figures carry the uncapped net
   (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
-  (`baseline_bytes`), the runs above the inline limit (`capped_runs`), the read
-  back the limit absorbed (`retrieved_past_cap_bytes`) and the runs whose
-  emitted output was larger than the baseline (`over_baseline_runs`,
-  `over_baseline_bytes`): context Downshift put in beyond the harness default,
-  shown and not netted. `gross_cut_bytes` is the capped cut. Cut shares
+  (`baseline_bytes`), the runs above the inline limit (`capped_runs`), and the
+  read back the limit absorbed (`retrieved_past_cap_bytes`). `gross_cut_bytes` is the capped cut. Cut shares
   (`cut_pct`, `net_saved_pct`, "N% of output cut") are of the baseline, not of
   the raw output.
 

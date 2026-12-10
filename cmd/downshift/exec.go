@@ -42,7 +42,7 @@ const allowlistedFlag = "--allowlisted"
 // started from a harness shell inherits that shell's variables and is not
 // that harness's traffic.
 func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	session, harness, entry := "", "", "direct"
+	session, harness, entry := "", "", execwrap.EntryDirect
 	for len(args) > 0 {
 		if h, ok := strings.CutPrefix(args[0], "--session="); ok {
 			if telemetry.ValidSessionHash(h) {
