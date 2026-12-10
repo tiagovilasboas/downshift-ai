@@ -56,7 +56,7 @@ Routing tokens, by harness (billable = input + output + cache write)
 📦 COMPACTOR (all time)
    Commands: 1 · Compacted: 1
 
-COMPACTION DETAIL PER HARNESS (tokens are bytes / 4, an estimate)
+COMPACTION DETAIL PER HARNESS (tokens are an estimate, estimate: saved bytes / 4, not calibrated; avoided is gross, before read-back and unverified cuts)
    claude-code: 1 commands, 1 compacted
       family             commands compacted output tokens tokens avoided   cut
       other                     1         1          1.1k           1.0k   91%

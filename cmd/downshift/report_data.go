@@ -35,7 +35,7 @@ type reportHeader struct {
 // "unobserved", which is not the same as zero.
 type harnessSummary struct {
 	Harness string
-	// TokensSaved is the Compactor's estimate (bytes / 4).
+	// TokensSaved is the Compactor's estimate (bytes per token: calibrated, else the fallback).
 	TokensSaved int64
 	// RoutingObserved is false when no spawn could be placed against the
 	// session model; RoutedSharePct and Billable are then meaningless.

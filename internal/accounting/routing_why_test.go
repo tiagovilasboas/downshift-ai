@@ -75,8 +75,8 @@ func TestTokensByHarness_UnobservedIsNotZero(t *testing.T) {
 		{CorrelationID: "x", Harness: "codex", Outcome: telemetry.OutcomeAllow},
 	}
 	exec := []execwrap.Event{
-		{Harness: "claude-code", RawBytes: 2000, EmittedBytes: 400},
-		{RawBytes: 800, EmittedBytes: 0},
+		{Entry: "hook", Harness: "claude-code", RawBytes: 2000, EmittedBytes: 400},
+		{Entry: "hook", RawBytes: 800, EmittedBytes: 0},
 	}
 	quota := map[string]QuotaUsed{"claude-code": {Status: QuotaNative, FiveHourPct: &five}}
 	rows := TokensByHarness(events, exec, Scope{Kind: ScopeAll}, quota)

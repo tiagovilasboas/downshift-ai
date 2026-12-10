@@ -97,6 +97,8 @@ func TestToolsDenyCommand(t *testing.T) {
 			args: []string{"--yes"}, out: "already denied", written: []string{"WebFetch", "NotebookEdit"}},
 		{name: "under 10 sessions", sessions: 9, inProject: true, args: []string{"--yes"}, out: "fewer than 10; nothing to deny"},
 		{name: "local scope counts only this directory", sessions: 10, args: []string{"--yes"}, out: "0 sessions"},
+		{name: "local scope hints at user scope", sessions: 10, args: []string{"--yes"}, out: "--scope user looks at the sessions of every directory"},
+		{name: "user scope has no such hint", sessions: 9, inProject: true, args: []string{"--scope", "user", "--dry-run"}, out: "fewer than 10; nothing to deny"},
 		{name: "invalid JSON is refused", sessions: 10, inProject: true, existing: `{"permissions":`, args: []string{"--yes"}, code: 1, err: "not a valid JSON object"},
 		{name: "deny of the wrong type is refused", sessions: 10, inProject: true, existing: `{"permissions":{"deny":{}}}`, args: []string{"--yes"}, code: 1, err: "is not an array"},
 		{name: "unsupported harness", sessions: 10, inProject: true, args: []string{"--harness", "cursor"}, code: 2, err: "not supported on cursor"},

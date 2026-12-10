@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `downshift report`: direct runs (`downshift compact` called by hand) no longer leak into per-harness figures. The family detail, the styled card (`tokens_by_harness`, `compaction_by_harness`), `--daily` and `--history` now keep them in their own `direct` group, as the per-harness row and the headline already did. On one 30-day log the claude-code family total went from 44.3M to 14.3M tokens, the same as the headline's source.
+- `downshift report` Summary: the family line is labelled as gross and hook runs only, so it no longer reads as part of the net headline. The family captions name the calibrated bytes-per-token ratio the figures use, not "bytes / 4".
+- `downshift doctor` unused-tools row: the fix names `--scope user`, the scope that matches the row's evidence (all sessions). A read cut short by the time budget is reported as partial and judges no tool unused.
+- `downshift tools deny-unused`: writes nothing from a read the time budget cut short, and says when `--scope user` would look at more sessions.
+
 ## [0.32.0] - 2026-12-10
 
 ### Added

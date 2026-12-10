@@ -94,10 +94,7 @@ func TokensByHarness(events []telemetry.Event, execEvents []execwrap.Event, scop
 	}
 	saved := map[string]int64{}
 	for _, ev := range scopeExec(execEvents, scope, time.Now()) {
-		h := ev.Harness
-		if h == "" {
-			h = UnknownHarness
-		}
+		h := execHarness(ev) // direct runs stay in their own bucket
 		row(h)
 		saved[h] += ev.NetSavedBytes()
 	}

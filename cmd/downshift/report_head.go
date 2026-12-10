@@ -62,10 +62,15 @@ func headCompactor(out reportOut) []string {
 }
 
 // headFamilies names the families that avoided the most tokens, summed over
-// harnesses (same unit, same source: the Compactor's per-family rows).
+// harnesses. These are gross figures from the per-family rows (before read-back
+// and unproven post-run cuts are subtracted), hook runs only, so they do not add
+// up to the net headline above.
 func headFamilies(out reportOut) []string {
 	sum := map[string]int64{}
 	for _, h := range out.CompactionDetail.Harnesses {
+		if h.Harness == accounting.DirectHarness {
+			continue
+		}
 		for _, f := range h.Families {
 			if f.AvoidedTokens > 0 {
 				sum[f.Family] += f.AvoidedTokens
@@ -92,7 +97,7 @@ func headFamilies(out reportOut) []string {
 	for i, n := range names {
 		parts[i] = fmt.Sprintf("%s %s", n, readout.ShortTokens(sum[n]))
 	}
-	return []string{"Top command families by tokens avoided: " + strings.Join(parts, ", ") + "."}
+	return []string{"Top command families by gross tokens avoided (before read-back and unverified cuts, hook runs only): " + strings.Join(parts, ", ") + "."}
 }
 
 func headRouting(out reportOut) []string {
