@@ -130,8 +130,8 @@ applies one line says so. When a log read was cut short by the time budget, a no
 | Main-session work on a frontier model | the main-session mechanical work log | calls, measured; delegate with a `[tier=small]` prompt |
 | Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` on two tasks ([study](../evidence/effort-study-2026-12-10.md)); shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
 
-`downshift session` prints the same block under the tree without the two tool steps, which need the transcript
-read and stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
+`downshift session` prints the same block under the tree without the two tool steps and the effort step: they need
+the transcript read or the whole event log, and `session` reads only the log's tail to stay fast. They stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
 
 A count-only step (shell chains, main-session work) needs at least 20 calls to be shown.
 

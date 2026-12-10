@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
-	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 const (
@@ -68,9 +67,9 @@ func printNextStepsText(w io.Writer, out reportOut) {
 // printSessionNextSteps writes the block under the session tree, from the
 // events the tree already read plus the skip and main-work logs. The tool and
 // MCP steps need the transcript read and stay in `downshift report`.
-func printSessionNextSteps(w io.Writer, events []telemetry.Event) {
-	plan := sessionNextSteps(events, time.Now())
-	fmt.Fprintf(w, "\nNext steps (last %d days; `downshift report` adds the tool and MCP steps)\n", defaultReportDays)
+func printSessionNextSteps(w io.Writer) {
+	plan := sessionNextSteps(time.Now())
+	fmt.Fprintf(w, "\nNext steps (last %d days; `downshift report` adds the tool, MCP and effort steps)\n", defaultReportDays)
 	for _, l := range nextStepsLines(plan.Steps, plan.Partial) {
 		fmt.Fprintf(w, "  %s\n", l)
 	}

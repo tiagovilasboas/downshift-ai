@@ -88,7 +88,7 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 		fmt.Fprintln(stdout, wm.Line)
 		view.printNotes(stdout, wm.Scope)
 	}
-	printSessionNextSteps(stdout, events)
+	printSessionNextSteps(stdout)
 	return 0
 }
 

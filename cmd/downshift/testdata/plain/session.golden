@@ -2,6 +2,6 @@ exit: 0
 --- stdout ---
 session · no subagents yet
 
-Next steps (last 30 days; `downshift report` adds the tool and MCP steps)
+Next steps (last 30 days; `downshift report` adds the tool, MCP and effort steps)
   Nothing to suggest: no step applies to the data in this window.
 --- stderr ---
