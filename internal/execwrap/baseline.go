@@ -54,7 +54,7 @@ type OutputCaps map[string]map[string]OutputCapSet
 // DeliveredBy is the kind of harness tool that would have shown this row's raw
 // output to the model with no Downshift: DeliveryShell for a pre-run rewrite
 // and for a direct run (typed inside a harness's shell tool; a legacy row with
-// no entry is one or the other), the tool's kind for a post-run row, and ""
+// no entry, or entry "unknown", is one or the other), the tool's kind for a post-run row, and ""
 // for a row no harness tool delivered (context compress, Downshift's own MCP
 // cuts, added context, retrieve). A direct row whose harness is not known
 // finds no limit in ApplyOutputCaps, so it stays measured against the raw.
@@ -63,7 +63,7 @@ func (e Event) DeliveredBy() string {
 		return ""
 	}
 	switch {
-	case e.Entry == EntryHook, e.Entry == EntryDirect, e.Entry == "":
+	case e.Entry == EntryHook, e.Entry == EntryDirect, e.Entry == "", e.Entry == "unknown":
 		return DeliveryShell
 	case e.Entry != EntryPostToolUse:
 		return ""

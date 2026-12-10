@@ -153,6 +153,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// appended here rather than inside readout.PrintReport.
 	fmt.Fprintf(stdout, "\n📦 COMPACTOR (%s)\n", nums.Scope.Label())
 	fmt.Fprintf(stdout, "   %s\n", nums.Display.Compactor)
+	if line := accounting.NetArithmeticText(nums.Compactor); line != "" {
+		fmt.Fprintf(stdout, "   Net: %s\n", line)
+	}
 	for _, e := range data.ToolDeny {
 		fmt.Fprintf(stdout, "   %s\n", toolDenyText(e))
 	}

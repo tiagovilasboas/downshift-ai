@@ -155,12 +155,14 @@ type Event struct {
 // (AddedBytes, on added rows), after a post-run cut the harness did not
 // honor (NotHonoredBytes) and after a post-run cut the transcript check could
 // not confirm (UnverifiedBytes): the cut (CutBytes: what the harness would have
-// shown, min(raw, its cap), minus emitted, never below zero), zero when not
-// honored or unverified, minus the read-back charged to it
-// (chargedRetrievedBytes: what the harness's cap did not hide anyway). It is
-// negative when more was read back than the run counts as cut: a full
-// read-back costs the emitted bytes again (RetrievedPastCutBytes says how
-// much). This is the one per-run savings figure; every surface uses it.
+// shown, min(raw, its cap), minus what the model saw of the emitted output,
+// never below zero), zero when not honored or unverified, minus the read-back
+// charged to it (chargedRetrievedBytes: what the harness's cap did not hide
+// anyway) and minus what the run put in beyond the harness default
+// (OverBaselineBytes). It is negative when more was read back than the run
+// counts as cut (a full read-back costs the emitted bytes again;
+// RetrievedPastCutBytes says how much) or when the run showed more than the
+// default. This is the one per-run savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
 	return e.netAgainst(e.CutBytes(), e.chargedRetrievedBytes()) - e.OverBaselineBytes()
 }

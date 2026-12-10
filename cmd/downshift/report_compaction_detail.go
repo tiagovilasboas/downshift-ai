@@ -81,7 +81,7 @@ func printCompactionDetailMarkdown(w io.Writer, d accounting.CompactionDetail) {
 	for _, h := range d.Harnesses {
 		fmt.Fprintf(w, "### %s: %d commands, %d compacted\n\n", h.Harness, h.Commands, h.Compacted)
 		if len(h.Families) > 0 {
-			fmt.Fprintf(w, "**By family** (largest output first; %s; avoided is gross, before read-back and unverified cuts)\n\n", detailBasis(d))
+			fmt.Fprintf(w, "**By family** (largest output first; %s; avoided is gross: before read-back, added context, bytes over the default and cuts not found or unverified)\n\n", detailBasis(d))
 			fmt.Fprintln(w, "| family | commands | compacted | output tokens | tokens avoided | cut |")
 			fmt.Fprintln(w, "|---|--:|--:|--:|--:|--:|")
 			for _, f := range firstFamilies(h.Families) {
@@ -119,7 +119,7 @@ func printCompactionDetailText(w io.Writer, d accounting.CompactionDetail) {
 	if len(d.Harnesses) == 0 {
 		return
 	}
-	fmt.Fprintf(w, "\nCOMPACTION DETAIL PER HARNESS (%s; avoided is gross, before read-back and unverified cuts)\n", detailBasis(d))
+	fmt.Fprintf(w, "\nCOMPACTION DETAIL PER HARNESS (%s; avoided is gross: before read-back, added context, bytes over the default and cuts not found or unverified)\n", detailBasis(d))
 	for _, h := range d.Harnesses {
 		fmt.Fprintf(w, "   %s: %d commands, %d compacted\n", h.Harness, h.Commands, h.Compacted)
 		if len(h.Families) > 0 {

@@ -158,7 +158,7 @@ func (s HonorState) Note() string {
 	}
 	switch s.StateName() {
 	case HonorStateChecked:
-		return fmt.Sprintf("Post-run cuts checked against the transcripts (%s); the net counts only cuts the model saw.", when)
+		return fmt.Sprintf("Post-run cuts checked against the transcripts (%s): a post-run cut counts only when the model got it. Pre-run and direct runs print through the shell tool and are not checked.", when)
 	case HonorStatePartial:
 		return fmt.Sprintf("Post-run cuts partly checked (%s): %d of %d have a verdict; the other %d count as saved until `downshift report` runs.", when, s.Checked, s.Total, s.Total-s.Checked)
 	case HonorStateNotChecked:

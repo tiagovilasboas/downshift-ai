@@ -102,7 +102,11 @@ func runStats(args []string) int {
 	if line := accounting.WorkersLine(nums.Ledger.Workers); line != "" {
 		fmt.Fprintln(os.Stdout, line)
 	}
-	for _, line := range []string{accounting.CompactorScopeLine(nums.Compactor, nums.Scope), nums.Display.Direct} {
+	netLine := accounting.NetArithmeticText(nums.Compactor)
+	if netLine != "" {
+		netLine = "Net: " + netLine
+	}
+	for _, line := range []string{accounting.CompactorScopeLine(nums.Compactor, nums.Scope), netLine, nums.Display.Direct} {
 		if line != "" {
 			fmt.Fprintln(os.Stdout, line)
 		}
