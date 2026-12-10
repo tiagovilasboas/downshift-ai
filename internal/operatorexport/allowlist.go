@@ -37,6 +37,23 @@ var stringRules = map[string]func(string) bool{
 		_, err := time.Parse(time.RFC3339, v)
 		return err == nil
 	},
+	// The scope label of the figures.
+	"window": func(v string) bool {
+		return strings.HasPrefix(v, "last ") || strings.HasPrefix(v, "retained log")
+	},
+	// The honor check state, one of four fixed words.
+	"honor_state": func(v string) bool {
+		return v == accounting.HonorStateNone || v == accounting.HonorStateChecked ||
+			v == accounting.HonorStatePartial || v == accounting.HonorStateNotChecked
+	},
+	// When the oldest verdict was reached; empty when no row was checked.
+	"checked_at": func(v string) bool {
+		if v == "" {
+			return true
+		}
+		_, err := time.Parse(time.RFC3339, v)
+		return err == nil
+	},
 	// The fixed honesty line.
 	"note": func(v string) bool { return v == Note },
 	// A known adapter name, or the token aggregation's unknown sentinel.

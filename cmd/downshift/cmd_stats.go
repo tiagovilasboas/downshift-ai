@@ -79,12 +79,14 @@ func runStats(args []string) int {
 
 	// The token ledger comes from the shared accounting layer, over the same
 	// window as the routing figures below.
-	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
-	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days, Calibration: loadTokenCalibration()})
+	statsScope := accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days, Calibration: loadTokenCalibration()}
+	view := readExecView(statsScope)
+	execEvents := view.Events
+	nums := accounting.Compute(events, execEvents, statsScope)
 
 	if export {
 		sum := readout.ExportSummary(events, opts.Days, time.Now().UTC())
-		out, err := json.MarshalIndent(statsExport{Summary: sum, TokenLedger: nums.Ledger}, "", "  ")
+		out, err := json.MarshalIndent(statsExport{Summary: sum, TokenLedger: nums.Ledger, DataQuality: view.Quality(nums.Scope.Label())}, "", "  ")
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "error exporting summary: %v\n", err)
 			return 1
@@ -105,9 +107,7 @@ func runStats(args []string) int {
 			fmt.Fprintln(os.Stdout, line)
 		}
 	}
-	if accounting.HasPostRunCuts(execEvents) {
-		fmt.Fprintln(os.Stdout, accounting.HonorUncheckedNote)
-	}
+	view.printNotes(os.Stdout, nums.Scope.Label())
 	fmt.Fprintln(os.Stdout, accounting.AdoptionLine(accounting.BuildAdoption(events, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days})))
 	if len(events) > 0 {
 		readout.PrintStats(events, opts, os.Stdout)
@@ -124,4 +124,6 @@ func runStats(args []string) int {
 type statsExport struct {
 	readout.Summary
 	TokenLedger accounting.Ledger `json:"token_ledger"`
+	// DataQuality is the honor check state and the log-read completeness.
+	DataQuality accounting.DataQuality `json:"data_quality"`
 }

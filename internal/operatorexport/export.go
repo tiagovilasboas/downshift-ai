@@ -21,7 +21,7 @@ import (
 
 // SchemaVersion is the operator export's own version, apart from every other
 // export's schema. Bump it only when a field is added or removed.
-const SchemaVersion = 3
+const SchemaVersion = 4
 
 // Note is the fixed honesty line on every export. Single-user dogfood data is
 // directional, never a billing claim; an operator pastes it as-is.
@@ -38,6 +38,7 @@ type Export struct {
 	Routed      Group        `json:"routed"`
 	Tokens      Tokens       `json:"tokens"`
 	Harnesses   []HarnessRow `json:"harnesses"`
+	Quality     Quality      `json:"data_quality"`
 	Note        string       `json:"note"`
 }
 
@@ -131,6 +132,7 @@ func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now 
 			CompactorAvoided: nums.Compactor.Tokens,
 		},
 		Harnesses: rows,
+		Quality:   Quality{Window: nums.Scope.Label(), HonorState: accounting.HonorStateNone},
 		Note:      Note,
 	}
 }
@@ -146,4 +148,29 @@ func JSON(e Export) (string, error) {
 		return "", err
 	}
 	return string(raw), nil
+}
+
+// Quality says how far the totals can be trusted, counts and fixed labels only:
+// the window, how many post-run cuts the transcript check covered, and how
+// much of the log could not be read. The caller fills it (Build does no I/O).
+type Quality struct {
+	// Window is the scope label: "last 30 days" or "retained log, since <date>".
+	Window string `json:"window"`
+	// HonorState is checked, partial, not_checked or none.
+	HonorState     string `json:"honor_state"`
+	PostRunCuts    int    `json:"post_run_cuts"`
+	PostRunChecked int    `json:"post_run_checked"`
+	// CheckedAt is when the oldest verdict was reached; empty when none.
+	CheckedAt    string `json:"checked_at"`
+	SkippedLines int    `json:"skipped_lines"`
+	FailedFiles  int    `json:"failed_files"`
+}
+
+// QualityOf maps the shared data-quality block onto the export's closed shape.
+func QualityOf(q accounting.DataQuality) Quality {
+	return Quality{
+		Window: q.Window, HonorState: q.Honor.State, PostRunCuts: q.Honor.PostRunCuts,
+		PostRunChecked: q.Honor.Checked, CheckedAt: q.Honor.CheckedAt,
+		SkippedLines: q.LogRead.SkippedLines, FailedFiles: q.LogRead.FailedFiles,
+	}
 }

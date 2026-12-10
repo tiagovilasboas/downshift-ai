@@ -44,7 +44,7 @@ func PrintSegmentedReportMarkdown(w io.Writer, whole Report, segments []HarnessR
 
 func windowLabel(days int) string {
 	if days <= 0 {
-		return "all time"
+		return "retained log"
 	}
 	return fmt.Sprintf("last %d days", days)
 }

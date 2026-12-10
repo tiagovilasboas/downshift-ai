@@ -132,7 +132,7 @@ func ReportJSON(r Report) (string, error) {
 func PrintReport(w io.Writer, r Report) {
 	window := fmt.Sprintf("last %d days", r.Days)
 	if r.Days <= 0 {
-		window = "all time"
+		window = "retained log"
 	}
 	fmt.Fprintf(w, "Routed spawns, %s\n\n", window)
 	printGroupTable(w, r)

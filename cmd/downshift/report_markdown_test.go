@@ -17,9 +17,9 @@ func TestReport_Markdown(t *testing.T) {
 	belowFixtureEnv(t)
 	md := runReportOut(t, "--days=0", "--markdown")
 	for _, want := range []string{
-		"# Downshift report (all time)",
+		"# Downshift report (retained log",
 		"## Compaction savings per harness",
-		"## Routed spawns (all time)",
+		"## Routed spawns (retained log)",
 		"| harness | spawns | ended | completed | billable/completed | rework |",
 		"| claude-code | 3 | 3 | 3 |",
 		"| codex | 1 | 1 | 1 |",
@@ -56,7 +56,7 @@ func TestReport_MarkdownIsDefaultWithCompactionDetail(t *testing.T) {
 	}
 	md := runReportOut(t, "--days=0")
 	for _, want := range []string{
-		"# Downshift report (all time)",
+		"# Downshift report (retained log",
 		"### claude-code: 1 commands, 1 compacted",
 		"| family | commands | compacted | output tokens | tokens avoided |",
 		"| other | 1 | 1 | 1.1k | 1.0k |",

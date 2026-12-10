@@ -88,6 +88,7 @@ func TestCheckAllowsCleanExport(t *testing.T) {
 		GeneratedAt: "2026-11-01T00:00:00Z",
 		Routed:      Group{Spawns: 10, Ended: 9, Completed: 8, Reworked: 1},
 		Tokens:      Tokens{RoutedBillable: 1000, CompactorAvoided: 50},
+		Quality:     Quality{Window: "last 7 days", HonorState: "partial", PostRunCuts: 4, PostRunChecked: 2, CheckedAt: "2026-11-01T00:00:00Z", SkippedLines: 1},
 		Harnesses: []HarnessRow{
 			{Harness: "claude-code", SessionBillable: 900, BelowSessionBillable: 300, CompactorAvoided: 50},
 			{Harness: "codex"},

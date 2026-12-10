@@ -88,19 +88,28 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 
 	// The exec log is read as a whole and windowed by accounting.Compute, so the
 	// routing and the Compactor share the --days window.
-	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
+	view := readRawExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: days})
+	execEvents := view.Events
 	// Post-run cuts the harness did not show the model are not savings: the
-	// report checks them against the transcripts (stats and the panel stay
-	// gross of it, the transcript read is too heavy for a refreshed panel).
+	// report checks them against the transcripts and caches the verdicts
+	// (withHonorChecked), which stats, session, the panel and export read back:
+	// the transcript read itself is too heavy for a refreshed panel.
 	var honorNote honorReadNote
 	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(reportReaderFor(days, time.Now(), &honorNote)))
 	honorNote.print(stderr)
+	view = view.withHonorChecked(execEvents, days)
+	view.printReadNote(stderr)
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
 	nums := accounting.Compute(events, execEvents, scope)
+	scope = nums.Scope // carries Since, so "retained log, since <date>" is truthful
 
 	data := buildReportOut(events, execEvents, nums, days, scope)
+	data.DataQuality = view.Quality(nums.Scope.Label())
 	if home, err := os.UserHomeDir(); err == nil {
-		data.ToolDeny = toolDenyEstimates(home, days, time.Now(), scope.Calibration)
+		cache := fixedSessionCache{}
+		data.ToolDeny = toolDenyEstimates(home, days, time.Now(), scope.Calibration, cache)
+		data.OwnContext = ownContextEstimates(home, days, time.Now(), scope.Calibration, cache)
+		fillReportNextSteps(&data, events, days, home, cache)
 	}
 
 	if styledReportWanted && !asJSON && !asText {
@@ -128,6 +137,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// tokens, from the same exec-log rows the routing table reuses below.
 	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
 	printSummaryText(stdout, data.Summary, scope)
+	printNextStepsText(stdout, data)
 
 	// The routed row, the rework per verdict, the plan lens and the per-harness
 	// completion lines are the canonical report; telemetry owns their wording
@@ -141,6 +151,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	for _, e := range data.ToolDeny {
 		fmt.Fprintf(stdout, "   %s\n", toolDenyText(e))
 	}
+	printOwnContextText(stdout, data)
 	printCompactionDetailText(stdout, data.CompactionDetail)
 	printEfficiencyText(stdout, data.Efficiency)
 	printOutcomeOriginText(stdout, data.Report.OutcomeMatrix)
@@ -158,6 +169,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 // reportOut is the `--json` report: the comparison and its keys as before,
 // plus the Numbers every surface shares.
 type reportOut struct {
+	// DataQuality says how far the totals can be trusted: the honor check state
+	// and the completeness of the log read.
+	DataQuality accounting.DataQuality `json:"data_quality"`
 	// Version and Commit name the binary that built the report, the same
 	// values `downshift version` prints.
 	Version string `json:"version"`
@@ -189,6 +203,13 @@ type reportOut struct {
 	// ToolDeny is, per harness with a tool deny switch, the estimated cache
 	// reads the denied tools avoided. Estimated, never in a total.
 	ToolDeny []accounting.ToolDenyEstimate `json:"tool_deny_estimated"`
+	// OwnContext is the other side: what Downshift's own definitions in context
+	// cost, as estimated cache reads. Never in a total.
+	OwnContext []accounting.OwnContextEstimate `json:"own_context_estimated"`
+	// NextSteps is the ranked Next steps block (next_steps.go); partial when a
+	// source was read only in part.
+	NextSteps        []accounting.NextStep `json:"next_steps"`
+	NextStepsPartial bool                  `json:"next_steps_partial"`
 }
 
 // buildReportOut assembles every section of the report from the logs, for
@@ -212,6 +233,6 @@ func buildReportOut(events []telemetry.Event, execEvents []execwrap.Event, nums 
 		MainSessionWork: mainWork, CompactionDetail: detail, Efficiency: efficiency,
 		Adoption: accounting.BuildAdoption(events, scope),
 		Summary:  buildPaneRows(events, execEvents, scope),
-		ToolDeny: []accounting.ToolDenyEstimate{},
+		ToolDeny: []accounting.ToolDenyEstimate{}, OwnContext: []accounting.OwnContextEstimate{},
 	}
 }
