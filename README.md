@@ -52,8 +52,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.32.0
+## New in v0.33.0
 
+- **Savings against the harness default (`#423`)**: a cut is measured against what the harness would have shown the model, not the whole raw output (Claude Code shows a 2,000-character preview of a Bash result over 30,000 characters). On the author's 30-day log the headline went from 14.8M to 7.3M tokens; the uncapped figure is shown beside it.
+- **Next steps (`#424`, `#426`)**: `downshift report` and `downshift session` list up to five actions that would save the most here, each with its command and a gain labelled measured, estimated or study evidence.
+- **One checked net everywhere (`#424`, `#426`)**: `stats`, `session`, the panel and `export` show the same net as `report` and say whether it was checked against the transcripts.
+- **Downshift's own cost is counted (`#422`, `#424`, `#425`, `#426`)**: its MCP tool results, re-reads of a cut file, hook routing text and the compactor's own notes are subtracted from net savings.
 - **Deny the tools you never call (`#415`, `#417`)**: `downshift tools deny-unused` lists the built-in tools your own sessions load but never call, with their tokens per turn, and adds them to the Claude Code deny list only after a yes. `downshift doctor` warns when there are some. In a pre-registered study, denying 20 unused tools cut cache reads by 32.8% [25.8%, 39.3%] at the same acceptance; billable tokens did not change ([study](docs/evidence/tools-deny-study-2026-12-09.md)).
 - **Tool-deny savings in the report (`#419`)**: `downshift report` shows the cache reads the denied tools avoided, labelled as an estimate and kept out of the measured totals.
 - **Effort respects the orchestrator (`#414`)**: on Claude Code, Downshift applies the effort the orchestrator asked for and never raises it. A study measured what choosing `low` over `medium` saves (8.2% [3.1%, 12.8%] fewer billable tokens at the same acceptance on two tasks); it is evidence for that choice, not a Downshift saving ([study](docs/evidence/effort-study-2026-12-10.md)).
@@ -84,7 +88,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.32.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.32.0.md)
+[v0.33.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.0.md)
 
 ## New in v0.25.0
 
