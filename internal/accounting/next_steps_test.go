@@ -32,18 +32,18 @@ func TestRankNextStepsOrderAndOmission(t *testing.T) {
 		}, []string{}},
 		{"token figures first, largest first, then counts in fixed order", NextStepsInput{
 			ShellChains: []ShellChainFact{{Harness: "a", Calls: 9000}},
-			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 5}},
+			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 50}},
 			Effort:      []EffortFact{{Harness: "a", TierKnown: 4, Small: 4, SmallHigh: 4}},
 			UnusedTools: []UnusedToolsFact{{Harness: "a", Tools: 2, Sessions: 20, Chars: 4000, Tokens: 1000}},
 			UnusedMCP:   []UnusedMCPFact{{Harness: "a", Server: "s", Sessions: 20, Chars: 9000, Tokens: 3000}},
 		}, []string{"unused-mcp-server/a", "deny-unused-tools/a", "unwrapped-shell-chains/a", "main-session-frontier-work/a", "child-effort/a"}},
 		{"a size with no token ratio goes after the counts", NextStepsInput{
 			UnusedTools: []UnusedToolsFact{{Harness: "a", Tools: 2, Sessions: 20, Chars: 4000}},
-			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 5}},
+			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 50}},
 		}, []string{"main-session-frontier-work/a", "deny-unused-tools/a"}},
 		{"cap of five", NextStepsInput{
-			ShellChains: []ShellChainFact{{Harness: "a", Calls: 1}, {Harness: "b", Calls: 1}, {Harness: "c", Calls: 1}},
-			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 1}, {Harness: "b", Frontier: 1}, {Harness: "c", Frontier: 1}},
+			ShellChains: []ShellChainFact{{Harness: "a", Calls: 100}, {Harness: "b", Calls: 100}, {Harness: "c", Calls: 100}},
+			MainWork:    []MainWorkFact{{Harness: "a", Frontier: 100}, {Harness: "b", Frontier: 100}, {Harness: "c", Frontier: 100}},
 		}, []string{"unwrapped-shell-chains/a", "unwrapped-shell-chains/b", "unwrapped-shell-chains/c", "main-session-frontier-work/a", "main-session-frontier-work/b"}},
 		{"effort distribution only when no tier is known", NextStepsInput{
 			Effort: []EffortFact{{Harness: "a", ByLevel: map[string]int{"medium": 3, "high": 1}}},
@@ -74,10 +74,10 @@ func TestRankNextStepsLabels(t *testing.T) {
 			"cache-read tokens per turn", BasisEstimated, DenyUnusedCommand, ToolsDenyEvidence, true, []string{"≈4.1k tokens per turn", "not billable tokens", "estimated here"}},
 		{"unused tools without a ratio: characters", NextStepsInput{UnusedTools: []UnusedToolsFact{{Harness: "h", Tools: 1, Sessions: 40, Chars: 900}}},
 			"characters per turn", BasisMeasured, DenyUnusedCommand, ToolsDenyEvidence, false, []string{"900 characters", "measured here"}},
-		{"shell chains: count measured, post-run note", NextStepsInput{ShellChains: []ShellChainFact{{Harness: "h", Calls: 12, PostRun: true}}},
-			"calls", BasisMeasured, "", "", false, []string{"12 calls, measured here, no token estimate", "post-run hook still cuts"}},
-		{"main work: count only", NextStepsInput{MainWork: []MainWorkFact{{Harness: "h", Frontier: 7}}},
-			"calls", BasisMeasured, "", "", false, []string{"7 calls, measured here, no token estimate"}},
+		{"shell chains: count measured, post-run note", NextStepsInput{ShellChains: []ShellChainFact{{Harness: "h", Calls: 120, PostRun: true}}},
+			"calls", BasisMeasured, "", "", false, []string{"120 calls, measured here, no token estimate", "post-run hook still cuts"}},
+		{"main work: count only", NextStepsInput{MainWork: []MainWorkFact{{Harness: "h", Frontier: 70}}},
+			"calls", BasisMeasured, "", "", false, []string{"70 calls, measured here, no token estimate"}},
 		{"effort: study evidence, never this machine's saving", NextStepsInput{Effort: []EffortFact{{Harness: "h", TierKnown: 5, Small: 5, SmallHigh: 4}}},
 			"billable tokens (study)", BasisStudy, "", EffortEvidence, true, []string{"8.2% [3.1%, 12.8%]", "study evidence", "not this machine's saving"}},
 		{"mcp: estimated, no command", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "srv", Sessions: 30, Chars: 8000, Tokens: 2000}}},
@@ -119,5 +119,19 @@ func TestEffortVocabulary(t *testing.T) {
 	}
 	if KnownEffort("inherit") || !KnownEffort("low") {
 		t.Error("KnownEffort vocabulary")
+	}
+}
+
+// A count-only step with a handful of calls is left out, so it never takes a
+// slot from a larger one.
+func TestCountOnlyStepsNeedAFloor(t *testing.T) {
+	if _, ok := shellChainStep(ShellChainFact{Harness: "codex", Calls: minCountStep - 1}); ok {
+		t.Fatal("a shell chain step below the floor was shown")
+	}
+	if _, ok := shellChainStep(ShellChainFact{Harness: "codex", Calls: minCountStep}); !ok {
+		t.Fatal("a shell chain step at the floor was left out")
+	}
+	if _, ok := mainWorkStep(MainWorkFact{Harness: "codex", Frontier: minCountStep - 1}); ok {
+		t.Fatal("a main work step below the floor was shown")
 	}
 }

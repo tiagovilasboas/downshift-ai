@@ -133,6 +133,8 @@ applies one line says so. When a log read was cut short by the time budget, a no
 `downshift session` prints the same block under the tree without the two tool steps, which need the transcript
 read and stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
 
+A count-only step (shell chains, main-session work) needs at least 20 calls to be shown.
+
 ## Checked and partial figures
 
 `report` is the one command that checks post-run cuts against the harness transcripts, and

@@ -61,8 +61,12 @@ func unusedMCPStep(f UnusedMCPFact) (NextStep, bool) {
 	}, true
 }
 
+// minCountStep is the fewest calls a count-only step needs to be shown: a
+// handful of calls is noise and would take a slot from a larger step.
+const minCountStep = 20
+
 func shellChainStep(f ShellChainFact) (NextStep, bool) {
-	if f.Calls <= 0 {
+	if f.Calls < minCountStep {
 		return NextStep{}, false
 	}
 	gain := fmt.Sprintf("%s, %s, no token estimate", stepPlural(f.Calls, "call"), BasisMeasured)
@@ -78,7 +82,7 @@ func shellChainStep(f ShellChainFact) (NextStep, bool) {
 }
 
 func mainWorkStep(f MainWorkFact) (NextStep, bool) {
-	if f.Frontier <= 0 {
+	if f.Frontier < minCountStep {
 		return NextStep{}, false
 	}
 	return NextStep{

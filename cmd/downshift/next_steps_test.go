@@ -36,7 +36,7 @@ func seedChainSkips(t *testing.T, harness string, n int) {
 
 func TestNextStepsInReportTextMarkdownAndJSON(t *testing.T) {
 	whyFixtureEnv(t)
-	seedChainSkips(t, "claude-code", 3)
+	seedChainSkips(t, "claude-code", 30)
 
 	text := runReportOut(t, "--text")
 	if !strings.Contains(text, "NEXT STEPS") || !strings.Contains(text, "1. claude-code: "+chainStepText) {
@@ -44,7 +44,7 @@ func TestNextStepsInReportTextMarkdownAndJSON(t *testing.T) {
 	}
 	md := runReportOut(t)
 	head, _, _ := strings.Cut(md, "## Compaction savings per harness")
-	if !strings.Contains(head, "## Next steps\n\n1. claude-code: "+chainStepText) || !strings.Contains(head, "3 calls, measured here, no token estimate") {
+	if !strings.Contains(head, "## Next steps\n\n1. claude-code: "+chainStepText) || !strings.Contains(head, "30 calls, measured here, no token estimate") {
 		t.Errorf("markdown block missing or not before the Compactor section:\n%s", head)
 	}
 	var out struct {
@@ -77,7 +77,7 @@ func TestNextStepsEmptyState(t *testing.T) {
 
 func TestNextStepsInSession(t *testing.T) {
 	whyFixtureEnv(t)
-	seedChainSkips(t, "claude-code", 2)
+	seedChainSkips(t, "claude-code", 20)
 	got, errOut, rc := sessionCmd(t)
 	if rc != 0 {
 		t.Fatalf("rc=%d %s", rc, errOut)
