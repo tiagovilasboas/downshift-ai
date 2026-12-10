@@ -43,7 +43,7 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error reading event log: %v\n", err)
 		return 1
 	}
-	execEvents, _ := accounting.ReadExecEvents()
+	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
 
 	e := operatorexport.Build(events, execEvents, days, time.Now().UTC())
 

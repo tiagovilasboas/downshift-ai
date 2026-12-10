@@ -23,7 +23,7 @@ const (
 )
 
 // FamilyReadTool is the exec log family of a file read tool's result.
-const FamilyReadTool execwrap.Family = "read-tool"
+const FamilyReadTool = execwrap.FamilyReadTool
 
 type lineSpan struct {
 	start int

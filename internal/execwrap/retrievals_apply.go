@@ -90,10 +90,7 @@ func applyKeyed(evs []Event, totals map[string]int64, keysOf func(Event) []strin
 			if k == "" || left[k] <= 0 {
 				continue
 			}
-			take := evs[i].RawBytes - evs[i].EmittedBytes - evs[i].RetrievedBytes
-			if take < 0 {
-				take = 0
-			}
+			take := max(0, evs[i].RawCutBytes()-evs[i].RetrievedBytes)
 			if take > left[k] || i == last[k] {
 				take = left[k]
 			}

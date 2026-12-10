@@ -19,7 +19,7 @@ func fixtureReportOut(t *testing.T, scope accounting.Scope) reportOut {
 	if err != nil {
 		t.Fatal(err)
 	}
-	execEvents, _ := accounting.ReadExecEvents()
+	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
 	now := time.Now()
 	perHarness := accounting.TokensByHarness(events, execEvents, scope, quotaByHarness(now))
 	return reportOut{

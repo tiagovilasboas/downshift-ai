@@ -44,6 +44,16 @@ type paneRow struct {
 	// UnverifiedBytes is the cut of the unverified rows, also left out of
 	// SavedBytes and shown apart.
 	UnverifiedBytes int64 `json:"compactor_unverified_bytes,omitempty"`
+	// SavedBytes and CutPct are measured against what the harness shows by
+	// default (BaselineBytes); the uncapped figures sit beside them, and
+	// Baseline is the phrase that names the limit.
+	BaselineBytes      int64  `json:"compactor_baseline_bytes,omitempty"`
+	RawCutBytes        int64  `json:"compactor_raw_cut_bytes,omitempty"`
+	UncappedSavedBytes int64  `json:"compactor_uncapped_saved_bytes,omitempty"`
+	CappedRuns         int64  `json:"compactor_capped_runs,omitempty"`
+	OverBaselineRuns   int64  `json:"compactor_over_baseline_runs,omitempty"`
+	OverBaselineBytes  int64  `json:"compactor_over_baseline_bytes,omitempty"`
+	Baseline           string `json:"compactor_baseline,omitempty"`
 	// HookCommands ran through the harness hook (session-tagged);
 	// DirectCommands ran with no session (a typed `downshift compact`).
 	HookCommands   int64 `json:"compactor_hook_commands"`
@@ -91,10 +101,12 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
 		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, AddedByKind: c.AddedByKind, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes, UnverifiedBytes: c.UnverifiedBytes,
 		HookCommands: hook, DirectCommands: direct,
+		BaselineBytes: c.BaselineBytes, RawCutBytes: c.RawCutBytes, UncappedSavedBytes: c.UncappedSavedBytes, CappedRuns: c.CappedRuns,
+		OverBaselineRuns: c.OverBaselineRuns, OverBaselineBytes: c.OverBaselineBytes, Baseline: accounting.BaselineText(c),
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
-	if c.RawBytes > 0 {
-		s.CutPct = 100 * float64(c.SavedBytes) / float64(c.RawBytes)
+	if shown := c.ShownBytes(); shown > 0 {
+		s.CutPct = 100 * float64(c.SavedBytes) / float64(shown)
 	}
 	if r, ok := n.Routing.ByHarness[h]; ok && r.Spawns > 0 && r.Billable > 0 {
 		s.CheaperObserved, s.CheaperPct = true, 100*float64(r.BelowBillable)/float64(r.Billable)
@@ -103,11 +115,17 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 	return s, c.Commands > 0 || spawns > 0 || s.CheaperObserved
 }
 
+// shownBytes is the base of the cut share: what the harness would have shown
+// by default, or the raw output when no baseline was computed.
+func (s paneRow) shownBytes() int64 {
+	return accounting.Compactor{RawBytes: s.RawBytes, BaselineTotals: execwrap.BaselineTotals{BaselineBytes: s.BaselineBytes}}.ShownBytes()
+}
+
 // paneCells is one harness's row, shared by the markdown and text report.
 func paneCells(s paneRow) []string {
 	cut := "-"
-	if s.RawBytes > 0 {
-		cut = fmt.Sprintf("%.0f%% (%s of %s)", s.CutPct, humanBytes(s.SavedBytes), humanBytes(s.RawBytes))
+	if shown := s.shownBytes(); shown > 0 {
+		cut = fmt.Sprintf("%.0f%% (%s of %s)", s.CutPct, humanBytes(s.SavedBytes), humanBytes(shown))
 	}
 	cheaper := "unobserved"
 	if s.CheaperObserved {
@@ -190,6 +208,9 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 		}
 		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
 			fmt.Fprintf(w, "      %s\n", line)
+		}
+		if s.Baseline != "" {
+			fmt.Fprintf(w, "      %s\n", s.Baseline)
 		}
 	}
 	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))

@@ -54,7 +54,7 @@ type Summary struct {
 	// the runs counted here. SavedBytes is already net of all of it: it is the
 	// gross cut minus RetrievedBytes (see Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
-	// RetrievedPct is the share of gross compacted bytes pulled back via
+	// RetrievedPct is the share of the raw cut (RawCutBytes) pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
 	// Refused and Retrieves count the rows that ran no program (Event.NotARun):
@@ -64,8 +64,8 @@ type Summary struct {
 	Retrieves int64 `json:"retrieves,omitempty"`
 	// AddedBytes is the text Downshift added to the model's context (added
 	// rows, Event.AddedBytes). SavedBytes is already net of it, so it can be
-	// negative. GrossCutBytes is the cut before read-back and added context:
-	// SavedBytes + RetrievedBytes + AddedBytes.
+	// negative. GrossCutBytes is the cut (Event.CutBytes, against what the
+	// harness would have shown) before read-back and added context.
 	AddedBytes    int64 `json:"added_bytes,omitempty"`
 	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 	// AddedByKind splits AddedBytes by the Entry of the added row (added_advice,
@@ -80,6 +80,9 @@ type Summary struct {
 	// it, so it is left out of SavedBytes and shown apart; GrossCutBytes adds
 	// it back.
 	UnverifiedBytes int64 `json:"unverified_bytes,omitempty"`
+	// BaselineTotals measures the cut against what each harness would have
+	// shown by default; its uncapped figures keep the old totals visible.
+	BaselineTotals
 }
 
 // HonorCounts is how many classified post-run rows the harness honored (the
@@ -163,6 +166,7 @@ func (s *Summary) addNotARun(ev Event) {
 		}
 		s.AddedByKind[ev.Entry] += ev.AddedBytes
 		s.SavedBytes += ev.NetSavedBytes()
+		s.addBaseline(ev)
 	default:
 		s.Retrieves++
 	}
@@ -212,7 +216,7 @@ func SummarizeSession(path, session string) (Summary, error) {
 // call it.
 func SummarizeEvents(evs []Event) Summary {
 	s := Summary{TokenEstimate: "estimated: saved_bytes / 4"}
-	var grossCut int64
+	var rawCut, grossCut int64
 	for _, ev := range evs {
 		if ev.NotARun() {
 			s.addNotARun(ev)
@@ -234,9 +238,9 @@ func SummarizeEvents(evs []Event) Summary {
 		}
 		s.RawBytes += ev.RawBytes
 		s.EmittedBytes += ev.EmittedBytes
-		if ev.RawBytes > ev.EmittedBytes {
-			grossCut += ev.RawBytes - ev.EmittedBytes
-		}
+		rawCut += ev.RawCutBytes()
+		grossCut += ev.CutBytes()
+		s.addBaseline(ev)
 		if ev.Folded {
 			s.FoldedRuns++
 		}
@@ -256,10 +260,14 @@ func SummarizeEvents(evs []Event) Summary {
 		}
 		s.ByFamily[ev.Family]++
 	}
-	if s.RetrievedBytes > 0 && grossCut > 0 {
-		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(grossCut))
+	// RetrievedPct stays a share of the raw cut: it is the signal-loss sensor
+	// of the compressor, not a savings figure.
+	if s.RetrievedBytes > 0 && rawCut > 0 {
+		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(rawCut))
 	}
-	s.GrossCutBytes = s.SavedBytes + s.RetrievedBytes + s.AddedBytes + s.NotHonoredBytes + s.UnverifiedBytes
+	// GrossCutBytes = SavedBytes + (RetrievedBytes - RetrievedPastCapBytes) +
+	// AddedBytes + NotHonoredBytes + UnverifiedBytes.
+	s.GrossCutBytes = grossCut
 	s.EstimatedTokensSaved = s.SavedBytes / BytesPerToken
 	return s
 }
