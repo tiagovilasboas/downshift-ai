@@ -1052,6 +1052,7 @@ A session-scoped report nets the context Downshift added only when the row carri
 | `added_session_start` | `session_id` (also `sessionId`, `sessionID`) in the SessionStart hook's stdin JSON, read with the hook limits (1 MiB, 2 s) | claude-code, codex, kiro: filled when the payload has it. The others have no SessionStart hook and write no such row |
 | `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
 | `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
+| `added_mcp` | none: the MCP server knows no session or harness | every harness that calls the Downshift MCP tools; counted in all-time and window scopes under harness `unknown` |
 
 ## Revalidation
 

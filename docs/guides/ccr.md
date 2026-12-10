@@ -291,3 +291,21 @@ expires after 10 minutes. It needs CCR on (`DOWNSHIFT_CCR=0` turns it off) and
 `DOWNSHIFT_POST_COMPACT=0` disables it with the rest of post-run compaction. Different
 content, another session, a small output or any error leaves the output unchanged.
 The row counts as a folded post-run compaction, so the report shows the saving.
+
+The pointer only claims what the model received. A Read over the threshold is
+middle-cut (the model sees head and tail), so it is never recorded as seen: a repeat of
+it is cut again, never answered "already read". The MCP doc/skill/schema pointer
+("already loaded") likewise needs the same tool and arguments and the same content hash
+as the stored text; changed content under the same key passes through whole.
+
+### Reading a cut back
+
+The cut marker invites `Read(offset=…, limit=…)`. When such a Read, in the same session
+and agent, delivers lines inside the range a cut of the same unchanged file omitted
+(within 10 minutes), the delivered bytes are recorded in the retrieval log as a
+retrieval of the cut's kept id (`tool: read`), so the reports net them like a
+`downshift retrieve`. The range and a running total live in the file's `read-dedup`
+record (hashed session and path, line numbers and byte counts only). Bytes are
+apportioned by line count to the omitted range, and the total is capped at the cut's
+omitted bytes, so it never exceeds what the cut saved. Any error leaves the Read
+untouched and unlogged.

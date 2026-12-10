@@ -35,6 +35,14 @@ type lineSpan struct {
 // subsequent Edit calls match exact text. Raw content is stored in CCR first;
 // any failure leaves the result uncompacted.
 func compactRead(in hookport.ToolOutput, o Options) Result {
+	res := compactReadBody(in, o)
+	if !res.Replaced {
+		netReadBack(in, o) // delivered whole: bytes the model got back from a cut
+	}
+	return res
+}
+
+func compactReadBody(in hookport.ToolOutput, o Options) Result {
 	if !in.HasContent || in.Content == "" {
 		return Result{}
 	}
@@ -59,10 +67,15 @@ func compactRead(in hookport.ToolOutput, o Options) Result {
 			return settle(res, in)
 		}
 	}
-	if ptr, id, ok := seenRead(in.Content, o, seenSession(o, in.Session)); ok {
-		res.Output.Content, res.EmittedBytes, res.KeptID = ptr, int64(len(ptr)), id
-		res.Compacted, res.Folded, res.Passthrough = true, true, ""
-		return settle(res, in)
+	// A read about to be middle-cut is never recorded as seen: the model gets
+	// head and tail only, so a repeat must not be answered "already read".
+	willCut := raw > threshold && o.Balanced && o.Keep != nil
+	if !willCut {
+		if ptr, id, ok := seenRead(in.Content, o, seenSession(o, in.Session)); ok {
+			res.Output.Content, res.EmittedBytes, res.KeptID = ptr, int64(len(ptr)), id
+			res.Compacted, res.Folded, res.Passthrough = true, true, ""
+			return settle(res, in)
+		}
 	}
 	if raw <= threshold || !o.Balanced || o.Keep == nil {
 		return settle(res, in)
@@ -78,6 +91,7 @@ func compactRead(in hookport.ToolOutput, o Options) Result {
 	}
 	arg := readRetrieveArg(o.Session, id)
 	cut := buildReadCut(in.Content, spans, headCount, tailCount, arg)
+	recordReadCut(in, o, id, headCount, tailCount, spans)
 	res.Output.Content = cut
 	res.EmittedBytes = int64(len(cut))
 	res.KeptID = id
