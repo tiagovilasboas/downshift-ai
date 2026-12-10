@@ -48,9 +48,14 @@ var conformanceScenarios = []conformanceScenario{
 			} else if res.fields != nil {
 				t.Fatalf("a harness that does not echo the spawn's tool input must not emit a rewritten input, got %v", res.fields)
 			}
-			if h.caps.CanApplyEffort {
+			if h.caps.CanApplyEffort && h.caps.EffortByTier {
 				if effort, _ := res.fields["reasoning_effort"].(string); effort == "" {
-					t.Errorf("an effort-capable harness must write reasoning_effort on a downshift, got %v", res.fields)
+					t.Errorf("a tier-effort harness must write reasoning_effort on a downshift, got %v", res.fields)
+				}
+			}
+			if h.caps.CanApplyEffort && !h.caps.EffortByTier {
+				if _, ok := res.fields["effort"]; ok {
+					t.Errorf("no effort was requested: the child inherits the session's, got %v", res.fields)
 				}
 			}
 			if ev := h.lastEvent(t); ev.Verdict != "DOWNSHIFT" || ev.ToModel != h.small.ID {

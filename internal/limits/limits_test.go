@@ -59,12 +59,12 @@ func TestUnsupportedFeatures(t *testing.T) {
 		t.Error("KiroCrew missing token_counts limitation")
 	}
 
-	// Claude Code: every feature is full except effort, which the Agent tool
-	// cannot take per call (evidence 2026-10-31).
+	// Claude Code: every feature is full except effort, applied through
+	// updatedInput.effort on one probed version (2026-12-09).
 	cc := ForHarness("claude-code")
 	ccUnsupported := cc.UnsupportedFeatures()
-	if len(ccUnsupported) != 1 || ccUnsupported[0].Feature != FeatureEffort || ccUnsupported[0].Status != StatusNone {
-		t.Errorf("Claude Code unsupported = %v; want only effort:none", ccUnsupported)
+	if len(ccUnsupported) != 1 || ccUnsupported[0].Feature != FeatureEffort || ccUnsupported[0].Status != StatusPartial {
+		t.Errorf("Claude Code unsupported = %v; want only effort:partial", ccUnsupported)
 	}
 }
 
