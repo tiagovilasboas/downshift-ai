@@ -226,6 +226,26 @@ downshift config [--json]
 **Flags:**
 - `--json` — Machine-readable output
 
+### `downshift tools`
+
+Deny the built-in tools no recent session called, after a yes. The list is the one doctor's `unused-tools`
+row prints.
+
+```bash
+downshift tools deny-unused [--scope local|user] [--harness NAME] [--dry-run] [--yes] [--json]
+```
+
+**Flags:**
+- `--scope` — `local` (default): sessions started in this directory, written to the project's local settings
+  file; `user`: every session, written to the user settings file
+- `--harness` — Only this harness; one without a tool deny setting exits 2
+- `--dry-run` — Show the tools and the diff, write nothing
+- `--yes`, `-y` — Do not ask before writing
+- `--json` — Candidates, target, written and backup as JSON; without `--yes` nothing is written
+
+Exits 0 when it wrote, had nothing to deny, or ran dry; 1 on a refusal (invalid file, linked file) or a
+no. See [Claude Code guide §9](../guides/claude-code.md#9-deny-built-in-tools-no-session-called).
+
 ### `downshift report`
 
 Generate a savings report. In a terminal it opens a report screen: a summary first (tokens saved,
@@ -294,6 +314,8 @@ their own `Direct runs (...)` line, apart from the ledger and the Compactor line
   are the `Routing: tokens on a lighter model, per harness` section of the markdown report (the text report keeps the `Routing tokens, by harness` block) (`ran below the session model` first, then `of which by a Downshift rewrite`,
   `unobserved` for a harness with no rankable spawn, never 0), and the Compactor tokens are the leading
   section; neither is repeated here.
+
+The **tool deny (estimated)** line follows the Compactor totals, one per harness with a tool deny switch (Claude Code today) whose deny list kept built-in tools out of main sessions in the window. It is an estimate, not a measurement: each denied tool is priced at its median definition length in the sessions of the last 30 days that still loaded it, times the turns of the window's main sessions that no longer did, divided by the chars-per-token ratio. A tool with no measured length is skipped. It counts cache reads, not billable tokens, and is never added to the Compactor or any total ([tools-deny study](../evidence/tools-deny-study-2026-12-09.md): cache reads -32.8%, billable unchanged). `--json` carries it as `tool_deny_estimated` with `estimated: true`; tool names and counts only.
 
 The **Efficiency per harness** section follows the Compactor section: premium capacity preserved (completed tasks that ran below the frontier tier), spawns by the tier they ran on, and the routed table's completed and rework figures (`efficiency` in `--json`; see [report.md](../guides/report.md#efficiency)).
 

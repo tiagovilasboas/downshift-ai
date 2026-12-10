@@ -138,6 +138,8 @@ func TestHandle_MatchesAgentToolName(t *testing.T) {
 	}
 }
 
+// The requested effort sits above the tier's so the hook writes (lowers) it:
+// a requested effort is never raised (owner rule, 2026-12-09).
 func TestHandle_TaskNameAddsSignal(t *testing.T) {
 	frontierID := catID(core.TierFrontier)
 	ev := codex.Event{
@@ -146,7 +148,7 @@ func TestHandle_TaskNameAddsSignal(t *testing.T) {
 		ToolInput: json.RawMessage(`{
 			"task_name": "review_agent",
 			"message": "rename the userId variable to userIdentifier",
-			"reasoning_effort": "low"
+			"reasoning_effort": "xhigh"
 		}`),
 	}
 	out, note, _ := codex.Handle(withCatalogSession(ev), cat)

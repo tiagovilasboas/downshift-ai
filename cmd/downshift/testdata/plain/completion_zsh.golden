@@ -6,7 +6,7 @@ exit: 0
 _downshift() {
   local -a commands
   if (( CURRENT == 2 )); then
-    commands=('accept' 'antigravity' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'opencode' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'uninstall' 'update' 'usage' 'version' 'watch')
+    commands=('accept' 'antigravity' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'opencode' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'tools' 'uninstall' 'update' 'usage' 'version' 'watch')
     compadd -a commands
     return
   fi
@@ -113,6 +113,8 @@ _downshift() {
       compadd -- '--allow-unsafe-binary' '--dry-run' '--keep-binaries' '--no-mcp' '--no-mods' '--no-plugin' '--no-policy' '--no-session-policy' '--no-skills' '--no-steering' '--no-tui' '--tui' '--undo' '--workers' '--yes' '--you-should-know' '--help' '--plain' '--version' ;;
     stats)
       compadd -- '--by-harness' '--days' '--detail' '--export' '--recalibrate' '--since' '--help' '--plain' '--version' ;;
+    tools)
+      compadd -- '--dry-run' '--harness' '--json' '--scope' '--yes' '--help' '--plain' '--version' ;;
     uninstall)
       compadd -- '--dry-run' '--purge' '--yes' '--help' '--plain' '--version' ;;
     update)

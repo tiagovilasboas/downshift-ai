@@ -138,7 +138,7 @@ Key invariants (`go test ./internal/archtest` enforces the import, layer and fil
 - Core production sources never import `telemetry`, `catalog`, `quota`, or an adapter.
 - Adapters call `core.Route`; they do not choose the tier.
 - Doubt stays allow: `core.Route` asks the decider `cmd` installs (`internal/routing/decide`), and `internal/routing/guard` holds an unconfident or unknown-tier move (R7) and any target above the requested tier (R8). Only the project floor and opt-in `raise_complex` move up.
-- `updatedInput` preserves all sibling fields; only `model` and `reasoning_effort` are mutated.
+- `updatedInput` preserves all sibling fields; only `model` and the effort key (`effort`, `reasoning_effort`) are mutated.
 - Task text stays in memory only; never persisted.
 - Hooks fail open: 1 MiB cap (16 MiB for the post-run hook where a harness can replace tool output), 2 s read, panic → unchanged spawn. The harness's own hook timeout is the deadline.
 
