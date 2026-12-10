@@ -34,7 +34,7 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   It applies to rows a harness's shell tool would have delivered: pre-run
   rewrite and post-run shell rows, and direct runs (`downshift compact` typed
   inside a harness's shell tool). A direct run that names no harness gets the
-  strictest shell limit any harness declares. Post-run Read, search and MCP
+  strictest shell limit any harness declares. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Post-run Read, search and MCP
   rows get their harness's limit for that kind where one is declared; on
   Claude Code none is, because its post-run hook gets those results after
   Claude Code's own limits. Added context and retrieve rows are measured
@@ -57,7 +57,13 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   9,000 and the whole 10,000 read back is 19,000 paid where the harness alone
   shows 10,000, a net of −9,000. `retrieved_past_cut_bytes` says how much of
   the charged read-back went past the runs' own counted cuts: an "of which",
-  already inside the subtraction and never subtracted again. So
+  already inside the subtraction and never subtracted again. One exception:
+  a Read the agent makes of lines a Read cut omitted (`internal/postrun`
+  read_cutback.go) is charged only up to the bytes that cut omitted. The
+  first re-read of the omitted lines is the cost of the cut; reading the
+  same lines again is the agent's own habit, which it has without
+  Downshift too. A re-read through the shell (`sed -n`, `cat`) is not
+  matched to the cut and not charged. So
   `gross_cut_bytes = saved_bytes + (retrieved_bytes − retrieved_past_cap_bytes)
   + added_bytes + over_baseline_bytes + not_honored_bytes + unverified_bytes`,
   and the report prints that sum term by term ("Net: gross cut … − read back …
