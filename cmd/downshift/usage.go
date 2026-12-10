@@ -21,6 +21,7 @@ Everyday
   downshift report [--days=N] [--json|--text]       Routed tokens per completed task, rework per verdict, plan lens
   downshift session [--why|--pause|--resume] [--json]  This session's subagents as a tree (every harness)
   downshift config [--json]      Every effective setting with its value and source
+  downshift tools deny-unused [--scope local|user] [--dry-run]  Deny built-in tools no session called (asks first)
 
 More about what happened
   downshift stats --detail       Full report: units, honor, quota, usage, per-session tokens

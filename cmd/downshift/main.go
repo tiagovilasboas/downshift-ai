@@ -157,6 +157,8 @@ func main() {
 		os.Exit(runCompletion(args[1:], os.Stdout, os.Stderr))
 	case "policy":
 		os.Exit(runPolicy(args[1:], os.Stdout, os.Stderr))
+	case "tools":
+		os.Exit(runTools(args[1:], os.Stdin, os.Stdout, os.Stderr))
 	case "playbook":
 		os.Exit(runPlaybook(args[1:], os.Stdout, os.Stderr))
 	case "route":

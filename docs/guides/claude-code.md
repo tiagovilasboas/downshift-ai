@@ -189,7 +189,34 @@ both arms); on natural delegation it applied 0 of 10 and 3 of 34 downshifts, and
 were agent variation, not routing. `downshift route --harness claude-code --model <id>` shows the decision before
 you spawn; write the brief as the bounded task, not the whole context.
 
-## 9. Known limits, dated
+## 9. Deny built-in tools no session called
+
+Each built-in tool's definition is sent on every turn, used or not. `downshift doctor` lists, in its
+`unused-tools` row, the built-in tools your sessions loaded but never called;
+`downshift tools deny-unused` writes them to `permissions.deny`, which drops them from the model's tool list
+([probe, 2026-12-09](../evidence/fixed-context-probe-2026-12-09.md)).
+
+- **How it decides:** the newest 100 sessions of the last 30 days, main and subagent (a deny applies to
+  subagents too). With fewer than 10 sessions that carry a tool list, nothing is judged unused. A tool
+  called once in any of them stays. MCP and deferred tools are never listed.
+- **Protected, never offered:** `Agent`, `Task`, `ToolSearch`, `Skill`, `AskUserQuestion`, `ExitPlanMode`,
+  `Bash`, `Read`, `Edit`, `Write`, `Grep`, `Glob` (`ToolDenyProtected`).
+- **Scope:** `--scope local` (default) counts only sessions whose working directory is the current one and
+  writes `<project>/.claude/settings.local.json`; `--scope user` counts every session and writes
+  `~/.claude/settings.json`. Run it from the directory you start Claude Code in.
+- **What it writes:** it prints each tool with its tokens per turn (characters until the ratio is
+  calibrated) and a diff, then asks; `--dry-run` stops before the question. Entries are only appended:
+  nothing is removed or reordered, a tool already denied is shown as such, and a second run changes
+  nothing. An invalid file, a `permissions` that is not an object, a `deny` that is not an array or a
+  linked file is refused and nothing is written.
+- **Undo:** the run prints the backup path (copy it back over the file), or, for a file it created,
+  says to delete it. Remove a single name from `permissions.deny` to bring one tool back.
+- **When it applies:** in a new session; the running one keeps its tool list.
+
+No task was yet run with the tools denied, so whether a session does the same work with fewer tools is
+not measured; doctor's row stays information only until that study.
+
+## 10. Known limits, dated
 
 - **Free plan**: no real subagents, nothing to route (install.md, plan compatibility).
 - **`--model` and `/model` invisible** to a hook; wrong baseline possible on an empty transcript,
