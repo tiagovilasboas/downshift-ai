@@ -71,8 +71,9 @@ type HarnessCapabilities struct {
 	// the harness (`envHarness`). Declared only when the harness's own source
 	// or documentation shows it; empty means unverified, and the row stays
 	// "unknown". Unlike SessionEnv it is never read as a session id.
-	ShellEnv string
-	MCPCaps  // what Downshift's MCP server can know of its client (capabilities_mcp.go)
+	ShellEnv        string
+	MCPCaps         // what Downshift's MCP server can know of its client (capabilities_mcp.go)
+	HookContextCaps // which parts of a hook answer reach the model (capabilities_context.go)
 	// AgentEnv lists environment variables the harness sets in the shell it
 	// spawns for the agent, whose presence means an agent (not a person) is
 	// running the command. Used by the console surface decision to stay plain.
@@ -188,7 +189,7 @@ var (
 	// family names (haiku/sonnet/opus/fable); a full id fails schema validation.
 	// The same hook can return updatedInput.command for the Bash tool
 	// (CanRewriteShellCommand, opt-in exec wrapper).
-	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", MCPCaps: claudeCodeMCP, ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json", OutputCaps: claudeCodeOutputCaps,
+	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", MCPCaps: claudeCodeMCP, HookContextCaps: claudeCodeHookContext, ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json", OutputCaps: claudeCodeOutputCaps,
 		// PostToolUse updatedToolOutput replaces a built-in tool's result when
 		// the value keeps the tool's output shape (hooks reference, 2026-11-10),
 		// and updatedMCPToolOutput replaces an MCP tool's result.
@@ -200,7 +201,7 @@ var (
 	// Model rewrite is silently ignored on free/legacy plans. Shell:
 	// updated_input.command is documented, unverified live; the advise
 	// fallback (beforeShellExecution agent_message) never denies.
-	CursorCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, CanAdviseShellWrap: true, NativeSessionEnv: "DOWNSHIFT_CURSOR_NATIVE_FILE", NativeUsageSource: "cursor-usage", ChildEndEvent: "subagentStop", UsageSource: UsageNone,
+	CursorCaps = HarnessCapabilities{HookContextCaps: cursorHookContext, CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, CanAdviseShellWrap: true, NativeSessionEnv: "DOWNSHIFT_CURSOR_NATIVE_FILE", NativeUsageSource: "cursor-usage", ChildEndEvent: "subagentStop", UsageSource: UsageNone,
 		// Cursor's common hook input; Claude Code sends none of these. A live
 		// preToolUse on 3.13 carried conversation_id, generation_id and
 		// workspace_roots (the maintainer's private research notes).
@@ -234,7 +235,7 @@ var (
 	// exit 2 and the wrapped command, so the model retries it compacted.
 	// SessionEnv: KIRO_SESSION_ID is set by the KiroCrew gateway for every agent
 	// process, so envHarness() can identify compactor calls from KiroCrew.
-	KiroCrewCaps = HarnessCapabilities{CanRewriteModel: false, CanApplyEffort: false, ChildEndEvent: "postToolUse", UsageSource: UsageNone, CanAdviseShellWrap: true, SessionEnv: "KIRO_SESSION_ID"}
+	KiroCrewCaps = HarnessCapabilities{HookContextCaps: kiroCrewHookContext, CanRewriteModel: false, CanApplyEffort: false, ChildEndEvent: "postToolUse", UsageSource: UsageNone, CanAdviseShellWrap: true, SessionEnv: "KIRO_SESSION_ID"}
 
 	// AntigravityCaps — the Antigravity hook accepts a model override on the
 	// subagent payload. The wire format carries tier aliases (flash_lite,

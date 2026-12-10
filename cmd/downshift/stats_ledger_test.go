@@ -77,7 +77,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 		t.Fatal(err)
 	}
 	out = captureStdout(func() { rc = runStats([]string{"--days=7"}) })
-	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 2.0k cut by the compactor (calibrated: 2.0 bytes/token on 40 of your steps)" {
+	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 2.0k cut by the compactor (calibrated: 2.0 bytes/token on 40 of your steps, measured today)" {
 		t.Fatalf("calibrated headline = %q", first)
 	}
 	out = captureStdout(func() { rc = runStats([]string{"--days=7", "--export"}) })

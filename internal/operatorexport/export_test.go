@@ -12,6 +12,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 var buildNow = time.Date(2026, time.November, 1, 12, 0, 0, 0, time.UTC)
@@ -24,7 +25,7 @@ func TestBuildOutputPassesCheck(t *testing.T) {
 		decisionEvent("claude-code", "DOWNSHIFT"),
 		decisionEvent("codex", "OK"),
 	}
-	e := Build(events, nil, 30, buildNow)
+	e := Build(events, nil, 30, buildNow, tokencalib.Calibration{})
 
 	if err := Check(e); err != nil {
 		t.Fatalf("Build output failed the allowlist: %v", err)
@@ -46,7 +47,7 @@ func TestBuildOutputPassesCheck(t *testing.T) {
 // TestBuildEmptyIsClean proves an empty log still produces a valid, non-leaky
 // export (an operator who ran nothing can still paste it safely).
 func TestBuildEmptyIsClean(t *testing.T) {
-	e := Build(nil, nil, 7, buildNow)
+	e := Build(nil, nil, 7, buildNow, tokencalib.Calibration{})
 	if err := Check(e); err != nil {
 		t.Fatalf("empty export failed the allowlist: %v", err)
 	}
@@ -62,7 +63,7 @@ func TestBuildHarnessRowsSorted(t *testing.T) {
 		decisionEvent("codex", "OK"),
 		decisionEvent("claude-code", "DOWNSHIFT"),
 	}
-	e := Build(events, nil, 30, buildNow)
+	e := Build(events, nil, 30, buildNow, tokencalib.Calibration{})
 	for i := 1; i < len(e.Harnesses); i++ {
 		if e.Harnesses[i-1].Harness > e.Harnesses[i].Harness {
 			t.Fatalf("harness rows not sorted: %q before %q", e.Harnesses[i-1].Harness, e.Harnesses[i].Harness)
@@ -84,14 +85,17 @@ func decisionEvent(harness, verdict string) telemetry.Event {
 
 // TestBuildFoldsUnknownHarnessNames: a harness name outside the adapter table
 // (an old log from a renamed adapter) must not block the export; it is folded,
-// with the empty name, into one unknown row that keeps the totals.
+// with the empty name, into one unknown row that keeps the totals. A direct
+// run (no entry, no session) ran through no harness and is in no row, as in
+// report.
 func TestBuildFoldsUnknownHarnessNames(t *testing.T) {
 	execEvents := []execwrap.Event{
-		{TS: buildNow.Format(time.RFC3339), Harness: "legacy-adapter", RawBytes: 4000, EmittedBytes: 0},
-		{TS: buildNow.Format(time.RFC3339), Harness: "my-secret-internal-tool", RawBytes: 4000, EmittedBytes: 0},
-		{TS: buildNow.Format(time.RFC3339), RawBytes: 4000, EmittedBytes: 0},
+		{TS: buildNow.Format(time.RFC3339), Entry: execwrap.EntryHook, Harness: "legacy-adapter", RawBytes: 4000, EmittedBytes: 0},
+		{TS: buildNow.Format(time.RFC3339), Entry: execwrap.EntryHook, Harness: "my-secret-internal-tool", RawBytes: 4000, EmittedBytes: 0},
+		{TS: buildNow.Format(time.RFC3339), Entry: execwrap.EntryHook, RawBytes: 4000, EmittedBytes: 0},
+		{TS: buildNow.Format(time.RFC3339), Harness: "claude-code", RawBytes: 4000, EmittedBytes: 0},
 	}
-	e := Build(nil, execEvents, 0, buildNow)
+	e := Build(nil, execEvents, 0, buildNow, tokencalib.Calibration{})
 	if err := Check(e); err != nil {
 		t.Fatalf("export with legacy harness names failed the allowlist: %v", err)
 	}
@@ -122,7 +126,7 @@ func TestBuildRoutingRowsStayPerHarness(t *testing.T) {
 	// No day window: the windowing reads the wall clock, and the events are
 	// dated from the fixed buildNow, so a 30-day window empties once the
 	// real date passes buildNow plus 30 days.
-	e := Build(events, nil, 0, buildNow)
+	e := Build(events, nil, 0, buildNow, tokencalib.Calibration{})
 	if err := Check(e); err != nil {
 		t.Fatal(err)
 	}

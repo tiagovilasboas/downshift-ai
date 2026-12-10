@@ -41,19 +41,19 @@ type antiLoopState struct {
 // and warns on stderr when the same failure repeats at least antiLoopThreshold
 // times within antiLoopWindow. A run with no session is not tracked: sessionless
 // runs share nothing that would tell them apart. All disk errors are ignored
-// (fail-open).
+// (fail-open). It returns the bytes of the warning it wrote (0 when none).
 //
 // The read-modify-write is unlocked: parallel runs in one session can only
 // undercount (a missed warning), never warn falsely, so no lock is taken.
-func checkAntiLoop(stderr io.Writer, session string, exitCode int, keptID string) {
-	checkAntiLoopAt(stderr, session, exitCode, keptID, time.Now())
+func checkAntiLoop(stderr io.Writer, session string, exitCode int, keptID string) int {
+	return checkAntiLoopAt(stderr, session, exitCode, keptID, time.Now())
 }
 
 // RecordAntiLoop updates or clears the per-session repeated-failure streak for
 // callers outside Run (such as post-run compaction). Passing runs (exitCode == 0)
 // clear the streak; non-zero runs increment it when keptID matches.
 func RecordAntiLoop(session string, exitCode int, keptID string) {
-	checkAntiLoop(nil, session, exitCode, keptID)
+	_ = checkAntiLoop(nil, session, exitCode, keptID)
 }
 
 // AntiLoopActive reports whether session has accumulated at least
@@ -76,24 +76,24 @@ func antiLoopActiveAt(session string, now time.Time) bool {
 }
 
 // checkAntiLoopAt is checkAntiLoop with the clock passed in.
-func checkAntiLoopAt(stderr io.Writer, session string, exitCode int, keptID string, now time.Time) {
+func checkAntiLoopAt(stderr io.Writer, session string, exitCode int, keptID string, now time.Time) int {
 	ref := SessionRef(session)
 	if ref == "" {
-		return
+		return 0
 	}
 	path, err := paths.Join(antiLoopPrefix + ref + ".json")
 	if err != nil {
-		return
+		return 0
 	}
 	if exitCode == 0 {
 		// Stat first: the common passing run with no streak touches nothing.
 		if _, err := os.Lstat(path); err == nil {
 			_ = os.Remove(path)
 		}
-		return
+		return 0
 	}
 	if keptID == "" {
-		return
+		return 0
 	}
 	st := readAntiLoopState(path)
 	if st.LastID == keptID && now.Sub(time.Unix(st.At, 0)) <= antiLoopWindow {
@@ -105,8 +105,10 @@ func checkAntiLoopAt(stderr io.Writer, session string, exitCode int, keptID stri
 	writeAntiLoopState(path, st)
 	sweepStaleAntiLoop(filepath.Dir(path), path, now)
 	if st.Count >= antiLoopThreshold && stderr != nil {
-		fmt.Fprintf(stderr, "⚠️ [downshift ccr] Identical failure detected %dx (digest: %s). Context loop detected. Check approach or review previous run with 'downshift retrieve --session=%s %s'.\n", st.Count, keptID, ref, keptID)
+		n, _ := fmt.Fprintf(stderr, "⚠️ [downshift ccr] Identical failure detected %dx (digest: %s). Context loop detected. Check approach or review previous run with 'downshift retrieve --session=%s %s'.\n", st.Count, keptID, ref, keptID)
+		return n
 	}
+	return 0
 }
 
 func readAntiLoopState(path string) antiLoopState {

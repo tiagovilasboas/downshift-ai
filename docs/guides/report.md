@@ -115,20 +115,26 @@ small window is small, so read the counts next to every rate.
 ## Next steps
 
 Right after the Summary (`NEXT STEPS` in `--text`, `next_steps` in `--json`) the report lists at most five actions
-that would save this machine the most tokens, each with the command when one is verified and the gain with its unit
+this machine's data points to, each with the command when one is verified and the gain with its unit
 and basis: `measured here` (counted in your logs), `estimated here` (your logs and the calibrated characters-per-token
 ratio) or `study evidence` (a published result, not your saving). Steps with a token figure come first, largest first;
-counts and study evidence follow. Nothing is invented: a step whose data is missing is left out, and when nothing
-applies one line says so. When a log read was cut short by the time budget, a note says the list may be incomplete
-(`next_steps_partial`).
+counts and study evidence follow. A count-only step says "token saving not measured": not every step saves tokens.
+Nothing is invented: a step whose data is missing is left out, and when nothing
+applies one line says so. The tool and MCP steps read the harness's session logs once per log: each log's facts
+(tool and MCP server names, counts and sizes; a hash of its path, never the path) are kept in
+`fixed-context-cache.json` under the state directory, keyed by mtime and size and dropped 90 days after the log last
+changed, so a report reads only new or changed logs (10 s budget) and gives the same steps run after run. A line says
+how many logs were read now and how many came from the cache, with the oldest cached read (`next_steps_facts` in
+`--json`). When new logs were left unread for time and too few remain to judge, a note says the list may be
+incomplete (`next_steps_partial`).
 
 | Step | Data | Gain shown |
 |---|---|---|
 | Deny unused built-in tools (`downshift tools deny-unused --scope user --dry-run`) | the doctor unused-tools evidence: the newest 100 sessions of 30 days, tools not yet denied | cache-read tokens per turn, estimated; not billable tokens ([study](../evidence/tools-deny-study-2026-12-09.md)) |
 | An MCP server loaded in full and never called | the same read; the largest server carried in at least 10 sessions with zero calls | cache-read tokens per turn, estimated; you disable or defer it in the harness, Downshift does not |
-| Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; no token estimate (run alone, the command is wrapped; on Claude Code the post-run hook still cuts large outputs) |
-| Main-session work on a frontier model | the main-session mechanical work log | calls, measured; delegate with a `[tier=small]` prompt |
-| Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` on two tasks ([study](../evidence/effort-study-2026-12-10.md)); shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
+| Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; token saving not measured (run alone, the command is wrapped, but running it apart can take more turns; on Claude Code the post-run hook still cuts large outputs) |
+| Main-session work on a frontier model | the main-session mechanical work log | calls, measured; token saving not measured: delegating with a `[tier=small]` prompt moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost |
+| Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` session effort on a mid-tier model, two tasks ([study](../evidence/effort-study-2026-12-10.md)); the saving on small-tier children is not measured; shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
 
 `downshift session` prints the same block under the tree without the two tool steps and the effort step: they need
 the transcript read or the whole event log, and `session` reads only the log's tail to stay fast. They stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
@@ -143,7 +149,10 @@ net afterwards and say "checked <when>". Before the first report they show the g
 and say "Not yet checked". With `--days=0` the window is the retained log (rotated
 generations), labelled "retained log, since <date>", not all time. When log lines were
 skipped or a file could not be read, the report prints "Partial totals: ..." on stderr and
-`--json` carries `data_quality` (`honor_check`, `log_read`). Details:
+`--json` carries `data_quality` (`honor_check`, `log_read`). When a harness's transcripts could not be read at all
+(no transcript directory, an unreadable one, or no transcript file; a symlinked `~/.claude/projects` is followed), the
+report says so on stderr, lists the harness in `data_quality.transcripts_unread`, leaves its post-run cuts unchecked
+(state `not_checked`, gross figure) and caches no verdict for them. Details:
 [accounting](../reference/accounting.md).
 
 ## Compaction detail

@@ -40,7 +40,7 @@ func fillCompactor(row *reportview.Row, d reportOut) {
 			}
 			cut := 0.0
 			if f.BaselineBytes > 0 {
-				cut = 100 * float64(f.SavedBytes) / float64(f.BaselineBytes)
+				cut = 100 * float64(f.CutBytes) / float64(f.BaselineBytes)
 			} else if f.RawTokens > 0 {
 				cut = 100 * float64(f.AvoidedTokens) / float64(f.RawTokens)
 			}

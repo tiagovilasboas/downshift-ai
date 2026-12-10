@@ -95,30 +95,6 @@ type Options struct {
 	Timeout time.Duration
 }
 
-// Result is what one Run did. It holds no command text and no output.
-type Result struct {
-	ExitCode     int
-	ExitClass    string
-	Family       Family
-	RawBytes     int64 // stdout plus stderr the program wrote
-	EmittedBytes int64 // stdout plus stderr the wrapper wrote
-	Compacted    bool
-	// Folded is true when the compacted output is a lossy fold with the raw
-	// kept in CCR, not the lossless compressor. Compacted is true as well.
-	Folded bool
-	// Passthrough is the Passthrough* reason when Compacted is false.
-	Passthrough string
-	// PassthroughDetail is the Detail* code refining PassthroughUnrecognized;
-	// empty for every other reason.
-	PassthroughDetail string
-	// KeptID is the CCR id the compacted output names, empty when the raw
-	// output was not kept. It is a hash of the stored text, never the text.
-	KeptID string
-	// KeptIDs holds any secondary CCR ids stored by the same run (for example
-	// when stderr or search paths compacted alongside the primary output).
-	KeptIDs []string
-}
-
 // isInteractiveStdin is overridden in tests to simulate a PTY stdin portably.
 var isInteractiveStdin = interactiveStdin
 
@@ -150,8 +126,8 @@ var ObserveUncompactedHook func(argv []string, sample []byte, family Family)
 // Any internal error prints the raw output: output is never lost.
 func Run(argv []string, o Options) (res Result) {
 	if len(argv) == 0 {
-		fmt.Fprintln(o.Stderr, "downshift compact: no command (usage: downshift compact -- <program> [args...])")
-		return Result{ExitCode: 2, ExitClass: ExitClassStartError, Passthrough: PassthroughNonZeroExit}
+		n, _ := fmt.Fprintln(o.Stderr, "downshift compact: no command (usage: downshift compact -- <program> [args...])")
+		return Result{ExitCode: 2, ExitClass: ExitClassStartError, Passthrough: PassthroughNonZeroExit, NoteBytes: int64(n)}
 	}
 	defer func() {
 		// Only a compacted output gets the notes, as it gets the Marker;
@@ -164,8 +140,8 @@ func Run(argv []string, o Options) (res Result) {
 	if res.Family == FamilyNone {
 		// exec is not a generic runner: only the allowlisted families run, so
 		// a wrapped command can never be anything the hook would not wrap.
-		fmt.Fprintf(o.Stderr, "downshift compact: refused: not allowlisted. Allowed: %s; run the command without downshift compact\n", AllowlistSummary())
-		return Result{ExitCode: ExitCannotExecute, ExitClass: ExitClassRefused, Passthrough: PassthroughRefused}
+		n, _ := fmt.Fprintf(o.Stderr, "downshift compact: refused: not allowlisted. Allowed: %s; run the command without downshift compact\n", AllowlistSummary())
+		return Result{ExitCode: ExitCannotExecute, ExitClass: ExitClassRefused, Passthrough: PassthroughRefused, NoteBytes: int64(n)}
 	}
 	path, err := exec.LookPath(argv[0])
 	if err != nil {
@@ -234,14 +210,15 @@ func Run(argv []string, o Options) (res Result) {
 	if timedOut {
 		res.Passthrough = PassthroughNonZeroExit
 		if o.Stderr != nil {
-			fmt.Fprintf(o.Stderr, "downshift compact: %s: timed out after %s\n", argv[0], timeout)
+			n, _ := fmt.Fprintf(o.Stderr, "downshift compact: %s: timed out after %s\n", argv[0], timeout)
+			res.NoteBytes += int64(n)
 		}
 	}
 	if res.Compacted {
 		res.EmittedBytes += int64(g.noteBytes)
 		res.KeptID = keptID
 	}
-	checkAntiLoop(o.Stderr, o.Session, res.ExitCode, res.KeptID)
+	res.NoteBytes += int64(checkAntiLoop(o.Stderr, o.Session, res.ExitCode, res.KeptID))
 	return res
 }
 
@@ -249,11 +226,11 @@ func Run(argv []string, o Options) (res Result) {
 // code is non-zero, so the reason is a non-zero exit.
 func startFailure(name string, err error, stderr io.Writer, family Family) Result {
 	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
-		fmt.Fprintf(stderr, "downshift compact: %s: command not found\n", name)
-		return Result{ExitCode: ExitNotFound, ExitClass: ExitClassNotFound, Family: family, Passthrough: PassthroughNonZeroExit}
+		n, _ := fmt.Fprintf(stderr, "downshift compact: %s: command not found\n", name)
+		return Result{ExitCode: ExitNotFound, ExitClass: ExitClassNotFound, Family: family, Passthrough: PassthroughNonZeroExit, NoteBytes: int64(n)}
 	}
-	fmt.Fprintf(stderr, "downshift compact: %s: %v\n", name, err)
-	return Result{ExitCode: ExitCannotExecute, ExitClass: ExitClassStartError, Family: family, Passthrough: PassthroughNonZeroExit}
+	n, _ := fmt.Fprintf(stderr, "downshift compact: %s: %v\n", name, err)
+	return Result{ExitCode: ExitCannotExecute, ExitClass: ExitClassStartError, Family: family, Passthrough: PassthroughNonZeroExit, NoteBytes: int64(n)}
 }
 
 // exitStatus maps a Wait error to the shell's exit status: the program's own

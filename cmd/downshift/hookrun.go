@@ -44,6 +44,10 @@ func runHookAdapter[E any](
 	// after the panic recovery below. Fail-open, never waits.
 	// Same rule for every harness: a stale model list starts a detached refresh.
 	defer maybeRefreshDiscovery(harness)
+	// Every write to the harness goes through the tap, so the text that
+	// reaches the model can be measured once the answer is out (hook_wire_tap.go).
+	tap, endTap := beginWireTap()
+	defer endTap()
 	correlationID := telemetry.NewCorrelationID()
 	responded := false
 	// After repeated identical failures the circuit opens (hook_circuit.go):
@@ -71,7 +75,7 @@ func runHookAdapter[E any](
 	// spawn: answer with the fail-open response (once) and exit 0.
 	defer func() {
 		if r := recover(); r != nil {
-			fmt.Fprintln(os.Stderr, "downshift: internal error, spawn allowed unchanged")
+			fmt.Fprintln(wireStderr(), "downshift: internal error, spawn allowed unchanged")
 			rc = fail("PANIC")
 		}
 	}()
@@ -97,7 +101,7 @@ func runHookAdapter[E any](
 	if owner := foreignPayloadOwner(harness, data); owner != "" {
 		wire.failOpen(wireFailOpenNoRoute, correlationID)
 		responded = true
-		fmt.Fprint(os.Stderr, foreignPayloadNote(harness, owner))
+		fmt.Fprint(wireStderr(), foreignPayloadNote(harness, owner))
 		return 0
 	}
 	ev, err := parse(data)
@@ -117,6 +121,7 @@ func runHookAdapter[E any](
 			return fail("OUTPUT_ENCODE_ERROR")
 		}
 		responded = true
+		recordShellAdvised(harness, ev, out, tap.modelBytes(harness, code))
 		return code
 	}
 	if identified, ok := any(ev).(interface{ CorrelationIdentifier() string }); ok {
@@ -166,11 +171,8 @@ func runHookAdapter[E any](
 		responded = true
 		rc = code
 		fate.denied = code != 0
-		if !fate.denied {
-			recordAddedContext(harness, sessionHash, out)
-		}
 	}
-	fmt.Fprint(os.Stderr, fate.stderrLine(correlationID))
+	fmt.Fprint(wireStderr(), fate.stderrLine(correlationID))
 	warnSessionUnknown(decision)
 	// Record telemetry only when a real routing decision was made.
 	// A zero Decision (Harness == "") means the event was not a subagent spawn.
@@ -182,7 +184,7 @@ func runHookAdapter[E any](
 		}
 		// Spawn-time surface. Honor and usage stay unobserved until that
 		// harness's own post-spawn port records them. One line, spawn events only.
-		fmt.Fprintf(os.Stderr, "downshift: honor=unobserved quota=%s usage=unobserved\n", readout.ProjectQuota(decision.Session.QuotaStatus, decision.Session.CreditHeld))
+		fmt.Fprintf(wireStderr(), "downshift: honor=unobserved quota=%s usage=unobserved\n", readout.ProjectQuota(decision.Session.QuotaStatus, decision.Session.CreditHeld))
 		event := fromcore.FromDecision(decision, correlationID, telemetryVersion())
 		fate.recordOutcome(&event)
 		// Provenance is stricter than routing: never replace an absent or
@@ -233,9 +235,14 @@ func runHookAdapter[E any](
 		// what Downshift did (switched, held, observed). Fail-open, best effort.
 		spawn := telemetry.NewSpawnRecord(event)
 		if !telemetry.Quiet() {
-			fmt.Fprintf(os.Stderr, "downshift: spawn %s\n", spawn.Line())
+			fmt.Fprintf(wireStderr(), "downshift: spawn %s\n", spawn.Line())
 		}
 		_ = telemetry.WriteLive(spawn)
+	}
+	// Measured after every stderr line above: on a block the harness relays
+	// all of stderr to the model. A paused run answered fail-open: nothing.
+	if !fate.paused {
+		recordHookContext(harness, sessionHash, out, tap.modelBytes(harness, rc))
 	}
 	return rc
 }

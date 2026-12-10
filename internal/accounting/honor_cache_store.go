@@ -52,8 +52,48 @@ func loadHonorCacheAt(path string) HonorVerdictCache {
 	return f.Rows
 }
 
-// SaveHonorCache merges fresh verdicts into the cache and writes it
-// atomically (temp file, then rename). Verdicts of rows that left the log are
+// mergeVerdict keeps a final verdict: once a row was found honored or not
+// found in its transcript, a later check never replaces it. A later read that
+// cannot see the transcript (no transcript root, a rotated or compacted log,
+// a key outside the read) proves nothing about the row, and a final verdict
+// does not change either: the transcript the first read saw is append-only, so
+// a different later answer comes from a partial read, not from the row. A
+// cached unverified or no-transcript verdict (or none) takes the fresh one.
+func mergeVerdict(cached, fresh CachedVerdict) CachedVerdict {
+	if cached.V == verdictCodes[execwrap.HonorHonored] || cached.V == verdictCodes[execwrap.HonorNotFound] {
+		return cached
+	}
+	return fresh
+}
+
+// KeepFinalVerdicts returns evs with the cached final verdict (honored, not
+// found) on every post-run row that has one, so a check that could not read a
+// transcript this time reports what an earlier read proved, and the report
+// and the cache agree (mergeVerdict's rule: the first final verdict wins). evs is not changed; a nil cache changes
+// nothing.
+func KeepFinalVerdicts(evs []execwrap.Event, cache HonorVerdictCache) []execwrap.Event {
+	if len(cache) == 0 {
+		return evs
+	}
+	out := make([]execwrap.Event, len(evs))
+	copy(out, evs)
+	for i, ev := range out {
+		if !isPostRunCut(ev) {
+			continue
+		}
+		c, ok := cache[honorRowKey(ev)]
+		if !ok {
+			continue
+		}
+		if kept := mergeVerdict(c, CachedVerdict{V: verdictCodes[ev.Honor]}); kept.V != verdictCodes[ev.Honor] {
+			out[i].Honor = verdictFromCode(kept.V)
+		}
+	}
+	return out
+}
+
+// SaveHonorCache merges fresh verdicts into the cache (a final verdict is
+// never replaced, mergeVerdict) and writes it atomically (temp file, then rename). Verdicts of rows that left the log are
 // dropped, so the file stays about as large as the log has post-run rows. It
 // holds counts, hashed row keys and times: no path, prompt or id.
 func SaveHonorCache(fresh HonorVerdictCache, logRows []execwrap.Event) error {
@@ -79,7 +119,7 @@ func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.E
 	}
 	for k, v := range fresh {
 		if live[k] {
-			merged[k] = v
+			merged[k] = mergeVerdict(merged[k], v)
 		}
 	}
 	raw, err := json.Marshal(honorCacheFile{Version: honorCacheVersion, Rows: merged})

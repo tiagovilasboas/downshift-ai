@@ -24,10 +24,12 @@ const (
 	StepEffort          = "child-effort"
 )
 
-// NextStep is one action that would save this dev tokens: what to do, the
-// exact command when one is verified (empty otherwise), and the expected gain
-// with its unit and basis. Tokens is the ranking figure; 0 when the step has
-// no token number (a count, a character size or study evidence only).
+// NextStep is one action this machine's data points to: what to do, the exact
+// command when one is verified (empty otherwise), and the gain with its unit
+// and basis. Not every step saves tokens: some carry an estimated token figure,
+// some only study evidence, and some only a count whose token saving is not
+// measured (delegation saves quota, not tokens). Tokens is the ranking figure;
+// 0 when the step has no token number, and such steps rank after the others.
 type NextStep struct {
 	ID       string `json:"id"`
 	Harness  string `json:"harness"`

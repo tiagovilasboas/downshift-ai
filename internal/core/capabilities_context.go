@@ -1,0 +1,38 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package core
+
+// HookContextCaps says which parts of a spawn-time hook answer the harness puts
+// in the model's context. Accounting only: the shared hook runner measures the
+// Downshift-authored bytes in these channels and logs them as added context
+// (byte counts, never the text). Embedded in HarnessCapabilities, so the fields
+// read as caps.HookModelFields and caps.HookStderrOnBlock. Declared only from
+// the harness's own documentation or a probe; empty means not known to reach
+// the model, and nothing is counted (docs/reference/accounting.md lists every
+// channel with its source).
+type HookContextCaps struct {
+	// HookModelFields lists the keys of the hook's stdout JSON answer whose
+	// string value reaches the model, at any depth (additionalContext,
+	// agent_message). Keys that only the harness or the user reads
+	// (systemMessage, permission, updatedInput) are never listed.
+	HookModelFields []string
+	// HookStderrOnBlock means everything the hook writes to stderr reaches the
+	// model when the hook blocks the call (exit 2).
+	HookStderrOnBlock bool
+}
+
+var (
+	// claudeCodeHookContext: PreToolUse additionalContext reaches the model
+	// (probe, Claude Code 2.1.316, 2026-11-01); a blocking exit 2 shows stderr
+	// to Claude (hooks reference, "Exit code 2 behavior"). systemMessage is
+	// shown to the user only and is not listed.
+	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true}
+	// cursorHookContext: agent_message is the message Cursor sends to the agent
+	// (cursor.com/docs/agent/hooks, preToolUse and beforeShellExecution
+	// output); not verified live. Exit 2 is not used by Downshift on Cursor.
+	cursorHookContext = HookContextCaps{HookModelFields: []string{"agent_message"}}
+	// kiroCrewHookContext: the preToolUse contract is exit 0 (allow) or exit 2
+	// (block, stderr relayed to the LLM); stdout carries nothing.
+	kiroCrewHookContext = HookContextCaps{HookStderrOnBlock: true}
+)

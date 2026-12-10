@@ -14,7 +14,8 @@ import (
 // one harness and its compacted post-run rows, it returns one verdict per row,
 // in order: execwrap.HonorHonored, HonorNotFound or HonorUnverified (a
 // "mismatch" verdict counts as not found). It makes at most one transcript
-// read per call. The caller injects it, so accounting reads no adapter.
+// read per call. A nil answer means its transcripts could not be read at all:
+// the rows keep no verdict (unchecked), so no empty read is taken as proof. The caller injects it, so accounting reads no adapter.
 type HonorClassifier func(harness string, rows []execwrap.Event) []string
 
 // ApplyHonor returns evs with Honor set on every compacted post-run row, one
@@ -43,6 +44,9 @@ func ApplyHonor(evs []execwrap.Event, classify HonorClassifier) []execwrap.Event
 			rows[k] = evs[i]
 		}
 		verdicts := classify(h, rows)
+		if verdicts == nil {
+			continue // the harness's transcripts could not be read: unchecked
+		}
 		for k, i := range idx {
 			out[i].Honor = execwrap.HonorUnverified
 			if k < len(verdicts) && verdicts[k] == execwrap.HonorHonored {

@@ -1,7 +1,7 @@
 exit: 0
 --- stdout ---
 {
-  "schema": 4,
+  "schema": 5,
   "window_days": 30,
   "generated_at": "<TIME>",
   "routed": {
@@ -13,6 +13,17 @@ exit: 0
   "tokens": {
     "routed_billable": 0,
     "compactor_avoided": 0
+  },
+  "token_ratio": {
+    "bytes_per_token": 4,
+    "calibrated": false,
+    "steps": 0,
+    "sessions": 0,
+    "window_days": 0,
+    "source": "assumed",
+    "measured_at": "",
+    "age_days": 0,
+    "freshness": ""
   },
   "harnesses": [],
   "data_quality": {

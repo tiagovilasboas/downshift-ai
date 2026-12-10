@@ -50,12 +50,12 @@ func TestBaselineSurfacesAgree(t *testing.T) {
 	for _, h := range BuildCompactionDetail(evs, nil, scope, now).Harnesses {
 		if h.Harness == "h" {
 			for _, f := range h.Families {
-				detail += f.SavedBytes
+				detail += f.CutBytes
 			}
 		}
 	}
-	if detail != wantSaved+200 { // the detail lists runs; added context is netted in the totals
-		t.Errorf("BuildCompactionDetail saved %d, want %d", detail, wantSaved+200)
+	if detail != wantSaved+200 { // the detail is the gross cut: added context is netted in the totals only
+		t.Errorf("BuildCompactionDetail gross cut %d, want %d", detail, wantSaved+200)
 	}
 	cal := scope.Calibration
 	for _, r := range TokensByHarness(nil, evs, scope, nil) {

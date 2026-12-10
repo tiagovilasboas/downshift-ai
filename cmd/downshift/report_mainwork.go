@@ -62,7 +62,9 @@ func readBucketsText(r mainwork.HarnessRow) string {
 // mainWorkText renders "main session: 40 read/search/shell calls, 32 on a
 // frontier model", or "unobserved" for a harness without the event.
 func mainWorkText(r mainwork.HarnessRow) string {
-	if !r.Observed {
+	if !r.Observed || len(r.ByCategory) == 0 {
+		// No per-tool event: the harness sends none, or none reached the log
+		// in the window (hook not wired). Zero calls would read as measured.
 		return "unobserved"
 	}
 	return fmt.Sprintf("main session: %d read/search/shell calls, %d on a frontier model", r.Mechanical, r.Frontier)

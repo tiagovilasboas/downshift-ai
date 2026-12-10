@@ -82,6 +82,7 @@ func compactorText(c Compactor) string {
 		} else {
 			text += fmt.Sprintf(" · Read back with retrieve: %d bytes", c.RetrievedBytes)
 		}
+		text += ReadBackApartText(c)
 	}
 	if c.AddedBytes > 0 {
 		text += fmt.Sprintf(" · Added context: %d bytes%s", c.AddedBytes, addedKindsText(c.AddedByKind))
@@ -90,6 +91,26 @@ func compactorText(c Compactor) string {
 		text += " · " + h
 	}
 	return text + prefixed(BaselineText(c))
+}
+
+// ReadBackApartText is " (of which 581.8 KiB past the runs' own cuts,
+// already subtracted; 33.0 KiB the harness default hid anyway, not charged)":
+// the two parts of the read-back a reader cannot see from the net. Bytes past
+// a run's own cut took it below zero (RetrievedPastCutBytes, inside the
+// subtraction); bytes the harness's cap would have hidden too are not charged
+// (RetrievedPastCapBytes). "" when neither.
+func ReadBackApartText(c Compactor) string {
+	var parts []string
+	if c.RetrievedPastCutBytes > 0 {
+		parts = append(parts, fmt.Sprintf("of which %s past the runs' own cuts, already subtracted", FormatBytes(c.RetrievedPastCutBytes)))
+	}
+	if c.RetrievedPastCapBytes > 0 {
+		parts = append(parts, fmt.Sprintf("%s the harness default hid anyway, not charged", FormatBytes(c.RetrievedPastCapBytes)))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(parts, "; ") + ")"
 }
 
 // addedKindsText is " (added_advice 300, added_mcp 1200)": the added bytes by

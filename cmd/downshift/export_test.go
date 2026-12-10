@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/operatorexport"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
@@ -50,5 +51,52 @@ func TestRunExportPrintsCheckedJSON(t *testing.T) {
 	}
 	if err := operatorexport.CheckJSON(out.Bytes()); err != nil {
 		t.Errorf("printed export fails the allowlist: %v", err)
+	}
+}
+
+// TestExportTokensMatchReport: export reads the same calibrated ratio as
+// report and keeps direct runs out of its harness rows, so its Compactor
+// tokens and its per-harness sum equal report's on the same logs.
+func TestExportTokensMatchReport(t *testing.T) {
+	reportGoldenFixture(t)
+	saveTestCalibration(t)
+	path, err := execwrap.EventsPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	direct := execwrap.Event{TS: "2026-10-01T12:00:00Z", Harness: "claude-code", RawBytes: 8000, EmittedBytes: 0, Compacted: true}
+	if err := execwrap.Append(path, direct); err != nil {
+		t.Fatal(err)
+	}
+	var rep struct {
+		Numbers struct {
+			Compactor struct {
+				Tokens int64 `json:"tokens"`
+			} `json:"compactor"`
+		} `json:"numbers"`
+	}
+	if err := json.Unmarshal([]byte(runReportOut(t, "--days=0", "--json")), &rep); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := runExport([]string{"--days=0"}, &out, &errOut); code != 0 {
+		t.Fatalf("runExport = %d, stderr %q", code, errOut.String())
+	}
+	var e operatorexport.Export
+	if err := json.Unmarshal(out.Bytes(), &e); err != nil {
+		t.Fatal(err)
+	}
+	if rep.Numbers.Compactor.Tokens != 2000 || e.Tokens.CompactorAvoided != rep.Numbers.Compactor.Tokens {
+		t.Fatalf("export tokens %d, report tokens %d, want both 2000 (4000 B / 2.0)", e.Tokens.CompactorAvoided, rep.Numbers.Compactor.Tokens)
+	}
+	var sum int64
+	for _, h := range e.Harnesses {
+		sum += h.CompactorAvoided
+		if h.Harness == "unknown" {
+			t.Errorf("direct runs folded into the unknown row: %+v", h)
+		}
+	}
+	if sum != e.Tokens.CompactorAvoided || !e.TokenRatio.Calibrated || e.TokenRatio.BytesPerToken != 2 || e.TokenRatio.Freshness != "fresh" {
+		t.Errorf("harness sum %d, ratio %+v", sum, e.TokenRatio)
 	}
 }

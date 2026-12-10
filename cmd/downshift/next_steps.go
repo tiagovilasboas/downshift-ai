@@ -34,9 +34,11 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, days int, ho
 		MainWork:    mainWorkFacts(data.MainSessionWork),
 		Effort:      effortFacts(events, since),
 	}
-	addFixedContextFacts(&in, home, func(h core.NamedCaps) fixedSessions { return cache.collect(h, home, days, now) })
+	collect := func(h core.NamedCaps) fixedSessions { return cache.collect(h, home, days, now) }
+	addFixedContextFacts(&in, home, collect)
 	plan := accounting.RankNextSteps(in)
 	data.NextSteps, data.NextStepsPartial = plan.Steps, plan.Partial
+	data.NextStepsFacts = factsFreshness(collect)
 }
 
 // sessionNextSteps is the session view's block: the steps that need neither a

@@ -63,7 +63,7 @@ func printQuotaByHarness(w io.Writer, rows []accounting.HarnessTokens, scope acc
 	fmt.Fprintf(w, "\nQUOTA USED PER HARNESS (%s)\n", scope.Label())
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No events in this window.")
-		fmt.Fprintf(w, "   no events: %s\n", strings.Join(knownHarnessNames(), ", "))
+		fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(knownHarnessNames(), ", "))
 		return
 	}
 	fmt.Fprintf(w, "   %-14s %s\n", "harness", "quota used (5h · week)")
@@ -73,7 +73,7 @@ func printQuotaByHarness(w io.Writer, rows []accounting.HarnessTokens, scope acc
 		fmt.Fprintf(w, "   %-14s %s\n", r.Harness, quotaText(r.Quota))
 	}
 	if rest := harnessesWithoutEvents(have); len(rest) > 0 {
-		fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
+		fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(rest, ", "))
 	}
 }
 

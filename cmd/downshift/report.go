@@ -96,6 +96,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// the transcript read itself is too heavy for a refreshed panel.
 	var honorNote honorReadNote
 	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(reportReaderFor(days, time.Now(), &honorNote)))
+	// A final verdict an earlier report cached stands over a check that could
+	// not read the transcript this time, so a failed read never flips the net.
+	execEvents = accounting.KeepFinalVerdicts(execEvents, accounting.LoadHonorCache())
 	honorNote.print(stderr)
 	view = view.withHonorChecked(execEvents, days)
 	view.printReadNote(stderr)
@@ -105,11 +108,13 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 
 	data := buildReportOut(events, execEvents, nums, days, scope)
 	data.DataQuality = view.Quality(nums.Scope.Label())
+	honorNote.applyTo(&data.DataQuality)
 	if home, err := os.UserHomeDir(); err == nil {
-		cache := fixedSessionCache{}
+		cache := newFixedSessionCache()
 		data.ToolDeny = toolDenyEstimates(home, days, time.Now(), scope.Calibration, cache)
 		data.OwnContext = ownContextEstimates(home, days, time.Now(), scope.Calibration, cache)
 		fillReportNextSteps(&data, events, days, home, cache)
+		cache.disk.save(time.Now())
 	}
 
 	if styledReportWanted && !asJSON && !asText {
@@ -210,6 +215,9 @@ type reportOut struct {
 	// source was read only in part.
 	NextSteps        []accounting.NextStep `json:"next_steps"`
 	NextStepsPartial bool                  `json:"next_steps_partial"`
+	// NextStepsFacts says how fresh the context-log facts behind the tool and
+	// MCP steps are: logs read now, logs taken from the per-log cache.
+	NextStepsFacts *nextStepsFacts `json:"next_steps_facts,omitempty"`
 }
 
 // buildReportOut assembles every section of the report from the logs, for

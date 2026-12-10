@@ -1,0 +1,37 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package execwrap
+
+import "time"
+
+// Entries of added-context rows, one per source of text Downshift puts in the
+// model's context. Advised is the shell advise block, converted from the
+// skips log (SkipAdvised) so it is not written twice.
+const (
+	EntryAddedAdvice       = "added_advice"
+	EntryAddedNudge        = "added_nudge"
+	EntryAddedSessionStart = "added_session_start"
+	EntryAddedShellAdvise  = "added_shell_advise"
+	// EntryAddedMCP is the result text one of Downshift's own MCP tools
+	// returned to the model (retrieve excluded: the retrieval log nets it).
+	EntryAddedMCP = "added_mcp"
+	// EntryAddedRoute is a spawn-time hook answer whose text names no other
+	// source: a routing message such as Cursor's agent_message on a rewrite or
+	// KiroCrew's block-and-respawn stderr.
+	EntryAddedRoute = "added_route"
+	// EntryAddedCompactorNote is not an Entry: it is the AddedByKind key of
+	// the notes `downshift compact` wrote beside a run or a refusal
+	// (Result.NoteBytes), carried as AddedBytes on that row.
+	EntryAddedCompactorNote = "added_compactor_note"
+)
+
+// AddedEvent is the row of text Downshift added to the model's context: its
+// byte count and labels, never the text.
+func AddedEvent(entry, harness, session string, n int, now time.Time) Event {
+	return Event{
+		TS: now.UTC().Format(time.RFC3339), Family: "other", ExitClass: ExitClassZero,
+		Passthrough: PassthroughAdded, Entry: entry, Harness: harness, Session: session,
+		AddedBytes: int64(n),
+	}
+}

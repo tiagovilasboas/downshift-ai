@@ -51,8 +51,9 @@ type Summary struct {
 	FoldedRuns       int64 `json:"folded_runs,omitempty"`
 	FoldedSavedBytes int64 `json:"folded_saved_bytes,omitempty"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context for
-	// the runs counted here. SavedBytes is already net of all of it: it is the
-	// gross cut minus RetrievedBytes (see Event.NetSavedBytes).
+	// the runs counted here. SavedBytes is net of all of it but the part the
+	// harness's cap hid anyway: RetrievedBytes - RetrievedPastCapBytes (see
+	// Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// RetrievedPct is the share of the raw cut (RawCutBytes) pulled back via
 	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
@@ -159,6 +160,7 @@ func (s *Summary) addNotARun(ev Event) {
 	switch ev.Passthrough {
 	case PassthroughRefused:
 		s.Refused++
+		s.addNote(ev)
 	case PassthroughAdded:
 		s.AddedBytes += ev.AddedBytes
 		if s.AddedByKind == nil {
@@ -169,6 +171,24 @@ func (s *Summary) addNotARun(ev Event) {
 		s.addBaseline(ev)
 	default:
 		s.Retrieves++
+	}
+}
+
+// addNote counts the notes Downshift wrote beside a run or a refusal
+// (AddedBytes on a row that is not an added row) as added context. A run's
+// NetSavedBytes already subtracts them; a refused row's net is the note alone.
+func (s *Summary) addNote(ev Event) {
+	if ev.AddedBytes <= 0 {
+		return
+	}
+	s.AddedBytes += ev.AddedBytes
+	if s.AddedByKind == nil {
+		s.AddedByKind = map[string]int64{}
+	}
+	s.AddedByKind[EntryAddedCompactorNote] += ev.AddedBytes
+	if ev.NotARun() {
+		s.SavedBytes += ev.NetSavedBytes()
+		s.addBaseline(ev)
 	}
 }
 
@@ -238,6 +258,7 @@ func SummarizeEvents(evs []Event) Summary {
 		}
 		s.RawBytes += ev.RawBytes
 		s.EmittedBytes += ev.EmittedBytes
+		s.addNote(ev)
 		rawCut += ev.RawCutBytes()
 		grossCut += ev.CutBytes()
 		s.addBaseline(ev)

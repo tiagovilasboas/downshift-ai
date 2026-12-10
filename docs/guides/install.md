@@ -115,6 +115,8 @@ downshift doctor                                          # checklist: binary, h
 downshift models available --harness claude-code          # the models, their tiers and where each came from
 ```
 
+Doctor wraps a long message at spaces and never cuts a word, a path or a fix command (`--json` carries the full text). If no detected harness has Downshift hooks, it fails with a `hooks installed` row whose fix is `downshift setup --dry-run`; a harness that is not installed does not count.
+
 If doctor reports `binary shadowed`, another `downshift` earlier on `PATH` (for example in `~/go/bin`) runs instead of the one you just installed, and so do the hooks. Remove the stale copy or link the newest one over it.
 
 `downshift version` reports the release even for a `go install …@v0.32.0` build (it falls back to the module version Go records). Doctor's `version sync` row compares the binary with the stamps setup left behind, offline: the Claude Code plugin's recorded version and the OpenCode bridge (a copy of what the binary embeds). A mismatch fails the check with the fix `downshift setup --yes`. The `newest on PATH` row runs `downshift version` on each copy on `PATH` and warns when the one that runs first is not the newest. `downshift doctor --check-latest` also asks the GitHub releases API for the latest tag (one request, 2 s timeout, cached 24 h under the state dir in `latest_release.json`); no network call happens without the flag or from a hook, and an offline answer is "unknown", never a failure.

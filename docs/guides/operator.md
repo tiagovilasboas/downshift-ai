@@ -52,10 +52,11 @@ Open the file and read it before you share it. It has these fields and nothing e
 
 | Field | What it holds |
 |---|---|
-| `schema`, `window_days`, `generated_at` | Format version (`3`), the window, when it was made |
+| `schema`, `window_days`, `generated_at` | Format version (`5`), the window, when it was made |
 | `routed` | `spawns`, `ended`, `completed`, `reworked` (counts) |
-| `tokens` | `routed_billable`, `compactor_avoided` (token totals) |
-| `harnesses` | Per harness name: `session_billable`, `below_session_billable`, `fallback_billable`, `fallback_below_billable`, `unobserved_spawns`, `cache_read`, `compactor_avoided` (never summed across harnesses) |
+| `tokens` | `routed_billable`, `compactor_avoided` (token totals; `compactor_avoided` is the same figure as `downshift report`'s Compactor tokens, direct runs excluded) |
+| `token_ratio` | The bytes-per-token ratio behind `compactor_avoided`: `bytes_per_token`, `calibrated`, `steps`, `sessions`, `window_days`, `source` (a log-format code or `assumed`), `measured_at`, `age_days`, `freshness` (`fresh`, `stale` or empty) |
+| `harnesses` | Per harness name: `session_billable`, `below_session_billable`, `fallback_billable`, `fallback_below_billable`, `unobserved_spawns`, `cache_read`, `compactor_avoided` (never summed across harnesses; direct runs are in no row) |
 | `note` | A fixed sentence saying what the export is |
 
 It never contains prompts, task text, file paths, repository names, session IDs, model names, hostnames,

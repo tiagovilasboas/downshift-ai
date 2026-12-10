@@ -95,7 +95,8 @@ type Compactor struct {
 	SavedBytes int64 `json:"saved_bytes"`
 	Tokens     int64 `json:"tokens"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context from
-	// the runs counted here. SavedBytes and Tokens are already net of it.
+	// the runs counted here. SavedBytes and Tokens are net of it but the part
+	// the harness's cap hid anyway (RetrievedPastCapBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
 	// AddedBytes is the text Downshift put into the model's context (advice
 	// notes, the nudge, the session-start line, the shell advise block), and

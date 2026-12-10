@@ -174,13 +174,15 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 	saved := map[[2]string]int64{}
 	for _, ev := range execEvents {
 		t, ok := parseStamp(ev.TS)
-		added := ev.Passthrough == execwrap.PassthroughAdded
-		if !ok || !in(t) || (ev.NotARun() && !added) {
+		// A row that ran no program counts only for the text Downshift added
+		// (added rows, the refusal note); the run counts leave it out.
+		notRun := ev.NotARun()
+		if !ok || !in(t) || (notRun && ev.AddedBytes == 0) {
 			continue
 		}
 		k := [2]string{o.periodKey(t), execHarness(ev)}
 		c := cell(k[0], k[1])
-		if added {
+		if notRun {
 			saved[k] += ev.NetSavedBytes()
 			continue
 		}

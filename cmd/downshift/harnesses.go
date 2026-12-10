@@ -47,7 +47,7 @@ var harnessRegistry = map[string]harnessEntry{
 				in,
 				func(b []byte) (antigravity.Event, error) { var e antigravity.Event; return e, json.Unmarshal(b, &e) },
 				func(e antigravity.Event) (any, string, core.Decision) { return antigravity.Handle(e, catalog) },
-				rewriteWire(func() { fmt.Println(`{"decision":"allow"}`) }),
+				rewriteWire(func() { fmt.Fprintln(wireStdout(), `{"decision":"allow"}`) }),
 				func(e antigravity.Event) string { return e.TaskText() },
 			)
 		},

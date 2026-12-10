@@ -849,6 +849,8 @@
       "ShellEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
+      "HookModelFields": null,
+      "HookStderrOnBlock": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "",
@@ -898,6 +900,10 @@
         "claude-code"
       ],
       "MCPSessionEnv": "CLAUDE_CODE_SESSION_ID",
+      "HookModelFields": [
+        "additionalContext"
+      ],
+      "HookStderrOnBlock": true,
       "AgentEnv": null,
       "ReportsChildVerification": true,
       "ChildEndEvent": "SubagentStop",
@@ -992,6 +998,8 @@
         "codex-mcp-client"
       ],
       "MCPSessionEnv": "",
+      "HookModelFields": null,
+      "HookStderrOnBlock": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1050,6 +1058,10 @@
       "ShellEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
+      "HookModelFields": [
+        "agent_message"
+      ],
+      "HookStderrOnBlock": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "subagentStop",
@@ -1102,6 +1114,8 @@
       "ShellEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
+      "HookModelFields": null,
+      "HookStderrOnBlock": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1154,6 +1168,8 @@
       "ShellEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
+      "HookModelFields": null,
+      "HookStderrOnBlock": true,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "postToolUse",
@@ -1201,6 +1217,8 @@
       "ShellEnv": "OPENCODE_SESSION_ID",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
+      "HookModelFields": null,
+      "HookStderrOnBlock": false,
       "AgentEnv": [
         "OPENCODE"
       ],

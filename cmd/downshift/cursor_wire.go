@@ -28,7 +28,7 @@ func (w cursorWire) failOpen(cause, correlationID string) {
 		w.rewriteWire.failOpen(cause, correlationID)
 		return
 	}
-	fmt.Println(`{}`)
+	fmt.Fprintln(wireStdout(), `{}`)
 }
 
 func (w cursorWire) emit(out any, correlationID string) (int, error) {

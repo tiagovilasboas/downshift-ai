@@ -14,17 +14,37 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
-const calibratedLabel = "calibrated: 2.0 bytes/token on 40 of your steps"
+const calibratedLabel = "calibrated: 2.0 bytes/token on 40 of your steps, measured today"
 
-func saveTestCalibration(t *testing.T) {
+func saveTestCalibration(t *testing.T) { saveTestCalibrationAt(t, time.Now().UTC()) }
+
+func saveTestCalibrationAt(t *testing.T, at time.Time) {
 	t.Helper()
 	p, err := paths.Join(tokencalib.FileName)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := tokencalib.Calibration{BytesPerToken: 2, Steps: 40, Source: "claude-jsonl", At: time.Now().UTC()}
+	c := tokencalib.Calibration{BytesPerToken: 2, Steps: 40, Sessions: 7, WindowDays: tokencalib.WindowDays, Source: "claude-jsonl", At: at}
 	if err := tokencalib.Save(p, c); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestReportStaleRatio: a ratio measured past the window is still used, and
+// report --text and --json say it is stale, with its age and sample.
+func TestReportStaleRatio(t *testing.T) {
+	reportGoldenFixture(t)
+	saveTestCalibrationAt(t, time.Now().UTC().Add(-45*24*time.Hour))
+	const stale = "calibrated: 2.0 bytes/token on 40 of your steps, stale: measured 45 days ago"
+	if text := runReportOut(t, "--days=0", "--text"); !strings.Contains(text, stale) {
+		t.Errorf("text report lacks %q:\n%s", stale, text)
+	}
+	js := runReportOut(t, "--days=0", "--json")
+	for _, want := range []string{`"compactor_estimate": "` + stale + `"`, `"compactor_saved": 2000`, `"age_days": 45`,
+		`"freshness": "stale"`, `"sessions": 7`, `"window_days": 30`, `"measured_at": "`} {
+		if !strings.Contains(js, want) {
+			t.Errorf("json report lacks %s", want)
+		}
 	}
 }
 
@@ -39,7 +59,7 @@ func TestReportUsesCalibratedRatio(t *testing.T) {
 	}
 	js := runReportOut(t, "--days=0", "--json")
 	for _, want := range []string{`"compactor_estimate": "` + calibratedLabel + `"`, `"compactor_saved": 2000`,
-		`"bytes_per_token": 2`, `"calibrated": true`, `"steps": 40`, `"source": "claude-jsonl"`} {
+		`"bytes_per_token": 2`, `"calibrated": true`, `"steps": 40`, `"source": "claude-jsonl"`, `"age_days": 0`, `"freshness": "fresh"`} {
 		if !strings.Contains(js, want) {
 			t.Errorf("json report lacks %s", want)
 		}

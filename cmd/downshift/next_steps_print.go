@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 )
 
 const (
@@ -49,7 +50,7 @@ func nextStepsLines(steps []accounting.NextStep, partial bool) []string {
 // printNextStepsMarkdown is the report's block, right after the Summary.
 func printNextStepsMarkdown(w io.Writer, out reportOut) {
 	fmt.Fprint(w, "## Next steps\n\n")
-	for _, l := range nextStepsLines(out.NextSteps, out.NextStepsPartial) {
+	for _, l := range reportNextStepsLines(out) {
 		fmt.Fprintln(w, l)
 	}
 	fmt.Fprintln(w)
@@ -58,10 +59,62 @@ func printNextStepsMarkdown(w io.Writer, out reportOut) {
 // printNextStepsText is the same block for `report --text`.
 func printNextStepsText(w io.Writer, out reportOut) {
 	fmt.Fprint(w, "NEXT STEPS (the actions that would save the most here)\n")
-	for _, l := range nextStepsLines(out.NextSteps, out.NextStepsPartial) {
+	for _, l := range reportNextStepsLines(out) {
 		fmt.Fprintf(w, "   %s\n", l)
 	}
 	fmt.Fprintln(w)
+}
+
+// reportNextStepsLines is the report's block body plus how fresh its
+// context-log facts are.
+func reportNextStepsLines(out reportOut) []string {
+	lines := nextStepsLines(out.NextSteps, out.NextStepsPartial)
+	if f := out.NextStepsFacts; f != nil && (f.Cached > 0 || f.Unread > 0) {
+		line := fmt.Sprintf("Tool and MCP facts: %d session log(s) read now, %d unchanged from the cache", f.Read, f.Cached)
+		if f.OldestCachedRead != "" {
+			line += " (oldest read " + f.OldestCachedRead + ")"
+		}
+		if f.Unread > 0 {
+			line += fmt.Sprintf(", %d new or changed left unread for time", f.Unread)
+		}
+		lines = append(lines, line+".")
+	}
+	return lines
+}
+
+// nextStepsFacts is how fresh the context-log facts are, summed over the
+// harnesses with a readable log: counts and a date only.
+type nextStepsFacts struct {
+	Read             int    `json:"logs_read"`
+	Cached           int    `json:"logs_cached"`
+	OldestCachedRead string `json:"oldest_cached_read,omitempty"`
+	Unread           int    `json:"logs_unread"`
+}
+
+// factsFreshness sums the report's context-log reads; nil when no harness has
+// a readable log.
+func factsFreshness(collect func(core.NamedCaps) fixedSessions) *nextStepsFacts {
+	var f *nextStepsFacts
+	var oldest time.Time
+	for _, h := range core.AllHarnessCaps() {
+		if _, ok := fixedContextReaders[h.Caps.ContextLogFormat]; !ok {
+			continue
+		}
+		r := collect(h)
+		if f == nil {
+			f = &nextStepsFacts{}
+		}
+		f.Read += r.fresh
+		f.Cached += r.cached
+		f.Unread += r.unread
+		if !r.oldestCached.IsZero() && (oldest.IsZero() || r.oldestCached.Before(oldest)) {
+			oldest = r.oldestCached
+		}
+	}
+	if f != nil && !oldest.IsZero() {
+		f.OldestCachedRead = oldest.UTC().Format("2006-01-02 15:04 UTC")
+	}
+	return f
 }
 
 // printSessionNextSteps writes the block under the session tree, from the

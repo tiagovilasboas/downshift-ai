@@ -27,18 +27,21 @@ var tokenStepReaders = map[string]func(string) []tokencalib.Step{
 // logs) in the fixed-context time budget.
 const (
 	calibSessions = 100
-	calibDays     = 30
+	calibDays     = tokencalib.WindowDays
 )
 
 // loadTokenCalibration reads the cached ratio. It never measures, so every
 // surface (stats, report, session --panel) stays cheap; doctor and
-// `stats --recalibrate` refresh it.
+// `stats --recalibrate` refresh it. AsOf is now, so every label and JSON view
+// carries the ratio's age and says when it is stale.
 func loadTokenCalibration() tokencalib.Calibration {
 	p, err := paths.Join(tokencalib.FileName)
 	if err != nil {
 		return tokencalib.Calibration{}
 	}
-	return tokencalib.Load(p)
+	c := tokencalib.Load(p)
+	c.AsOf = time.Now().UTC()
+	return c
 }
 
 // measureTokenCalibration reads the newest sessions of every harness whose log
@@ -46,6 +49,7 @@ func loadTokenCalibration() tokencalib.Calibration {
 // model's tokenizer, not the harness's.
 func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration {
 	var steps []tokencalib.Step
+	sessions := 0
 	sources, roots := map[string]bool{}, map[string]bool{}
 	deadline := now.Add(fixedContextBudget)
 	for _, h := range core.AllHarnessCaps() {
@@ -58,6 +62,9 @@ func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration 
 		fixedcontext.Collect(root, now.AddDate(0, 0, -calibDays), calibSessions, deadline, func(p string) (fixedcontext.Session, bool) {
 			got := read(p)
 			steps = append(steps, got...)
+			if len(got) > 0 {
+				sessions++
+			}
 			sources[h.Caps.ContextLogFormat] = sources[h.Caps.ContextLogFormat] || len(got) > 0
 			return fixedcontext.Session{}, len(got) > 0
 		})
@@ -69,7 +76,9 @@ func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration 
 		}
 	}
 	sort.Strings(names)
-	return tokencalib.Calibrate(steps, strings.Join(names, ","), now)
+	c := tokencalib.Calibrate(steps, strings.Join(names, ","), now)
+	c.Sessions, c.WindowDays = sessions, calibDays
+	return c
 }
 
 // refreshTokenCalibration measures and caches the ratio when force is set or

@@ -88,7 +88,9 @@ func TestCheckAllowsCleanExport(t *testing.T) {
 		GeneratedAt: "2026-11-01T00:00:00Z",
 		Routed:      Group{Spawns: 10, Ended: 9, Completed: 8, Reworked: 1},
 		Tokens:      Tokens{RoutedBillable: 1000, CompactorAvoided: 50},
-		Quality:     Quality{Window: "last 7 days", HonorState: "partial", PostRunCuts: 4, PostRunChecked: 2, CheckedAt: "2026-11-01T00:00:00Z", SkippedLines: 1},
+		TokenRatio: TokenRatio{BytesPerToken: 2.29, Calibrated: true, Steps: 599, Sessions: 40, WindowDays: 30,
+			Source: "claude-jsonl", MeasuredAt: "2026-11-01T00:00:00Z", AgeDays: 2, Freshness: "fresh"},
+		Quality: Quality{Window: "last 7 days", HonorState: "partial", PostRunCuts: 4, PostRunChecked: 2, CheckedAt: "2026-11-01T00:00:00Z", SkippedLines: 1},
 		Harnesses: []HarnessRow{
 			{Harness: "claude-code", SessionBillable: 900, BelowSessionBillable: 300, CompactorAvoided: 50},
 			{Harness: "codex"},
@@ -173,4 +175,27 @@ func TestExportSchemaIsClosed(t *testing.T) {
 func quote(s string) string {
 	raw, _ := json.Marshal(s)
 	return string(raw)
+}
+
+// TestTokenRatioValues: the ratio block's strings are bounded codes; a path,
+// a free-text source or an unknown freshness is refused.
+func TestTokenRatioValues(t *testing.T) {
+	base := Export{Schema: SchemaVersion, GeneratedAt: "2026-11-01T00:00:00Z", Note: Note,
+		Quality: Quality{Window: "last 7 days", HonorState: "none"}, Harnesses: []HarnessRow{},
+		TokenRatio: TokenRatio{BytesPerToken: 4, Source: "assumed"}}
+	if err := Check(base); err != nil {
+		t.Fatalf("fallback ratio refused: %v", err)
+	}
+	for _, bad := range []TokenRatio{
+		{BytesPerToken: 4, Source: "/Users/someone/.claude"},
+		{BytesPerToken: 4, Source: "Claude Code"},
+		{BytesPerToken: 4, Source: "assumed", Freshness: "old"},
+		{BytesPerToken: 4, Source: "assumed", MeasuredAt: "yesterday"},
+	} {
+		e := base
+		e.TokenRatio = bad
+		if err := Check(e); err == nil {
+			t.Errorf("ratio %+v passed the allowlist", bad)
+		}
+	}
 }

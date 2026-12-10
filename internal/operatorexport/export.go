@@ -17,11 +17,12 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
 // SchemaVersion is the operator export's own version, apart from every other
 // export's schema. Bump it only when a field is added or removed.
-const SchemaVersion = 4
+const SchemaVersion = 5
 
 // Note is the fixed honesty line on every export. Single-user dogfood data is
 // directional, never a billing claim; an operator pastes it as-is.
@@ -37,6 +38,7 @@ type Export struct {
 	GeneratedAt string       `json:"generated_at"`
 	Routed      Group        `json:"routed"`
 	Tokens      Tokens       `json:"tokens"`
+	TokenRatio  TokenRatio   `json:"token_ratio"`
 	Harnesses   []HarnessRow `json:"harnesses"`
 	Quality     Quality      `json:"data_quality"`
 	Note        string       `json:"note"`
@@ -57,8 +59,10 @@ type Tokens struct {
 	// RoutedBillable is the billable tokens (input, output and cache write)
 	// of the routed completed tasks.
 	RoutedBillable int64 `json:"routed_billable"`
-	// CompactorAvoided is the tokens the compactor kept out of the context,
-	// summed across harnesses (an estimate: saved bytes / 4).
+	// CompactorAvoided is the tokens the compactor kept out of the context
+	// through a harness (direct runs excluded), summed across harnesses: an
+	// estimate, saved bytes / the ratio in TokenRatio, the same figure as
+	// `downshift report`'s Compactor tokens.
 	CompactorAvoided int64 `json:"compactor_avoided"`
 }
 
@@ -82,12 +86,13 @@ type HarnessRow struct {
 // Build assembles the export from the report aggregation downshift already
 // computes, so the operator export and `downshift report` read the same
 // windowed events. It performs no I/O and no clock read of its own: the caller
-// passes events, exec events, the window and now, which keeps it a pure
-// function the test can pin.
-func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now time.Time) Export {
+// passes events, exec events, the window, now and the loaded token ratio
+// (the one every surface uses), which keeps it a pure function the test can
+// pin.
+func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now time.Time, cal tokencalib.Calibration) Export {
 	rep := readout.BuildReport(events, days)
 
-	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
+	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: cal}
 	nums := accounting.Compute(events, execEvents, scope)
 	perHarness := accounting.TokensByHarness(events, execEvents, scope, nil)
 
@@ -98,6 +103,9 @@ func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now 
 	routing := map[string]*readout.RoutingRow{}
 	for _, h := range perHarness {
 		name := h.Harness
+		if name == accounting.DirectHarness {
+			continue // direct runs ran through no harness, as in report
+		}
 		if !knownHarnessValue(name) {
 			name = accounting.UnknownHarness
 		}
@@ -131,9 +139,10 @@ func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now 
 			RoutedBillable:   rep.Routed.Tokens.Billable(),
 			CompactorAvoided: nums.Compactor.Tokens,
 		},
-		Harnesses: rows,
-		Quality:   Quality{Window: nums.Scope.Label(), HonorState: accounting.HonorStateNone},
-		Note:      Note,
+		TokenRatio: tokenRatioOf(cal),
+		Harnesses:  rows,
+		Quality:    Quality{Window: nums.Scope.Label(), HonorState: accounting.HonorStateNone},
+		Note:       Note,
 	}
 }
 

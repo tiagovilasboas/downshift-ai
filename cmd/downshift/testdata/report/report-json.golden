@@ -995,5 +995,10 @@
   "tool_deny_estimated": [],
   "own_context_estimated": [],
   "next_steps": [],
-  "next_steps_partial": false
+  "next_steps_partial": false,
+  "next_steps_facts": {
+    "logs_read": 0,
+    "logs_cached": 0,
+    "logs_unread": 0
+  }
 }

@@ -126,7 +126,9 @@ type Event struct {
 	// NetSavedBytes does not count it as saved.
 	Honor string `json:"-"`
 	// AddedBytes is the length of the text Downshift put into the model's
-	// context on an added row (Passthrough "added"): bytes only, never the
+	// context: the whole text of an added row (Passthrough "added"), or on a
+	// run or refused row the notes Downshift wrote beside the program's output
+	// (Result.NoteBytes, kind EntryAddedCompactorNote). Bytes only, never the
 	// text. NetSavedBytes subtracts it, so it is a cost against the savings.
 	AddedBytes int64 `json:"added_bytes,omitempty"`
 	// Inner and Kind are set only on a post-run row of a compound command
@@ -153,11 +155,12 @@ type Event struct {
 // (AddedBytes, on added rows), after a post-run cut the harness did not
 // honor (NotHonoredBytes) and after a post-run cut the transcript check could
 // not confirm (UnverifiedBytes): the cut (CutBytes: what the harness would have
-// shown, min(raw, its cap), minus emitted, never below zero) minus those four.
-// It is negative when more was read back than the run cut (a full read-back
-// costs the emitted bytes again); read-back first covers the part of the raw
-// cut the harness's cap hid (chargedRetrievedBytes). This is the one per-run
-// savings figure; every surface uses it.
+// shown, min(raw, its cap), minus emitted, never below zero), zero when not
+// honored or unverified, minus the read-back charged to it
+// (chargedRetrievedBytes: what the harness's cap did not hide anyway). It is
+// negative when more was read back than the run counts as cut: a full
+// read-back costs the emitted bytes again (RetrievedPastCutBytes says how
+// much). This is the one per-run savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
 	return e.netAgainst(e.CutBytes(), e.chargedRetrievedBytes())
 }
@@ -168,29 +171,6 @@ func (e Event) NetSavedBytes() int64 {
 // rows are counted apart and never as commands or output bytes.
 func (e Event) NotARun() bool {
 	return e.Passthrough == PassthroughRefused || e.Passthrough == PassthroughRetrieve || e.Passthrough == PassthroughAdded
-}
-
-// Entries of added-context rows, one per source of text Downshift puts in the
-// model's context. Advised is the shell advise block, converted from the
-// skips log (SkipAdvised) so it is not written twice.
-const (
-	EntryAddedAdvice       = "added_advice"
-	EntryAddedNudge        = "added_nudge"
-	EntryAddedSessionStart = "added_session_start"
-	EntryAddedShellAdvise  = "added_shell_advise"
-	// EntryAddedMCP is the result text one of Downshift's own MCP tools
-	// returned to the model (retrieve excluded: the retrieval log nets it).
-	EntryAddedMCP = "added_mcp"
-)
-
-// AddedEvent is the row of text Downshift added to the model's context: its
-// byte count and labels, never the text.
-func AddedEvent(entry, harness, session string, n int, now time.Time) Event {
-	return Event{
-		TS: now.UTC().Format(time.RFC3339), Family: "other", ExitClass: ExitClassZero,
-		Passthrough: PassthroughAdded, Entry: entry, Harness: harness, Session: session,
-		AddedBytes: int64(n),
-	}
 }
 
 // EntryContextCompress is the Entry of a `downshift context compress` cut.
@@ -221,6 +201,7 @@ func EventFrom(r Result, now time.Time) Event {
 		Passthrough:  r.Passthrough,
 		Kept:         r.KeptID,
 		KeptIDs:      uniqueIDs(r.KeptIDs, r.KeptID),
+		AddedBytes:   r.NoteBytes,
 
 		PassthroughDetail: r.PassthroughDetail,
 	}

@@ -154,7 +154,7 @@ var paneHeader = []string{
 // is the ratio label (tokencalib.Calibration.Label).
 func summaryNote(estimate string) string {
 	return "Per harness, never summed. Tokens saved are the Compactor's (" + estimate + ", " +
-		"net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved."
+		"net of what `retrieve` read back and of the context Downshift added). Post-run cuts count only once the transcript shows the model got them (the check line below). Cheaper-model tokens still ran, below the session model: never added to tokens saved."
 }
 
 func printSummaryMarkdown(w io.Writer, rows []paneRow, estimate string) {
@@ -192,7 +192,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No compaction events in this window.")
 		if rest := harnessesWithoutEvents(nil); len(rest) > 0 {
-			fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
+			fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(rest, ", "))
 		}
 		fmt.Fprintln(w)
 		return
@@ -215,7 +215,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 	}
 	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))
 	if rest := harnessesWithoutEvents(paneNames(rows)); len(rest) > 0 {
-		fmt.Fprintf(w, "   no events: %s\n", strings.Join(rest, ", "))
+		fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(rest, ", "))
 	}
 	fmt.Fprintln(w)
 }

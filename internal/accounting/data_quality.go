@@ -48,6 +48,9 @@ type DataQuality struct {
 	Honor   HonorCheck         `json:"honor_check"`
 	LogRead execwrap.ReadStats `json:"log_read"`
 	Window  string             `json:"window,omitempty"`
+	// TranscriptsUnread lists the harnesses whose transcripts the report could
+	// not read at all; their post-run cuts are unchecked.
+	TranscriptsUnread []TranscriptUnread `json:"transcripts_unread,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }
@@ -72,3 +75,20 @@ func DataQualityOf(h HonorState, st execwrap.ReadStats, window string) DataQuali
 // Lines are the notes to print under a surface's totals: the honor state and,
 // when the read was partial, the partial-totals line.
 func (q DataQuality) Lines() []string { return q.Notes }
+
+// TranscriptUnread is one harness whose transcripts the honor check could not
+// read at all (missing or unreadable directory, no transcript file): its
+// post-run cuts stay unchecked. The reason is a fixed phrase, never a path.
+type TranscriptUnread struct {
+	Harness string `json:"harness"`
+	Reason  string `json:"reason"`
+}
+
+// AddTranscriptsUnread records the unread harnesses on q: the JSON field and
+// one note line each, so a failed read is never shown as checked.
+func (q *DataQuality) AddTranscriptsUnread(unread []TranscriptUnread) {
+	for _, u := range unread {
+		q.TranscriptsUnread = append(q.TranscriptsUnread, u)
+		q.Notes = append(q.Notes, fmt.Sprintf("Transcripts not read for %s (%s): its post-run cuts are not checked.", u.Harness, u.Reason))
+	}
+}

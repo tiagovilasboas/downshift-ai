@@ -58,6 +58,10 @@ var stringRules = map[string]func(string) bool{
 	"note": func(v string) bool { return v == Note },
 	// A known adapter name, or the token aggregation's unknown sentinel.
 	"harness": func(v string) bool { return knownHarnessValue(v) },
+	// The token ratio block (token_ratio.go): bounded codes and a timestamp.
+	"source":      sourceValue,
+	"measured_at": measuredAtValue,
+	"freshness":   freshnessValue,
 }
 
 // knownHarnessValue reports whether v may appear as a harness name.
@@ -80,6 +84,7 @@ const (
 	kindString
 	kindObject
 	kindArray
+	kindBool
 )
 
 // schemaNode is one position in the export's JSON shape.
@@ -107,8 +112,10 @@ func schema() (*schemaNode, error) {
 // used to bind a string to its rule and to name the offending field.
 func schemaOf(t reflect.Type, name string) (*schemaNode, error) {
 	switch t.Kind() {
-	case reflect.Int, reflect.Int64:
+	case reflect.Int, reflect.Int64, reflect.Float64:
 		return &schemaNode{kind: kindNumber}, nil
+	case reflect.Bool:
+		return &schemaNode{kind: kindBool}, nil
 	case reflect.String:
 		rule, ok := stringRules[name]
 		if !ok {
@@ -202,6 +209,10 @@ func walk(field string, node any, want *schemaNode) error {
 	case kindNumber:
 		if _, ok := node.(float64); !ok {
 			return fmt.Errorf("field %q must be a number, got %T", field, node)
+		}
+	case kindBool:
+		if _, ok := node.(bool); !ok {
+			return fmt.Errorf("field %q must be a boolean, got %T", field, node)
 		}
 	}
 	return nil
