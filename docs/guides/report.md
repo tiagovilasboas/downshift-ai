@@ -160,8 +160,12 @@ chat renders. Under the Compactor figures, each harness gets its own block:
   exceed the net figure in the Summary. Direct runs (`downshift compact` by hand) are their own
   `direct` block, not part of a harness.
 - **Not compacted**: why a wrapped command's output went through whole: the output shape was not
-  recognized, the output was already short, the command failed (its output is kept whole), it was
-  not allowlisted, or the reason was not recorded.
+  recognized, the output was already short, the command failed (its output is kept whole), or the
+  reason was not recorded.
+- **Ran no program**: rows that are not commands, so the block's command count and its families
+  leave them out, exactly as the Summary's Compactor and direct counts do: a command refused
+  because it is not allowlisted, and a `retrieve` of kept output (`not_runs` in `--json`). The
+  harness's commands equal the sum of its families.
 - **Left unwrapped by the hook**: why a shell call never reached the Compactor: a pipe, list, quote
   or redirect, a command too long, already wrapped, a family that is not allowlisted, a deny or ask
   rule, the Compactor off, or a binary given by absolute path.

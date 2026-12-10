@@ -40,6 +40,11 @@ type HarnessCompaction struct {
 	UnknownReasons []ReasonCount `json:"unknown_reasons,omitempty"`
 	// Other splits the `other` family by program; absent when it has no run.
 	Other *OtherBreakdown `json:"other,omitempty"`
+	// NotRuns counts the rows that ran no program (execwrap.Event.NotARun:
+	// refused, retrieve), by passthrough code. They are not commands, so
+	// Commands, Families and NotCompacted leave them out, as the headline
+	// Compactor and Direct counts do; absent when there is none.
+	NotRuns []ReasonCount `json:"not_runs,omitempty"`
 }
 
 // FamilyCompaction is one command family in one harness. RawTokens is the
@@ -74,29 +79,31 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 			h = UnknownHarness
 		}
 		if acc[h] == nil {
-			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, baseBytes: map[string]int64{}, savedBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
+			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, baseBytes: map[string]int64{}, savedBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, notRuns: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
 		}
 		return acc[h]
 	}
 	for _, ev := range scopeExec(execEvents, scope, now) {
 		if ev.Passthrough == execwrap.PassthroughAdded {
-			continue // added context is netted in the totals, it is not a run
+			continue // added context is netted in the totals, it is not a row of its own
 		}
+		h := ev.Harness
 		if isDirectExec(ev) {
 			// Same split as the per-harness row: a hand-run `downshift compact`
 			// is not the harness's, so it gets its own group.
-			d := get(DirectHarness)
-			d.addRun(ev)
-			if isUnknownHarness(ev.Harness) {
-				d.addUnknown(UnknownHarnessReason(ev.Entry))
-			}
-			continue
+			h = DirectHarness
 		}
-		a := get(ev.Harness)
-		a.addRun(ev)
+		a := get(h)
 		if isUnknownHarness(ev.Harness) {
 			a.addUnknown(UnknownHarnessReason(ev.Entry))
 		}
+		if ev.NotARun() {
+			// The same test SummarizeEvents applies, so a harness's Commands
+			// is exactly the headline count of its rows.
+			a.notRuns[ev.Passthrough]++
+			continue
+		}
+		a.addRun(ev)
 	}
 	for _, sk := range scopeSkips(skips, scope, now) {
 		a := get(sk.Harness)
@@ -129,6 +136,7 @@ type detailAcc struct {
 	baseBytes             map[string]int64
 	families              map[string]*FamilyCompaction
 	notCompacted, skipped map[string]int64
+	notRuns               map[string]int64
 	details, metachars    map[string]int64
 	unknownWhy            map[string]int64
 	other                 otherAcc
@@ -195,6 +203,9 @@ func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction 
 	}
 	if len(a.unknownWhy) > 0 {
 		r.UnknownReasons = sortedReasons(a.unknownWhy)
+	}
+	if len(a.notRuns) > 0 {
+		r.NotRuns = sortedReasons(a.notRuns)
 	}
 	return r
 }

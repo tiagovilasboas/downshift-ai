@@ -3,15 +3,46 @@
 
 package main
 
-import "github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+import (
+	"os"
+	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+)
 
 // recordMCPAdded writes the added-context row of one result a Downshift MCP
 // tool returned to the model (internal/mcp/tools.WithAdded hands it in, so the
 // tools package never imports the ledger). The row holds the byte count only:
-// no tool arguments, text or path. The server knows neither the session nor the
-// harness that started it, so the row has neither; it is not an exec cut, so
-// it counts in the headline total (hook side), never in the direct bucket, and
-// files under the unknown harness like the cut row.
-func recordMCPAdded(_ string, n int) {
-	_ = appendAddedRow(execwrap.EntryAddedMCP, "unknown", "", n)
+// no tool arguments, text or path. It is not an exec cut, so it counts in the
+// headline total (hook side), never in the direct bucket.
+func recordMCPAdded(_, client string, n int) {
+	harness, session := mcpAddedOwner(client, os.Getenv)
+	_ = appendAddedRow(execwrap.EntryAddedMCP, harness, session, n)
+}
+
+// mcpAddedOwner names the harness and hashed session of an MCP result from
+// what the server can truthfully know: the client's clientInfo.name, matched
+// against HarnessCapabilities.MCPClientNames, and the session variable that
+// harness declares in MCPSessionEnv, read from the server's own environment.
+// An unmatched client is "unknown"; a harness with no MCPSessionEnv, or an
+// unset or malformed value, leaves the session empty.
+func mcpAddedOwner(client string, getenv func(string) string) (harness, session string) {
+	client = strings.TrimSpace(client)
+	if client == "" {
+		return "unknown", ""
+	}
+	for _, h := range core.AllHarnessCaps() {
+		for _, name := range h.Caps.MCPClientNames {
+			if !strings.EqualFold(name, client) {
+				continue
+			}
+			if h.Caps.MCPSessionEnv != "" {
+				session = telemetry.HashSessionID(getenv(h.Caps.MCPSessionEnv))
+			}
+			return h.Harness, session
+		}
+	}
+	return "unknown", ""
 }

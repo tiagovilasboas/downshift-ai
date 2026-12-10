@@ -847,6 +847,8 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "MCPClientNames": null,
+      "MCPSessionEnv": "",
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "",
@@ -892,6 +894,10 @@
       "CanReturnNote": true,
       "SessionEnv": "CLAUDE_CODE_SESSION_ID",
       "ShellEnv": "CLAUDE_CODE_ENTRYPOINT",
+      "MCPClientNames": [
+        "claude-code"
+      ],
+      "MCPSessionEnv": "CLAUDE_CODE_SESSION_ID",
       "AgentEnv": null,
       "ReportsChildVerification": true,
       "ChildEndEvent": "SubagentStop",
@@ -982,6 +988,10 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "CODEX_THREAD_ID",
+      "MCPClientNames": [
+        "codex-mcp-client"
+      ],
+      "MCPSessionEnv": "",
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1038,6 +1048,8 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "MCPClientNames": null,
+      "MCPSessionEnv": "",
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "subagentStop",
@@ -1088,6 +1100,8 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "MCPClientNames": null,
+      "MCPSessionEnv": "",
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1138,6 +1152,8 @@
       "CanReturnNote": false,
       "SessionEnv": "KIRO_SESSION_ID",
       "ShellEnv": "",
+      "MCPClientNames": null,
+      "MCPSessionEnv": "",
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "postToolUse",
@@ -1183,6 +1199,8 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "OPENCODE_SESSION_ID",
+      "MCPClientNames": null,
+      "MCPSessionEnv": "",
       "AgentEnv": [
         "OPENCODE"
       ],

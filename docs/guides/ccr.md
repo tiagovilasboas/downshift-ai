@@ -301,11 +301,15 @@ as the stored text; changed content under the same key passes through whole.
 ### Reading a cut back
 
 The cut marker invites `Read(offset=…, limit=…)`. When such a Read, in the same session
-and agent, delivers lines inside the range a cut of the same unchanged file omitted
-(within 10 minutes), the delivered bytes are recorded in the retrieval log as a
-retrieval of the cut's kept id (`tool: read`), so the reports net them like a
-`downshift retrieve`. The range and a running total live in the file's `read-dedup`
-record (hashed session and path, line numbers and byte counts only). Bytes are
+and agent, delivers lines inside the range a cut of the same unchanged file omitted,
+the delivered bytes are recorded in the retrieval log as a retrieval of the cut's kept
+id (`tool: read`), so the reports net them like a `downshift retrieve`. The range and a
+running total live in the file's `read-cuts` record (hashed session and path, line
+numbers, byte counts and a sha256 of the file, never the path or text). No harness tells
+the hook when a session ends, so a record lives 30 days and the store keeps at most 512
+(oldest dropped first): a re-read hours later still counts. "Unchanged" means the same
+size and either the same mtime or, for a touched file up to 8 MiB, the same content
+hash; the latest cut of a file replaces the earlier one. Bytes are
 apportioned by line count to the omitted range, and the total is capped at the cut's
 omitted bytes, so it never exceeds what the cut saved. Any error leaves the Read
 untouched and unlogged.

@@ -179,6 +179,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `CanReturnNote` | yes | no | no | no | no | no | no | The PreToolUse answer can carry a note the model reads. |
 | `SessionEnv` | yes | no | no | no | yes | no | no | Env var holding the current session id. |
 | `ShellEnv` | yes | no | yes | no | no | no | yes | Env var the harness sets in agent shells. |
+| `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows. |
 | `AgentEnv` | no | no | no | no | no | no | yes | Env vars whose presence means an agent runs the command. |
 | `ChildEndEvent` | yes | yes | yes | yes | yes | no | yes | A hook event carries the end of a child spawn. |
 | `UsageSource` | yes | no | no | no | no | no | yes | Child token usage is read (payload or transcript). |
@@ -1084,7 +1085,7 @@ A session-scoped report nets the context Downshift added only when the row carri
 | `added_session_start` | `session_id` (also `sessionId`, `sessionID`) in the SessionStart hook's stdin JSON, read with the hook limits (1 MiB, 2 s) | claude-code, codex, kiro: filled when the payload has it. The others have no SessionStart hook and write no such row |
 | `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
 | `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
-| `added_mcp` | none: the MCP server knows no session or harness | every harness that calls the Downshift MCP tools; counted in all-time and window scopes under harness `unknown` |
+| `added_mcp` | harness: the MCP client's `clientInfo.name` matched against `MCPClientNames`; session: the harness's `MCPSessionEnv` in the server's environment | claude-code: harness from `claude-code` (2.1.328 binary) and session from `CLAUDE_CODE_SESSION_ID`, the id its hooks send (checked on live MCP server processes, 2026-12-10). codex: harness from `codex-mcp-client` (0.163.0 binary); no session, none is known to reach an MCP server. cursor, kiro, kirocrew, antigravity, opencode: client name unverified, so harness `unknown` and no session; the rows count in all-time and window scopes only |
 
 ## Next steps (`report`, `session`, 2026-12-10)
 
