@@ -56,6 +56,7 @@ type Session struct {
 	Turns          int
 	Tools          []ToolDef      // first API turn, deferred tools included; empty when the log has none
 	Calls          map[string]int // tool_use count by tool name over the whole log
+	Dir            string         // working directory the session ran in; in memory only, never stored or printed
 }
 
 // A calibrated chars-per-token ratio outside this band is not believed: it

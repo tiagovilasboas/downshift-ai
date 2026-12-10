@@ -37,29 +37,51 @@ func checkUnusedTools(rep *doctorReport, env doctorEnv) {
 	}
 }
 
-func unusedToolsRow(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
+// unusedEvidence is what the doctor row and `tools deny-unused` judge from.
+type unusedEvidence struct {
+	cands         []fixedcontext.Candidate
+	sessions      int     // sessions with tool definitions
+	charsPerToken float64 // 0 when not calibrated
+}
+
+// collectUnused reads the newest sessions under root (keep, when set, picks
+// which count) and lists the built-in tools none of them called.
+func collectUnused(root string, protected []string, read func(string) (fixedcontext.Session, bool), keep func(fixedcontext.Session) bool, budget time.Duration) unusedEvidence {
 	now := time.Now()
-	got, _, _ := fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(fixedContextBudget), read)
-	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
-	withTools := 0
+	pick := read
+	if keep != nil {
+		pick = func(p string) (fixedcontext.Session, bool) {
+			s, ok := read(p)
+			return s, ok && keep(s)
+		}
+	}
+	got, _, _ := fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
+	ev := unusedEvidence{cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions)}
 	var main []fixedcontext.Session
 	for _, s := range got {
 		if len(s.Tools) > 0 {
-			withTools++
+			ev.sessions++
 		}
 		if !s.Subagent {
 			main = append(main, s)
 		}
 	}
-	cands := fixedcontext.Unused(got, protected, unusedToolsMinSessions)
+	ev.charsPerToken = fixedcontext.Summarize(main).CharsPerToken
+	return ev
+}
+
+func unusedToolsRow(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
+	ev := collectUnused(root, protected, read, nil, fixedContextBudget)
+	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
 	switch {
-	case withTools < unusedToolsMinSessions:
+	case ev.sessions < unusedToolsMinSessions:
 		row.Detail = fmt.Sprintf("%s with tool definitions in the last %d days, fewer than %d; no tool is judged unused",
-			plural(withTools, "session"), fixedContextDays, unusedToolsMinSessions)
-	case len(cands) == 0:
-		row.Detail = fmt.Sprintf("every loaded built-in tool was called in %d sessions (%d days)", withTools, fixedContextDays)
+			plural(ev.sessions, "session"), fixedContextDays, unusedToolsMinSessions)
+	case len(ev.cands) == 0:
+		row.Detail = fmt.Sprintf("every loaded built-in tool was called in %d sessions (%d days)", ev.sessions, fixedContextDays)
 	default:
-		row.Detail = unusedToolsText(cands, withTools, fixedcontext.Summarize(main).CharsPerToken)
+		row.Detail = unusedToolsText(ev.cands, ev.sessions, ev.charsPerToken) +
+			". `downshift tools deny-unused --dry-run` previews a deny list for them"
 	}
 	return row
 }

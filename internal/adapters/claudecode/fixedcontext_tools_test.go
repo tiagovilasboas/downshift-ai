@@ -64,3 +64,29 @@ func TestReadFixedContextToolsAndCalls(t *testing.T) {
 		})
 	}
 }
+
+// The working directory is the first cwd the log carries; a log without one
+// leaves it empty.
+func TestReadFixedContextDir(t *testing.T) {
+	dir := t.TempDir()
+	shape := fcShapeLine()
+	req := fcObj{"type": "api-request", "shapeHash": "h1"}
+	tests := []struct {
+		name  string
+		lines []fcObj
+		want  string
+	}{
+		{"first cwd wins", []fcObj{shape, req, fcObj{"type": "user", "cwd": "/work/proj"}, fcCall("m1", "Bash"), fcObj{"type": "user", "cwd": "/work/other"}}, "/work/proj"},
+		{"no cwd", []fcObj{shape, req, fcCall("m1", "Bash")}, ""},
+	}
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(dir, fmt.Sprintf("s%d.jsonl", i))
+			fcWrite(t, path, tc.lines, false)
+			got, ok := ReadFixedContext(path)
+			if !ok || got.Dir != tc.want {
+				t.Fatalf("ok=%v dir=%q want %q", ok, got.Dir, tc.want)
+			}
+		})
+	}
+}
