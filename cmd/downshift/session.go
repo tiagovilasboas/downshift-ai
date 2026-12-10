@@ -98,7 +98,7 @@ type sessionTreeJSON struct {
 // sessionWorkingMemory is the working-memory indicator of the session shown
 // by the tree, never a multi-session total: the tree is one session's view.
 func sessionWorkingMemory(events []telemetry.Event, hash string) accounting.WorkingMemory {
-	execEvents, _ := accounting.ReadExecEvents()
+	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
 	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash, Calibration: loadTokenCalibration()})
 	return accounting.BuildWorkingMemory(nums)
 }

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Savings are measured against what the harness would have shown the model by default, not the whole raw output: Claude Code shows a successful Bash result whole up to 30,000 characters and only a ~2,000-character preview above that (10,000 for a failed one); Codex 40,000 bytes, OpenCode 51,200. The headline, per-harness, per-family, period and ledger figures fall for anyone with large outputs, because most of those bytes never reached the model anyway. The old figure stays visible (`uncapped_saved_bytes`, `raw_cut_bytes` in `--json`, one phrase in the text), runs whose summary was longer than the harness default are counted (`over_baseline_runs`), and cut shares are of that baseline. Limits per harness: docs/reference/harness-matrix.md.
+
 - The results of Downshift's own MCP tools (for example `providers` before each spawn) are logged as added context (`added_mcp`) and subtracted from net savings; `retrieve` is left out because its read-back is already netted. The added-context line names each kind (`added_by_kind` in `--json`).
 - A `Read(offset, limit)` that brings back lines an earlier cut of the same file omitted, in the same session within 10 minutes, is netted like a `downshift retrieve`, never by more than the cut saved.
 - README evidence table leads with the three December whole-session results, each with its study's caveat.
