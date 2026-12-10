@@ -61,7 +61,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		harness = inferExecHarness(os.Getenv)
 	}
 	if harness == "" {
-		harness = "unknown"
+		harness = execwrap.HarnessUnknown
 	}
 	if len(args) > 0 && args[0] == allowlistedFlag {
 		return runAllowlistedQuery(args[1:], stderr)

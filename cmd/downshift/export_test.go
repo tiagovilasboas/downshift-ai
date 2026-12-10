@@ -55,8 +55,8 @@ func TestRunExportPrintsCheckedJSON(t *testing.T) {
 }
 
 // TestExportTokensMatchReport: export reads the same calibrated ratio as
-// report and keeps direct runs out of its harness rows, so its Compactor
-// tokens and its per-harness sum equal report's on the same logs.
+// report, its Compactor tokens equal report's (direct runs included), and its
+// harness rows plus the direct part add up to that total.
 func TestExportTokensMatchReport(t *testing.T) {
 	reportGoldenFixture(t)
 	saveTestCalibration(t)
@@ -86,8 +86,8 @@ func TestExportTokensMatchReport(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &e); err != nil {
 		t.Fatal(err)
 	}
-	if rep.Numbers.Compactor.Tokens != 2000 || e.Tokens.CompactorAvoided != rep.Numbers.Compactor.Tokens {
-		t.Fatalf("export tokens %d, report tokens %d, want both 2000 (4000 B / 2.0)", e.Tokens.CompactorAvoided, rep.Numbers.Compactor.Tokens)
+	if rep.Numbers.Compactor.Tokens != 6000 || e.Tokens.CompactorAvoided != rep.Numbers.Compactor.Tokens || e.Tokens.CompactorAvoidedDirect != 4000 {
+		t.Fatalf("export tokens %d (direct %d), report tokens %d, want 6000 with 4000 direct (12000 B / 2.0)", e.Tokens.CompactorAvoided, e.Tokens.CompactorAvoidedDirect, rep.Numbers.Compactor.Tokens)
 	}
 	var sum int64
 	for _, h := range e.Harnesses {
@@ -96,7 +96,7 @@ func TestExportTokensMatchReport(t *testing.T) {
 			t.Errorf("direct runs folded into the unknown row: %+v", h)
 		}
 	}
-	if sum != e.Tokens.CompactorAvoided || !e.TokenRatio.Calibrated || e.TokenRatio.BytesPerToken != 2 || e.TokenRatio.Freshness != "fresh" {
+	if sum+e.Tokens.CompactorAvoidedDirect != e.Tokens.CompactorAvoided || !e.TokenRatio.Calibrated || e.TokenRatio.BytesPerToken != 2 || e.TokenRatio.Freshness != "fresh" {
 		t.Errorf("harness sum %d, ratio %+v", sum, e.TokenRatio)
 	}
 }

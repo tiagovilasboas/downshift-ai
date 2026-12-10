@@ -37,7 +37,7 @@ func TestBaselineCutAndNet(t *testing.T) {
 		{"failed run uses the failure limit", Event{Entry: EntryHook, Harness: "h", ExitClass: fail, RawBytes: 50000, EmittedBytes: 3000}, 10000, 7000, 7000, false},
 		{"harness with no limit is unchanged", Event{Entry: EntryHook, Harness: "z", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
 		{"direct run in a known harness is capped", Event{Entry: EntryDirect, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 2000, 1500, 1500, false},
-		{"direct run with no known harness is unchanged", Event{Entry: EntryDirect, Harness: "unknown", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
+		{"direct run with no harness named gets the strictest shell limit", Event{Entry: EntryDirect, Harness: HarnessUnknown, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 2000, 1500, 1500, false},
 		{"post-run shell row is capped", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 40000, EmittedBytes: 500}, 2000, 1500, 1500, false},
 		{"post-run Read row is unchanged", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyReadTool, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
 		{"post-run MCP row is unchanged", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyMCPTool, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
@@ -128,5 +128,25 @@ func TestSeenBytesUnderTheHarnessLimit(t *testing.T) {
 				t.Errorf("seen %d cut %d over %d, want %d, %d, %d", ev.SeenBytes(), ev.CutBytes(), ev.OverBaselineBytes(), c.seen, c.cut, c.over)
 			}
 		})
+	}
+}
+
+// A direct run whose harness is not named gets the strictest shell limit any
+// harness declares; a hook row with no harness stays unadjusted.
+func TestStrictestShellForUnnamedDirectRuns(t *testing.T) {
+	caps := OutputCaps{
+		"wide":   {DeliveryShell: {Success: OutputLimit{InlineBytes: 50000, OverflowBytes: 50000}}},
+		"narrow": {DeliveryShell: {Success: OutputLimit{InlineBytes: 30000, OverflowBytes: 2000}}},
+		"read":   {DeliveryRead: {Success: OutputLimit{InlineBytes: 100, OverflowBytes: 10}}},
+	}
+	evs := ApplyOutputCaps([]Event{
+		{Entry: EntryDirect, Harness: HarnessUnknown, ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500},
+		{Entry: EntryDirect, Harness: "", ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500},
+		{Entry: EntryHook, Session: "s", Harness: "", ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500},
+	}, caps)
+	for i, want := range []int64{2000, 2000, 100000} {
+		if got := evs[i].BaselineBytes(); got != want {
+			t.Errorf("row %d baseline %d, want %d", i, got, want)
+		}
 	}
 }

@@ -17,10 +17,10 @@ func entryExec(entry, session, harness string, raw, emitted int64) execwrap.Even
 	return ev
 }
 
-// The headline (Compactor, ledger, tokens saved) counts the runs a harness hook
-// routed or a session owns. A direct run (entry direct, or a legacy row with no
-// entry and no session) is never in it: it is totalled apart in Direct.
-func TestComputeKeepsDirectRunsOutOfTheHeadline(t *testing.T) {
+// The headline (Compactor, ledger, tokens saved) counts every run: hook,
+// post-run and direct. Direct (entry direct, or a legacy row with no entry and
+// no session) is the "of which" from direct runs, already in the headline.
+func TestComputeHeadlineIncludesDirectRuns(t *testing.T) {
 	hook := entryExec("hook", "s1", "claude-code", 1000, 100)
 	post := entryExec("post_tool_use", "s1", "claude-code", 2000, 200)
 	legacySession := entryExec("", "s1", "", 400, 0)
@@ -34,8 +34,8 @@ func TestComputeKeepsDirectRunsOutOfTheHeadline(t *testing.T) {
 		directCommands, directCut int64
 	}{
 		{"hook rows only", []execwrap.Event{hook, post, legacySession}, Scope{Kind: ScopeDays, Days: 30}, 3, 3100, 0, 0},
-		{"direct apart", []execwrap.Event{hook, direct, legacyDirect}, Scope{Kind: ScopeDays, Days: 30}, 1, 900, 2, 107000},
-		{"all time", []execwrap.Event{direct, post}, Scope{Kind: ScopeAll}, 1, 1800, 1, 99000},
+		{"direct inside", []execwrap.Event{hook, direct, legacyDirect}, Scope{Kind: ScopeDays, Days: 30}, 3, 900 + 107000, 2, 107000},
+		{"all time", []execwrap.Event{direct, post}, Scope{Kind: ScopeAll}, 2, 1800 + 99000, 1, 99000},
 		{"session has no direct run", []execwrap.Event{hook, direct}, Scope{Kind: ScopeSession, SessionHash: "s1"}, 1, 900, 0, 0},
 	}
 	for _, c := range cases {
@@ -64,7 +64,7 @@ func TestDirectScopeLine(t *testing.T) {
 		t.Fatalf("no direct run: %q, want empty", got)
 	}
 	got := DirectScopeLine(Compactor{Commands: 3, Compacted: 2, RawBytes: 4 << 20, SavedBytes: 2 << 20, Tokens: 524288}, scope)
-	for _, want := range []string{"Direct runs", "last 30 days", "not in the figures above", "50%", "2.0 MiB of 4.0 MiB", "3 runs, 2 compacted", "524k"} {
+	for _, want := range []string{"Of which direct runs", "last 30 days", "already in the figures above", "50%", "2.0 MiB of 4.0 MiB", "3 runs, 2 compacted", "524k"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("line %q lacks %q", got, want)
 		}
@@ -99,11 +99,13 @@ func TestByHarnessAppliesReadBackOnce(t *testing.T) {
 		retrieved += n.Compactor.RetrievedBytes
 		saved += n.Compactor.SavedBytes
 	}
-	if retrieved != 600 || saved != 1800-600 {
-		t.Fatalf("read back %d, saved %d over harnesses, want 600 and 1200", retrieved, saved)
+	// The direct row's Compactor is its direct run (450 saved): every row's
+	// headline is all its runs, so the rows sum to every cut once.
+	if retrieved != 600 || saved != 1800-600+450 {
+		t.Fatalf("read back %d, saved %d over harnesses, want 600 and 1650", retrieved, saved)
 	}
 	dr, ok := rows[DirectHarness]
-	if !ok || dr.Direct.Commands != 1 || dr.Compactor.Commands != 0 {
+	if !ok || dr.Direct.Commands != 1 || dr.Compactor.Commands != 1 {
 		t.Fatalf("direct row = %+v, want the direct run apart from claude-code", dr)
 	}
 	if rows["claude-code"].Compactor.Commands != 1 || rows["claude-code"].Direct.Commands != 0 {
@@ -135,8 +137,8 @@ func TestMCPToolRowCountsAsDirect(t *testing.T) {
 	if n.Direct.Commands != 1 || n.Direct.SavedBytes != 3955 {
 		t.Fatalf("direct = %+v, want the mcp_tool row (3955 bytes saved)", n.Direct)
 	}
-	if n.Compactor.Commands != 1 || n.Compactor.SavedBytes != 900 {
-		t.Fatalf("headline = %+v, want only the hook run", n.Compactor)
+	if n.Compactor.Commands != 2 || n.Compactor.SavedBytes != 900+3955 {
+		t.Fatalf("headline = %+v, want the hook run and the mcp_tool row", n.Compactor)
 	}
 	if UnknownHarnessReason(execwrap.EntryMCPTool) != UnknownNoHarnessEnv {
 		t.Fatal("mcp_tool must file under no_harness_env")
