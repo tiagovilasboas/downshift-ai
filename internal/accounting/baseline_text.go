@@ -40,7 +40,7 @@ func BaselineText(c Compactor) string {
 		text += fmt.Sprintf("; against the whole raw output it would be %s", FormatBytes(c.UncappedSavedBytes))
 	}
 	if c.OverBaselineRuns > 0 {
-		text += fmt.Sprintf("; %d runs emitted %s more than the default", c.OverBaselineRuns, FormatBytes(c.OverBaselineBytes))
+		text += fmt.Sprintf("; %d runs emitted %s more than the default (subtracted)", c.OverBaselineRuns, FormatBytes(c.OverBaselineBytes))
 	}
 	return text
 }

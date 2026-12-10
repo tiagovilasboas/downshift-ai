@@ -19,8 +19,9 @@ func TestReadBackChargedPastTheCut(t *testing.T) {
 		// Raw 10,000 shown inline, emitted 9,000, all 10,000 read back: paid
 		// 19,000 where the harness alone shows 10,000.
 		{"full read-back of an inline run", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 10000, EmittedBytes: 9000, RetrievedBytes: 10000}, -9000, 0, 9000},
-		// Emitted 5000 > baseline 2000: cut 0; 95000 of the read-back is under the cap.
-		{"zero cut after the baseline cap", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 5000, RetrievedBytes: 99000}, -4000, 95000, 4000},
+		// Emitted 5000 > baseline 2000: cut 0 and 3000 over the default, also
+		// subtracted; 95000 of the read-back is under the cap.
+		{"zero cut after the baseline cap", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 5000, RetrievedBytes: 99000}, -7000, 95000, 4000},
 		{"not honored", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 20000, EmittedBytes: 500, Honor: HonorNotFound, RetrievedBytes: 3000}, -3000, 0, 3000},
 		{"unverified", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 20000, EmittedBytes: 500, Honor: HonorNoTranscript, RetrievedBytes: 3000}, -3000, 0, 3000},
 		{"honored, read back under the cut", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 20000, EmittedBytes: 500, Honor: HonorHonored, RetrievedBytes: 3000}, 16500, 0, 0},
@@ -51,14 +52,14 @@ func TestReadBackPastCutIsOfWhich(t *testing.T) {
 		{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 20000, EmittedBytes: 500, RetrievedBytes: 2000, Compacted: true},
 	}, testCaps)
 	s := SummarizeEvents(evs)
-	if want := int64(-4000 - 3000 + 17500); s.SavedBytes != want {
+	if want := int64(-7000 - 3000 + 17500); s.SavedBytes != want {
 		t.Errorf("SavedBytes = %d, want %d", s.SavedBytes, want)
 	}
 	charged := s.RetrievedBytes - s.RetrievedPastCapBytes
 	if s.RetrievedPastCapBytes != 95000 || s.RetrievedPastCutBytes != 7000 || s.RetrievedPastCutBytes > charged {
 		t.Errorf("past cap %d past cut %d charged %d", s.RetrievedPastCapBytes, s.RetrievedPastCutBytes, charged)
 	}
-	if got := s.SavedBytes + charged + s.AddedBytes + s.NotHonoredBytes + s.UnverifiedBytes; got != s.GrossCutBytes {
+	if got := s.SavedBytes + charged + s.AddedBytes + s.OverBaselineBytes + s.NotHonoredBytes + s.UnverifiedBytes; got != s.GrossCutBytes {
 		t.Errorf("gross cut identity: %d != %d", got, s.GrossCutBytes)
 	}
 }

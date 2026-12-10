@@ -11,6 +11,10 @@ const (
 	EntryPostToolUse = "post_tool_use"
 )
 
+// EntryDirect is the Entry of a run `downshift compact` got with no hook
+// session: the agent or the user typed it.
+const EntryDirect = "direct"
+
 // Families of the post-run rows cut from a harness's own non-shell tool.
 const (
 	FamilyReadTool   Family = "read-tool"
@@ -49,15 +53,17 @@ type OutputCaps map[string]map[string]OutputCapSet
 
 // DeliveredBy is the kind of harness tool that would have shown this row's raw
 // output to the model with no Downshift: DeliveryShell for a pre-run rewrite
-// (and a legacy row with a session, which only the hook set), the tool's kind
-// for a post-run row, and "" for a row no harness tool delivered (a direct
-// run, context compress, Downshift's own MCP cuts, added context, retrieve).
+// and for a direct run (typed inside a harness's shell tool; a legacy row with
+// no entry is one or the other), the tool's kind for a post-run row, and ""
+// for a row no harness tool delivered (context compress, Downshift's own MCP
+// cuts, added context, retrieve). A direct row whose harness is not known
+// finds no limit in ApplyOutputCaps, so it stays measured against the raw.
 func (e Event) DeliveredBy() string {
 	if e.NotARun() {
 		return ""
 	}
 	switch {
-	case e.Entry == EntryHook, e.Entry == "" && e.Session != "":
+	case e.Entry == EntryHook, e.Entry == EntryDirect, e.Entry == "":
 		return DeliveryShell
 	case e.Entry != EntryPostToolUse:
 		return ""
@@ -107,9 +113,37 @@ func (e Event) BaselineBytes() int64 {
 	return min(e.RawBytes, l.OverflowBytes)
 }
 
+// SeenBytes is what the model got of the bytes Downshift emitted. A pre-run
+// rewrite and a direct run print through the harness's own shell tool, which
+// applies its limit to them as it would to the raw output, so an emitted
+// output over the inline limit is seen as the harness's overflow. A post-run
+// cut replaces the tool result and is seen whole.
+func (e Event) SeenBytes() int64 {
+	l := e.Limit
+	if e.Entry == EntryPostToolUse || l.InlineBytes <= 0 || e.EmittedBytes <= l.InlineBytes || e.DeliveredBy() == "" {
+		return e.EmittedBytes
+	}
+	if l.OverflowBytes <= 0 {
+		return l.InlineBytes
+	}
+	return min(e.EmittedBytes, l.OverflowBytes)
+}
+
+// OverBaselineBytes is what the run put in the context beyond what the
+// harness would have shown by default: what the model saw minus the baseline,
+// zero when the cut was not counted (the harness did not use it) or the row
+// is not a run. Subtracted from the run's net.
+func (e Event) OverBaselineBytes() int64 {
+	if e.NotARun() || e.withheldCut() {
+		return 0
+	}
+	return max(0, e.SeenBytes()-e.BaselineBytes())
+}
+
 // CutBytes is the one gross cut every savings figure starts from: the
-// baseline minus what was emitted, never below zero.
-func (e Event) CutBytes() int64 { return max(0, e.BaselineBytes()-e.EmittedBytes) }
+// baseline minus what the model saw of the emitted output (SeenBytes), never
+// below zero.
+func (e Event) CutBytes() int64 { return max(0, e.BaselineBytes()-e.SeenBytes()) }
 
 // RawCutBytes is the cut against the whole raw output, before the harness's
 // cap: the figure every surface showed before the cap was applied.

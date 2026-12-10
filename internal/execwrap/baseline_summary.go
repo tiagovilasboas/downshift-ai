@@ -21,7 +21,8 @@ type BaselineTotals struct {
 	CappedRuns int64 `json:"capped_runs,omitempty"`
 	// OverBaselineRuns and OverBaselineBytes are the runs that emitted more
 	// than the harness would have shown by default, and by how much: context
-	// Downshift put in beyond the harness default. Shown, not netted.
+	// Downshift put in beyond the harness default (Event.OverBaselineBytes).
+	// Subtracted from SavedBytes; a run whose cut was not counted adds none.
 	OverBaselineRuns  int64 `json:"over_baseline_runs,omitempty"`
 	OverBaselineBytes int64 `json:"over_baseline_bytes,omitempty"`
 	// RetrievedPastCapBytes is the read-back that covered the part of a raw
@@ -50,9 +51,9 @@ func (b *BaselineTotals) addBaseline(ev Event) {
 	b.RawCutBytes += ev.RawCutBytes()
 	b.RetrievedPastCapBytes += ev.RetrievedBytes - ev.chargedRetrievedBytes()
 	b.RetrievedPastCutBytes += ev.RetrievedPastCutBytes()
-	if ev.EmittedBytes > base {
+	if over := ev.OverBaselineBytes(); over > 0 {
 		b.OverBaselineRuns++
-		b.OverBaselineBytes += ev.EmittedBytes - base
+		b.OverBaselineBytes += over
 	}
 	if base < ev.RawBytes {
 		b.CappedRuns++
