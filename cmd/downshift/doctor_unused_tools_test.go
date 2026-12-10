@@ -55,12 +55,13 @@ func TestUnusedToolsRow(t *testing.T) {
 		name     string
 		sessions int
 		subCalls []string
+		warn     bool
 		want     []string
 		notWant  []string
 	}{
-		{"listed", 10, nil, []string{"2 built-in tools loaded but never called in 10 sessions (30 days)", "tokens per turn", "NotebookEdit, WebFetch", "downshift tools deny-unused --dry-run"}, []string{"mcp__", "Bash,"}},
-		{"called only in a subagent", 10, []string{"WebFetch"}, []string{"1 built-in tools", "NotebookEdit"}, []string{"WebFetch"}},
-		{"too few sessions", 9, nil, []string{"fewer than 10"}, []string{"NotebookEdit", "deny-unused"}},
+		{"listed", 10, nil, true, []string{"2 built-in tools loaded but never called in 10 sessions (30 days)", "tokens per turn", "NotebookEdit, WebFetch", "cache reads, not billable", "tools-deny-study-2026-12-09"}, []string{"mcp__", "Bash,"}},
+		{"called only in a subagent", 10, []string{"WebFetch"}, true, []string{"1 built-in tools", "NotebookEdit"}, []string{"WebFetch"}},
+		{"too few sessions", 9, nil, false, []string{"fewer than 10"}, []string{"NotebookEdit", "deny-unused"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -73,7 +74,11 @@ func TestUnusedToolsRow(t *testing.T) {
 				writeToolSession(t, filepath.Join(dir, "s0", "subagents", "agent-1.jsonl"), tc.subCalls)
 			}
 			row, ok := unusedRow(t, home)
-			if !ok || row.Status != doctorOK || row.Fix != "" || row.Harness != "claude-code" {
+			wantStatus, wantFix := doctorOK, false
+			if tc.warn {
+				wantStatus, wantFix = doctorWarn, true
+			}
+			if !ok || row.Status != wantStatus || (row.Fix != "") != wantFix || row.Harness != "claude-code" {
 				t.Fatalf("row = %+v ok=%v", row, ok)
 			}
 			for _, w := range tc.want {
@@ -107,5 +112,30 @@ func TestUnusedToolsText(t *testing.T) {
 func TestUnusedToolsNoRowWithoutHome(t *testing.T) {
 	if _, ok := unusedRow(t, ""); ok {
 		t.Fatal("row without HOME")
+	}
+}
+
+func TestUnusedToolsRowAllDenied(t *testing.T) {
+	home := t.TempDir()
+	t.Chdir(t.TempDir())
+	dir := filepath.Join(home, ".claude", "projects", "p")
+	for i := 0; i < 10; i++ {
+		writeToolSession(t, filepath.Join(dir, fmt.Sprintf("s%d.jsonl", i)), []string{"Bash"})
+	}
+	if err := os.WriteFile(filepath.Join(home, ".claude", "settings.json"),
+		[]byte(`{"permissions":{"deny":["NotebookEdit","WebFetch"]}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	row, ok := unusedRow(t, home)
+	if !ok || row.Status != doctorOK || row.Fix != "" || !strings.Contains(row.Detail, "already denied") {
+		t.Fatalf("row = %+v ok=%v", row, ok)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".claude", "settings.json"),
+		[]byte(`{"permissions":{"deny":["NotebookEdit"]}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	row, _ = unusedRow(t, home)
+	if row.Status != doctorWarn || row.Fix == "" || strings.Contains(row.Detail, "NotebookEdit") || !strings.Contains(row.Detail, "WebFetch") {
+		t.Fatalf("row = %+v", row)
 	}
 }

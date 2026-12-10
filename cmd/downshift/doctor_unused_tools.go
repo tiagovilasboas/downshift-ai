@@ -5,24 +5,28 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
+	"github.com/tiagovilasboas/downshift-ai/internal/setup/configfile"
 )
 
 // Doctor lists built-in tools that were loaded but never called over the last
 // unusedToolsDays days. Main and subagent logs both count: a deny applies to
-// subagents too. Information only until the acceptance study passes.
+// subagents too. The row warns once the tools-deny study passed (cache reads
+// -32.8%, billable unchanged): docs/evidence/tools-deny-study-2026-12-09.md.
 const (
 	unusedToolsLimit       = 100
 	unusedToolsMinSessions = 10
 )
 
 // checkUnusedTools adds one row per harness that declares a tool deny switch
-// (HarnessCapabilities.ToolDenyKey) and a readable log. It never warns.
+// (HarnessCapabilities.ToolDenyKey) and a readable log. It warns only when a
+// tool is unused and not yet denied; it never writes.
 func checkUnusedTools(rep *doctorReport, env doctorEnv) {
 	if env.Home == "" {
 		return
@@ -33,7 +37,7 @@ func checkUnusedTools(rep *doctorReport, env doctorEnv) {
 			continue
 		}
 		root := filepath.Join(env.Home, filepath.FromSlash(h.Caps.ContextLogDir))
-		rep.add(unusedToolsRow(h.Harness, root, h.Caps.ToolDenyProtected, read))
+		rep.add(unusedToolsRow(h.Harness, root, h.Caps, env.Home, read))
 	}
 }
 
@@ -70,8 +74,8 @@ func collectUnused(root string, protected []string, read func(string) (fixedcont
 	return ev
 }
 
-func unusedToolsRow(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
-	ev := collectUnused(root, protected, read, nil, fixedContextBudget)
+func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
+	ev := collectUnused(root, caps.ToolDenyProtected, read, nil, fixedContextBudget)
 	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
 	switch {
 	case ev.sessions < unusedToolsMinSessions:
@@ -80,10 +84,49 @@ func unusedToolsRow(harness, root string, protected []string, read func(string) 
 	case len(ev.cands) == 0:
 		row.Detail = fmt.Sprintf("every loaded built-in tool was called in %d sessions (%d days)", ev.sessions, fixedContextDays)
 	default:
-		row.Detail = unusedToolsText(ev.cands, ev.sessions, ev.charsPerToken) +
-			". `downshift tools deny-unused --dry-run` previews a deny list for them"
+		left := notYetDenied(ev.cands, caps, home)
+		if len(left) == 0 {
+			row.Detail = fmt.Sprintf("every built-in tool unused in %d sessions (%d days) is already denied", ev.sessions, fixedContextDays)
+			break
+		}
+		row.Status = doctorWarn
+		row.Detail = unusedToolsText(left, ev.sessions, ev.charsPerToken) +
+			". Denying them cuts cache reads, not billable tokens (docs/evidence/tools-deny-study-2026-12-09.md)"
+		row.Fix = "downshift tools deny-unused --dry-run, then downshift tools deny-unused --yes"
 	}
 	return row
+}
+
+// notYetDenied drops the candidates already in the harness's user-scope or
+// current-directory deny list. Unreadable or invalid files count as no deny.
+func notYetDenied(cands []fixedcontext.Candidate, caps core.HarnessCapabilities, home string) []fixedcontext.Candidate {
+	denied := map[string]bool{}
+	files := []string{filepath.Join(home, filepath.FromSlash(caps.ToolDenyUserFile))}
+	if wd, err := os.Getwd(); err == nil {
+		files = append(files, filepath.Join(wd, filepath.FromSlash(caps.ToolDenyLocalFile)))
+	}
+	names := make([]string, len(cands))
+	for i, c := range cands {
+		names[i] = c.Name
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		if _, _, present, err := configfile.AppendUnique(b, strings.Split(caps.ToolDenyKey, "."), names); err == nil {
+			for _, n := range present {
+				denied[n] = true
+			}
+		}
+	}
+	var left []fixedcontext.Candidate
+	for _, c := range cands {
+		if !denied[c.Name] {
+			left = append(left, c)
+		}
+	}
+	return left
 }
 
 func unusedToolsText(cands []fixedcontext.Candidate, sessions int, charsPerToken float64) string {
