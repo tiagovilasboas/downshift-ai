@@ -47,7 +47,7 @@ func TestReportHeadLines(t *testing.T) {
 		none []string
 	}{
 		{"full", full, []string{
-			"Compactor, across harnesses: 750 tokens saved, 75% of output cut", "10 runs, 8 compacted",
+			"Compactor, across harnesses: 750 tokens saved, 75% of what the harnesses show by default cut", "10 runs, 8 compacted",
 			"Top command families by gross tokens avoided (before read-back and unverified cuts, hook runs only): git 550, go test 500, make 20.",
 			"claude-code 63% of tokens (630 of 1.0k); 595 of 806 agents", "tokens moved by Downshift: claude-code 2.0k",
 			"Quota estimate, claude-code: 31.4% lower", "premium preserved 75% (3 of 4)", "completed 19 of 20 ended", "rework 5% (1 of 20 ended)",

@@ -14,7 +14,7 @@ package execwrap
 // byte past that entered the context because of Downshift and is charged in
 // full, even past the run's own cut and on a run whose cut counts zero.
 func (e Event) chargedRetrievedBytes() int64 {
-	return max(0, e.RetrievedBytes-(e.RawCutBytes()-e.CutBytes()))
+	return max(0, e.RetrievedBytes-max(0, e.RawCutBytes()-e.CutBytes()))
 }
 
 // RetrievedPastCutBytes is the part of the charged read-back beyond the cut

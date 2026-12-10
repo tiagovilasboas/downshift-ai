@@ -59,8 +59,9 @@ Routing tokens, by harness (billable = input + output + cache write)
 
 📦 COMPACTOR (retained log, since 2026-10-01)
    Commands: 1 · Compacted: 1 · saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)
+   Net: gross cut 4,000 B = net 4,000 B
 
-COMPACTION DETAIL PER HARNESS (tokens are an estimate, estimate: saved bytes / 4, not calibrated; avoided is gross, before read-back and unverified cuts)
+COMPACTION DETAIL PER HARNESS (tokens are an estimate, estimate: saved bytes / 4, not calibrated; avoided is gross: before read-back, added context, bytes over the default and cuts not found or unverified)
    claude-code: 1 commands, 1 compacted
       family             commands compacted output tokens tokens avoided   cut
       other                     1         1          1.1k           1.0k   91%

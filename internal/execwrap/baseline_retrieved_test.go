@@ -63,3 +63,24 @@ func TestReadBackPastCutIsOfWhich(t *testing.T) {
 		t.Errorf("gross cut identity: %d != %d", got, s.GrossCutBytes)
 	}
 }
+
+// A run whose raw output fits inline while its emitted output does not has a
+// cut (the harness shows a preview of the emitted) and no raw cut. With no
+// read-back, nothing is charged.
+func TestNoReadBackChargeWithoutReadBack(t *testing.T) {
+	ev := ApplyOutputCaps([]Event{{Entry: EntryHook, Harness: "h", ExitClass: ExitClassZero, RawBytes: 25000, EmittedBytes: 31000}}, testCaps)[0]
+	if ev.chargedRetrievedBytes() != 0 || ev.NetSavedBytes() != 23000 {
+		t.Errorf("charged %d net %d, want 0 and 23000", ev.chargedRetrievedBytes(), ev.NetSavedBytes())
+	}
+}
+
+// Entry "unknown" marks a row written before the entry field, as an absent
+// entry does: both are shell runs for the limit.
+func TestUnknownEntryIsDeliveredByShell(t *testing.T) {
+	for _, entry := range []string{"", "unknown"} {
+		ev := ApplyOutputCaps([]Event{{Entry: entry, Harness: "h", ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500}}, testCaps)[0]
+		if ev.DeliveredBy() != DeliveryShell || ev.NetSavedBytes() != 1500 {
+			t.Errorf("entry %q: delivered %q net %d, want shell and 1500", entry, ev.DeliveredBy(), ev.NetSavedBytes())
+		}
+	}
+}

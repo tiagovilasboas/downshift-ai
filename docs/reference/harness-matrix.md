@@ -143,10 +143,12 @@ row is measured against its whole raw output. Read 2026-12-10.
 | grok | unknown | unknown | unknown | not in `AllHarnessCaps()` |
 
 The limit applies to the rows a harness's shell tool would have delivered: a
-pre-run rewrite (`entry: hook`, or a legacy row with a session) and a post-run
-shell row. Direct runs, `context_compress`, Downshift's own MCP cuts, added
-context, retrieve rows and post-run Read, search, fetch and MCP rows are not
-adjusted. On Claude Code the PostToolUse hook already receives capped Bash
+pre-run rewrite (`entry: hook`), a direct run whose row names a harness with a
+known limit (`entry: direct`; a legacy row with no entry is one or the other)
+and a post-run shell row. A direct run with no known harness,
+`context_compress`, Downshift's own MCP cuts, added context, retrieve rows and
+post-run Read, search, fetch and MCP rows are not adjusted. What Downshift
+prints through the shell tool meets the same limit. On Claude Code the PostToolUse hook already receives capped Bash
 output (max observed raw 30,195 B over 30,691 rows), so the limit changes the
 pre-run rewrite rows, where the wrapper sees the whole output.
 
