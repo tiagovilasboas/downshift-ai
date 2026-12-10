@@ -55,7 +55,13 @@ func start(t *testing.T) *wire {
 
 func startWith(t *testing.T, ts []tools.Tool) *wire {
 	t.Helper()
-	srv, err := New(Info{Name: "downshift-test", Version: "0.0.1"}, ts, nil)
+	return startInfo(t, Info{Name: "downshift-test", Version: "0.0.1"}, ts)
+}
+
+// startInfo is startWith for a given Info.
+func startInfo(t *testing.T, info Info, ts []tools.Tool) *wire {
+	t.Helper()
+	srv, err := New(info, ts, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

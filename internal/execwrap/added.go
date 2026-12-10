@@ -16,6 +16,11 @@ const (
 	// EntryAddedMCP is the result text one of Downshift's own MCP tools
 	// returned to the model (retrieve excluded: the retrieval log nets it).
 	EntryAddedMCP = "added_mcp"
+	// EntryAddedFixedContext is the fixed context Downshift's MCP server put
+	// in a client's model context at its initialization: the instructions and
+	// the tool definitions, once per session (the same unit as a cut: bytes
+	// that entered the context once, not once per turn they were re-read).
+	EntryAddedFixedContext = "added_fixed_context"
 	// EntryAddedRoute is a spawn-time hook answer whose text names no other
 	// source: a routing message such as Cursor's agent_message on a rewrite or
 	// KiroCrew's block-and-respawn stderr.
