@@ -27,8 +27,8 @@ type OtherBreakdown struct {
 	Rest *OtherRow  `json:"rest,omitempty"`
 }
 
-// OtherRow is one label. NetSavedPct is net saved bytes over raw bytes, 0 when
-// nothing was measured. LineBuckets counts runs per LineBucket code; rows
+// OtherRow is one label. NetSavedPct is net saved bytes over what the harness
+// would have shown by default (baseline bytes), 0 when nothing was measured. LineBuckets counts runs per LineBucket code; rows
 // written before head telemetry carry no bucket and are not counted there.
 type OtherRow struct {
 	Label    string `json:"label"`
@@ -39,6 +39,7 @@ type OtherRow struct {
 	NetSavedPct float64          `json:"net_saved_pct"`
 	LineBuckets map[string]int64 `json:"line_buckets,omitempty"`
 	savedBytes  int64
+	baseBytes   int64
 }
 
 // otherLabel names the program behind an `other` row: the producer program
@@ -69,6 +70,7 @@ func (o otherAcc) add(ev execwrap.Event) {
 	r.Runs++
 	r.RawBytes += ev.RawBytes
 	r.savedBytes += ev.NetSavedBytes()
+	r.baseBytes += ev.BaselineBytes()
 	if ev.LineBucket != "" {
 		if r.LineBuckets == nil {
 			r.LineBuckets = map[string]int64{}
@@ -103,17 +105,18 @@ func (o otherAcc) breakdown(cal tokencalib.Calibration) *OtherBreakdown {
 			rest.Runs += r.Runs
 			rest.RawBytes += r.RawBytes
 			rest.savedBytes += r.savedBytes
+			rest.baseBytes += r.baseBytes
 			for k, v := range r.LineBuckets {
 				rest.LineBuckets[k] += v
 			}
 		}
-		rest.NetSavedPct = savedPct(rest.savedBytes, rest.RawBytes)
+		rest.NetSavedPct = savedPct(rest.savedBytes, rest.baseBytes)
 		rest.RawTokens = cal.Tokens(rest.RawBytes)
 		out.Rest = &rest
 		rows = rows[:OtherTop]
 	}
 	for i := range rows {
-		rows[i].NetSavedPct = savedPct(rows[i].savedBytes, rows[i].RawBytes)
+		rows[i].NetSavedPct = savedPct(rows[i].savedBytes, rows[i].baseBytes)
 		rows[i].RawTokens = cal.Tokens(rows[i].RawBytes)
 	}
 	out.Top = rows

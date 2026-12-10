@@ -30,11 +30,11 @@ import (
 const Env = "DOWNSHIFT_POST_COMPACT"
 
 // Entry is the exec log's entry code for a run compacted after it ran.
-const Entry = "post_tool_use"
+const Entry = execwrap.EntryPostToolUse
 
 // FamilySearchTool is the exec log family of a search tool's result (a
 // harness's own grep or glob tool, not a shell command).
-const FamilySearchTool execwrap.Family = "search-tool"
+const FamilySearchTool = execwrap.FamilySearchTool
 
 // PostRunBalanceThreshold is the default size (4 KiB) above which post-run
 // shell compaction applies the balanced cut when Options.BalanceThreshold <= 0.

@@ -6,7 +6,7 @@ package accounting
 import "github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 
 // entryPostToolUse mirrors postrun.Entry; accounting may not import postrun.
-const entryPostToolUse = "post_tool_use"
+const entryPostToolUse = execwrap.EntryPostToolUse
 
 // Reason codes for a row filed under the unknown harness. Fixed codes, derived
 // from fields the row already carries; never text.

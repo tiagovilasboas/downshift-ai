@@ -98,9 +98,10 @@ type Compactor struct {
 	// AddedByKind is AddedBytes by the entry that wrote it (added_mcp, ...).
 	AddedByKind map[string]int64 `json:"added_by_kind,omitempty"`
 	AddedTokens int64            `json:"added_tokens,omitempty"`
-	// GrossCutBytes is the cut before read-back, added context, cuts the
-	// harness did not honor and cuts the check could not confirm: SavedBytes +
-	// RetrievedBytes + AddedBytes + NotHonoredBytes + UnverifiedBytes.
+	// GrossCutBytes is the cut against what the harness would have shown, before
+	// read-back, added context, cuts the harness did not honor and cuts the
+	// check could not confirm: SavedBytes + RetrievedBytes - RetrievedPastCapBytes
+	// + AddedBytes + NotHonoredBytes + UnverifiedBytes.
 	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
 	// Honor is how many post-run rows the harness's transcript shows the model
 	// received (honored), did not receive (not_found) or could not be checked
@@ -118,6 +119,9 @@ type Compactor struct {
 	// Commands and RawBytes (execwrap.Summary).
 	Refused   int64 `json:"refused,omitempty"`
 	Retrieves int64 `json:"retrieves,omitempty"`
+	// BaselineTotals: SavedBytes is measured against what each harness shows
+	// by default (BaselineBytes); the uncapped figures sit beside it.
+	execwrap.BaselineTotals
 }
 
 // Display is the final text of the figures, so no surface formats them again.

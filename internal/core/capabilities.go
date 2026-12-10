@@ -166,6 +166,8 @@ type HarnessCapabilities struct {
 	// are the `/`-separated settings files that key is written to.
 	ToolDenyKey, ToolDenyLocalFile, ToolDenyUserFile string
 	ToolDenyProtected                                []string
+	// OutputCaps is the harness's own cap per kind of tool output (output_caps.go).
+	OutputCaps map[ToolCategory]OutputCap
 }
 
 // ShellPOSIX is the HarnessCapabilities.ShellDialect of a POSIX shell.
@@ -185,7 +187,7 @@ var (
 	// family names (haiku/sonnet/opus/fable); a full id fails schema validation.
 	// The same hook can return updatedInput.command for the Bash tool
 	// (CanRewriteShellCommand, opt-in exec wrapper).
-	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json",
+	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json", OutputCaps: claudeCodeOutputCaps,
 		// PostToolUse updatedToolOutput replaces a built-in tool's result when
 		// the value keeps the tool's output shape (hooks reference, 2026-11-10),
 		// and updatedMCPToolOutput replaces an MCP tool's result.
@@ -209,7 +211,7 @@ var (
 	// ShellEnv: CODEX_THREAD_ID is injected into every shell command the agent
 	// runs (openai/codex codex-rs/core/src/exec_env.rs `create_env`, constant
 	// in codex-rs/protocol/src/shell_environment.rs; checked 2026-11-03).
-	CodexCaps = HarnessCapabilities{ShellEnv: "CODEX_THREAD_ID", CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex"}
+	CodexCaps = HarnessCapabilities{ShellEnv: "CODEX_THREAD_ID", CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:
@@ -255,7 +257,7 @@ var (
 	// ShellEnv: the bash tool exports OPENCODE_SESSION_ID (and OPENCODE=1) to
 	// the command (anomalyco/opencode packages/core/src/tool/plugin/shell.ts;
 	// checked 2026-11-03).
-	OpenCodeCaps = HarnessCapabilities{ShellEnv: "OPENCODE_SESSION_ID", AgentEnv: []string{"OPENCODE"}, CanRewriteModel: true, CanApplyEffort: false, ChildEndEvent: "child_done", UsageSource: UsagePayload, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX}
+	OpenCodeCaps = HarnessCapabilities{ShellEnv: "OPENCODE_SESSION_ID", AgentEnv: []string{"OPENCODE"}, CanRewriteModel: true, CanApplyEffort: false, ChildEndEvent: "child_done", UsageSource: UsagePayload, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, OutputCaps: openCodeOutputCaps}
 
 	// GrokCaps — one model, configurable reasoning; no hook, so deliberately
 	// not in AllHarnessCaps.

@@ -16,9 +16,9 @@ const (
 	VerboseKindFetch = "fetch"
 	VerboseKindMCP   = "mcp"
 	// FamilyFetchTool is the exec log family of a web fetch tool's result.
-	FamilyFetchTool execwrap.Family = "fetch-tool"
+	FamilyFetchTool = execwrap.FamilyFetchTool
 	// FamilyMCPTool is the exec log family of an MCP tool's result.
-	FamilyMCPTool execwrap.Family = "mcp-tool"
+	FamilyMCPTool = execwrap.FamilyMCPTool
 )
 
 func verboseFamily(kind string) (execwrap.Family, bool) {

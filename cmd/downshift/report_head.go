@@ -54,11 +54,15 @@ func headCompactor(out reportOut) []string {
 		return nil
 	}
 	cut := "output cut unobserved"
-	if c.RawBytes > 0 {
-		cut = fmt.Sprintf("%.0f%% of output cut (%s of %s)", 100*float64(c.SavedBytes)/float64(c.RawBytes), humanBytes(c.SavedBytes), humanBytes(c.RawBytes))
+	if shown := c.ShownBytes(); shown > 0 {
+		cut = fmt.Sprintf("%.0f%% of output cut (%s of %s)", 100*float64(c.SavedBytes)/float64(shown), humanBytes(c.SavedBytes), humanBytes(shown))
 	}
-	return []string{fmt.Sprintf("Compactor, across harnesses: %s tokens saved, %s; %d runs, %d compacted.",
-		readout.ShortTokens(c.Tokens), cut, c.Commands, c.Compacted)}
+	line := fmt.Sprintf("Compactor, across harnesses: %s tokens saved, %s; %d runs, %d compacted.",
+		readout.ShortTokens(c.Tokens), cut, c.Commands, c.Compacted)
+	if b := accounting.BaselineText(c); b != "" {
+		line += " " + strings.ToUpper(b[:1]) + b[1:] + "."
+	}
+	return []string{line}
 }
 
 // headFamilies names the families that avoided the most tokens, summed over

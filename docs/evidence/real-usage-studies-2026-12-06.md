@@ -247,6 +247,12 @@ own session excluded (it alone would dominate the total):
 Without the 30,000-character limit (an upper bound) the figures are 0.39%, 1.91% and 0.92%. Read-backs are not netted.
 The two analyses use different counterfactuals and agree on the order of magnitude, not on the decimal.
 
+> **Note (2026-12-10).** The 30,000-character counterfactual above is itself an upper bound: above that
+> threshold Claude Code does not show the model 30,000 characters but a file path and a ~2,000-character preview
+> (https://code.claude.com/docs/en/tools-reference.md#output-limits, read 2026-12-10; observed median ~2.2 KB on
+> 205 persisted results). `downshift report` now measures savings against that preview
+> ([accounting.md](../reference/accounting.md#the-token-account)). The study is left as run.
+
 ## Study 4: does compaction cause rework?
 
 **Question.** After a compacted shell output, does the agent more often, within its next 3 tool calls, call

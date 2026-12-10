@@ -67,6 +67,7 @@ func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor
 		UnverifiedBytes: sum.UnverifiedBytes,
 		Refused:         sum.Refused,
 		Retrieves:       sum.Retrieves,
+		BaselineTotals:  sum.BaselineTotals,
 	}
 }
 
@@ -88,7 +89,7 @@ func compactorText(c Compactor) string {
 	if h := HonorText(c); h != "" {
 		text += " · " + h
 	}
-	return text
+	return text + prefixed(BaselineText(c))
 }
 
 // addedKindsText is " (added_advice 300, added_mcp 1200)": the added bytes by

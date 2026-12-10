@@ -27,7 +27,7 @@ that mention prices or dollars are kept as rejected history..
 
 ```text
 Routing tokens   = Σ (work + cache) tokens of child spawns with a cheaper model than requested
-Compactor tokens = Σ max(raw_bytes − emitted_bytes, 0) / 4        # estimate
+Compactor tokens = Σ max(baseline_bytes − emitted_bytes, 0) / r   # estimate; baseline = what the harness shows by default (reference/accounting.md)
 Tokens saved     = compactor tokens                                # TokensSavedEstimate; routing tokens ran on a lower tier and were spent
 ```
 

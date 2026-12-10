@@ -43,8 +43,10 @@ func runContextMetrics(ctx context.Context, reg *contextopt.Registry, w, errW io
 
 	var execMetrics *execwrap.Summary
 	if path, err := execwrap.EventsPath(); err == nil {
-		if s, err := execwrap.Summarize(path); err == nil && s.Commands > 0 {
-			execMetrics = &s
+		if evs, err := execwrap.ReadEvents(path); err == nil {
+			if s := execwrap.SummarizeEvents(execwrap.ApplyOutputCaps(evs, harnessOutputCaps())); s.Commands > 0 {
+				execMetrics = &s
+			}
 		}
 	}
 	if sp, err := execwrap.SkipsPath(); err == nil {

@@ -79,7 +79,7 @@ func runStats(args []string) int {
 
 	// The token ledger comes from the shared accounting layer, over the same
 	// window as the routing figures below.
-	execEvents, _ := accounting.ReadExecEvents()
+	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
 	nums := accounting.Compute(events, execEvents, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days, Calibration: loadTokenCalibration()})
 
 	if export {

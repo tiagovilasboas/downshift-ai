@@ -121,6 +121,35 @@ and held events never do.
 Per-harness measurement (what is observed, what blocks per-token figures, which catalog prices apply, and catalog anomalies):
 [value-per-harness.md](value-per-harness.md).
 
+## Default output limits
+
+Accounting measures a cut against what the harness would have shown the model
+of a run's output with no Downshift: the whole output up to the harness's inline
+limit, else the preview or excerpt it shows instead
+([accounting.md](accounting.md#the-token-account)). The values are the
+harness **defaults** (`HarnessCapabilities.OutputCaps`); a user setting that
+changes them is not read. Characters are read as bytes. Zero means unknown: the
+row is measured against its whole raw output. Read 2026-12-10.
+
+| harness | shell, success | shell, failure | Read / search / MCP | source |
+|---|---|---|---|---|
+| claude-code | whole up to 30,000 B, else a 2,000 B preview plus a file path (observed median ~2.2 KB) | whole up to 10,000 B, else a 10,000 B head-and-tail excerpt | not yet modelled (Read: 25,000 tokens / 256 KB, an error above; MCP: 25,000 tokens or 50,000 characters, then a file) | [tools reference, output limits](https://code.claude.com/docs/en/tools-reference.md#output-limits); `BASH_MAX_OUTPUT_LENGTH` (max 150,000) and `bashOutputMaxChars` (up to 128,000) change it |
+| codex | 40,000 B (10,000 tokens at Codex's own 4 bytes per token, middle elided) | same | unknown | `codex-rs/core/src/unified_exec/mod.rs`, models.json output policy |
+| opencode | 51,200 B head plus a path (the 2,000-line limit is not modelled) | same | unknown | `packages/core/src/tool-output.ts` |
+| cursor | unknown | unknown | unknown | undocumented |
+| antigravity | unknown | unknown | unknown | undocumented |
+| kiro | unknown | unknown | unknown | undocumented |
+| kirocrew | unknown | unknown | unknown | undocumented |
+| grok | unknown | unknown | unknown | not in `AllHarnessCaps()` |
+
+The limit applies to the rows a harness's shell tool would have delivered: a
+pre-run rewrite (`entry: hook`, or a legacy row with a session) and a post-run
+shell row. Direct runs, `context_compress`, Downshift's own MCP cuts, added
+context, retrieve rows and post-run Read, search, fetch and MCP rows are not
+adjusted. On Claude Code the PostToolUse hook already receives capped Bash
+output (max observed raw 30,195 B over 30,691 rows), so the limit changes the
+pre-run rewrite rows, where the wrapper sees the whole output.
+
 ## Capability grid (`HarnessCapabilities`)
 
 One row per capability field in `internal/core/capabilities.go`, one column per
@@ -173,6 +202,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the doctor row `unused-tools` and `downshift tools deny-unused`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyLocalFile` | yes (`.claude/settings.local.json`, below the project) | no | no | no | no | no | no | The file `downshift tools deny-unused` (scope `local`) appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyUserFile` | yes (`.claude/settings.json`, below home) | no | no | no | no | no | no | The file `downshift tools deny-unused --scope user` appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
+| `OutputCaps` | yes (shell: success whole up to 30,000 B else a 2,000 B preview; failure 10,000 B) | no | yes (shell: 40,000 B, from 10,000 tokens at Codex's 4 bytes per token) | no | no | no | yes (shell: 51,200 B head; the 2,000-line limit is not modelled) | The harness's default limit on what the model receives of a tool's output, per kind; accounting measures a cut against it. See [Default output limits](#default-output-limits). |
 
 **Nested spawns (Claude Code 2.1.319, 2026-11-06).** Verified live: a `PreToolUse` hook fired inside a subagent (a Bash call) carries `agent_id` and `agent_type`, and its `session_id` and `transcript_path` equal the main session's; the subagent's own transcript appears only as `agent_transcript_path` on `SubagentStop`. Verified live: a subagent has no `Agent` tool, even when its definition lists one (two runs), so a nested `Agent` spawn could not be captured and its `PreToolUse` payload is **unverified**; routes that do nest (teammates, workflow agents) are not captured here either (workflow agents never reach `PreToolUse`, see the evidence note of 2026-10-11). The rule follows the documented hook input: a spawn with `agent_id` set and no model named by the call, the agent definition or the environment is held with an unknown baseline, and the main model is not recorded as its `parent_model`; a model the call names, or a parent model the mod reports, still routes as usual. Test: `TestHookE2E_ClaudeCodeNestedSpawn`. Telemetry keys decisions by the main session's hash, so a nested spawn counts under the main session, once. Detailed write-up and reconciliation: the maintainer's private research notes.
 

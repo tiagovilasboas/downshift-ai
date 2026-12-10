@@ -9,16 +9,18 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
 
-// ReadExecEvents reads the exec log of the state directory. A missing log is
-// an empty slice, not an error.
-func ReadExecEvents() ([]execwrap.Event, error) {
+// ReadExecEvents reads the exec log of the state directory and sets on each row
+// its harness's default output limit (caps, built by the caller from the
+// harness capabilities), so every figure is measured against what the harness
+// would have shown. A missing log is an empty slice, not an error.
+func ReadExecEvents(caps execwrap.OutputCaps) ([]execwrap.Event, error) {
 	path, err := execwrap.EventsPath()
 	if err != nil {
 		return nil, err
 	}
 	evs, err := execwrap.ReadEvents(path)
 	skips, _ := ReadSkipEvents()
-	return append(evs, advisedAsAdded(skips)...), err
+	return execwrap.ApplyOutputCaps(append(evs, advisedAsAdded(skips)...), caps), err
 }
 
 // advisedAsAdded turns each advised skip row (the shell advise text Downshift

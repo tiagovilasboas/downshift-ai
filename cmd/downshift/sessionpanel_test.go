@@ -70,7 +70,7 @@ func TestPanel_CompactorIsTheReportWindowOfAllRuns(t *testing.T) {
 		}
 	}
 
-	execEvents, err := accounting.ReadExecEvents()
+	execEvents, err := accounting.ReadExecEvents(harnessOutputCaps())
 	if err != nil {
 		t.Fatal(err)
 	}

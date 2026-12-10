@@ -92,11 +92,11 @@ func DirectScopeLine(c Compactor, scope Scope) string {
 // cutFigures is "37% (88.0 MiB of 236.2 MiB) net cut, 35606 · 5092 runs · compacted".
 func cutFigures(c Compactor) string {
 	cut := "-"
-	if c.RawBytes > 0 {
-		pct := 100 * float64(c.SavedBytes) / float64(c.RawBytes)
-		cut = fmt.Sprintf("%.0f%% (%s of %s)", pct, FormatBytes(c.SavedBytes), FormatBytes(c.RawBytes))
+	if shown := c.ShownBytes(); shown > 0 {
+		pct := 100 * float64(c.SavedBytes) / float64(shown)
+		cut = fmt.Sprintf("%.0f%% (%s of %s)", pct, FormatBytes(c.SavedBytes), FormatBytes(shown))
 	}
-	return fmt.Sprintf("%s net cut, %d · %d runs · compacted", cut, c.Commands, c.Compacted)
+	return fmt.Sprintf("%s net cut, %d · %d runs · compacted%s", cut, c.Commands, c.Compacted, prefixed(BaselineText(c)))
 }
 
 // notRunsText names the rows that ran no program, counted apart.

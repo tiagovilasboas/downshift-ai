@@ -62,7 +62,7 @@ func parityState(t *testing.T) ([]telemetry.Event, []execwrap.Event) {
 	if err != nil || len(events) == 0 {
 		t.Fatalf("golden event log: %d events, err %v", len(events), err)
 	}
-	execEvents, err := accounting.ReadExecEvents()
+	execEvents, err := accounting.ReadExecEvents(harnessOutputCaps())
 	if err != nil || len(execEvents) == 0 {
 		t.Fatalf("golden exec log: %d events, err %v", len(execEvents), err)
 	}

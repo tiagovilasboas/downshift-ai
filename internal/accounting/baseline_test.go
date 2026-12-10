@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package accounting
+
+import (
+	"testing"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+)
+
+// TestBaselineSurfacesAgree: on a mixed log every surface reports the same
+// capped total for a harness with a known shell limit, direct runs and
+// post-run Read rows stay unadjusted, and the uncapped figure is the old total.
+func TestBaselineSurfacesAgree(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	ts := now.Add(-time.Hour).Format(time.RFC3339)
+	caps := execwrap.OutputCaps{"h": {execwrap.DeliveryShell: {
+		Success: execwrap.OutputLimit{InlineBytes: 30000, OverflowBytes: 2000},
+		Failure: execwrap.OutputLimit{InlineBytes: 10000, OverflowBytes: 10000},
+	}}}
+	ok := execwrap.ExitClassZero
+	evs := execwrap.ApplyOutputCaps([]execwrap.Event{
+		{TS: ts, Entry: execwrap.EntryHook, Session: "s1", Harness: "h", Family: execwrap.FamilyGoTest, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, Compacted: true},
+		{TS: ts, Entry: execwrap.EntryHook, Session: "s1", Harness: "h", Family: execwrap.FamilyGoTest, ExitClass: ok, RawBytes: 20000, EmittedBytes: 400, Compacted: true},
+		{TS: ts, Entry: execwrap.EntryHook, Session: "s1", Harness: "h", Family: execwrap.FamilyGitDiff, ExitClass: ok, RawBytes: 90000, EmittedBytes: 6000, Compacted: true},
+		{TS: ts, Entry: execwrap.EntryPostToolUse, Session: "s1", Harness: "h", Family: execwrap.FamilyReadTool, ExitClass: ok, RawBytes: 80000, EmittedBytes: 1000, Compacted: true},
+		{TS: ts, Entry: execwrap.EntryAddedNudge, Session: "s1", Harness: "h", Family: "other", ExitClass: ok, Passthrough: execwrap.PassthroughAdded, AddedBytes: 200},
+		{TS: ts, Entry: "direct", Harness: "h", Family: execwrap.FamilyGoTest, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500, Compacted: true},
+	}, caps)
+	// Hook side: 1,500 + 19,600 + 0 (emitted above the preview) + 79,000 (Read,
+	// unadjusted) - 200 added. Uncapped: 99,500 + 19,600 + 84,000 + 79,000 - 200.
+	const wantSaved, wantUncapped = int64(1500 + 19600 + 0 + 79000 - 200), int64(99500 + 19600 + 84000 + 79000 - 200)
+	scope := Scope{Kind: ScopeAll}
+	n := Compute(nil, evs, scope)
+	if n.Compactor.SavedBytes != wantSaved || n.Compactor.UncappedSavedBytes != wantUncapped {
+		t.Fatalf("Compute saved %d uncapped %d, want %d and %d", n.Compactor.SavedBytes, n.Compactor.UncappedSavedBytes, wantSaved, wantUncapped)
+	}
+	if n.Direct.SavedBytes != 99500 || n.Direct.UncappedSavedBytes != 99500 {
+		t.Errorf("direct saved %d uncapped %d, want 99500 both", n.Direct.SavedBytes, n.Direct.UncappedSavedBytes)
+	}
+	if n.Compactor.OverBaselineRuns != 1 || n.Compactor.CappedRuns != 2 {
+		t.Errorf("over baseline %d capped %d, want 1 and 2", n.Compactor.OverBaselineRuns, n.Compactor.CappedRuns)
+	}
+	if got := ByHarness(nil, evs, scope)["h"].Compactor.SavedBytes; got != wantSaved {
+		t.Errorf("ByHarness saved %d, want %d", got, wantSaved)
+	}
+	var detail int64
+	for _, h := range BuildCompactionDetail(evs, nil, scope, now).Harnesses {
+		if h.Harness == "h" {
+			for _, f := range h.Families {
+				detail += f.SavedBytes
+			}
+		}
+	}
+	if detail != wantSaved+200 { // the detail lists runs; added context is netted in the totals
+		t.Errorf("BuildCompactionDetail saved %d, want %d", detail, wantSaved+200)
+	}
+	cal := scope.Calibration
+	for _, r := range TokensByHarness(nil, evs, scope, nil) {
+		if r.Harness == "h" && r.CompactorAvoided != cal.Tokens(wantSaved) {
+			t.Errorf("TokensByHarness %d, want %d", r.CompactorAvoided, cal.Tokens(wantSaved))
+		}
+	}
+	rows := BuildPeriods(nil, evs, PeriodOptions{Per: PerDay, Now: now})
+	if len(rows) != 1 {
+		t.Fatalf("periods rows %d, want 1", len(rows))
+	}
+	for _, c := range rows[0].Harnesses {
+		if c.Harness == "h" && c.CompactionTokens != cal.Tokens(wantSaved) {
+			t.Errorf("BuildPeriods %d, want %d", c.CompactionTokens, cal.Tokens(wantSaved))
+		}
+	}
+	if n.TokensSavedEstimate != cal.Tokens(wantSaved) {
+		t.Errorf("headline tokens %d, want %d", n.TokensSavedEstimate, cal.Tokens(wantSaved))
+	}
+}
