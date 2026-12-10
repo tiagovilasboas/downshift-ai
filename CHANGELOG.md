@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Direct runs (`downshift compact` typed by the agent or the user inside a harness's shell tool) are measured against the harness default, as hook runs are, when the row names a harness with a known limit; a direct run with no known harness stays against its raw output. On the author's 30-day log the direct line went from 73.2 MB to 5.7 MB saved; the uncapped figure is shown beside it.
+- Context a run put in beyond the harness default is subtracted from net savings (`over_baseline_bytes`, a new term in the report's Net line: "− over the harness default"). It was shown and not netted. On the author's 30-day log: 169.5 KB on 25 hook runs, 1% of the headline.
+
+### Fixed
+
+- A large output printed through the harness's shell tool is counted as the model saw it: over the inline limit, the harness shows its preview of it too (`Event.SeenBytes`), so such a passthrough is neither a cut nor context over the default.
+
 ## [0.33.0] - 2026-12-10
 
 ### Added
