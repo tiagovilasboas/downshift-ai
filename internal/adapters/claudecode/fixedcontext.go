@@ -24,6 +24,7 @@ type fcLine struct {
 	Type      string `json:"type"`
 	ShapeHash string `json:"shapeHash"`
 	Timestamp string `json:"timestamp"`
+	Cwd       string `json:"cwd"`
 	Shape     struct {
 		System []struct {
 			Text string `json:"text"`
@@ -48,6 +49,7 @@ type fcLine struct {
 type fcShape struct {
 	parts []fixedcontext.Part
 	chars int64
+	tools []fixedcontext.ToolDef
 }
 
 var fcTypes = [][]byte{
@@ -106,7 +108,11 @@ func fcParseShape(l *fcLine) fcShape {
 			Name         string `json:"name"`
 			DeferLoading bool   `json:"defer_loading"`
 		}
-		if json.Unmarshal(raw, &t) != nil || t.DeferLoading {
+		if json.Unmarshal(raw, &t) != nil {
+			continue
+		}
+		sh.tools = append(sh.tools, fcToolDef(t.Name, t.DeferLoading, len(raw)))
+		if t.DeferLoading {
 			continue
 		}
 		kind, owner := fcToolOwner(t.Name)
@@ -122,6 +128,7 @@ type fcState struct {
 	reqs   map[string]int
 	seen   map[string]bool
 	first  string
+	calls  map[string]int
 	users  int
 	resume bool // the log shows the first request was not a fresh start
 }
@@ -135,6 +142,9 @@ func (st *fcState) apply(line []byte) {
 	if st.sess.Start.IsZero() {
 		st.sess.Start, _ = time.Parse(time.RFC3339, l.Timestamp)
 	}
+	if st.sess.Dir == "" {
+		st.sess.Dir = l.Cwd
+	}
 	switch l.Type {
 	case "api-request-shape":
 		st.shapes[l.ShapeHash] = fcParseShape(&l)
@@ -147,6 +157,7 @@ func (st *fcState) apply(line []byte) {
 		}
 		st.reqs[l.ShapeHash]++
 	case "assistant":
+		fcCountCalls(l.Message.Content, st.calls)
 		u := l.Message.Usage
 		in := u.Input + u.Create + u.Read
 		if in == 0 && st.sess.Turns == 0 {
@@ -183,7 +194,7 @@ func (st *fcState) apply(line []byte) {
 // context it resent. It translates only: no policy, and nothing is kept but
 // names, lengths and usage numbers. It says false when the log has no usage.
 func ReadFixedContext(path string) (fixedcontext.Session, bool) {
-	st := &fcState{shapes: map[string]fcShape{}, reqs: map[string]int{}, seen: map[string]bool{}}
+	st := &fcState{calls: map[string]int{}, shapes: map[string]fcShape{}, reqs: map[string]int{}, seen: map[string]bool{}}
 	fi, err := os.Lstat(path)
 	if err != nil || !fi.Mode().IsRegular() {
 		return st.sess, false
@@ -206,12 +217,14 @@ func ReadFixedContext(path string) (fixedcontext.Session, bool) {
 	if st.sess.Turns == 0 {
 		return st.sess, false
 	}
+	st.sess.Calls = st.calls
 	for h, n := range st.reqs {
 		st.sess.PrefixChars += int64(n) * st.shapes[h].chars
 	}
 	if sh, ok := st.shapes[st.first]; ok {
 		st.sess.Logged = true
 		st.sess.Parts = sh.parts
+		st.sess.Tools = sh.tools
 	}
 	return st.sess, true
 }

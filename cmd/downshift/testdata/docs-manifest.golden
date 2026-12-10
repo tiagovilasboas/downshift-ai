@@ -688,6 +688,28 @@
       ]
     },
     {
+      "name": "tools",
+      "summary": "Deny the built-in tools no recent session called, after a yes (diff, backup)",
+      "flags": [
+        {
+          "name": "--scope"
+        },
+        {
+          "name": "--harness"
+        },
+        {
+          "name": "--dry-run"
+        },
+        {
+          "name": "--yes",
+          "short": "-y"
+        },
+        {
+          "name": "--json"
+        }
+      ]
+    },
+    {
       "name": "uninstall",
       "summary": "Restore harness hook configurations and remove wrappers",
       "flags": [
@@ -811,6 +833,7 @@
     "antigravity": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -845,11 +868,16 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     },
     "claude-code": {
       "CanRewriteModel": true,
-      "CanApplyEffort": false,
+      "CanApplyEffort": true,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": true,
       "ModelOverrideEnv": "CLAUDE_CODE_SUBAGENT_MODEL",
@@ -905,11 +933,29 @@
         "other"
       ],
       "ContextLogDir": ".claude/projects",
-      "ContextLogFormat": "claude-jsonl"
+      "ContextLogFormat": "claude-jsonl",
+      "ToolDenyKey": "permissions.deny",
+      "ToolDenyLocalFile": ".claude/settings.local.json",
+      "ToolDenyUserFile": ".claude/settings.json",
+      "ToolDenyProtected": [
+        "Agent",
+        "Task",
+        "ToolSearch",
+        "Skill",
+        "AskUserQuestion",
+        "ExitPlanMode",
+        "Bash",
+        "Read",
+        "Edit",
+        "Write",
+        "Grep",
+        "Glob"
+      ]
     },
     "codex": {
       "CanRewriteModel": true,
       "CanApplyEffort": true,
+      "EffortByTier": true,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -944,11 +990,16 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     },
     "cursor": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -988,11 +1039,16 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     },
     "kiro": {
       "CanRewriteModel": false,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -1032,11 +1088,16 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     },
     "kirocrew": {
       "CanRewriteModel": false,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -1071,11 +1132,16 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     },
     "opencode": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -1112,7 +1178,11 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyLocalFile": "",
+      "ToolDenyUserFile": "",
+      "ToolDenyProtected": null
     }
   }
 }
