@@ -34,15 +34,18 @@ func TestBaselineSurfacesAgree(t *testing.T) {
 	// + 79,000 (Read, unadjusted) - 200 added. Uncapped: 99,500 + 19,600 + 84,000 + 79,000 - 200.
 	const wantSaved, wantUncapped = int64(1500 + 19600 - 4000 + 79000 - 200), int64(99500 + 19600 + 84000 + 79000 - 200)
 	scope := Scope{Kind: ScopeAll}
+	// The headline adds the direct run (1,500 capped, 99,500 uncapped); the
+	// harness "h" rows below stay hook-side only.
+	const wantAll, wantAllUncapped = wantSaved + 1500, wantUncapped + 99500
 	n := Compute(nil, evs, scope)
-	if n.Compactor.SavedBytes != wantSaved || n.Compactor.UncappedSavedBytes != wantUncapped {
-		t.Fatalf("Compute saved %d uncapped %d, want %d and %d", n.Compactor.SavedBytes, n.Compactor.UncappedSavedBytes, wantSaved, wantUncapped)
+	if n.Compactor.SavedBytes != wantAll || n.Compactor.UncappedSavedBytes != wantAllUncapped {
+		t.Fatalf("Compute saved %d uncapped %d, want %d and %d", n.Compactor.SavedBytes, n.Compactor.UncappedSavedBytes, wantAll, wantAllUncapped)
 	}
 	if n.Direct.SavedBytes != 1500 || n.Direct.UncappedSavedBytes != 99500 {
 		t.Errorf("direct saved %d uncapped %d, want 1500 and 99500", n.Direct.SavedBytes, n.Direct.UncappedSavedBytes)
 	}
-	if n.Compactor.OverBaselineRuns != 1 || n.Compactor.CappedRuns != 2 {
-		t.Errorf("over baseline %d capped %d, want 1 and 2", n.Compactor.OverBaselineRuns, n.Compactor.CappedRuns)
+	if n.Compactor.OverBaselineRuns != 1 || n.Compactor.CappedRuns != 3 {
+		t.Errorf("over baseline %d capped %d, want 1 and 3", n.Compactor.OverBaselineRuns, n.Compactor.CappedRuns)
 	}
 	if got := ByHarness(nil, evs, scope)["h"].Compactor.SavedBytes; got != wantSaved {
 		t.Errorf("ByHarness saved %d, want %d", got, wantSaved)
@@ -75,7 +78,7 @@ func TestBaselineSurfacesAgree(t *testing.T) {
 			t.Errorf("BuildPeriods %d, want %d", c.CompactionTokens, cal.Tokens(wantSaved))
 		}
 	}
-	if n.TokensSavedEstimate != cal.Tokens(wantSaved) {
-		t.Errorf("headline tokens %d, want %d", n.TokensSavedEstimate, cal.Tokens(wantSaved))
+	if n.TokensSavedEstimate != cal.Tokens(wantAll) {
+		t.Errorf("headline tokens %d, want %d", n.TokensSavedEstimate, cal.Tokens(wantAll))
 	}
 }

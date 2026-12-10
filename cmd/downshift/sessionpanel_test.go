@@ -86,14 +86,14 @@ func TestPanel_CompactorIsTheReportWindowOfAllRuns(t *testing.T) {
 	if c == nil || c.Scope != "this session" || c.Commands != 1 || c.Compacted != 1 || c.SavedBytes <= 0 {
 		t.Fatalf("compactor block = %+v, want this session's 1 compacted run, scope = this session", c)
 	}
-	// the report block keeps every session: its 2 hook runs, so its estimate
-	// is larger; the 2 direct calls are apart, never in that estimate
-	if got.Report.Compactor.Commands != 2 || got.TokensSavedEstimate <= c.EstimatedTokensSaved {
-		t.Fatalf("report compactor = %+v, estimate %d; want both hook runs above the session's %d",
+	// the report block keeps every session and every run: its 2 hook runs and
+	// the 2 direct calls, so its estimate is larger than the session's
+	if got.Report.Compactor.Commands != 4 || got.TokensSavedEstimate <= c.EstimatedTokensSaved {
+		t.Fatalf("report compactor = %+v, estimate %d; want all 4 runs above the session's %d",
 			got.Report.Compactor, got.TokensSavedEstimate, c.EstimatedTokensSaved)
 	}
 	if got.Report.Direct.Commands != 2 || c.Direct == nil || c.Direct.Commands != 2 {
-		t.Fatalf("direct = %+v / %+v, want the 2 direct calls apart", got.Report.Direct, c.Direct)
+		t.Fatalf("direct = %+v / %+v, want the 2 direct calls as the of-which", got.Report.Direct, c.Direct)
 	}
 	if strings.Contains(string(raw), "s-mine") || strings.Contains(string(raw), "s-other") {
 		t.Fatalf("a raw session id leaked into the panel: %s", raw)

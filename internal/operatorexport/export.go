@@ -22,7 +22,7 @@ import (
 
 // SchemaVersion is the operator export's own version, apart from every other
 // export's schema. Bump it only when a field is added or removed.
-const SchemaVersion = 5
+const SchemaVersion = 6
 
 // Note is the fixed honesty line on every export. Single-user dogfood data is
 // directional, never a billing claim; an operator pastes it as-is.
@@ -59,11 +59,14 @@ type Tokens struct {
 	// RoutedBillable is the billable tokens (input, output and cache write)
 	// of the routed completed tasks.
 	RoutedBillable int64 `json:"routed_billable"`
-	// CompactorAvoided is the tokens the compactor kept out of the context
-	// through a harness (direct runs excluded), summed across harnesses: an
+	// CompactorAvoided is the tokens the compactor kept out of the context,
+	// direct runs included, summed across harnesses: an
 	// estimate, saved bytes / the ratio in TokenRatio, the same figure as
 	// `downshift report`'s Compactor tokens.
 	CompactorAvoided int64 `json:"compactor_avoided"`
+	// CompactorAvoidedDirect is the part of CompactorAvoided from direct runs,
+	// which no harness row carries: the harness rows plus it equal the total.
+	CompactorAvoidedDirect int64 `json:"compactor_avoided_direct"`
 }
 
 // HarnessRow is one harness's token totals. Harness is the only free string in
@@ -136,8 +139,9 @@ func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now 
 		GeneratedAt: now.UTC().Format(time.RFC3339),
 		Routed:      groupOf(rep.Routed),
 		Tokens: Tokens{
-			RoutedBillable:   rep.Routed.Tokens.Billable(),
-			CompactorAvoided: nums.Compactor.Tokens,
+			RoutedBillable:         rep.Routed.Tokens.Billable(),
+			CompactorAvoided:       nums.Compactor.Tokens,
+			CompactorAvoidedDirect: nums.Direct.Tokens,
 		},
 		TokenRatio: tokenRatioOf(cal),
 		Harnesses:  rows,

@@ -71,10 +71,11 @@ func TestBuildCompactionDetail_HeadlineEqualsFamiliesPlusNotRuns(t *testing.T) {
 			}
 		}
 	}
-	check("claude-code", byName["claude-code"], n.Compactor.Commands, n.Compactor.Compacted,
+	// The headline is every run; the direct runs are an "of which" of it.
+	check("claude-code", byName["claude-code"], n.Compactor.Commands-n.Direct.Commands, n.Compactor.Compacted-n.Direct.Compacted,
 		map[string]int64{execwrap.PassthroughRetrieve: 1, execwrap.PassthroughRefused: 1})
-	if n.Compactor.Retrieves+n.Compactor.Refused != 2 {
-		t.Errorf("headline names %d retrieves and %d refused, want 2 in all", n.Compactor.Retrieves, n.Compactor.Refused)
+	if got := n.Compactor.Retrieves + n.Compactor.Refused - n.Direct.Retrieves - n.Direct.Refused; got != 2 {
+		t.Errorf("headline less direct names %d retrieves and refused, want 2 in all", got)
 	}
 	check(DirectHarness, byName[DirectHarness], n.Direct.Commands, n.Direct.Compacted,
 		map[string]int64{execwrap.PassthroughRefused: int64(n.Direct.Refused)})

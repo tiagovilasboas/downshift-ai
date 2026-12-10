@@ -17,8 +17,8 @@ type Ledger struct {
 	// CompactorSaved is the output `downshift compactor` kept out of the
 	// context: saved bytes / Scope.Calibration's ratio. An estimate.
 	CompactorSaved int64 `json:"compactor_saved"`
-	// DirectSaved is the same estimate for the direct runs (Numbers.Direct),
-	// apart from CompactorSaved and never added to it.
+	// DirectSaved is the part of CompactorSaved from direct runs
+	// (Numbers.Direct): an "of which", already inside it.
 	DirectSaved int64 `json:"direct_saved,omitempty"`
 	// CompactorEstimate names how CompactorSaved was derived: the ratio and
 	// whether it is calibrated (tokencalib.Calibration.Label).
@@ -81,7 +81,7 @@ func DirectScopeLine(c Compactor, scope Scope) string {
 	if c.Commands == 0 && c.Refused == 0 && c.Retrieves == 0 {
 		return ""
 	}
-	line := fmt.Sprintf("Direct runs (%s, no session, not in the figures above): %s, ~%s tokens",
+	line := fmt.Sprintf("Of which direct runs (%s, no session, already in the figures above): %s, ~%s tokens",
 		scope.Label(), cutFigures(c), readout.ShortTokens(c.Tokens))
 	if c.RetrievedBytes > 0 {
 		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))

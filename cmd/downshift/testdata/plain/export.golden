@@ -1,7 +1,7 @@
 exit: 0
 --- stdout ---
 {
-  "schema": 5,
+  "schema": 6,
   "window_days": 30,
   "generated_at": "<TIME>",
   "routed": {
@@ -12,7 +12,8 @@ exit: 0
   },
   "tokens": {
     "routed_billable": 0,
-    "compactor_avoided": 0
+    "compactor_avoided": 0,
+    "compactor_avoided_direct": 0
   },
   "token_ratio": {
     "bytes_per_token": 4,

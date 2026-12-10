@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Compactor headline is every cut Downshift made: direct runs (`downshift compact` with no hook session, `context compress`, Downshift's own MCP cuts) are inside it, and the direct line says how much of it they are ("Of which direct runs …, already in the figures above"). The headline line reads "Compactor, all runs". `downshift export` (schema 6) includes them in `tokens.compactor_avoided` and adds `tokens.compactor_avoided_direct`, so the harness rows plus it equal the total.
+- A direct run that names no harness is measured against the strictest shell limit any harness declares (today Claude Code's: whole up to 30,000 B, else a 2,000 B preview), the smallest saving it could have made, not against its whole raw output.
+- Codex MCP results (48,000 B) and OpenCode Read, search and MCP results (51,200 B) are measured against their harness's documented limit. Claude Code's Read, search and MCP rows stay unadjusted on purpose: its post-run hook gets those results after Claude Code's own limits (measured max raw 79,420 B for Read and 56,669 B for MCP over 30 days).
+
+### Changed
+
 - Direct runs (`downshift compact` typed by the agent or the user inside a harness's shell tool) are measured against the harness default, as hook runs are, when the row names a harness with a known limit; a direct run with no known harness stays against its raw output. On the author's 30-day log the direct line went from 73.2 MB to 5.7 MB saved; the uncapped figure is shown beside it.
 - Context a run put in beyond the harness default is subtracted from net savings (`over_baseline_bytes`, a new term in the report's Net line: "− over the harness default"). It was shown and not netted. On the author's 30-day log: 169.5 KB on 25 hook runs, 1% of the headline.
 
