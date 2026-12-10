@@ -54,6 +54,9 @@ type FamilyCompaction struct {
 	AvoidedTokens int64  `json:"avoided_tokens"`
 	RawBytes      int64  `json:"-"`
 	SavedBytes    int64  `json:"-"`
+	// BaselineBytes is what the harness would have shown of RawBytes by default
+	// (execwrap.Event.BaselineBytes); the cut share is taken against it.
+	BaselineBytes int64 `json:"-"`
 }
 
 // ReasonCount is a fixed reason code and how many rows carry it.
@@ -71,7 +74,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 			h = UnknownHarness
 		}
 		if acc[h] == nil {
-			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, savedBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
+			acc[h] = &detailAcc{families: map[string]*FamilyCompaction{}, rawBytes: map[string]int64{}, baseBytes: map[string]int64{}, savedBytes: map[string]int64{}, notCompacted: map[string]int64{}, skipped: map[string]int64{}, details: map[string]int64{}, metachars: map[string]int64{}, other: otherAcc{}}
 		}
 		return acc[h]
 	}
@@ -123,6 +126,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 type detailAcc struct {
 	commands, compacted   int64
 	rawBytes, savedBytes  map[string]int64
+	baseBytes             map[string]int64
 	families              map[string]*FamilyCompaction
 	notCompacted, skipped map[string]int64
 	details, metachars    map[string]int64
@@ -146,6 +150,7 @@ func (a *detailAcc) addRun(ev execwrap.Event) {
 	a.commands++
 	f.Commands++
 	a.rawBytes[fam] += ev.RawBytes
+	a.baseBytes[fam] += ev.BaselineBytes()
 	a.savedBytes[fam] += ev.NetSavedBytes()
 	if ev.Compacted {
 		a.compacted++
@@ -167,6 +172,7 @@ func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction 
 	for name, f := range a.families {
 		f.RawBytes = a.rawBytes[name]
 		f.SavedBytes = a.savedBytes[name]
+		f.BaselineBytes = a.baseBytes[name]
 		f.RawTokens = cal.Tokens(f.RawBytes)
 		f.AvoidedTokens = cal.Tokens(f.SavedBytes)
 		r.Families = append(r.Families, *f)

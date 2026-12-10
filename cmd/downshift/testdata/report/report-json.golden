@@ -258,6 +258,10 @@
       "compactor_commands": 1,
       "compactor_compacted": 1,
       "compactor_retrieved_bytes": 0,
+      "compactor_baseline_bytes": 4400,
+      "compactor_raw_cut_bytes": 4000,
+      "compactor_uncapped_saved_bytes": 4000,
+      "compactor_baseline": "saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)",
       "compactor_hook_commands": 1,
       "compactor_direct_commands": 0,
       "spawns_model_switched": 3,
@@ -313,7 +317,10 @@
       "raw_bytes": 4400,
       "saved_bytes": 4000,
       "tokens": 1000,
-      "gross_cut_bytes": 4000
+      "gross_cut_bytes": 4000,
+      "baseline_bytes": 4400,
+      "raw_cut_bytes": 4000,
+      "uncapped_saved_bytes": 4000
     },
     "direct": {
       "commands": 0,
@@ -342,7 +349,7 @@
       "tokens_saved_short": "1.0k",
       "scope_label": "retained log, since 2026-10-01",
       "routing": "claude-code: 1.5k of 1.5k billable below the requested model (1 spawn, no session model)",
-      "compactor": "Commands: 1 · Compacted: 1",
+      "compactor": "Commands: 1 · Compacted: 1 · saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)",
       "ledger": "Token ledger (retained log, since 2026-10-01): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
     }
   },

@@ -21,7 +21,7 @@ func (e Event) UnverifiedBytes() int64 {
 	if e.Honor != HonorUnverified && e.Honor != HonorNoTranscript {
 		return 0
 	}
-	return max(0, e.RawBytes-e.EmittedBytes)
+	return e.CutBytes()
 }
 
 // NotHonoredBytes is the cut of a post-run row the transcript shows the model
@@ -31,5 +31,11 @@ func (e Event) NotHonoredBytes() int64 {
 	if e.Honor != HonorNotFound {
 		return 0
 	}
-	return max(0, e.RawBytes-e.EmittedBytes)
+	return e.CutBytes()
+}
+
+// withheldCut reports a post-run row whose cut is not counted as saved: not
+// found in the transcript, or not confirmed by it.
+func (e Event) withheldCut() bool {
+	return e.Honor == HonorNotFound || e.Honor == HonorUnverified || e.Honor == HonorNoTranscript
 }

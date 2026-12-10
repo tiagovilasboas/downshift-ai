@@ -28,6 +28,9 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
 			fmt.Fprintf(w, "_%s: %s_\n\n", s.Harness, line)
 		}
+		if s.Baseline != "" {
+			fmt.Fprintf(w, "_%s: %s._\n\n", s.Harness, s.Baseline)
+		}
 	}
 	if n := out.Numbers.Compactor.AddedBytes; n > 0 {
 		c := out.Numbers.Compactor

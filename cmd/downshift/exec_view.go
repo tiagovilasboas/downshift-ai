@@ -27,7 +27,7 @@ type execView struct {
 // readRawExecView reads the log with no cached verdicts: the report, which runs
 // the real check itself, starts here.
 func readRawExecView(scope accounting.Scope) execView {
-	evs, st, _ := accounting.ReadExecEventsStats()
+	evs, st, _ := accounting.ReadExecEventsStats(harnessOutputCaps())
 	return execView{Events: evs, Read: st, scope: scope, now: time.Now()}
 }
 

@@ -142,19 +142,24 @@ type Event struct {
 	// Prog is ProducerProgram: the bounded code of the program that most
 	// likely produced the output. Rows written before it carry none.
 	Prog string `json:"prog,omitempty"`
+	// Limit is what the row's harness shows the model of this kind of output
+	// by default, for the row's exit class. Set when the log is read
+	// (ApplyOutputCaps), never written; zero means none known. See BaselineBytes.
+	Limit OutputLimit `json:"-"`
 }
 
 // NetSavedBytes is what the run saved after the agent read part of the raw
 // output back with retrieve, after the text Downshift added to the context
 // (AddedBytes, on added rows), after a post-run cut the harness did not
 // honor (NotHonoredBytes) and after a post-run cut the transcript check could
-// not confirm (UnverifiedBytes): the cut (raw minus emitted, never below zero)
-// minus those four. It is negative when more was read back than the run
-// cut (a full read-back costs the emitted bytes again), so a total over runs
-// is always the gross cut minus every byte read back. This is the one per-run
+// not confirm (UnverifiedBytes): the cut (CutBytes: what the harness would have
+// shown, min(raw, its cap), minus emitted, never below zero) minus those four.
+// It is negative when more was read back than the run cut (a full read-back
+// costs the emitted bytes again); read-back first covers the part of the raw
+// cut the harness's cap hid (chargedRetrievedBytes). This is the one per-run
 // savings figure; every surface uses it.
 func (e Event) NetSavedBytes() int64 {
-	return max(0, e.RawBytes-e.EmittedBytes) - e.NotHonoredBytes() - e.UnverifiedBytes() - e.RetrievedBytes - e.AddedBytes
+	return e.netAgainst(e.CutBytes(), e.chargedRetrievedBytes())
 }
 
 // NotARun reports a row that ran no program: a refused command (not

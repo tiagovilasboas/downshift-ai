@@ -123,6 +123,11 @@ type compactorPanel struct {
 	SavedBytes           int64  `json:"saved_bytes"`
 	EstimatedTokensSaved int64  `json:"estimated_tokens_saved"`
 	TokenEstimate        string `json:"token_estimate"`
+	// SavedBytes is measured against what the harness shows by default;
+	// UncappedSavedBytes is the same net against the whole raw output, and
+	// Baseline the phrase that names the limit ("" when none is known).
+	UncappedSavedBytes int64  `json:"uncapped_saved_bytes,omitempty"`
+	Baseline           string `json:"baseline,omitempty"`
 	// Families is the per-family breakdown of this session's runs; never null.
 	Families []compactorFamilyPanel `json:"families"`
 	// Direct is the runs with no session tag in the report window (a direct
@@ -221,6 +226,7 @@ func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event,
 	out.Compactor = &compactorPanel{
 		Scope: session.Label(), Commands: c.Commands, Compacted: c.Compacted, RawBytes: c.RawBytes,
 		SavedBytes: c.SavedBytes, EstimatedTokensSaved: c.Tokens, TokenEstimate: cal.Label(),
+		UncappedSavedBytes: c.UncappedSavedBytes, Baseline: accounting.BaselineText(c),
 		Families: sessionFamilies(execEvents, session),
 	}
 	if direct.Commands > 0 {

@@ -11,9 +11,45 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 ```text
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
-Compactor tokens = Σ max(raw bytes − emitted bytes, 0) / r     # estimate: r bytes per token, per harness
+Compactor tokens = Σ net saved bytes / r                       # estimate: r bytes per token, per harness
+net saved bytes  = cut − read back charged − added − not honored − unverified
+cut              = max(baseline − emitted bytes, 0)
+baseline         = raw bytes                 if raw ≤ inline limit (or no limit is known)
+                   overflow bytes            otherwise (the harness's preview or excerpt)
+read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(raw − emitted, 0)
 (no sum of the two, and no sum across harnesses)
 ```
+
+- **Baseline: what the harness would have shown.** With no Downshift a harness
+  does not show the model a large output whole. Each harness declares its
+  default limit per kind of output and per success or failure
+  (`HarnessCapabilities.OutputCaps`, read at the edge and carried on each row as
+  plain numbers, `execwrap.Event.Limit`): Claude Code shows a successful Bash
+  result whole up to 30,000 characters, else a file path and a 2,000-character
+  preview, and a failed one up to 10,000. Characters are read as bytes. Values
+  and sources per harness: [harness-matrix.md](harness-matrix.md#default-output-limits).
+  It applies to rows a harness's shell tool would have delivered (pre-run
+  rewrite and post-run shell rows); direct runs, Read, search and MCP rows,
+  added context and retrieve rows are measured against their raw output. The
+  limit is applied when the log is read, so old rows are corrected too; a user
+  who raised `BASH_MAX_OUTPUT_LENGTH` or `bashOutputMaxChars` is still measured
+  against the default, and the text says "harness default".
+- **One formula.** `Event.CutBytes` is the one gross cut; `NetSavedBytes`,
+  not-honored and unverified bytes, the per-harness, per-family, period, ledger
+  and token figures all derive from it.
+- **Read-back.** Bytes read back first cover the part of the raw cut the
+  harness's limit hid anyway (the harness keeps that overflow for the model to
+  read too), so a read-back never makes a capped run's net more negative than
+  it was against the raw output.
+- **Shown apart, never hidden.** The Compactor figures carry the uncapped net
+  (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
+  (`baseline_bytes`), the runs above the inline limit (`capped_runs`), the read
+  back the limit absorbed (`retrieved_past_cap_bytes`) and the runs whose
+  emitted output was larger than the baseline (`over_baseline_runs`,
+  `over_baseline_bytes`): context Downshift put in beyond the harness default,
+  shown and not netted. `gross_cut_bytes` is the capped cut. Cut shares
+  (`cut_pct`, `net_saved_pct`, "N% of output cut") are of the baseline, not of
+  the raw output.
 
 - **Billable tokens** are a child's input, output and cache write tokens. Cache read is a
   separate field and is never inside billable or below.

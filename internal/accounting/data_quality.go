@@ -13,14 +13,14 @@ import (
 // ReadExecEventsStats is ReadExecEvents that also says how complete the exec
 // log read was (lines skipped, files unreadable), so a surface never shows a
 // partial total as complete.
-func ReadExecEventsStats() ([]execwrap.Event, execwrap.ReadStats, error) {
+func ReadExecEventsStats(caps execwrap.OutputCaps) ([]execwrap.Event, execwrap.ReadStats, error) {
 	path, err := execwrap.EventsPath()
 	if err != nil {
 		return nil, execwrap.ReadStats{}, err
 	}
 	evs, st, err := execwrap.ReadEventsStats(path)
 	skips, _ := ReadSkipEvents()
-	return append(evs, advisedAsAdded(skips)...), st, err
+	return execwrap.ApplyOutputCaps(append(evs, advisedAsAdded(skips)...), caps), st, err
 }
 
 // ReadNote is the one line that says a total is partial because log lines were

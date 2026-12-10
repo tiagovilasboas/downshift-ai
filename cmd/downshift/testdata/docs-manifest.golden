@@ -872,7 +872,8 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": null
     },
     "claude-code": {
       "CanRewriteModel": true,
@@ -950,7 +951,19 @@
         "Write",
         "Grep",
         "Glob"
-      ]
+      ],
+      "OutputCaps": {
+        "shell": {
+          "Success": {
+            "InlineBytes": 30000,
+            "OverflowBytes": 2000
+          },
+          "Failure": {
+            "InlineBytes": 10000,
+            "OverflowBytes": 10000
+          }
+        }
+      }
     },
     "codex": {
       "CanRewriteModel": true,
@@ -994,7 +1007,19 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": {
+        "shell": {
+          "Success": {
+            "InlineBytes": 40000,
+            "OverflowBytes": 40000
+          },
+          "Failure": {
+            "InlineBytes": 40000,
+            "OverflowBytes": 40000
+          }
+        }
+      }
     },
     "cursor": {
       "CanRewriteModel": true,
@@ -1043,7 +1068,8 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": null
     },
     "kiro": {
       "CanRewriteModel": false,
@@ -1092,7 +1118,8 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": null
     },
     "kirocrew": {
       "CanRewriteModel": false,
@@ -1136,7 +1163,8 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": null
     },
     "opencode": {
       "CanRewriteModel": true,
@@ -1182,7 +1210,19 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
-      "ToolDenyProtected": null
+      "ToolDenyProtected": null,
+      "OutputCaps": {
+        "shell": {
+          "Success": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          },
+          "Failure": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          }
+        }
+      }
     }
   }
 }

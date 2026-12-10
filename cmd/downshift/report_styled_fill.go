@@ -23,7 +23,8 @@ func fillCompactor(row *reportview.Row, d reportOut) {
 		if p.Harness != row.Harness {
 			continue
 		}
-		row.RawBytes, row.SavedBytes, row.RetrievedBytes, row.CutPct = p.RawBytes, p.SavedBytes, p.RetrievedBytes, p.CutPct
+		// The cut share's base is what the harness would have shown by default.
+		row.RawBytes, row.SavedBytes, row.RetrievedBytes, row.CutPct = p.shownBytes(), p.SavedBytes, p.RetrievedBytes, p.CutPct
 		row.AddedBytes = p.AddedBytes
 		row.Honor = strings.TrimPrefix(accounting.HonorText(accounting.Compactor{Honor: p.Honor, NotHonoredBytes: p.NotHonoredBytes, UnverifiedBytes: p.UnverifiedBytes}), "Post-run honor: ")
 		row.Commands, row.Compacted, row.HookRuns, row.DirectRuns = p.Commands, p.Compacted, p.HookCommands, p.DirectCommands
@@ -38,7 +39,9 @@ func fillCompactor(row *reportview.Row, d reportOut) {
 				continue
 			}
 			cut := 0.0
-			if f.RawTokens > 0 {
+			if f.BaselineBytes > 0 {
+				cut = 100 * float64(f.SavedBytes) / float64(f.BaselineBytes)
+			} else if f.RawTokens > 0 {
 				cut = 100 * float64(f.AvoidedTokens) / float64(f.RawTokens)
 			}
 			row.Families = append(row.Families, reportview.Family{Name: f.Family, AvoidedTokens: f.AvoidedTokens, CutPct: cut})
