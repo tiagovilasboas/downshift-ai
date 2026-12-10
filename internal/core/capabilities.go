@@ -10,6 +10,11 @@ package core
 type HarnessCapabilities struct {
 	CanRewriteModel bool // hook output can replace the subagent model ID
 	CanApplyEffort  bool // hook output can set reasoning effort level
+	// EffortByTier means the hook picks the effort from the tier (EffortFor),
+	// never above a requested one. False: it writes only a requested effort the
+	// target model cannot run, lowered to one it can; with none requested the
+	// child inherits the session's (owner decision, 2026-12-09).
+	EffortByTier bool
 	// RewritePreservesInput means the rewrite channel echoes the spawn's own
 	// input back (updatedInput-style), so every sibling field survives the
 	// rewrite. False where the hook answers with a route decision the harness
@@ -173,7 +178,7 @@ var (
 	// family names (haiku/sonnet/opus/fable); a full id fails schema validation.
 	// The same hook can return updatedInput.command for the Bash tool
 	// (CanRewriteShellCommand, opt-in exec wrapper).
-	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl",
+	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl",
 		// PostToolUse updatedToolOutput replaces a built-in tool's result when
 		// the value keeps the tool's output shape (hooks reference, 2026-11-10),
 		// and updatedMCPToolOutput replaces an MCP tool's result.
@@ -197,7 +202,7 @@ var (
 	// ShellEnv: CODEX_THREAD_ID is injected into every shell command the agent
 	// runs (openai/codex codex-rs/core/src/exec_env.rs `create_env`, constant
 	// in codex-rs/protocol/src/shell_environment.rs; checked 2026-11-03).
-	CodexCaps = HarnessCapabilities{ShellEnv: "CODEX_THREAD_ID", CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex"}
+	CodexCaps = HarnessCapabilities{ShellEnv: "CODEX_THREAD_ID", CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex"}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:
@@ -281,20 +286,4 @@ func ForeignPayloadOwner(harness string, has func(key string) bool) string {
 		}
 	}
 	return ""
-}
-
-// CapsFor returns the declared capabilities of a harness by id.
-func CapsFor(harness string) (HarnessCapabilities, bool) {
-	for _, n := range AllHarnessCaps() {
-		if n.Harness == harness {
-			return n.Caps, true
-		}
-	}
-	return HarnessCapabilities{}, false
-}
-
-// NamedCaps pairs a harness id with its declared capabilities.
-type NamedCaps struct {
-	Harness string
-	Caps    HarnessCapabilities
 }

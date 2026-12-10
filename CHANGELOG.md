@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Claude Code: Downshift now applies effort through `updatedInput.effort` and respects the orchestrator's choice. It never raises a requested effort, lowers it only when the target model cannot run it, and writes none when none was requested, so the child inherits the session's. It no longer picks an effort by tier there, including on the mod entry. Codex keeps its tier effort but no longer raises a requested one. SubagentStop's `effort.level` is recorded as the child's final effort.
+
 ## [0.31.5] - 2026-12-09
 
 ### Changed

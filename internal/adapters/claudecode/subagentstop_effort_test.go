@@ -4,6 +4,7 @@
 package claudecode_test
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -44,5 +45,23 @@ func TestSubagentStop_NoTranscriptEffortLeavesFieldEmpty(t *testing.T) {
 	got := usageEvents(t)
 	if len(got) != 1 || got[0].FinalEffort != "" {
 		t.Fatalf("usage events = %+v, want one with no final effort", got)
+	}
+}
+
+// The SubagentStop payload carries the child's effective effort as an object,
+// `effort.level` (probe 2026-12-09); it wins over the transcript's value.
+func TestSubagentStop_PayloadEffortLevel(t *testing.T) {
+	log, small, frontier, res := stopSetup(t)
+	seedLaunch(t, log, small, frontier, res)
+	var payload map[string]any
+	if err := json.Unmarshal(stopPayload(writeTranscript(t, small)), &payload); err != nil {
+		t.Fatal(err)
+	}
+	payload["effort"] = map[string]any{"level": "xhigh"}
+	raw, _ := json.Marshal(payload)
+	claudecode.HandleSubagentStop(raw, "test", res)
+	got := usageEvents(t)
+	if len(got) != 1 || got[0].FinalEffort != "xhigh" {
+		t.Fatalf("usage events = %+v, want one with final effort xhigh", got)
 	}
 }

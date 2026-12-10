@@ -304,7 +304,7 @@ Owner direction: every feature is harness-agnostic, so the next harness costs da
 - The Agent tool `model` parameter accepts only the aliases `sonnet`, `opus`, `haiku` and `fable`, not a full model id. The catalog already writes the `native_name` alias (`StrictModelName`).
 - Precedence: the per-invocation parameter (which a mod's `agent.spawn` hook can replace), then the subagent `model` frontmatter, then `CLAUDE_CODE_SUBAGENT_MODEL`, then the main conversation's model. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` overrides the first two; the adapter already knows it.
 - Built-in `Explore` and `Plan` keep their listed model when only the default variable is set.
-- Effort per subagent: `effort` frontmatter, and an Agent tool `effort` parameter since v2.1.292. `CLAUDE_CODE_EFFORT_LEVEL` wins over both. `ClaudeCodeCaps` still says `CanApplyEffort: false`, which is stale for that version.
+- Effort per subagent: `effort` frontmatter, and an Agent tool `effort` parameter since v2.1.292. `CLAUDE_CODE_EFFORT_LEVEL` wins over both. `ClaudeCodeCaps` has `CanApplyEffort: true` since 2026-12-09 ([probe](../../evidence/effort-hook-probe-2026-12-09.md)).
 
 ### 8c-ter. Business plan divergences resolved (N10, 2026-10-27)
 

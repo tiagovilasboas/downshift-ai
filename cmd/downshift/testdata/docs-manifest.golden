@@ -811,6 +811,7 @@
     "antigravity": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -849,7 +850,8 @@
     },
     "claude-code": {
       "CanRewriteModel": true,
-      "CanApplyEffort": false,
+      "CanApplyEffort": true,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": true,
       "ModelOverrideEnv": "CLAUDE_CODE_SUBAGENT_MODEL",
@@ -910,6 +912,7 @@
     "codex": {
       "CanRewriteModel": true,
       "CanApplyEffort": true,
+      "EffortByTier": true,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -949,6 +952,7 @@
     "cursor": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": true,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -993,6 +997,7 @@
     "kiro": {
       "CanRewriteModel": false,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -1037,6 +1042,7 @@
     "kirocrew": {
       "CanRewriteModel": false,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",
@@ -1076,6 +1082,7 @@
     "opencode": {
       "CanRewriteModel": true,
       "CanApplyEffort": false,
+      "EffortByTier": false,
       "RewritePreservesInput": false,
       "StrictModelName": false,
       "ModelOverrideEnv": "",

@@ -38,10 +38,14 @@ type Decision struct {
 	Complexity Complexity
 	Tier       Tier
 	Effort     Effort // recommended reasoning intensity for this tier
-	Harness    string
-	Model      Model // the model we recommend for this task
-	Verdict    Verdict
-	Confident  bool
+	// FinalEffort is the effort level the child runs at after the hook, when
+	// the hook knows it: the level it wrote, or the requested one it left in
+	// place ("inherit" when none was requested). "" falls back to Effort.
+	FinalEffort string
+	Harness     string
+	Model       Model // the model we recommend for this task
+	Verdict     Verdict
+	Confident   bool
 	// Self-correction outcome, computed by Check inside Route. Verdict
 	// keeps the classified value for diagnostics; SafeVerdict carries the
 	// action adapters may apply. Checked is true for Route decisions and
