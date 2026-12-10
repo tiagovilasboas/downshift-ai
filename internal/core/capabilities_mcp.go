@@ -1,0 +1,30 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package core
+
+// MCPCaps is what Downshift's own MCP server can truthfully know about the
+// harness that started it, used only to attribute the bytes its tool results
+// add to the context (added_mcp rows). Embedded in HarnessCapabilities, so the
+// fields read as caps.MCPClientNames and caps.MCPSessionEnv.
+type MCPCaps struct {
+	// MCPClientNames lists the clientInfo.name values the harness's MCP client
+	// sends (initialize request, or per-request metadata). Declared only from
+	// the harness's own source or binary; empty means unverified, and the rows
+	// stay "unknown".
+	MCPClientNames []string
+	// MCPSessionEnv names the variable holding the harness's session id in the
+	// environment it gives an MCP server process. Declared only where observed;
+	// empty means the server cannot know the session, and its rows carry none.
+	MCPSessionEnv string
+}
+
+var (
+	// claudeCodeMCP: the client sends clientInfo.name "claude-code" (Claude
+	// Code 2.1.328 binary) and the server process gets CLAUDE_CODE_SESSION_ID,
+	// the id its hooks send as session_id (live MCP server env, 2026-12-10).
+	claudeCodeMCP = MCPCaps{MCPClientNames: []string{"claude-code"}, MCPSessionEnv: "CLAUDE_CODE_SESSION_ID"}
+	// codexMCP: clientInfo.name "codex-mcp-client" (codex-cli 0.163.0 binary,
+	// rmcp client); no session variable for MCP servers is known.
+	codexMCP = MCPCaps{MCPClientNames: []string{"codex-mcp-client"}}
+)

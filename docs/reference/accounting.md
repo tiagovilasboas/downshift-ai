@@ -135,6 +135,13 @@ session). It only measures: the worker token budget stays opt-in and off.
 Exec events carry `harness` and `entry` (hook or direct). `accounting.AggregateByHarness`
 groups the compactor totals by harness. Telemetry events carry the harness too.
 
+The report's `compaction_detail` counts runs with the same test as the totals
+(`execwrap.Event.NotARun`): per harness (and for the `direct` block), `commands` equals
+the sum of `families[].commands` and the headline Compactor (or Direct) `commands`.
+Refused and `retrieve` rows ran no program, so they are not commands: they are counted
+apart in `not_runs` by code, and `not_compacted` no longer lists them. Added-context rows
+are netted in the totals and appear in neither.
+
 ### Exec log `entry` codes
 
 | `entry` | Written by |
@@ -162,10 +169,17 @@ they replace and are not counted again.
 `added_mcp` is the text every Downshift MCP tool result puts in the model's context
 (`providers`, `status`, `plan`, `collect`, ... one row per call, bytes only: no tool
 name, argument, text or path). The MCP edge wraps the tools (`tools.WithAdded`) and `cmd`
-writes the row, so `internal/mcp` imports no ledger. The server knows neither the session
-nor the harness that started it, so the row has `harness: unknown` and no session. Because
+writes the row, so `internal/mcp` imports no ledger. The harness comes from the client's
+`clientInfo.name` (initialize handshake, or per-request metadata), matched against
+`HarnessCapabilities.MCPClientNames`: `claude-code` and `codex-mcp-client` today; any other
+client keeps `harness: unknown`. The session comes only from the variable that harness
+declares in `MCPSessionEnv`, read from the server's own environment and hashed with
+`telemetry.HashSessionID`: Claude Code sets `CLAUDE_CODE_SESSION_ID` for its MCP servers
+(the id its hooks send as `session_id`). No other harness is known to give an MCP server
+its session, so their rows carry none, and a session scope leaves them out. Because
 its entry is not an exec cut, it lands on the headline side (never in the direct bucket)
-and is subtracted from the all-time and window totals; a session scope leaves it out.
+and is subtracted from the all-time, window and harness totals, and from a session scope
+when the row carries the session.
 `retrieve` is not wrapped: its read-back is already netted by the retrieval log
 (`RecordRetrievalMeta`). The report names the kinds: `Added context: N bytes (added_advice
 A, added_mcp B)` and `added_by_kind` in the JSON Compactor figures. The fixed context
@@ -179,9 +193,15 @@ window, streamed with no size cap, a 30 s deadline. Files left unread are counte
 stderr with the reason, and their rows stay unverified. The Compactor figures carry
 `honor: {honored, not_found, unverified}` per harness (a mismatch counts as not found; a
 harness with no transcript reader, or a row outside the read's coverage, is unverified).
-A row is honored when a result naming its kept id has the emitted length, or is up to
-1,024 bytes longer and still below the raw size: Claude Code numbers the lines of a Read
-result and appends system reminders, and the kept id exists only in the emitted text. A
+A row is honored when a result naming its kept id (or, with no kept id, the result of its
+tool call) has the emitted length, one byte less, or a decorated length: Claude Code
+numbers the lines of a Read result and appends system reminders. A decorated result is at
+most 1,024 bytes longer than the emitted size and less than half the cut longer, where the
+cut is what the harness would have shown uncut (the row's baseline after the harness's own
+cap, else the raw size) minus the emitted size. Transcripts give lengths only, so this is a
+size window; the half-cut bound means a result that was not replaced (about the uncut size)
+is never closer to the emitted size, however close the two are. A row with no uncut size,
+or one whose emitted output is not below its baseline, is honored only at the exact lengths. A
 row is not found only when the transcript of its own session was read (the reader returns
 the sessions it covered); a row whose session transcript is gone, such as a throwaway A/B
 workspace, is unverified. On Claude Code the common real case is an output above its

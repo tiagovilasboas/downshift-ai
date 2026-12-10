@@ -32,7 +32,7 @@ func TestWithAddedReportsReturnedBytes(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var rows []int
 			var names []string
-			ts := WithAdded([]Tool{c.tool}, func(tool string, n int) { names = append(names, tool); rows = append(rows, n) })
+			ts := WithAdded([]Tool{c.tool}, func(tool, _ string, n int) { names = append(names, tool); rows = append(rows, n) })
 			_, _ = ts[0].Handler(context.Background(), nil)
 			if c.wantRow != (len(rows) == 1) || (c.wantRow && (rows[0] != c.wantN || names[0] != c.tool.Name)) {
 				t.Fatalf("rows %v names %v, want one row of %d=%v", rows, names, c.wantN, c.wantRow)

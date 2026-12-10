@@ -50,7 +50,12 @@ type wire struct {
 
 func start(t *testing.T) *wire {
 	t.Helper()
-	srv, err := New(Info{Name: "downshift-test", Version: "0.0.1"}, testTools(), nil)
+	return startWith(t, testTools())
+}
+
+func startWith(t *testing.T, ts []tools.Tool) *wire {
+	t.Helper()
+	srv, err := New(Info{Name: "downshift-test", Version: "0.0.1"}, ts, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

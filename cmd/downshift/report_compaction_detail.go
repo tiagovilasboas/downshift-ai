@@ -95,6 +95,7 @@ func printCompactionDetailMarkdown(w io.Writer, d accounting.CompactionDetail) {
 		}
 		printOtherMarkdown(w, h.Other)
 		reasonTableMarkdown(w, "**Not compacted**", "commands", h.NotCompacted, notCompactedLabel)
+		reasonTableMarkdown(w, "**Ran no program** (not counted as commands)", "rows", h.NotRuns, notCompactedLabel)
 		reasonTableMarkdown(w, "**Left unwrapped by the hook**", "calls", h.Skipped, skippedLabel)
 		reasonTableMarkdown(w, "**Not compacted, detail** (output shape not recognized)", "commands", h.PassthroughDetails, detailLabel)
 		reasonTableMarkdown(w, "**Left unwrapped, metacharacter**", "calls", h.SkipMetachars, metacharLabel)
@@ -133,6 +134,7 @@ func printCompactionDetailText(w io.Writer, d accounting.CompactionDetail) {
 		}
 		printOtherText(w, h.Other)
 		reasonLinesText(w, "not compacted", h.NotCompacted, notCompactedLabel)
+		reasonLinesText(w, "ran no program (not counted as commands)", h.NotRuns, notCompactedLabel)
 		reasonLinesText(w, "left unwrapped by the hook", h.Skipped, skippedLabel)
 		reasonLinesText(w, "not compacted, detail", h.PassthroughDetails, detailLabel)
 		reasonLinesText(w, "left unwrapped, metacharacter", h.SkipMetachars, metacharLabel)

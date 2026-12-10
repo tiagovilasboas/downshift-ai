@@ -50,7 +50,7 @@ type readSnapshot struct {
 	At    int64      `json:"at"`
 	ID    string     `json:"id,omitempty"`   // CCR handle (read-seen only)
 	Hash  string     `json:"hash,omitempty"` // content hash (mcp-dedup only)
-	Cut   *readCut   `json:"cut,omitempty"`  // last middle-cut of this file (read-back netting)
+	Cut   *readCut   `json:"cut,omitempty"`  // last middle-cut of this file (read-cuts store only)
 	Spans []readSpan `json:"spans,omitempty"`
 }
 
@@ -100,10 +100,8 @@ func dedupReadScoped(sessionID, agent string, toolInput json.RawMessage, rawOutp
 	cur := buildReadSpan(offset, limit, rawOutput, now)
 
 	var spans []readSpan
-	var cut *readCut
 	recorded := false
 	if prev, prevHit := readDedupSnapshot(keyPath, readDedupTTL, now); prevHit {
-		cut = prev.Cut
 		var live []readSpan
 		for _, s := range prev.Spans {
 			age := now.Sub(time.Unix(0, s.At))
@@ -136,7 +134,7 @@ func dedupReadScoped(sessionID, agent string, toolInput json.RawMessage, rawOutp
 			spans = spans[len(spans)-readDedupMaxSpans:]
 		}
 	}
-	writeDedupSnapshot(keyPath, readSnapshot{MTime: mtime, Size: size, At: now.UnixNano(), Spans: spans, Cut: cut}, now)
+	writeDedupSnapshot(keyPath, readSnapshot{MTime: mtime, Size: size, At: now.UnixNano(), Spans: spans}, now)
 	pruneDedupDir(dir, keyPath, readDedupTTL, now)
 	return rawOutput, false
 }

@@ -21,6 +21,11 @@ func row(id string, emitted int64) HonorRow {
 	return HonorRow{KeptID: id, EmittedBytes: emitted, At: t0}
 }
 
+// cut is a row with its raw size known, so a decorated result can be bounded.
+func cut(id string, emitted, raw int64) HonorRow {
+	return HonorRow{KeptID: id, EmittedBytes: emitted, RawBytes: raw, At: t0}
+}
+
 func sample(id string, n int) hookport.ToolResultSample {
 	return hookport.ToolResultSample{ID: id, Bytes: n, Count: 1}
 }
@@ -44,12 +49,14 @@ func TestClassifyHonor(t *testing.T) {
 			found(sample(idA, 1000)), HonorCounts{Honored: 1}},
 		{"length off by two is a mismatch", []HonorRow{row(idA, 1000)},
 			found(sample(idA, 998)), HonorCounts{Mismatch: 1}},
-		{"longer within the decoration slack is honored", []HonorRow{row(idA, 1000)},
+		{"longer within the decoration slack is honored", []HonorRow{cut(idA, 1000, 5000)},
 			found(sample(idA, 1240)), HonorCounts{Honored: 1}},
-		{"Read line numbers add a few bytes: honored", []HonorRow{row(idA, 133)},
+		{"Read line numbers add a few bytes: honored", []HonorRow{cut(idA, 133, 900)},
 			found(sample(idA, 137)), HonorCounts{Honored: 1}},
-		{"longer than the slack is a mismatch", []HonorRow{row(idA, 1000)},
+		{"longer than the slack is a mismatch", []HonorRow{cut(idA, 1000, 9000)},
 			found(sample(idA, 2100)), HonorCounts{Mismatch: 1}},
+		{"no raw size: only the exact lengths count", []HonorRow{row(idA, 1000)},
+			found(sample(idA, 1005)), HonorCounts{Mismatch: 1}},
 		{"at or above the raw size is a mismatch", []HonorRow{{KeptID: idA, EmittedBytes: 1000, RawBytes: 1200, At: t0}},
 			found(sample(idA, 1200)), HonorCounts{Mismatch: 1}},
 		{"pre-run marker with the same id and another length does not count", []HonorRow{row(idA, 1000)},
@@ -207,5 +214,36 @@ func TestHonorVerdictsNoTranscript(t *testing.T) {
 	}
 	if v := HonorVerdicts(rows[:1], nil); v[0] != VerdictNoTranscript {
 		t.Errorf("no reader: verdict = %q, want %q", v[0], VerdictNoTranscript)
+	}
+}
+
+// Regression: a result that was not replaced must never pass as a decorated
+// cut, however close the cut and uncut sizes are. The window used to be a flat
+// 1024 bytes below the raw size, so a 1000-byte cut of 1500 raw bytes was
+// "honored" by the 1499-byte original.
+func TestTakeResultRejectsUncutNearTheCut(t *testing.T) {
+	cases := []struct {
+		name string
+		row  HonorRow
+		n    int
+		want string
+	}{
+		{"uncut result one byte under raw", cut(idA, 1000, 1500), 1499, VerdictMismatch},
+		{"uncut result just past the half cut", cut(idA, 1000, 1500), 1250, VerdictMismatch},
+		{"decorated result under the half cut", cut(idA, 1000, 1500), 1249, VerdictHonored},
+		{"harness-capped uncut result (baseline, not raw)",
+			HonorRow{KeptID: idA, EmittedBytes: 29500, RawBytes: 60000, BaselineBytes: 30000, At: t0}, 29999, VerdictMismatch},
+		{"capped row, decorated cut",
+			HonorRow{KeptID: idA, EmittedBytes: 29500, RawBytes: 60000, BaselineBytes: 30000, At: t0}, 29700, VerdictHonored},
+		{"tool-call join: the original result of the call",
+			HonorRow{ToolUse: "call", EmittedBytes: 1000, RawBytes: 1300, At: t0}, 1290, VerdictMismatch},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := HonorVerdicts([]HonorRow{c.row}, found(sample(joinKey(c.row), c.n)))
+			if got[0] != c.want {
+				t.Errorf("result of %d bytes: got %q, want %q", c.n, got[0], c.want)
+			}
+		})
 	}
 }

@@ -18,9 +18,14 @@ type HonorRow struct {
 	// id to the transcript's result of that call.
 	ToolUse      string
 	EmittedBytes int64
-	// RawBytes is the output before the cut (0 when unknown). A result at or
-	// above it is the uncut output, never a decorated cut.
+	// RawBytes is the output before the cut (0 when unknown).
 	RawBytes int64
+	// BaselineBytes is what the harness would have shown of RawBytes with no
+	// cut (its own cap applied; execwrap.Event.BaselineBytes), 0 when unknown.
+	// A result that was not replaced is about this long, so a decorated match
+	// must sit closer to the emitted size than to it (takeResult). It is never
+	// above RawBytes.
+	BaselineBytes int64
 	// Session is the row's hashed session; empty when unknown.
 	Session string
 	At      time.Time
@@ -51,8 +56,9 @@ func (c HonorCounts) Add(o HonorCounts) HonorCounts {
 // ClassifyHonor joins rows to the tool results read returns, in row order.
 //
 // A row is honored when a transcript result names its kept id and has the
-// emitted length, or one byte less (a transcript drops one trailing newline).
-// The id alone proves nothing: the pre-run wrapper prints the same retrieve
+// emitted length, or one byte less (a transcript drops one trailing newline),
+// or a decorated length closer to the emitted size than to the uncut one (see
+// takeResult). The id alone proves nothing: the pre-run wrapper prints the same retrieve
 // hint, so the length has to agree too. Each result honors at most one row:
 // two rows that kept the same output need two results. A row takes the one-byte
 // shorter result first (the usual shape), then the exact length; when lengths
@@ -123,7 +129,7 @@ func HonorVerdicts(rows []HonorRow, read hookport.ReadToolResultsFunc) []string 
 			out = append(out, VerdictNoTranscript)
 		case outsideCoverage(r, res):
 			out = append(out, VerdictUnverified)
-		case takeResult(avail[joinKey(r)], r.EmittedBytes, r.RawBytes):
+		case takeResult(avail[joinKey(r)], r):
 			out = append(out, VerdictHonored)
 		case len(avail[joinKey(r)]) > 0:
 			out = append(out, VerdictMismatch)
@@ -173,29 +179,38 @@ func outsideCoverage(r HonorRow, res hookport.ToolResults) bool {
 	return !res.Since.IsZero() && (r.At.IsZero() || r.At.Before(res.Since))
 }
 
-// decorationSlack is how many bytes a harness may add around a cut it
+// decorationSlack is the most bytes a harness may add around a cut it
 // delivered: Claude Code numbers the lines of a Read result and appends system
-// reminders (measured: +4 to about +590 bytes). The kept id is only in the
-// emitted text, so a result that names it and is at most this much longer is
-// the cut, delivered with decoration.
+// reminders (measured: +4 to about +590 bytes).
 const decorationSlack = 1024
 
 // takeResult uses up one result of emitted-1 bytes, else one of emitted bytes,
-// else the shortest one up to decorationSlack longer that is still below the
-// raw size. It reports whether it found one.
-func takeResult(byLen map[int]int, emitted, raw int64) bool {
+// else the shortest decorated one: longer than emitted by at most
+// decorationSlack and by less than half the cut, where the cut is uncut minus
+// emitted and uncut is what the model would have received with no cut
+// (BaselineBytes, else RawBytes). It reports whether it found one.
+//
+// Transcripts hold only lengths, never the emitted text, so a size window is
+// unavoidable for a decorated result. A result that was not replaced is about
+// uncut bytes long (more when the harness decorates it too), so it can pass
+// only by being closer to the cut than to the uncut output; the half-cut bound
+// keeps every such result out however close the two sizes are. With no uncut
+// size there is no cut to bound by, so only the exact lengths count.
+func takeResult(byLen map[int]int, r HonorRow) bool {
+	emitted, uncut := r.EmittedBytes, r.RawBytes
+	if r.BaselineBytes > 0 {
+		uncut = r.BaselineBytes
+	}
 	for _, n := range []int{int(emitted) - 1, int(emitted)} {
 		if byLen[n] > 0 {
 			byLen[n]--
 			return true
 		}
 	}
+	slack := min(decorationSlack, (uncut-emitted-1)/2)
 	best := -1
 	for n, c := range byLen {
-		if c <= 0 || int64(n) <= emitted || int64(n) > emitted+decorationSlack {
-			continue
-		}
-		if raw > 0 && int64(n) >= raw {
+		if c <= 0 || int64(n) <= emitted || int64(n) > emitted+slack {
 			continue
 		}
 		if best < 0 || n < best {

@@ -179,6 +179,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `CanReturnNote` | yes | no | no | no | no | no | no | The PreToolUse answer can carry a note the model reads. |
 | `SessionEnv` | yes | no | no | no | yes | no | no | Env var holding the current session id. |
 | `ShellEnv` | yes | no | yes | no | no | no | yes | Env var the harness sets in agent shells. |
+| `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows. |
 | `AgentEnv` | no | no | no | no | no | no | yes | Env vars whose presence means an agent runs the command. |
 | `ChildEndEvent` | yes | yes | yes | yes | yes | no | yes | A hook event carries the end of a child spawn. |
 | `UsageSource` | yes | no | no | no | no | no | yes | Child token usage is read (payload or transcript). |
@@ -1084,7 +1085,21 @@ A session-scoped report nets the context Downshift added only when the row carri
 | `added_session_start` | `session_id` (also `sessionId`, `sessionID`) in the SessionStart hook's stdin JSON, read with the hook limits (1 MiB, 2 s) | claude-code, codex, kiro: filled when the payload has it. The others have no SessionStart hook and write no such row |
 | `added_shell_advise` (advised skip) | the session the adapter already parsed (`SessionIdentifier()`) | cursor: only when the payload has `session_id`; kirocrew: its parsed `SessionIdentifier()`. The other harnesses never advise on shell (`CanAdviseShellWrap`), so no such row |
 | `added_advice`, `added_nudge` | the session the hook already parsed | as for the hook's own rows |
-| `added_mcp` | none: the MCP server knows no session or harness | every harness that calls the Downshift MCP tools; counted in all-time and window scopes under harness `unknown` |
+| `added_mcp` | harness: the MCP client's `clientInfo.name` matched against `MCPClientNames`; session: the harness's `MCPSessionEnv` in the server's environment | claude-code: harness from `claude-code` (2.1.328 binary) and session from `CLAUDE_CODE_SESSION_ID`, the id its hooks send (checked on live MCP server processes, 2026-12-10). codex: harness from `codex-mcp-client` (0.163.0 binary); no session, none is known to reach an MCP server. cursor, kiro, kirocrew, antigravity, opencode: client name unverified, so harness `unknown` and no session; the rows count in all-time and window scopes only |
+
+## Next steps (`report`, `session`, 2026-12-10)
+
+`downshift report` and `downshift session` print a short Next steps block ([report guide](../guides/report.md#next-steps)). Each step is computed for every harness from shared data and kept only where the harness can honor it, read from `HarnessCapabilities`:
+
+| Step | Needs | claude-code | cursor | codex | kiro | kirocrew | antigravity | opencode |
+|---|---|---|---|---|---|---|---|---|
+| Deny unused built-in tools (report only) | `ContextLogFormat`, `ToolDenyKey` | yes | no | no | no | no | no | no |
+| Unused MCP server (report only) | `ContextLogFormat` | yes | no | no | no | no | no | no |
+| Commands left unwrapped in a pipe or chain | `CanRewriteShellCommand` | yes (post-run still cuts large outputs) | yes | yes | no | no | yes | yes |
+| Main-session work on a frontier model | `MainWorkObserved`, `CanRewriteModel` | yes | no | no | no (no model rewrite) | no | no | no |
+| Child effort | `CanApplyEffort` and a recorded child effort | yes | no | computed, empty: no usage record carries the child's effort | no | no | no | no |
+
+A harness marked no gets no step; Downshift never applies any of them for you.
 
 ## Next steps (`report`, `session`, 2026-12-10)
 

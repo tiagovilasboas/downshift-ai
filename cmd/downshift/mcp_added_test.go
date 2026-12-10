@@ -14,6 +14,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/mcp/tools"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 func readRows(t *testing.T) []execwrap.Event {
@@ -27,6 +28,7 @@ func readRows(t *testing.T) []execwrap.Event {
 }
 
 // An MCP result of N bytes yields one added row of N bytes; retrieve yields none.
+// With no client name the row belongs to no harness and no session.
 func TestMCPResultsAreLoggedAsAddedContext(t *testing.T) {
 	cases := []struct {
 		tool  string
@@ -57,7 +59,7 @@ func TestMCPResultsAreLoggedAsAddedContext(t *testing.T) {
 				t.Fatalf("rows = %d, want 1", len(evs))
 			}
 			ev := evs[0]
-			if ev.Entry != execwrap.EntryAddedMCP || ev.Passthrough != execwrap.PassthroughAdded || ev.AddedBytes != int64(c.wantN) || ev.Session != "" {
+			if ev.Entry != execwrap.EntryAddedMCP || ev.Passthrough != execwrap.PassthroughAdded || ev.AddedBytes != int64(c.wantN) || ev.Session != "" || ev.Harness != "unknown" {
 				t.Fatalf("row = %+v", ev)
 			}
 		})
@@ -85,5 +87,49 @@ func TestAddedMCPNetsAgainstTheHeadline(t *testing.T) {
 	by := accounting.ByHarness(nil, []execwrap.Event{cut, added}, accounting.Scope{Kind: accounting.ScopeAll})
 	if by["unknown"].Compactor.AddedBytes != 1500 || by["unknown"].Compactor.SavedBytes != -1500 || by["claude-code"].Compactor.SavedBytes != 9000 {
 		t.Fatalf("by harness = %+v", by)
+	}
+}
+
+// The row names the harness from clientInfo.name (data in HarnessCapabilities)
+// and the session only where that harness declares an MCP session variable.
+func TestMCPAddedRowNamesHarnessAndSession(t *testing.T) {
+	const sid = "0f4c2a1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b"
+	env := map[string]string{"CLAUDE_CODE_SESSION_ID": sid, "CODEX_THREAD_ID": "t-1"}
+	getenv := func(k string) string { return env[k] }
+	cases := []struct {
+		client, harness, session string
+	}{
+		{"claude-code", "claude-code", telemetry.HashSessionID(sid)},
+		{"Claude-Code", "claude-code", telemetry.HashSessionID(sid)},
+		{"codex-mcp-client", "codex", ""},
+		{"some-other-client", "unknown", ""},
+		{"", "unknown", ""},
+	}
+	for _, c := range cases {
+		h, s := mcpAddedOwner(c.client, getenv)
+		if h != c.harness || s != c.session {
+			t.Errorf("%q: harness=%q session=%q, want %q %q", c.client, h, s, c.harness, c.session)
+		}
+	}
+	if _, s := mcpAddedOwner("claude-code", func(string) string { return "" }); s != "" {
+		t.Errorf("unset session variable must leave the session empty, got %q", s)
+	}
+}
+
+// End to end through the wrapper: the client name in the call context reaches
+// the ledger row as its harness and session.
+func TestMCPAddedRowCarriesHarnessFromCallContext(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	const sid = "1a2b3c4d-0000-4000-8000-123456789abc"
+	t.Setenv("CLAUDE_CODE_SESSION_ID", sid)
+	ts := tools.WithAdded([]tools.Tool{{Name: "providers", Handler: func(context.Context, json.RawMessage) (tools.Result, error) {
+		return tools.Result{Text: "xyz"}, nil
+	}}}, recordMCPAdded)
+	if _, err := ts[0].Handler(tools.WithClient(context.Background(), "claude-code"), nil); err != nil {
+		t.Fatal(err)
+	}
+	evs := readRows(t)
+	if len(evs) != 1 || evs[0].Harness != "claude-code" || evs[0].Session != telemetry.HashSessionID(sid) || evs[0].AddedBytes != 3 {
+		t.Fatalf("rows = %+v", evs)
 	}
 }

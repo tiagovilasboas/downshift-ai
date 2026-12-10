@@ -47,6 +47,8 @@ func declared(name string, v reflect.Value) bool {
 		return v.Len() > 0
 	case reflect.Int:
 		return v.Int() > 0
+	case reflect.Struct: // an embedded group (MCPCaps): declared when any field is set
+		return !v.IsZero()
 	}
 	return false
 }

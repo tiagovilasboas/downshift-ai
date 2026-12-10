@@ -102,7 +102,7 @@ func adapt(t tools.Tool, log *slog.Logger) mcp.ToolHandler {
 		if req != nil && req.Params != nil {
 			args = req.Params.Arguments
 		}
-		out, herr := t.Handler(ctx, args)
+		out, herr := t.Handler(tools.WithClient(ctx, clientName(req)), args)
 		if herr != nil {
 			return failed(herr.Error()), nil
 		}
@@ -111,6 +111,18 @@ func adapt(t tools.Tool, log *slog.Logger) mcp.ToolHandler {
 			IsError: out.IsError,
 		}, nil
 	}
+}
+
+// clientName is the clientInfo.name of the caller: the per-request metadata of
+// the 2026-07-28 era, else the initialize handshake. "" when neither names one.
+func clientName(req *mcp.CallToolRequest) string {
+	if req == nil {
+		return ""
+	}
+	if ci := req.ClientInfo(); ci != nil {
+		return ci.Name
+	}
+	return ""
 }
 
 func failed(msg string) *mcp.CallToolResult {

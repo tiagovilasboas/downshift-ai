@@ -95,3 +95,14 @@ func TestHonorReadNoteSaysHowManyFilesWereLeftUnread(t *testing.T) {
 		t.Errorf("note = %q", got)
 	}
 }
+
+// The honor rows carry the harness-capped size, so a capped post-run row's
+// uncut result (about the cap, far below raw) cannot pass as a decorated cut.
+func TestHonorRowsCarryTheCappedSize(t *testing.T) {
+	ev := execwrap.Event{Entry: postrun.Entry, Compacted: true, Family: execwrap.FamilyGoTest, Kept: "0123456789ab",
+		RawBytes: 60000, EmittedBytes: 29500, Limit: execwrap.OutputLimit{InlineBytes: 30000}}
+	rows := honorRowsOf([]execwrap.Event{ev})
+	if rows[0].BaselineBytes != 30000 || rows[0].RawBytes != 60000 {
+		t.Fatalf("row = %+v, want baseline 30000 and raw 60000", rows[0])
+	}
+}
