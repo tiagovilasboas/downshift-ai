@@ -65,7 +65,7 @@ func CompactorScopeLine(c Compactor, scope Scope) string {
 	}
 	line := fmt.Sprintf("Compactor (%s, all harnesses): %s", scope.Label(), cutFigures(c))
 	if c.RetrievedBytes > 0 {
-		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))
 	}
 	if c.AddedBytes > 0 {
 		line += fmt.Sprintf(" · %s added context%s", FormatBytes(c.AddedBytes), addedKindsText(c.AddedByKind))
@@ -75,7 +75,7 @@ func CompactorScopeLine(c Compactor, scope Scope) string {
 
 // DirectScopeLine is the direct runs of the window on their own line, e.g.
 // "Direct runs (last 30 days, no session, not in the figures above): 40%
-// (1.0 MiB of 2.5 MiB) net cut, 12 · 9 runs · compacted, ~262k tokens".
+// (1.0 MiB of 2.5 MiB) net cut, 12 runs, 9 compacted, ~262k tokens".
 // Returns "" when there was none.
 func DirectScopeLine(c Compactor, scope Scope) string {
 	if c.Commands == 0 && c.Refused == 0 && c.Retrieves == 0 {
@@ -84,19 +84,19 @@ func DirectScopeLine(c Compactor, scope Scope) string {
 	line := fmt.Sprintf("Direct runs (%s, no session, not in the figures above): %s, ~%s tokens",
 		scope.Label(), cutFigures(c), readout.ShortTokens(c.Tokens))
 	if c.RetrievedBytes > 0 {
-		line += fmt.Sprintf(" · %s read back", FormatBytes(c.RetrievedBytes))
+		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))
 	}
 	return line + notRunsText(c)
 }
 
-// cutFigures is "37% (88.0 MiB of 236.2 MiB) net cut, 35606 · 5092 runs · compacted".
+// cutFigures is "37% (88.0 MiB of 236.2 MiB) net cut, 35606 runs, 5092 compacted".
 func cutFigures(c Compactor) string {
 	cut := "-"
 	if shown := c.ShownBytes(); shown > 0 {
 		pct := 100 * float64(c.SavedBytes) / float64(shown)
 		cut = fmt.Sprintf("%.0f%% (%s of %s)", pct, FormatBytes(c.SavedBytes), FormatBytes(shown))
 	}
-	return fmt.Sprintf("%s net cut, %d · %d runs · compacted%s", cut, c.Commands, c.Compacted, prefixed(BaselineText(c)))
+	return fmt.Sprintf("%s net cut, %d runs, %d compacted%s", cut, c.Commands, c.Compacted, prefixed(BaselineText(c)))
 }
 
 // notRunsText names the rows that ran no program, counted apart.

@@ -6,7 +6,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/opencode"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
@@ -44,7 +43,7 @@ func (w rewriteWire) emit(out any, _ string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(os.Stdout, "%s\n", encoded)
+	fmt.Fprintf(wireStdout(), "%s\n", encoded)
 	return 0, nil
 }
 
@@ -70,7 +69,7 @@ func (policyWire) emit(out any, correlationID string) (int, error) {
 		return 0, fmt.Errorf("policy wire: %T does not implement Denied", out)
 	}
 	if blocked, message := o.Denied(); blocked {
-		fmt.Fprintf(os.Stderr, "downshift: correlation_id=%s %s\n", correlationID, message)
+		fmt.Fprintf(wireStderr(), "downshift: correlation_id=%s %s\n", correlationID, message)
 		return 2, nil
 	}
 	return 0, nil
@@ -83,11 +82,11 @@ func (policyWire) emit(out any, correlationID string) (int, error) {
 var printAllow = rewriteWire(func() {
 	// No permissionDecision: an explicit allow would override the user's ask
 	// rules. An empty object leaves the harness's own permission flow intact.
-	fmt.Println(`{}`)
+	fmt.Fprintln(wireStdout(), `{}`)
 })
 
 var printCursorAllow = rewriteWire(func() {
-	fmt.Println(`{"permission":"allow"}`)
+	fmt.Fprintln(wireStdout(), `{"permission":"allow"}`)
 })
 
 // openCodeWire serves the OpenCode route contract: one JSON object on stdout
@@ -101,13 +100,13 @@ type openCodeWire struct{}
 
 func (openCodeWire) failOpen(cause, correlationID string) {
 	if cause == wireFailOpenNoRoute {
-		fmt.Printf("{\"v\":1,\"action\":\"allow\",\"reasonCode\":%q,\"ttlMs\":15000}\n", wireFailOpenNoRoute)
+		fmt.Fprintf(wireStdout(), "{\"v\":1,\"action\":\"allow\",\"reasonCode\":%q,\"ttlMs\":15000}\n", wireFailOpenNoRoute)
 		return
 	}
 	if cause != wireFailOpenCircuit {
 		telemetry.Record(telemetry.FailOpen(correlationID, telemetryVersion(), "opencode", cause))
 	}
-	fmt.Printf("{\"v\":1,\"action\":\"allow\",\"reasonCode\":%q}\n", opencode.ReasonFailOpen)
+	fmt.Fprintf(wireStdout(), "{\"v\":1,\"action\":\"allow\",\"reasonCode\":%q}\n", opencode.ReasonFailOpen)
 }
 
 func (openCodeWire) emit(out any, correlationID string) (int, error) {
@@ -116,7 +115,7 @@ func (openCodeWire) emit(out any, correlationID string) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		fmt.Fprintf(os.Stdout, "%s\n", encoded)
+		fmt.Fprintf(wireStdout(), "%s\n", encoded)
 		return 0, nil
 	}
 	resp, ok := out.(opencode.Response)
@@ -130,6 +129,6 @@ func (openCodeWire) emit(out any, correlationID string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	fmt.Fprintf(os.Stdout, "%s\n", encoded)
+	fmt.Fprintf(wireStdout(), "%s\n", encoded)
 	return 0, nil
 }

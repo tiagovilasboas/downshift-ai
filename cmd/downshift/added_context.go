@@ -42,6 +42,23 @@ func recordAddedContext(harness, session string, out any) {
 	_ = appendAddedRow(entry, harness, session, len(text))
 }
 
+// recordHookContext logs the n bytes of a spawn-time hook answer that reached
+// the model (wireTap.modelBytes), as one added row: under the source the
+// answer names (advice, nudge), else added_route. Nothing when n is 0.
+// Fail-open like recordAddedContext.
+func recordHookContext(harness, session string, out any, n int) {
+	if n <= 0 {
+		return
+	}
+	entry := execwrap.EntryAddedRoute
+	if ac, ok := out.(addedContexter); ok {
+		if source, text := ac.AddedContext(); text != "" && addedEntries[source] != "" {
+			entry = addedEntries[source]
+		}
+	}
+	_ = appendAddedRow(entry, harness, session, n)
+}
+
 // appendAddedRow writes the added row of one source. A failed write is counted
 // like any other ledger failure (execwrap.RecordLedgerFailure).
 func appendAddedRow(entry, harness, session string, n int) error {

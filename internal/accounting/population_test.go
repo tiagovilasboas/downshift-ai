@@ -64,7 +64,7 @@ func TestDirectScopeLine(t *testing.T) {
 		t.Fatalf("no direct run: %q, want empty", got)
 	}
 	got := DirectScopeLine(Compactor{Commands: 3, Compacted: 2, RawBytes: 4 << 20, SavedBytes: 2 << 20, Tokens: 524288}, scope)
-	for _, want := range []string{"Direct runs", "last 30 days", "not in the figures above", "50%", "2.0 MiB of 4.0 MiB", "3 · 2 runs · compacted", "524k"} {
+	for _, want := range []string{"Direct runs", "last 30 days", "not in the figures above", "50%", "2.0 MiB of 4.0 MiB", "3 runs, 2 compacted", "524k"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("line %q lacks %q", got, want)
 		}

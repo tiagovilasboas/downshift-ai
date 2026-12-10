@@ -4,6 +4,7 @@
 package claudecode
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -146,7 +147,7 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 		now = time.Now
 	}
 	deadline := now().Add(lim.timeout)
-	files := listTranscripts(root)
+	files, listReason := listTranscripts(root)
 	if !lim.modifiedSince.IsZero() {
 		kept := files[:0]
 		for _, f := range files { // newest first, so the rest is older
@@ -193,7 +194,13 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 		}
 	}
 	if !res.Readable {
-		return hookport.ToolResults{}
+		// Nothing was read: say why, so the shared check reports the harness
+		// unread instead of judging every row against an empty read.
+		reason := firstReason(listReason, res.UnreadReason)
+		if reason == "" {
+			reason = "no transcript files"
+		}
+		return hookport.ToolResults{FilesUnread: res.FilesUnread, UnreadReason: reason}
 	}
 	res.Truncated = res.Truncated || acc.truncated
 	res.Since = laterOf(oldest, gap)
@@ -228,12 +235,28 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
-// listTranscripts returns the regular .jsonl files under root, newest first.
-// A file it cannot see is skipped.
-func listTranscripts(root string) []transcriptFile {
+// listTranscripts returns the regular .jsonl files under root, newest first,
+// and why none could be listed ("" when the root was walked). The root is
+// resolved first, so a projects directory that is a symlink is read like a
+// real one. A file it cannot see is skipped.
+func listTranscripts(root string) ([]transcriptFile, string) {
+	resolved, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, "no transcript directory"
+		}
+		return nil, "transcript directory unreadable"
+	}
 	var files []transcriptFile
-	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !d.Type().IsRegular() || filepath.Ext(p) != ".jsonl" {
+	reason := ""
+	_ = filepath.WalkDir(resolved, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if p == resolved {
+				reason = "transcript directory unreadable"
+			}
+			return nil
+		}
+		if d.IsDir() || !d.Type().IsRegular() || filepath.Ext(p) != ".jsonl" {
 			return nil
 		}
 		if info, ierr := d.Info(); ierr == nil {
@@ -242,7 +265,7 @@ func listTranscripts(root string) []transcriptFile {
 		return nil
 	})
 	sort.Slice(files, func(i, j int) bool { return files[i].mtime.After(files[j].mtime) })
-	return files
+	return files, reason
 }
 
 // transcriptSession is the session a transcript file belongs to: its base name

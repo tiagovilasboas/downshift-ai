@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -40,7 +39,7 @@ func warnSessionUnknown(d core.Decision) {
 	if d.Harness == "" || !d.Session.Unknown {
 		return
 	}
-	fmt.Fprintf(os.Stderr, "downshift: no session allowlist for %s, so no model is rewritten. "+
+	fmt.Fprintf(wireStderr(), "downshift: no session allowlist for %s, so no model is rewritten. "+
 		"Add \"%s\": [<model ids>] to %s (see docs/reference/session-models.md)\n",
 		d.Harness, d.Harness, sessionModelsPathForDisplay())
 }

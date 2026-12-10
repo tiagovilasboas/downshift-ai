@@ -11,8 +11,9 @@ window, per harness, never summed across harnesses. It reports tokens only and n
 ```text
 Routing tokens   = Σ billable tokens (input + output + cache write) of the spawns of one harness
                    that ran on a lower tier than the session model; cache read apart
-Compactor tokens = Σ net saved bytes / r                       # estimate: r bytes per token, per harness
-net saved bytes  = cut − read back charged − added − not honored − unverified
+Compactor tokens = Σ net saved bytes / r                       # estimate: one r for every harness
+net saved bytes  = counted cut − read back charged − added      # per run; may be negative
+counted cut      = 0 if not honored or unverified, else cut
 cut              = max(baseline − emitted bytes, 0)
 baseline         = raw bytes                 if raw ≤ inline limit (or no limit is known)
                    overflow bytes            otherwise (the harness's preview or excerpt)
@@ -39,8 +40,18 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   and token figures all derive from it.
 - **Read-back.** Bytes read back first cover the part of the raw cut the
   harness's limit hid anyway (the harness keeps that overflow for the model to
-  read too), so a read-back never makes a capped run's net more negative than
-  it was against the raw output.
+  read too): `retrieved_past_cap_bytes`, not charged. Every other byte read
+  back entered the context because of Downshift and is charged in full, also
+  past the run's own cut and on a run whose cut counts zero (emitted more than
+  the baseline, not honored, unverified): raw 10,000 shown inline, emitted
+  9,000 and the whole 10,000 read back is 19,000 paid where the harness alone
+  shows 10,000, a net of −9,000. `retrieved_past_cut_bytes` says how much of
+  the charged read-back went past the runs' own counted cuts: an "of which",
+  already inside the subtraction and never subtracted again. So
+  `gross_cut_bytes = saved_bytes + (retrieved_bytes − retrieved_past_cap_bytes)
+  + added_bytes + not_honored_bytes + unverified_bytes`, and the report prints
+  that sum term by term ("Net: gross cut … − read back … − added context … −
+  not found … − unverified … = net …").
 - **Shown apart, never hidden.** The Compactor figures carry the uncapped net
   (`uncapped_saved_bytes`), the raw cut (`raw_cut_bytes`), the baseline
   (`baseline_bytes`), the runs above the inline limit (`capped_runs`), the read
@@ -65,13 +76,35 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   `token-calibration.json`. Every surface only reads the cache; `downshift
   doctor` and `downshift stats --recalibrate` measure it, never a hook. With
   no valid calibration (under 30 steps, a ratio outside 1.5-6, or no Claude
-  Code log) r is 4. The same r applies to every harness, since it is the
-  model's tokenizer, labelled with its source. Byte figures do not change.
-- Every token label names r: `calibrated: 2.3 bytes/token on 621 of your
-  steps` or `estimate: saved bytes / 4, not calibrated`. The JSON ledger
-  (`report --json`, `stats --export`) and `session --panel` carry
-  `token_ratio`: `{bytes_per_token, calibrated, steps, source}`, where
-  `source` is the log format or `assumed`.
+  Code log) r is 4. Byte figures do not change.
+- **One r, not per harness.** A measurement needs, per API turn, the input
+  tokens the harness's model was billed and the bytes of tool output added
+  since the turn before. Only Claude Code's session log carries both (the
+  `claude-jsonl` reader, the one entry of `HarnessCapabilities.ContextLogFormat`
+  with a step reader); no other harness's log Downshift reads has per-turn
+  token counts. So there is no data to calibrate a ratio per harness, and none
+  is invented: the one r, measured on Claude Code steps (`source:
+  claude-jsonl`), is applied to every harness's bytes. For a harness whose
+  model uses another tokenizer (Codex, for example) that is a further
+  approximation, and its token figures stay labelled estimates.
+- **When and from what.** The cache stores when r was measured (`at`), the
+  usable steps (`steps`), the session logs that gave steps (`sessions`), the
+  days read (`window_days`, 30) and the log format (`source`); `sessions` and
+  `window_days` are absent in a cache measured before they were stored.
+  Doctor measures again after 7 days (`MaxAge`); a surface never does.
+- **Stale.** Past 30 days (`StaleAfter`, the measurement window) not one step
+  of the sample falls in the days a new measurement would read, so r
+  describes another period of the user's work (models, tokenizers and the mix
+  of output change). It is still used, since it was measured on this user's
+  own steps and the fallback was not, but it is labelled stale.
+- Every token label names r and its age: `calibrated: 2.3 bytes/token on 621
+  of your steps, measured 2 days ago`, `..., stale: measured 45 days ago`, or
+  `estimate: saved bytes / 4, not calibrated`. The JSON ledger (`report
+  --json`, `stats --export`) and `session --panel` carry `token_ratio`:
+  `{bytes_per_token, calibrated, steps, sessions, window_days, source,
+  measured_at, age_days, freshness}`, where `source` is the log format or
+  `assumed` and `freshness` is `fresh` or `stale`. The sample and age fields
+  are set only on a calibrated r; the fallback carries none.
 
 ## What the account does not measure
 
@@ -137,7 +170,11 @@ groups the compactor totals by harness. Telemetry events carry the harness too.
 
 The report's `compaction_detail` counts runs with the same test as the totals
 (`execwrap.Event.NotARun`): per harness (and for the `direct` block), `commands` equals
-the sum of `families[].commands` and the headline Compactor (or Direct) `commands`.
+the sum of `families[].commands` and the headline Compactor (or Direct) `commands`. Its
+`families[].avoided_tokens` is gross: the cut against what the harness would have shown
+(`execwrap.Event.CutBytes`), before read-back, added context and not-honored or
+unverified cuts, so it is never negative and does not add up to the net headline; the
+labels say "gross". Until this release it summed the net while its label said gross.
 Refused and `retrieve` rows ran no program, so they are not commands: they are counted
 apart in `not_runs` by code, and `not_compacted` no longer lists them. Added-context rows
 are netted in the totals and appear in neither.
@@ -158,13 +195,66 @@ Text Downshift adds is a cost against the savings. Each source writes one exec r
 headline subtracts it like read-back: net = gross cut - read back - added context. The net
 may be negative and is not clamped. Report shows `added_bytes` / `added_tokens` and
 `gross_cut_bytes` in the Compactor figures. Entries: `added_advice` (PreToolUse advice
-note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line; no
-session, the hook reads no input) and `added_shell_advise`. The last one is not written
+note), `added_nudge` (main-work nudge), `added_session_start` (SessionStart line, with
+the hashed session when the payload names one), `added_route` (routing text of a spawn hook answer,
+below) and `added_shell_advise`. The last one is not written
 to the exec log: on a harness that cannot rewrite in place (Cursor, KiroCrew), the blocked
-first call writes one skip row (`exec-skips.jsonl`, reason `advised`, `bytes` the length
-of the advice) and accounting reads that row as added context once. It has no session, so
-a session scope leaves it out. Repeat-read and dedup pointers are already net in the cut
+first call writes one skip row (`exec-skips.jsonl`, reason `advised`, `bytes` what reached
+the model: Cursor's `agent_message`, or KiroCrew's whole stderr with the wrapper prefix)
+and accounting reads that row as added context once. It carries the hashed session when the
+payload names one. Repeat-read and dedup pointers are already net in the cut
 they replace and are not counted again.
+
+`downshift compact` itself writes a few lines the model reads as tool output and no
+program printed: the refusal of a command that is not allowlisted, "command not found",
+the usage line, the timed-out note and the anti-loop warning. Their bytes go on the row
+of that run (or refusal) as `added_bytes`, under the kind `added_compactor_note` in
+`added_by_kind`, so they are netted once and a refused row stays out of the run counts.
+Rows written before this field carry none (on the author's log, 239 refused rows logged
+the note as 0 bytes); they are not back-filled.
+
+### What hook answers put in the model's context
+
+The shared hook runner (`runHookAdapter`) passes every write to the harness through a tap
+(`cmd/downshift/hook_wire_tap.go`). Once the answer and every stderr line are out, it
+measures the bytes in the channels that harness relays to the model, declared as data in
+`HarnessCapabilities.HookContextCaps`: `HookModelFields` (keys of the stdout JSON answer,
+any depth, decoded length) and `HookStderrOnBlock` (all of stderr on exit 2). It logs one
+added row with the harness and the hashed session: under the source the answer names
+(`added_advice`, `added_nudge`), else `added_route`; a shell advise goes to its skip row
+instead, so it is counted once. Bytes only, never the text; a failed write changes no
+answer. Adapters only build the answer. A channel not declared counts nothing.
+
+| harness | runner / event | wire channel | Downshift text | reaches the model | logged |
+|---|---|---|---|---|---|
+| claude-code | PreToolUse | stdout `hookSpecificOutput.additionalContext` | advice note (complex task on small, pinned above the agent default) | yes (probe, 2.1.316) | `added_advice` (before and now) |
+| claude-code | PreToolUse | stdout `systemMessage` | `downshift: <summary>` on a rewrite | no: shown to the user (hooks reference) | no |
+| claude-code | PreToolUse | stderr, exit 0 | correlation note, `honor=` line, `spawn` line, session-unknown warning | no: verbose view only | no |
+| claude-code | PreToolUse | stderr, exit 2 | none: the Claude Code wire never blocks | yes (hooks reference) | declared, never emitted |
+| claude-code | PostToolUse | stdout `additionalContext` | main-work nudge | yes | `added_nudge` |
+| claude-code | PostToolUse, SubagentStop | stdout `systemMessage` | child-end line | no: user only | no |
+| claude-code | PostToolUse | stdout `updatedToolOutput`, `updatedMCPToolOutput` | the compacted result, marker included | yes | `emitted_bytes` of the `post_tool_use` row, not added |
+| claude-code | SessionStart | stdout context | session-start line | yes | `added_session_start` |
+| cursor | preToolUse | stdout `agent_message` | `downshift: <summary>` on a rewrite | documented as sent to the agent; unverified live | was not; now `added_route` |
+| cursor | beforeShellExecution | stdout `agent_message` | shell advise | documented; unverified live | `added_shell_advise` (skip row) |
+| cursor | preToolUse | stderr, exit 0 | runner lines | unknown | no |
+| codex | PreToolUse | stdout `permissionDecisionReason` | none: never set | not assessed | n/a |
+| codex | PreToolUse | stderr, exit 0 | runner lines | unknown | no |
+| kiro | PreToolUse | stdout | `{}` only (observation) | n/a | n/a |
+| kiro | PreToolUse | stderr, exit 0 | runner lines | unknown (Kiro IDE) | no |
+| kirocrew | preToolUse, spawn block | stderr, exit 2 | `downshift: correlation_id=… <note>`, `Respawn this subagent with model=… (tier …)`, small-tier hint, `honor=` and `spawn` lines | yes (KiroCrew contract: stderr to the LLM) | was not; now `added_route`, every stderr byte |
+| kirocrew | preToolUse, shell advise | stderr, exit 2 | `downshift: correlation_id=… ` + advise | yes | was the advise only; now the whole stderr (about 60 bytes more) |
+| kirocrew | preToolUse | stderr, exit 0 | runner lines | no (exit 0 output is not shown) | no |
+| antigravity | hook | stdout `decision`, `overwrite` | machine fields only | no text | n/a |
+| antigravity | hook | stderr, exit 0 | runner lines | unknown | no |
+| opencode | route | stdout `reasonCode`, `action`, `model` | machine codes the plugin applies | unknown: the plugin is not in this repository; no prose | no |
+| any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
+| any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
+| any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | no: the refused row has `emitted_bytes` 0 |
+
+Unknown is not counted: a channel enters `HookContextCaps` only from the harness's own
+documentation or a probe. The last row is the compactor's (`internal/execwrap`), still
+open.
 
 `added_mcp` is the text every Downshift MCP tool result puts in the model's context
 (`providers`, `status`, `plan`, `collect`, ... one row per call, bytes only: no tool
@@ -209,23 +299,33 @@ workspace, is unverified. On Claude Code the common real case is an output above
 preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - not
-honored. Only `report` runs the check, because it reads transcripts (about 6 s). It
+honored. Only `report` runs the check, because it reads transcripts (about 6 s). A read
+that sees no transcript at all (no directory, an unreadable one, no file; a symlinked root
+is resolved first) is not a check: that harness's post-run rows keep no verdict, so they
+count as saved and read "not checked", one stderr line names the harness and the reason,
+and `data_quality.transcripts_unread` lists it. Before 2026-12-10 such a read marked every
+row `no_transcript` and subtracted it. It
 leaves its verdicts in `honor-cache.json` under the state directory: one entry per
 post-run row, keyed by a hash of the row (timestamp, harness, session, tool use, kept id,
 bytes), holding a one-letter verdict and the time checked, never a path or prompt, written
-atomically and pruned to the rows still in the log. `stats`, `session`, the session panel
+atomically and pruned to the rows still in the log. A final verdict (honored, not found)
+is sticky: a later check never replaces it, neither one that could not read the transcript
+(unverified, no transcript) nor another final one (a later read of a rotated or compacted
+transcript sees less than the first), and the report itself uses the cached final verdict
+over its fresh one (`accounting.KeepFinalVerdicts`). The cost: a classifier fix does not
+reach rows already cached; delete `honor-cache.json` to check every row again. `stats`, `session`, the session panel
 (and `--brief`) and `export` read it back with no transcript read
 (`accounting.ApplyCachedHonor`), so over the same window they show the report's net. They
 say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
 the transcripts (<when>)" when every cut in the window has a verdict (<when> is the oldest
-check), "partly checked (<when>): N of M verified" when some do, and "Not yet checked:
+check), "partly checked (<when>): N of M have a verdict" when some do, and "Not yet checked:
 post-run cuts count as saved here until `downshift report` verifies them" when none does
 (the gross figure). A row logged after the last report has no verdict, so it counts as
 saved and the state reads "partly checked" until `report` runs again. The JSON carries the
 same as `data_quality.honor_check` (`state`: `checked`, `partial`, `not_checked` or `none`;
 `post_run_cuts`, `checked`, `checked_at`, `note`); the panel also keeps `honor_checked` and
 `honor_hint`, `--brief` carries `tokens_saved_scope` and `data_quality`, and `export`
-(schema 4) carries `data_quality` (`window`, `honor_state`, `post_run_cuts`,
+(schema 5) carries `data_quality` (`window`, `honor_state`, `post_run_cuts`,
 `post_run_checked`, `checked_at`, `skipped_lines`, `failed_files`).
 
 ### Partial reads

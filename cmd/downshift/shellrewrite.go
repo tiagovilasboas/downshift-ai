@@ -85,14 +85,29 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 	if r.Rewrite != nil {
 		return r.Rewrite, true
 	}
-	// Advise path: hookrun exits 2 and writes r.Advise to stderr.
+	// Advise path: the wire answers it (exit 2 and stderr, or agent_message);
+	// the runner logs it once written (recordShellAdvised).
 	if r.Advise != "" {
-		if path, err := execwrap.SkipsPath(); err == nil {
-			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
-				Reason: execwrap.SkipAdvised, Harness: harness, Bytes: len(r.Advise), Session: sessionTag,
-			}, time.Now())
-		}
 		return shellwrap.AdviseResult{Message: r.Advise}, true
 	}
 	return nil, true
+}
+
+// recordShellAdvised writes the advised skip row of an advise answer, with the
+// n bytes of it that reached the model (wireTap.modelBytes: the whole stderr
+// on a block, wrapper prefix included, or the agent_message). Accounting reads
+// that row as added_shell_advise, once. Any other answer writes nothing.
+func recordShellAdvised[E any](harness string, ev E, out any, n int) {
+	if _, ok := out.(shellwrap.AdviseResult); !ok {
+		return
+	}
+	sessionTag := ""
+	if identified, ok := any(ev).(interface{ SessionIdentifier() string }); ok {
+		sessionTag = telemetry.HashSessionID(identified.SessionIdentifier())
+	}
+	if path, err := execwrap.SkipsPath(); err == nil {
+		_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
+			Reason: execwrap.SkipAdvised, Harness: harness, Bytes: n, Session: sessionTag,
+		}, time.Now())
+	}
 }

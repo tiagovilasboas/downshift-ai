@@ -9,8 +9,8 @@ COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out 
       subagents: model · effort · held     3 · 0 · 0 (0 guardrail)
       subagent tokens on a cheaper model   unobserved
       saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)
-   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run rows are output offered to the model: `downshift doctor` shows how many it used. Cheaper-model tokens still ran, below the session model: never added to tokens saved.
-   no events: antigravity, codex, cursor, kiro, kirocrew, opencode
+   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run cuts count only once the transcript shows the model got them (the check line below). Cheaper-model tokens still ran, below the session model: never added to tokens saved.
+   no hook events: antigravity, codex, cursor, kiro, kirocrew, opencode
 
 NEXT STEPS (the actions that would save the most here)
    Nothing to suggest: no step applies to the data in this window.
@@ -90,13 +90,13 @@ WHY SPAWNS CHANGED (retained log, since 2026-10-01)
    codex: 2 spawns
       by verdict: held_unknown 1 · kept 1
       top reasons: held_unknown:no_candidate 1 · kept 1
-   no events: antigravity, cursor, kiro, kirocrew, opencode
+   no hook events: antigravity, cursor, kiro, kirocrew, opencode
 
 MAIN SESSION MECHANICAL WORK (retained log, since 2026-10-01; read/search/shell calls a small-tier subagent could take, per harness, never added)
-   claude-code    main session: 0 read/search/shell calls, 0 on a frontier model
+   claude-code    unobserved
    cursor         unobserved
    codex          unobserved
-   kiro           main session: 0 read/search/shell calls, 0 on a frontier model
+   kiro           unobserved
    kirocrew       unobserved
    antigravity    unobserved
    opencode       unobserved
@@ -105,6 +105,6 @@ QUOTA USED PER HARNESS (retained log, since 2026-10-01)
    harness        quota used (5h · week)
    claude-code    unknown
    codex          unknown
-   no events: antigravity, cursor, kiro, kirocrew, opencode
+   no hook events: antigravity, cursor, kiro, kirocrew, opencode
 
 Planner and workers: no calls yet

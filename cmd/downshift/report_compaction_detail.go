@@ -164,10 +164,10 @@ func firstFamilies(fs []accounting.FamilyCompaction) []accounting.FamilyCompacti
 // so /4 token truncation does not skew small families.
 func cutPct(f accounting.FamilyCompaction) string {
 	if f.BaselineBytes > 0 {
-		return fmt.Sprintf("%.0f%%", 100*float64(f.SavedBytes)/float64(f.BaselineBytes))
+		return fmt.Sprintf("%.0f%%", 100*float64(f.CutBytes)/float64(f.BaselineBytes))
 	}
 	if f.RawBytes > 0 {
-		return fmt.Sprintf("%.0f%%", 100*float64(f.SavedBytes)/float64(f.RawBytes))
+		return fmt.Sprintf("%.0f%%", 100*float64(f.CutBytes)/float64(f.RawBytes))
 	}
 	if f.RawTokens <= 0 {
 		return "-"

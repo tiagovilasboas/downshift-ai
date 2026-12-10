@@ -28,12 +28,12 @@ func TestDoctorText_HomeRelativeAndFitsWidth(t *testing.T) {
 	if strings.Contains(strings.Split(out, "fix:")[0], "/Users/example") {
 		t.Fatalf("absolute home path printed:\n%s", out)
 	}
-	if !strings.Contains(out, "~/.downshift/") || !strings.Contains(out, "…") {
-		t.Fatalf("want a home-relative path, cut in the middle:\n%s", out)
+	if !strings.Contains(out, "~/.downshift/") || strings.Contains(out, "…") {
+		t.Fatalf("want a home-relative path, not cut:\n%s", out)
 	}
 	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(line, "fix:") {
-			continue // Preserve the complete command; the terminal can wrap it.
+		if strings.Contains(line, "fix:") || strings.Contains(line, "events.jsonl") {
+			continue // A fix and an over-wide path stay whole; the terminal wraps them.
 		}
 		if n := utf8.RuneCountInString(line); n > 60 {
 			t.Errorf("line is %d columns, terminal is 60: %q", n, line)
@@ -53,7 +53,7 @@ func TestDoctorText_PreservesUnicodeFix(t *testing.T) {
 }
 
 func TestDoctorText_NoWidthMeansDefault(t *testing.T) {
-	long := strings.Repeat("a", 200)
+	long := strings.TrimSpace(strings.Repeat("word ", 40))
 	rep := &doctorReport{}
 	rep.add(doctorCheck{ID: "catalog", Status: doctorOK, Detail: long})
 	var b bytes.Buffer
@@ -62,16 +62,6 @@ func TestDoctorText_NoWidthMeansDefault(t *testing.T) {
 		if n := utf8.RuneCountInString(line); n > defaultTextWidth {
 			t.Fatalf("line is %d columns, default is %d: %q", n, defaultTextWidth, line)
 		}
-	}
-}
-
-func TestMiddleTruncate(t *testing.T) {
-	if got := middleTruncate("short", 10); got != "short" {
-		t.Errorf("short text changed: %q", got)
-	}
-	got := middleTruncate("0123456789abcdefghij", 9)
-	if got != "0123…ghij" || utf8.RuneCountInString(got) != 9 {
-		t.Errorf("middleTruncate = %q", got)
 	}
 }
 
@@ -126,14 +116,32 @@ func TestDoctorJSON_UnchangedByTextOptions(t *testing.T) {
 	}
 }
 
-// A long path gives up its middle first; the words around it stay whole.
-func TestFitWords_PathBeforeProse(t *testing.T) {
-	const s = "install -m 0755 /Users/example/build/output/downshift-binary-with-a-long-name ~/go/bin/downshift"
-	got := fitWords(s, 70)
-	if utf8.RuneCountInString(got) > 70 {
-		t.Fatalf("%d runes, want at most 70: %q", utf8.RuneCountInString(got), got)
+// A long detail wraps at spaces: every word survives intact, no ellipsis, and a
+// path longer than the width stays whole.
+func TestDoctorText_WrapsNeverCuts(t *testing.T) {
+	long := "/Users/example/build/output/downshift-binary-with-a-very-long-name-that-exceeds-the-width/bin"
+	detail := "hooks are stale for " + long + " and the second path ~/go/bin/downshift differs"
+	rep := &doctorReport{home: "/Users/example", width: 50}
+	rep.add(doctorCheck{ID: "binary", Status: doctorWarn, Detail: detail,
+		Fix: "downshift setup --yes --binary " + long})
+	var b bytes.Buffer
+	rep.writeText(&b, false, false)
+	out := b.String()
+	if strings.Contains(out, "…") {
+		t.Fatalf("text was cut:\n%s", out)
 	}
-	if !strings.HasPrefix(got, "install -m 0755 ") || !strings.HasSuffix(got, " ~/go/bin/downshift") {
-		t.Errorf("prose or the short path was cut: %q", got)
+	flat := strings.Join(strings.Fields(out), " ")
+	for _, w := range strings.Fields(strings.ReplaceAll(detail, "/Users/example/", "~/")) {
+		if !strings.Contains(flat, w) {
+			t.Errorf("word %q lost:\n%s", w, out)
+		}
+	}
+	if !strings.Contains(out, "fix: downshift setup --yes --binary "+long+"\n") {
+		t.Errorf("fix altered:\n%s", out)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if n := utf8.RuneCountInString(line); n > 50 && len(strings.Fields(line)) > 2 && !strings.Contains(line, "fix:") {
+			t.Errorf("multi-word line of %d columns: %q", n, line)
+		}
 	}
 }

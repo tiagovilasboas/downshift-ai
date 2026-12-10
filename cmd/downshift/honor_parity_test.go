@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -16,11 +17,24 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 )
 
-// seedPostRunLog writes post-run cuts of two sessions; no transcript exists on
-// the test HOME, so the real check leaves them all unverified.
+// seedPostRunLog writes post-run cuts of two sessions. The test HOME holds one
+// transcript of another session, so the real check reads it and leaves every
+// cut unverified (its session transcript is not there). With no transcript at
+// all the cuts would stay unchecked instead.
 func seedPostRunLog(t *testing.T) {
 	t.Helper()
 	endEnv(t)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(home, ".claude", "projects", "p")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "other-session.jsonl"), []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	path, err := execwrap.EventsPath()
 	if err != nil {
 		t.Fatal(err)

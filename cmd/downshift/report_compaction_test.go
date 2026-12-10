@@ -153,7 +153,7 @@ func TestReport_JSONCarriesCompactionLead(t *testing.T) {
 func TestCutPctUsesBytesNotTruncatedTokens(t *testing.T) {
 	// 7 raw bytes, 4 saved bytes -> 57% on bytes, whereas /4 tokens (1/1) would report 100%.
 	got := cutPct(accounting.FamilyCompaction{
-		Family: "git-status", RawTokens: 1, AvoidedTokens: 1, RawBytes: 7, SavedBytes: 4,
+		Family: "git-status", RawTokens: 1, AvoidedTokens: 1, RawBytes: 7, CutBytes: 4,
 	})
 	if got != "57%" {
 		t.Fatalf("cutPct = %q, want 57%%", got)

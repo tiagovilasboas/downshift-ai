@@ -44,7 +44,7 @@ func TestNextStepsInReportTextMarkdownAndJSON(t *testing.T) {
 	}
 	md := runReportOut(t)
 	head, _, _ := strings.Cut(md, "## Compaction savings per harness")
-	if !strings.Contains(head, "## Next steps\n\n1. claude-code: "+chainStepText) || !strings.Contains(head, "30 calls, measured here, no token estimate") {
+	if !strings.Contains(head, "## Next steps\n\n1. claude-code: "+chainStepText) || !strings.Contains(head, "30 calls, measured here; token saving not measured") {
 		t.Errorf("markdown block missing or not before the Compactor section:\n%s", head)
 	}
 	var out struct {
