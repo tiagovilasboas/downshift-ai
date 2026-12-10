@@ -17,7 +17,8 @@
 //	   import core either: router values reach it through telemetry/fromcore,
 //	   the one telemetry package that imports core.
 //	L3 internal/accounting                    Compute; its direct imports are
-//	   telemetry, execwrap and catalog, and its closure never reaches an
+//	   telemetry, execwrap, catalog and the leaves tokencalib and
+//	   fixedcontext, and its closure never reaches an
 //	   adapter (TestLayerDirectImports, rules table).
 //	L4 cmd/downshift report.go and sessionpanel.go  surfaces; they must
 //	   import accounting (TestSurfacesImportAccounting) and must not add up

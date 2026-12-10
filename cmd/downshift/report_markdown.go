@@ -33,6 +33,9 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 		fmt.Fprintf(w, "_Added context: %d bytes (~%s tokens) Downshift put in the model's context, already subtracted. Gross cut %d bytes, read back %d, net %d._\n\n",
 			n, readout.ShortTokens(c.AddedTokens), c.GrossCutBytes, c.RetrievedBytes, c.SavedBytes)
 	}
+	for _, e := range out.ToolDeny {
+		fmt.Fprintf(w, "_%s._\n\n", toolDenyText(e))
+	}
 	fmt.Fprintln(w)
 	printCompactionDetailMarkdown(w, out.CompactionDetail)
 	readout.PrintRoutingSectionMarkdown(w, out.Report.Routing)

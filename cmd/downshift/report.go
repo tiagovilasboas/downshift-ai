@@ -99,6 +99,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	nums := accounting.Compute(events, execEvents, scope)
 
 	data := buildReportOut(events, execEvents, nums, days, scope)
+	if home, err := os.UserHomeDir(); err == nil {
+		data.ToolDeny = toolDenyEstimates(home, days, time.Now(), scope.Calibration)
+	}
 
 	if styledReportWanted && !asJSON && !asText {
 		if err := showStyledReport(styledReportData(data, events, days, scope)); err == nil {
@@ -135,6 +138,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// appended here rather than inside readout.PrintReport.
 	fmt.Fprintf(stdout, "\n📦 COMPACTOR (%s)\n", nums.Scope.Label())
 	fmt.Fprintf(stdout, "   %s\n", nums.Display.Compactor)
+	for _, e := range data.ToolDeny {
+		fmt.Fprintf(stdout, "   %s\n", toolDenyText(e))
+	}
 	printCompactionDetailText(stdout, data.CompactionDetail)
 	printEfficiencyText(stdout, data.Efficiency)
 	printOutcomeOriginText(stdout, data.Report.OutcomeMatrix)
@@ -180,6 +186,9 @@ type reportOut struct {
 	Efficiency accounting.Efficiency `json:"efficiency"`
 	// Adoption is the MCP plan and delegate calls over the window (counts only).
 	Adoption accounting.Adoption `json:"adoption"`
+	// ToolDeny is, per harness with a tool deny switch, the estimated cache
+	// reads the denied tools avoided. Estimated, never in a total.
+	ToolDeny []accounting.ToolDenyEstimate `json:"tool_deny_estimated"`
 }
 
 // buildReportOut assembles every section of the report from the logs, for
@@ -203,5 +212,6 @@ func buildReportOut(events []telemetry.Event, execEvents []execwrap.Event, nums 
 		MainSessionWork: mainWork, CompactionDetail: detail, Efficiency: efficiency,
 		Adoption: accounting.BuildAdoption(events, scope),
 		Summary:  buildPaneRows(events, execEvents, scope),
+		ToolDeny: []accounting.ToolDenyEstimate{},
 	}
 }
