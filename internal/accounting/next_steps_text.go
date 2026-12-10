@@ -97,7 +97,7 @@ func effortStep(f EffortFact) (NextStep, bool) {
 	case f.SmallHigh > 0:
 		return NextStep{
 			ID: StepEffort, Harness: f.Harness,
-			Title: fmt.Sprintf("%s: %d of %d child runs on a small-tier model ran at medium effort or higher; choose `low` for mechanical spawns through the per-call effort or the agent definition's effort, Downshift never lowers it for you",
+			Title: fmt.Sprintf("%s: %d of %d child runs on a small-tier model ran at medium effort or higher; choose `low` for mechanical spawns through the per-call effort or the agent definition's effort; Downshift applies the effort the orchestrator asks for and never lowers it itself",
 				f.Harness, f.SmallHigh, f.Small),
 			Gain: effortStudyGain + ", " + BasisStudy + ", not this machine's saving", Unit: "billable tokens (study)",
 			Basis: BasisStudy, Evidence: EffortEvidence, Estimate: true,

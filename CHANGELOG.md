@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Telemetry: a decision row no longer records the tier's planned effort as the child's final effort when the adapter wrote none; it records `unknown`. Affects harnesses that cannot apply an effort and every Claude Code row from before 0.32.0.
 - The exec log reader no longer stops at a line over 64 KiB or at an unreadable file, which dropped every newer row; it skips over-long (1 MiB) and malformed lines, keeps reading, and every surface that prints totals says when lines were skipped or a file could not be read (`data_quality.log_read`).
 - A repeated Read of a file that was middle-cut is cut again; it no longer answers "unchanged, already read" for lines the model never received.
 - MCP doc dedup compares content, not only tool and arguments, before answering "already loaded".
