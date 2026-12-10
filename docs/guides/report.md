@@ -167,7 +167,8 @@ chat renders. Under the Compactor figures, each harness gets its own block:
   fixed 4 only when there is no calibration yet; the caption says which). The avoided column is
   gross: it does not subtract what `retrieve` read back or unproven post-run cuts, so it can
   exceed the net figure in the Summary. Direct runs (`downshift compact` by hand) are their own
-  `direct` block, not part of a harness.
+  `direct` block, not part of a harness; the Summary headline includes them and says how much
+  came from them.
 - **Not compacted**: why a wrapped command's output went through whole: the output shape was not
   recognized, the output was already short, the command failed (its output is kept whole), or the
   reason was not recorded.

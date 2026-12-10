@@ -59,12 +59,14 @@ type Numbers struct {
 	// Routing is, per harness, the billable tokens that ran below the session
 	// model, from readout.RoutingTokens over the scoped events. No total.
 	Routing readout.RoutingView `json:"routing"`
-	// Compactor is the shell-output compression over the same scope: the runs
-	// a harness hook routed or a session owns. Direct runs are never in it.
+	// Compactor is every cut Downshift made over the same scope: the runs a
+	// harness hook routed or a session owns and the direct runs. The one net
+	// headline.
 	Compactor Compactor `json:"compactor"`
-	// Direct is the direct runs of the scope (isDirectExec: a typed or scripted
-	// `downshift compact` with no hook), totalled apart and never added to
-	// Compactor, the ledger or TokensSavedEstimate. A session scope has none.
+	// Direct is the part of Compactor that came from direct runs
+	// (isDirectExec: a typed or scripted `downshift compact` with no hook): an
+	// "of which", already inside Compactor, the ledger and
+	// TokensSavedEstimate. A session scope has none.
 	Direct Compactor `json:"direct"`
 	// ModelSwitched and EffortChanged split the spawns Downshift changed.
 	ModelSwitched int `json:"model_switched"`
@@ -178,8 +180,8 @@ func computeApplied(events []telemetry.Event, scopedExec []execwrap.Event, scope
 	n := Numbers{Scope: withSince(scope, scoped, scopedExec)}
 	n.Routing = routingForScope(scoped, events, scope)
 	n.ModelSwitched, n.EffortChanged, n.Held, n.HeldGuardrail, n.UpshiftNotApplied = countSpawns(scoped)
-	hook, direct := splitDirect(scopedExec)
-	n.Compactor, n.Direct = compactorTotals(hook, scope.Calibration), compactorTotals(direct, scope.Calibration)
+	_, direct := splitDirect(scopedExec)
+	n.Compactor, n.Direct = compactorTotals(scopedExec, scope.Calibration), compactorTotals(direct, scope.Calibration)
 	n.TokensSavedEstimate = readout.TokensSavedEstimate(n.Compactor.Tokens)
 	n.workers = workerTokensOf(scoped)
 	n.Ledger = ledgerOf(n)

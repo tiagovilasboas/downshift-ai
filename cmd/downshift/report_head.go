@@ -57,7 +57,7 @@ func headCompactor(out reportOut) []string {
 	if shown := c.ShownBytes(); shown > 0 {
 		cut = fmt.Sprintf("%.0f%% of what the harnesses show by default cut (%s of %s)", 100*float64(c.SavedBytes)/float64(shown), humanBytes(c.SavedBytes), humanBytes(shown))
 	}
-	line := fmt.Sprintf("Compactor, across harnesses: %s tokens saved, %s; %d runs, %d compacted.",
+	line := fmt.Sprintf("Compactor, all runs: %s tokens saved, %s; %d runs, %d compacted.",
 		readout.ShortTokens(c.Tokens), cut, c.Commands, c.Compacted)
 	if b := accounting.BaselineText(c); b != "" {
 		line += " " + strings.ToUpper(b[:1]) + b[1:] + "."
@@ -67,14 +67,11 @@ func headCompactor(out reportOut) []string {
 
 // headFamilies names the families that avoided the most tokens, summed over
 // harnesses. These are gross figures from the per-family rows (before read-back
-// and unproven post-run cuts are subtracted), hook runs only, so they do not add
+// and unproven post-run cuts are subtracted), direct runs included, so they do not add
 // up to the net headline above.
 func headFamilies(out reportOut) []string {
 	sum := map[string]int64{}
 	for _, h := range out.CompactionDetail.Harnesses {
-		if h.Harness == accounting.DirectHarness {
-			continue
-		}
 		for _, f := range h.Families {
 			if f.AvoidedTokens > 0 {
 				sum[f.Family] += f.AvoidedTokens
@@ -101,7 +98,7 @@ func headFamilies(out reportOut) []string {
 	for i, n := range names {
 		parts[i] = fmt.Sprintf("%s %s", n, readout.ShortTokens(sum[n]))
 	}
-	return []string{"Top command families by gross tokens avoided (before read-back and unverified cuts, hook runs only): " + strings.Join(parts, ", ") + "."}
+	return []string{"Top command families by gross tokens avoided (before read-back and unverified cuts, direct runs included): " + strings.Join(parts, ", ") + "."}
 }
 
 func headRouting(out reportOut) []string {

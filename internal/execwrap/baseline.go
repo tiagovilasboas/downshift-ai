@@ -11,6 +11,9 @@ const (
 	EntryPostToolUse = "post_tool_use"
 )
 
+// HarnessUnknown is the Harness of a direct run that named none.
+const HarnessUnknown = "unknown"
+
 // EntryDirect is the Entry of a run `downshift compact` got with no hook
 // session: the agent or the user typed it.
 const EntryDirect = "direct"
@@ -77,26 +80,6 @@ func (e Event) DeliveredBy() string {
 		return DeliveryOther
 	}
 	return DeliveryShell
-}
-
-// ApplyOutputCaps sets Limit on every row from its harness's limits for the
-// row's delivery kind and exit class (success when ExitClassZero, else
-// failure; a legacy row with no class counts as success, as in Summary); a row no harness tool delivered gets none. evs is modified in
-// place and returned.
-func ApplyOutputCaps(evs []Event, caps OutputCaps) []Event {
-	for i := range evs {
-		evs[i].Limit = OutputLimit{}
-		kind := evs[i].DeliveredBy()
-		if kind == "" {
-			continue
-		}
-		set := caps[evs[i].Harness][kind]
-		evs[i].Limit = set.Failure
-		if evs[i].ExitClass == ExitClassZero || evs[i].ExitClass == "" {
-			evs[i].Limit = set.Success
-		}
-	}
-	return evs
 }
 
 // BaselineBytes is what the harness would have shown the model with no

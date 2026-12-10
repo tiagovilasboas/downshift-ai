@@ -31,12 +31,15 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   and sources per harness: [harness-matrix.md](harness-matrix.md#default-output-limits).
   It applies to rows a harness's shell tool would have delivered: pre-run
   rewrite and post-run shell rows, and direct runs (`downshift compact` typed
-  inside a harness's shell tool) whose row names a harness with a known limit.
-  A direct run with no known harness, Read, search and MCP rows, added context
-  and retrieve rows are measured against their raw output. What Downshift
-  prints through the shell tool meets the same limit (`Event.SeenBytes`): an
-  emitted output over the inline limit is seen as the harness's overflow, so a
-  large passthrough is neither a cut nor extra context. The
+  inside a harness's shell tool). A direct run that names no harness gets the
+  strictest shell limit any harness declares. Post-run Read, search and MCP
+  rows get their harness's limit for that kind where one is declared; on
+  Claude Code none is, because its post-run hook gets those results after
+  Claude Code's own limits. Added context and retrieve rows are measured
+  against their raw output. What Downshift prints through the shell tool meets
+  the same limit (`Event.SeenBytes`): an emitted output over the inline limit
+  is seen as the harness's overflow, so a large passthrough is neither a cut
+  nor extra context. The
   limit is applied when the log is read, so old rows are corrected too; a user
   who raised `BASH_MAX_OUTPUT_LENGTH` or `bashOutputMaxChars` is still measured
   against the default, and the text says "harness default".
@@ -201,7 +204,7 @@ are netted in the totals and appear in neither.
 | `hook` | the pre-run hook wrapped the command (`--session=` set by the adapter) |
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
-| `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (apart from the headline) and files under `no_harness_env` |
+| `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
 | `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (apart from the headline) and files under `no_harness_env` |
 | absent | written before the field existed |
 

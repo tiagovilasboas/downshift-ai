@@ -1027,6 +1027,16 @@
       "ToolDenyUserFile": "",
       "ToolDenyProtected": null,
       "OutputCaps": {
+        "other": {
+          "Success": {
+            "InlineBytes": 48000,
+            "OverflowBytes": 48000
+          },
+          "Failure": {
+            "InlineBytes": 48000,
+            "OverflowBytes": 48000
+          }
+        },
         "shell": {
           "Success": {
             "InlineBytes": 40000,
@@ -1248,6 +1258,36 @@
       "ToolDenyUserFile": "",
       "ToolDenyProtected": null,
       "OutputCaps": {
+        "other": {
+          "Success": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          },
+          "Failure": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          }
+        },
+        "read": {
+          "Success": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          },
+          "Failure": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          }
+        },
+        "search": {
+          "Success": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          },
+          "Failure": {
+            "InlineBytes": 51200,
+            "OverflowBytes": 51200
+          }
+        },
         "shell": {
           "Success": {
             "InlineBytes": 51200,

@@ -26,7 +26,7 @@ func TestRecordMCPCutWritesOneRow(t *testing.T) {
 		t.Fatalf("row = %+v", ev)
 	}
 	n := accounting.Compute(nil, evs, accounting.Scope{Kind: accounting.ScopeAll})
-	if n.Compactor.Commands != 0 || n.Direct.Commands != 1 || n.Direct.SavedBytes != 3955 {
+	if n.Compactor.Commands != 1 || n.Direct.Commands != 1 || n.Direct.SavedBytes != 3955 {
 		t.Fatalf("headline = %+v, direct = %+v", n.Compactor, n.Direct)
 	}
 }
