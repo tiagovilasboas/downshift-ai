@@ -4,6 +4,9 @@
 package postrun
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
 	"os"
 	"time"
 
@@ -12,10 +15,26 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 )
 
-// readCut is what the read-dedup record of a file remembers about its last
+const (
+	// readCutSubdir holds one record per (session, agent, file) of the last
+	// Read middle-cut, apart from the read-dedup records so the 10-minute
+	// dedup window does not drop it.
+	readCutSubdir = "read-cuts"
+	// readCutTTL is how long a cut stays nettable: no harness tells the hook
+	// when a session ends, so the record outlives any working session (a
+	// resumed one included) and the file count cap (readDedupMaxFiles, oldest
+	// first) bounds the store. Each record is a few hundred bytes.
+	readCutTTL = 30 * 24 * time.Hour
+	// readCutHashMax is the largest file whose content is hashed to tell a
+	// touched-but-unchanged file from a changed one; above it a changed mtime
+	// alone stops the netting.
+	readCutHashMax = 8 << 20
+)
+
+// readCut is what the read-cuts record of a file remembers about its last
 // middle-cut, so a later Read(offset, limit) of the omitted lines can be netted
-// against the cut as `downshift retrieve` is. File line numbers, no content, no
-// path (the record is keyed by a hash of session and path, as before).
+// against the cut as `downshift retrieve` is. File line numbers and a content
+// hash, no content, no path (the record is keyed by a hash of session and path).
 type readCut struct {
 	ID      string `json:"id"`
 	First   int    `json:"first"` // first omitted file line
@@ -24,11 +43,13 @@ type readCut struct {
 	Netted  int64  `json:"netted"`
 	MTime   int64  `json:"mtime"`
 	Size    int64  `json:"size"`
+	Hash    string `json:"hash,omitempty"` // sha256 of the file at the cut, "" above readCutHashMax
 	At      int64  `json:"at"`
 }
 
-// recordReadCut stores the range a Read cut omitted next to the file's
-// read-dedup record. Any failure records nothing.
+// recordReadCut stores the range a Read cut omitted in the file's read-cuts
+// record, replacing an earlier cut of the same file. Any failure records
+// nothing.
 func recordReadCut(in hookport.ToolOutput, o Options, id string, headCount, tailCount int, spans []lineSpan) {
 	defer func() { _ = recover() }()
 	sess := seenSession(o, in.Session)
@@ -36,7 +57,7 @@ func recordReadCut(in hookport.ToolOutput, o Options, id string, headCount, tail
 	if !ok || sess == "" {
 		return
 	}
-	dir, err := paths.Join(readDedupSubdir)
+	dir, err := paths.Join(readCutSubdir)
 	if err != nil {
 		return
 	}
@@ -51,19 +72,17 @@ func recordReadCut(in hookport.ToolOutput, o Options, id string, headCount, tail
 		ID: id, First: start + headCount, Last: start + tailIdx - 1,
 		Omitted: int64(spans[tailIdx].start - spans[headCount].start),
 		MTime:   info.ModTime().UnixNano(), Size: info.Size(), At: now.UnixNano(),
+		Hash: fileContentHash(path, info.Size()),
 	}
 	key := dedupKeyPath(dir, sess+agentScope(o.Agent), path, 0, 0)
-	snap := readSnapshot{MTime: cut.MTime, Size: cut.Size}
-	if prev, hit := readDedupSnapshot(key, readDedupTTL, now); hit && prev.MTime == cut.MTime && prev.Size == cut.Size {
-		snap = prev
-	}
-	snap.At, snap.Cut = cut.At, cut
-	writeDedupSnapshot(key, snap, now)
+	writeDedupSnapshot(key, readSnapshot{MTime: cut.MTime, Size: cut.Size, At: cut.At, Cut: cut}, now)
+	pruneDedupDir(dir, key, readCutTTL, now)
 }
 
 // netReadBack records, through the retrieval log `downshift retrieve` writes,
 // the bytes a Read(offset, limit) delivered from the range an earlier cut of
-// the same file omitted in this session. The delivered bytes are apportioned by
+// the same file omitted in this session, however long ago, while the file is
+// unchanged (same size, and same mtime or same content hash). The delivered bytes are apportioned by
 // line count to the lines inside the omitted range (the store knows the range,
 // not each line's size) and the running total is capped at the cut's omitted
 // bytes, so the netting never exceeds what the cut saved. Fail open: any error
@@ -75,22 +94,18 @@ func netReadBack(in hookport.ToolOutput, o Options) {
 	if !ok || sess == "" || (offset <= 0 && limit <= 0) || in.Content == "" {
 		return
 	}
-	dir, err := paths.Join(readDedupSubdir)
+	dir, err := paths.Join(readCutSubdir)
 	if err != nil {
 		return
 	}
 	now := time.Now()
 	key := dedupKeyPath(dir, sess+agentScope(o.Agent), path, 0, 0)
-	snap, hit := readDedupSnapshot(key, readDedupTTL, now)
-	if !hit || snap.Cut == nil {
+	snap, hit := readDedupSnapshot(key, readCutTTL, now)
+	if !hit || snap.Cut == nil || snap.Cut.Netted >= snap.Cut.Omitted {
 		return
 	}
 	cut := snap.Cut
-	if age := now.Sub(time.Unix(0, cut.At)); age < 0 || age > readDedupTTL || cut.Netted >= cut.Omitted {
-		return
-	}
-	info, err := os.Stat(path)
-	if err != nil || info.ModTime().UnixNano() != cut.MTime || info.Size() != cut.Size {
+	if !cutFileUnchanged(path, cut) {
 		return
 	}
 	lines := countLines(in.Content)
@@ -106,4 +121,35 @@ func netReadBack(in hookport.ToolOutput, o Options) {
 	cut.Netted += n
 	execwrap.RecordRetrievalMeta(cut.ID, o.Session, int(n), execwrap.RetrievalMeta{Tool: "read", Family: string(FamilyReadTool)}, now)
 	writeDedupSnapshot(key, snap, time.Unix(0, snap.At))
+}
+
+// cutFileUnchanged reports whether the file still holds the text the cut was
+// taken from: same size, and same mtime or (a touched file) same content hash.
+func cutFileUnchanged(path string, cut *readCut) bool {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() || info.Size() != cut.Size {
+		return false
+	}
+	if info.ModTime().UnixNano() == cut.MTime {
+		return true
+	}
+	return cut.Hash != "" && fileContentHash(path, info.Size()) == cut.Hash
+}
+
+// fileContentHash is the hex sha256 of a file's bytes, "" when the file is
+// larger than readCutHashMax or cannot be read. Only the hash is ever stored.
+func fileContentHash(path string, size int64) string {
+	if size > readCutHashMax {
+		return ""
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, io.LimitReader(f, readCutHashMax+1)); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }

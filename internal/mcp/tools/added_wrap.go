@@ -13,9 +13,24 @@ import (
 // context wrapper leaves it out.
 const RetrieveTool = "retrieve"
 
-// AddedFunc receives the tool name and the byte length of one result a tool
+// AddedFunc receives the tool name, the calling client's name (clientInfo.name,
+// "" when the client sent none) and the byte length of one result a tool
 // returned to the model.
-type AddedFunc func(tool string, n int)
+type AddedFunc func(tool, client string, n int)
+
+type clientKey struct{}
+
+// WithClient returns ctx carrying the MCP client name the transport read from
+// the request, so the added-context wrapper can name the caller.
+func WithClient(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, clientKey{}, name)
+}
+
+// ClientFrom is the client name WithClient stored, "" when none.
+func ClientFrom(ctx context.Context) string {
+	name, _ := ctx.Value(clientKey{}).(string)
+	return name
+}
 
 // WithAdded wraps every tool except retrieve so that each call reports the
 // bytes it returned (the result text, or the error message the model reads
@@ -40,7 +55,7 @@ func WithAdded(ts []Tool, record AddedFunc) []Tool {
 				n = len(err.Error())
 			}
 			if n > 0 {
-				record(name, n)
+				record(name, ClientFrom(ctx), n)
 			}
 			return res, err
 		}

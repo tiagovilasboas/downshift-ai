@@ -105,7 +105,7 @@ func honorRowsOf(rows []execwrap.Event) []postrun.HonorRow {
 	out := make([]postrun.HonorRow, 0, len(rows))
 	for _, ev := range rows {
 		at, _ := time.Parse(time.RFC3339, ev.TS) // zero when unparsable: unverified
-		out = append(out, postrun.HonorRow{KeptID: ev.Kept, ToolUse: ev.ToolUse, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, Session: ev.Session, At: at})
+		out = append(out, postrun.HonorRow{KeptID: ev.Kept, ToolUse: ev.ToolUse, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, BaselineBytes: ev.BaselineBytes(), Session: ev.Session, At: at})
 	}
 	return out
 }
