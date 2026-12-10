@@ -148,6 +148,9 @@ type Event struct {
 	// by default, for the row's exit class. Set when the log is read
 	// (ApplyOutputCaps), never written; zero means none known. See BaselineBytes.
 	Limit OutputLimit `json:"-"`
+	// Burst is the row's share of a burst of direct runs one shell call
+	// made (ApplyBurstShares); nil for a run measured alone. Never written.
+	Burst *BurstShare `json:"-"`
 }
 
 // NetSavedBytes is what the run saved after the agent read part of the raw

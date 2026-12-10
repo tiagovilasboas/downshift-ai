@@ -86,6 +86,9 @@ func (e Event) DeliveredBy() string {
 // Downshift: the raw output when it fits the row's Limit (or no limit is
 // known), else the overflow the harness shows instead (a preview or excerpt).
 func (e Event) BaselineBytes() int64 {
+	if e.Burst != nil {
+		return e.Burst.Baseline
+	}
 	l := e.Limit
 	if l.InlineBytes <= 0 || e.RawBytes <= l.InlineBytes || e.DeliveredBy() == "" {
 		return e.RawBytes
@@ -102,6 +105,9 @@ func (e Event) BaselineBytes() int64 {
 // output over the inline limit is seen as the harness's overflow. A post-run
 // cut replaces the tool result and is seen whole.
 func (e Event) SeenBytes() int64 {
+	if e.Burst != nil {
+		return e.Burst.Seen
+	}
 	l := e.Limit
 	if e.Entry == EntryPostToolUse || l.InlineBytes <= 0 || e.EmittedBytes <= l.InlineBytes || e.DeliveredBy() == "" {
 		return e.EmittedBytes

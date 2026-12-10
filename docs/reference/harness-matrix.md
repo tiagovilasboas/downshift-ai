@@ -146,7 +146,7 @@ The shell limit applies to the rows a harness's shell tool would have
 delivered: a pre-run rewrite (`entry: hook`), a direct run (`entry: direct`; a
 legacy row with no entry is one or the other) and a post-run shell row. A direct
 run that names no harness gets the strictest shell limit any harness declares
-(today Claude Code's), the smallest saving it could have made. Post-run Read,
+(today Claude Code's), the smallest saving it could have made. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Post-run Read,
 search and MCP rows get their harness's limit for that kind where one is
 declared (Codex MCP, OpenCode). `context_compress`, Downshift's own MCP cuts,
 added context and retrieve rows are not adjusted. What Downshift
