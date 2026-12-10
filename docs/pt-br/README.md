@@ -52,8 +52,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.31.5
+## Novo na v0.32.0
 
+- **Bloqueie as ferramentas que você nunca usa (`#415`, `#417`)**: o `downshift tools deny-unused` lista as ferramentas embutidas que as suas sessões carregam mas nunca chamam, com os tokens por turno, e só as põe na lista de bloqueio do Claude Code depois de um sim. O `downshift doctor` avisa quando há alguma. Num estudo pré-registrado, bloquear 20 ferramentas não usadas cortou 32,8% [25,8%, 39,3%] das leituras de cache com a mesma aceitação; os tokens faturáveis não mudaram ([estudo](../evidence/tools-deny-study-2026-12-09.md)).
+- **Economia do bloqueio no relatório (`#419`)**: o `downshift report` mostra as leituras de cache que as ferramentas bloqueadas evitaram, marcadas como estimativa e fora dos totais medidos.
+- **Effort respeita o orquestrador (`#414`)**: no Claude Code, o Downshift aplica o effort que o orquestrador pediu e nunca o sobe. Um estudo mediu effort `low` contra `medium`: 8,2% [3,1%, 12,8%] menos tokens faturáveis com a mesma aceitação em duas tarefas ([estudo](../evidence/effort-study-2026-12-10.md)).
 - **Só conta corte comprovado (`#405`)**: o `downshift report` deixa fora da economia líquida o corte pós-execução que o transcript do harness não mostra ter chegado ao modelo, e mostra o resto à parte com o motivo: sem chave (registros antigos) ou sem transcript (sessão fora desta máquina). Num log de 30 dias isso tirou 408 KB (cerca de 1,7%) da economia líquida.
 - **Leituras grandes de arquivo cortadas (`#403`)**: um `cat`, `sed -n` ou `git show <rev>:<path>` grande rodado via `downshift compact` é cortado depois que o CCR guardou o original, e o `downshift retrieve` devolve o arquivo idêntico byte a byte. Uma leitura de 121 KB caiu para 3,6 KB, contada em `file-read` no `downshift report`.
 - **Report mostra a versão (`#401`)**: o `downshift report` diz qual build o gerou, com `version` e `commit` no `--json`.
@@ -81,7 +84,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.31.5](../releases/v0.31.5.md)
+[Notas da v0.32.0](../releases/v0.32.0.md)
 
 ## Novo na v0.25.0
 

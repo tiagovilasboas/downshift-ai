@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-10
+
+### Added
+
+- `downshift tools deny-unused [--scope local|user] [--harness NAME] [--dry-run] [--yes] [--json]`: lists the built-in tools loaded but never called in the last sessions (at least 10), with tokens per turn and a diff of the settings file, and appends them to the harness deny list only after a yes. Append-only, backup before write, linked targets refused (`#415`).
+- `downshift doctor` fixed-context rows: the context each session starts with, and an `unused-tools` row that warns with a fix (`downshift tools deny-unused --dry-run`, then `--yes`) when an unused tool is not yet denied (`#413`, `#417`).
+- `downshift report` estimates the cache reads avoided by denied built-in tools (`tool_deny_estimated` in `--json`), labelled as an estimate and kept out of billable, compactor, routing and period totals (`#419`).
+- Evidence: [tools-deny study](docs/evidence/tools-deny-study-2026-12-09.md) (cache reads −32.8% [25.8%, 39.3%], billable unchanged) and [effort study](docs/evidence/effort-study-2026-12-10.md) (`low` vs `medium`: billable −8.2% [3.1%, 12.8%]).
+
 ### Changed
 
 - Claude Code: Downshift now applies effort through `updatedInput.effort` and respects the orchestrator's choice. It never raises a requested effort, lowers it only when the target model cannot run it, and writes none when none was requested, so the child inherits the session's. It no longer picks an effort by tier there, including on the mod entry. Codex keeps its tier effort but no longer raises a requested one. SubagentStop's `effort.level` is recorded as the child's final effort.
