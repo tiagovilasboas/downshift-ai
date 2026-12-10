@@ -55,7 +55,12 @@ func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
 
 // Quality is the JSON block and note lines of the view's figures.
 func (v execView) Quality(window string) accounting.DataQuality {
-	return accounting.DataQualityOf(v.Honor, v.Read, window)
+	q := accounting.DataQualityOf(v.Honor, v.Read, window)
+	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
+	if note := accounting.AddedLoggedFromNote(q.AddedLoggedFrom); note != "" {
+		q.Notes = append(q.Notes, note)
+	}
+	return q
 }
 
 // printNotes prints the check state and partial-read lines under a surface's
