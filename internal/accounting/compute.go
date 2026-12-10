@@ -94,8 +94,10 @@ type Compactor struct {
 	// notes, the nudge, the session-start line, the shell advise block), and
 	// AddedTokens the same at the scope's ratio. SavedBytes and Tokens are
 	// already net of it and may be negative.
-	AddedBytes  int64 `json:"added_bytes,omitempty"`
-	AddedTokens int64 `json:"added_tokens,omitempty"`
+	AddedBytes int64 `json:"added_bytes,omitempty"`
+	// AddedByKind is AddedBytes by the entry that wrote it (added_mcp, ...).
+	AddedByKind map[string]int64 `json:"added_by_kind,omitempty"`
+	AddedTokens int64            `json:"added_tokens,omitempty"`
 	// GrossCutBytes is the cut before read-back, added context, cuts the
 	// harness did not honor and cuts the check could not confirm: SavedBytes +
 	// RetrievedBytes + AddedBytes + NotHonoredBytes + UnverifiedBytes.

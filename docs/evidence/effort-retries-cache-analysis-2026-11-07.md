@@ -2,6 +2,12 @@
 
 # Evaluation of reasoning effort, retry strategies, quality, and prompt caching (2026-11-07)
 
+> Update 2026-12-10: this analysis is dated and left as written. Since then Claude Code applies a requested effort
+> through the hook: `ClaudeCodeCaps` in `internal/core/capabilities.go` now has `CanApplyEffort: true`, so the
+> `CanApplyEffort: false` row for Claude Code below is out of date. Downshift applies the effort the orchestrator asked
+> for and never raises it. What choosing `low` over `medium` saves was measured in
+> [effort-study-2026-12-10.md](effort-study-2026-12-10.md).
+
 Downshift by Tiago Vilas Boas · https://github.com/tiagovilasboas/downshift-ai
 
 What this document establishes: a systematic evaluation of Anthropic's official optimization recommendations

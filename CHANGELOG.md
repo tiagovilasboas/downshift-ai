@@ -9,8 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The results of Downshift's own MCP tools (for example `providers` before each spawn) are logged as added context (`added_mcp`) and subtracted from net savings; `retrieve` is left out because its read-back is already netted. The added-context line names each kind (`added_by_kind` in `--json`).
+- A `Read(offset, limit)` that brings back lines an earlier cut of the same file omitted, in the same session within 10 minutes, is netted like a `downshift retrieve`, never by more than the cut saved.
+- README evidence table leads with the three December whole-session results, each with its study's caveat.
+
 ### Fixed
 
+- A repeated Read of a file that was middle-cut is cut again; it no longer answers "unchanged, already read" for lines the model never received.
+- MCP doc dedup compares content, not only tool and arguments, before answering "already loaded".
 - `downshift report`: direct runs (`downshift compact` called by hand) no longer leak into per-harness figures. The family detail, the styled card (`tokens_by_harness`, `compaction_by_harness`), `--daily` and `--history` now keep them in their own `direct` group, as the per-harness row and the headline already did. On one 30-day log the claude-code family total went from 44.3M to 14.3M tokens, the same as the headline's source.
 - `downshift report` Summary: the family line is labelled as gross and hook runs only, so it no longer reads as part of the net headline. The family captions name the calibrated bytes-per-token ratio the figures use, not "bytes / 4".
 - `downshift doctor` unused-tools row: the fix names `--scope user`, the scope that matches the row's evidence (all sessions). A read cut short by the time budget is reported as partial and judges no tool unused.

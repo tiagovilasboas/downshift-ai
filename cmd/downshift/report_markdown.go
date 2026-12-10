@@ -30,8 +30,8 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	}
 	if n := out.Numbers.Compactor.AddedBytes; n > 0 {
 		c := out.Numbers.Compactor
-		fmt.Fprintf(w, "_Added context: %d bytes (~%s tokens) Downshift put in the model's context, already subtracted. Gross cut %d bytes, read back %d, net %d._\n\n",
-			n, readout.ShortTokens(c.AddedTokens), c.GrossCutBytes, c.RetrievedBytes, c.SavedBytes)
+		fmt.Fprintf(w, "_Added context: %d bytes%s (~%s tokens) Downshift put in the model's context, already subtracted. Gross cut %d bytes, read back %d, net %d._\n\n",
+			n, accounting.AddedKindsText(c.AddedByKind), readout.ShortTokens(c.AddedTokens), c.GrossCutBytes, c.RetrievedBytes, c.SavedBytes)
 	}
 	for _, e := range out.ToolDeny {
 		fmt.Fprintf(w, "_%s._\n\n", toolDenyText(e))

@@ -156,3 +156,28 @@ func TestMCPDocDedup_SmallOutputPassesThrough(t *testing.T) {
 		t.Fatalf("small output must not be stored: Keep calls = %d", *calls)
 	}
 }
+
+// A same-key call whose content changed must carry the new content, not an
+// "unchanged ... already loaded" pointer to the old one.
+func TestMCPDocDedup_ChangedContentSameKeyPasses(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	keep, calls := seenKeep(t)
+	o := Options{Keep: keep, Session: sessA, Balanced: true}
+	args := `{"skill":"logs"}`
+	old := strings.Repeat("Datadog skill documentation line with enough bytes.\n", 20)
+	changed := strings.Repeat("Datadog skill documentation REVISED line, enough bytes.\n", 20)
+
+	Compact(mcpCaps, mcpDocOutput("mcp__datadog__load_datadog_skill", args, old), o)
+	res := Compact(mcpCaps, mcpDocOutput("mcp__datadog__load_datadog_skill", args, changed), o)
+	if res.Replaced || strings.Contains(res.Output.Content, "unchanged") {
+		t.Fatalf("changed content must pass through whole: %+v", res)
+	}
+	if *calls != 2 {
+		t.Fatalf("changed content must be stored again, Keep calls = %d", *calls)
+	}
+	// The new content is now the baseline: its repeat is a pointer.
+	again := Compact(mcpCaps, mcpDocOutput("mcp__datadog__load_datadog_skill", args, changed), o)
+	if !again.Replaced || !strings.Contains(again.Output.Content, "unchanged") {
+		t.Fatalf("repeat of the new content must dedup: %+v", again)
+	}
+}

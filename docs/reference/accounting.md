@@ -106,6 +106,18 @@ of the advice) and accounting reads that row as added context once. It has no se
 a session scope leaves it out. Repeat-read and dedup pointers are already net in the cut
 they replace and are not counted again.
 
+`added_mcp` is the text every Downshift MCP tool result puts in the model's context
+(`providers`, `status`, `plan`, `collect`, ... one row per call, bytes only: no tool
+name, argument, text or path). The MCP edge wraps the tools (`tools.WithAdded`) and `cmd`
+writes the row, so `internal/mcp` imports no ledger. The server knows neither the session
+nor the harness that started it, so the row has `harness: unknown` and no session. Because
+its entry is not an exec cut, it lands on the headline side (never in the direct bucket)
+and is subtracted from the all-time and window totals; a session scope leaves it out.
+`retrieve` is not wrapped: its read-back is already netted by the retrieval log
+(`RecordRetrievalMeta`). The report names the kinds: `Added context: N bytes (added_advice
+A, added_mcp B)` and `added_by_kind` in the JSON Compactor figures. The fixed context
+(MCP instructions, tool schemas, skills) is not counted.
+
 `report` also checks every compacted `post_tool_use` row against the harness's own
 transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one read per harness
 through the port's `ReadToolResults`). A hook or `doctor` read is bounded (8 MiB per file,

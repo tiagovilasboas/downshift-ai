@@ -80,7 +80,7 @@ func dedupMCPDoc(in hookport.ToolOutput, o Options) (out, id string, changed boo
 
 func dedupMCPDocAt(in hookport.ToolOutput, o Options, sess, dir string, now time.Time) (string, string, bool) {
 	keyPath := mcpDedupKeyPath(dir, sess+agentScope(o.Agent), in.ToolName, in.ToolInput)
-	if prev, hit := readDedupSnapshot(keyPath, mcpDedupTTL, now); hit && prev.ID != "" {
+	if prev, hit := readDedupSnapshot(keyPath, mcpDedupTTL, now); hit && prev.ID != "" && prev.Hash == contentHash(in.Content) {
 		ptr := mcpDocPointer(in.ToolName, countLines(in.Content), len(in.Content), readRetrieveArg(sess, prev.ID))
 		if len(ptr) < len(in.Content) {
 			return ptr, prev.ID, true
@@ -93,9 +93,16 @@ func dedupMCPDocAt(in hookport.ToolOutput, o Options, sess, dir string, now time
 	if !ok || id == "" {
 		return in.Content, "", false
 	}
-	writeDedupSnapshot(keyPath, readSnapshot{Size: int64(len(in.Content)), At: now.UnixNano(), ID: id}, now)
+	writeDedupSnapshot(keyPath, readSnapshot{Size: int64(len(in.Content)), At: now.UnixNano(), ID: id, Hash: contentHash(in.Content)}, now)
 	pruneDedupDir(dir, keyPath, mcpDedupTTL, now)
 	return in.Content, "", false
+}
+
+// contentHash is the identity of a returned text: the pointer is only true when
+// the text now returned is the one the stored handle holds.
+func contentHash(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:16])
 }
 
 func mcpDedupKeyPath(dir, sessionID, toolName string, toolInput json.RawMessage) string {

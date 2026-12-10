@@ -124,3 +124,30 @@ func TestSeenRead_MidBand512To2KBDeduped(t *testing.T) {
 		t.Fatalf("second mid-band Read not deduped: %+v", second)
 	}
 }
+
+// A Read over the threshold is middle-cut: the model saw head and tail only.
+// A repeat of it must not claim the whole file was already read.
+func TestSeenRead_CutReadRepeatIsNotAFullReadPointer(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	keep := func([]byte) (string, bool) { return "abcdef012345", true }
+	o := Options{Keep: keep, Session: sessA, Balanced: true}
+	in := hookport.ToolOutput{Category: core.CategoryRead, Content: makeLockfile(1500), HasContent: true}
+
+	first := Compact(allCaps, in, o)
+	if !first.Replaced || !strings.Contains(first.Output.Content, "omitted") {
+		t.Fatalf("first read must be cut: %+v", first)
+	}
+	second := Compact(allCaps, in, o)
+	if strings.Contains(second.Output.Content, "already read in this session") {
+		t.Fatalf("repeat of a cut read must not claim it was read: %q", second.Output.Content)
+	}
+	if !strings.Contains(second.Output.Content, "omitted") {
+		t.Fatalf("repeat must still be cut, never whole or a pointer: %+v", second)
+	}
+	// Balanced off: nothing is cut, the model saw it all, the pointer stays valid.
+	o2 := Options{Keep: keep, Session: strings.Repeat("cd", 32)}
+	Compact(allCaps, in, o2)
+	if res := Compact(allCaps, in, o2); !strings.Contains(res.Output.Content, "unchanged") {
+		t.Fatalf("whole-delivered repeat must still dedup: %+v", res)
+	}
+}

@@ -5,6 +5,8 @@ package accounting
 
 import (
 	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -58,6 +60,7 @@ func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor
 		RetrievedPct:    sum.RetrievedPct,
 		AddedBytes:      sum.AddedBytes,
 		AddedTokens:     cal.Tokens(sum.AddedBytes),
+		AddedByKind:     sum.AddedByKind,
 		GrossCutBytes:   sum.GrossCutBytes,
 		Honor:           sum.Honor,
 		NotHonoredBytes: sum.NotHonoredBytes,
@@ -80,10 +83,31 @@ func compactorText(c Compactor) string {
 		}
 	}
 	if c.AddedBytes > 0 {
-		text += fmt.Sprintf(" · Added context: %d bytes", c.AddedBytes)
+		text += fmt.Sprintf(" · Added context: %d bytes%s", c.AddedBytes, addedKindsText(c.AddedByKind))
 	}
 	if h := HonorText(c); h != "" {
 		text += " · " + h
 	}
 	return text
+}
+
+// addedKindsText is " (added_advice 300, added_mcp 1200)": the added bytes by
+// the entry that wrote them, sorted by name; "" when there is none.
+// AddedKindsText is addedKindsText for the report surfaces.
+func AddedKindsText(kinds map[string]int64) string { return addedKindsText(kinds) }
+
+func addedKindsText(kinds map[string]int64) string {
+	names := make([]string, 0, len(kinds))
+	for k := range kinds {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	parts := make([]string, 0, len(names))
+	for _, k := range names {
+		parts = append(parts, fmt.Sprintf("%s %d", k, kinds[k]))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(parts, ", ") + ")"
 }

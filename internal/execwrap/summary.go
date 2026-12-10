@@ -68,6 +68,9 @@ type Summary struct {
 	// SavedBytes + RetrievedBytes + AddedBytes.
 	AddedBytes    int64 `json:"added_bytes,omitempty"`
 	GrossCutBytes int64 `json:"gross_cut_bytes,omitempty"`
+	// AddedByKind splits AddedBytes by the Entry of the added row (added_advice,
+	// added_mcp, ...), so a report can name what the text came from.
+	AddedByKind map[string]int64 `json:"added_by_kind,omitempty"`
 	// Honor counts the post-run rows the transcript check classified (nil when
 	// none was). NotHonoredBytes is the cut of the not-found rows, already left
 	// out of SavedBytes; GrossCutBytes adds it back.
@@ -155,6 +158,10 @@ func (s *Summary) addNotARun(ev Event) {
 		s.Refused++
 	case PassthroughAdded:
 		s.AddedBytes += ev.AddedBytes
+		if s.AddedByKind == nil {
+			s.AddedByKind = map[string]int64{}
+		}
+		s.AddedByKind[ev.Entry] += ev.AddedBytes
 		s.SavedBytes += ev.NetSavedBytes()
 	default:
 		s.Retrieves++
