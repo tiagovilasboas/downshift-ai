@@ -58,9 +58,9 @@ func TestUnusedToolsRow(t *testing.T) {
 		want     []string
 		notWant  []string
 	}{
-		{"listed", 10, nil, []string{"2 built-in tools loaded but never called in 10 sessions (30 days)", "tokens per turn", "NotebookEdit, WebFetch"}, []string{"mcp__", "Bash,"}},
+		{"listed", 10, nil, []string{"2 built-in tools loaded but never called in 10 sessions (30 days)", "tokens per turn", "NotebookEdit, WebFetch", "downshift tools deny-unused --dry-run"}, []string{"mcp__", "Bash,"}},
 		{"called only in a subagent", 10, []string{"WebFetch"}, []string{"1 built-in tools", "NotebookEdit"}, []string{"WebFetch"}},
-		{"too few sessions", 9, nil, []string{"fewer than 10"}, []string{"NotebookEdit"}},
+		{"too few sessions", 9, nil, []string{"fewer than 10"}, []string{"NotebookEdit", "deny-unused"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

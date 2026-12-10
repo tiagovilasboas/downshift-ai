@@ -24,6 +24,7 @@ type fcLine struct {
 	Type      string `json:"type"`
 	ShapeHash string `json:"shapeHash"`
 	Timestamp string `json:"timestamp"`
+	Cwd       string `json:"cwd"`
 	Shape     struct {
 		System []struct {
 			Text string `json:"text"`
@@ -140,6 +141,9 @@ func (st *fcState) apply(line []byte) {
 	}
 	if st.sess.Start.IsZero() {
 		st.sess.Start, _ = time.Parse(time.RFC3339, l.Timestamp)
+	}
+	if st.sess.Dir == "" {
+		st.sess.Dir = l.Cwd
 	}
 	switch l.Type {
 	case "api-request-shape":

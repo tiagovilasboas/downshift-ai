@@ -226,6 +226,26 @@ downshift config [--json]
 **Flags:**
 - `--json` — Machine-readable output
 
+### `downshift tools`
+
+Deny the built-in tools no recent session called, after a yes. The list is the one doctor's `unused-tools`
+row prints.
+
+```bash
+downshift tools deny-unused [--scope local|user] [--harness NAME] [--dry-run] [--yes] [--json]
+```
+
+**Flags:**
+- `--scope` — `local` (default): sessions started in this directory, written to the project's local settings
+  file; `user`: every session, written to the user settings file
+- `--harness` — Only this harness; one without a tool deny setting exits 2
+- `--dry-run` — Show the tools and the diff, write nothing
+- `--yes`, `-y` — Do not ask before writing
+- `--json` — Candidates, target, written and backup as JSON; without `--yes` nothing is written
+
+Exits 0 when it wrote, had nothing to deny, or ran dry; 1 on a refusal (invalid file, linked file) or a
+no. See [Claude Code guide §9](../guides/claude-code.md#9-deny-built-in-tools-no-session-called).
+
 ### `downshift report`
 
 Generate a savings report. In a terminal it opens a report screen: a summary first (tokens saved,

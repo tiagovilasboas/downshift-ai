@@ -170,7 +170,9 @@ so flip the code and this table together. `NativeUsageSource` and
 | `SessionWideTranscript` | yes (nested spawn, 2026-11-06, Claude Code 2.1.319: transcript_path verified, nested spawn payload unverified) | no | no | no | no | no | no | A hook fired inside a subagent still gets the main session's `transcript_path`, so a nested spawn (a subagent spawning a subagent) cannot read its parent's model from it. With `agent_id` set the baseline is unknown and the spawn is held; no parent model is recorded. Other harnesses: nesting not assessed. See the note below. |
 | `ReplacesToolOutput` | yes (shell, search, read and other: Bash, Grep/Glob, Read >64 KiB, WebFetch and mcp__*) | no | no | no | no | no | no | A hook answer can replace a tool's result after the tool ran, before the model reads it. The shared post-run compaction (`internal/postrun`) runs only where this is declared. See [Replace tool output after the run](#replace-tool-output-after-the-run-2026-11-10). |
 | `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | no | no | no | no | no | The session-log reader behind the doctor row `fixed context`. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
-| `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the information-only doctor row `unused-tools`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
+| `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the information-only doctor row `unused-tools` and `downshift tools deny-unused`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
+| `ToolDenyLocalFile` | yes (`.claude/settings.local.json`, below the project) | no | no | no | no | no | no | The file `downshift tools deny-unused` (scope `local`) appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
+| `ToolDenyUserFile` | yes (`.claude/settings.json`, below home) | no | no | no | no | no | no | The file `downshift tools deny-unused --scope user` appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 
 **Nested spawns (Claude Code 2.1.319, 2026-11-06).** Verified live: a `PreToolUse` hook fired inside a subagent (a Bash call) carries `agent_id` and `agent_type`, and its `session_id` and `transcript_path` equal the main session's; the subagent's own transcript appears only as `agent_transcript_path` on `SubagentStop`. Verified live: a subagent has no `Agent` tool, even when its definition lists one (two runs), so a nested `Agent` spawn could not be captured and its `PreToolUse` payload is **unverified**; routes that do nest (teammates, workflow agents) are not captured here either (workflow agents never reach `PreToolUse`, see the evidence note of 2026-10-11). The rule follows the documented hook input: a spawn with `agent_id` set and no model named by the call, the agent definition or the environment is held with an unknown baseline, and the main model is not recorded as its `parent_model`; a model the call names, or a parent model the mod reports, still routes as usual. Test: `TestHookE2E_ClaudeCodeNestedSpawn`. Telemetry keys decisions by the main session's hash, so a nested spawn counts under the main session, once. Detailed write-up and reconciliation: the maintainer's private research notes.
 
@@ -1033,6 +1035,13 @@ From vendor pages, not a live run. The write-up is in the maintainer's private r
 |---|---|
 | claude-code | measured (`ToolDenyKey` `permissions.deny`) |
 | codex, cursor, opencode, kiro, kirocrew, antigravity | not supported: empty `ToolDenyKey` and no readable tool log, so no row |
+
+`downshift tools deny-unused` writes the same list to the deny key after a yes ([Claude Code guide §9](../guides/claude-code.md#9-deny-built-in-tools-no-session-called)). The files are data too: `ToolDenyLocalFile` below the project (scope `local`, sessions whose working directory is the project) and `ToolDenyUserFile` below home (scope `user`, every session). Verified 2026-12-09 on Claude Code 2.1.328: a bare tool name in `permissions.deny` of `.claude/settings.local.json` removes the tool from the tool list as the project `.claude/settings.json` does (29 to 24 tools with 5 names denied, in both files). Naming a harness without the key (`--harness cursor`) exits 2 with "not supported".
+
+| Harness | `tools deny-unused` |
+|---|---|
+| claude-code | writes `.claude/settings.local.json` (local) or `~/.claude/settings.json` (user) |
+| codex, cursor, opencode, kiro, kirocrew, antigravity | not supported: no `ToolDenyKey`, deny file or readable tool log |
 
 ## Session on the context Downshift adds (`added_*` rows, 2026-12-08)
 
