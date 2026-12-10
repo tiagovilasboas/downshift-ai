@@ -101,25 +101,17 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 		}
 	}
 
-	applyEffort := false
-	if modEntry && res != nil {
-		targetID := decision.Baseline.CurrentModel.ID
-		if modelRewritten {
-			targetID = plan.Model.ID
-		} else if targetID == "" {
-			targetID = currentModel
-		}
-		effort, effortOK, effortChanged := core.ConstrainEffort(res, harnessID, targetID, decision.Effort)
-		if effortChanged {
-			decision.Corrections = append(decision.Corrections, core.RuleEffortUnsupported)
-		}
-		effortValue := effort.String()
-		requestedEffort := hookutil.StringField(ti, "reasoning_effort")
-		applyEffort = effortOK && hookutil.EffortAllowed(decision, requestedEffort, effortValue, modelRewritten) && effortValue != requestedEffort
-		if applyEffort {
-			// The settings hook path ignores updatedInput.reasoning_effort; the mod
-			// reads it for turn.step. Use the policy vocabulary turn.step accepts.
-			ti["reasoning_effort"] = effortValue
+	targetID := decision.Baseline.CurrentModel.ID
+	if modelRewritten {
+		targetID = plan.Model.ID
+	} else if targetID == "" {
+		targetID = currentModel
+	}
+	effort := hookutil.ChooseEffort(core.ClaudeCodeCaps, plan, &decision, res, targetID, ev.RequestedReasoningEffort(), modelRewritten)
+	applyEffort := effort.Write
+	if applyEffort {
+		for _, key := range ev.effortKeys() {
+			ti[key] = effort.Value
 		}
 	}
 

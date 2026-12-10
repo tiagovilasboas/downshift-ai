@@ -181,7 +181,7 @@ func parseSubagentStop(payload map[string]any) (hookport.ChildEnd, bool) {
 	if inline := telemetry.TokenUsageFromPayload(payload); inline != (telemetry.TokenUsage{}) {
 		usage := inline
 		model := stringFieldAny(payload, "model", "model_id")
-		effort := stringFieldAny(payload, "effort", "reasoning_effort")
+		effort := stopEffort(payload)
 		verification := stringFieldAny(payload, "verification")
 		if nested, ok := payload["usage"].(map[string]any); ok {
 			if model == "" {
@@ -225,6 +225,10 @@ func parseSubagentStop(payload map[string]any) (hookport.ChildEnd, bool) {
 		}, true
 	}
 	usage := got.Usage
+	effort := stopEffort(payload)
+	if effort == "" {
+		effort = got.Effort
+	}
 	return hookport.ChildEnd{
 		Status:       end,
 		Harness:      harnessID,
@@ -236,8 +240,18 @@ func parseSubagentStop(payload map[string]any) (hookport.ChildEnd, bool) {
 		Source:       hookport.SourceTranscript,
 		IsChild:      true,
 		Verification: got.Verification,
-		Effort:       got.Effort,
+		Effort:       effort,
 	}, true
+}
+
+// stopEffort is the child's effective effort as the SubagentStop payload
+// reports it: `effort.level`, an object on Claude Code 2.1.328 (probe,
+// docs/evidence/effort-hook-probe-2026-12-09.md), or a plain string.
+func stopEffort(payload map[string]any) string {
+	if obj, ok := payload["effort"].(map[string]any); ok {
+		return stringFieldAny(obj, "level")
+	}
+	return stringFieldAny(payload, "effort", "reasoning_effort")
 }
 
 // HandleSubagentStop prices a finished subagent from its own transcript.

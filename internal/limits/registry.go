@@ -73,8 +73,8 @@ var registry = map[string]HarnessLimits{
 			},
 			{
 				Feature: "effort",
-				Status:  "none",
-				Reason:  "the Agent tool input has no per-call effort field and the settings hook ignores updatedInput.reasoning_effort; the child runs on its session or model default (CanApplyEffort false, 2026-10-31)",
+				Status:  "partial",
+				Reason:  "a settings hook sets the child's effort through updatedInput.effort (docs/evidence/effort-hook-probe-2026-12-09.md, Claude Code 2.1.328, one run per case, only low written); Downshift writes it only to lower a requested effort the target model cannot run, and never picks one by tier (2026-12-09)",
 			},
 		},
 	},

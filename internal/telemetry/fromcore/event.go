@@ -30,7 +30,7 @@ func FromDecision(d core.Decision, correlationID, binaryVersion string) telemetr
 		FromModel:       telemetry.ModelOrUnknown(d.Baseline.CurrentModel.ID),
 		ToModel:         telemetry.ModelOrUnknown(d.Model.ID),
 		RequestedEffort: telemetry.EffortUnobserved,
-		FinalEffort:     telemetry.EffortOrUnknown(d.Effort.String()),
+		FinalEffort:     telemetry.EffortOrUnknown(finalEffort(d)),
 		Verdict:         d.Verdict.String(),
 		Tier:            d.Tier.String(),
 		PolicyVersion:   telemetry.PolicyVersion,
@@ -66,4 +66,13 @@ func FromDecision(d core.Decision, correlationID, binaryVersion string) telemetr
 	// NBDownshift fields stay so old events that recorded one still decode
 	// (see the report/stats reader).
 	return ev
+}
+
+// finalEffort is the level the hook left the child on, when it knows it, else
+// the decision's recommendation.
+func finalEffort(d core.Decision) string {
+	if d.FinalEffort != "" {
+		return d.FinalEffort
+	}
+	return d.Effort.String()
 }

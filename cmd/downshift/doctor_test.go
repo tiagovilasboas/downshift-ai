@@ -120,9 +120,9 @@ func TestDoctor_AllGood(t *testing.T) {
 	}
 
 	rep := buildDoctorReport(f.env)
-	// The declared Claude Code limit (effort cannot be set per spawn) is listed
-	// as ok: a capability fact is not a warning, so the report has none.
-	if lim := f.check(t, rep, "claude-code", "limitations"); rep.Failed != 0 || rep.Warnings != 0 || lim.Status != doctorOK || lim.Detail != "effort:none" {
+	// The declared Claude Code limit (effort applied only on one probed
+	// version) is listed as ok: a capability fact is not a warning.
+	if lim := f.check(t, rep, "claude-code", "limitations"); rep.Failed != 0 || rep.Warnings != 0 || lim.Status != doctorOK || lim.Detail != "effort:partial" {
 		var b bytes.Buffer
 		rep.writeText(&b, false, false)
 		t.Fatalf("want a clean report with the declared effort limit listed as ok:\n%s", b.String())

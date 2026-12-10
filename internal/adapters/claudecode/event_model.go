@@ -69,3 +69,14 @@ func (ev Event) TaskText() string {
 	}
 	return hookutil.TaskText(ti, "prompt", "description")
 }
+
+// effortKeys names the Agent input fields that carry the child's effort. The
+// settings hook path honors `effort` and ignores `reasoning_effort` (probe,
+// docs/evidence/effort-hook-probe-2026-12-09.md); the mod also reads
+// `reasoning_effort` for turn.step, so its entry writes both.
+func (ev Event) effortKeys() []string {
+	if ev.Entry == "mod" {
+		return []string{"effort", "reasoning_effort"}
+	}
+	return []string{"effort"}
+}

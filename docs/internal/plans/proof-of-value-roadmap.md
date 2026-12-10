@@ -119,7 +119,9 @@ evidence; `semantic` and `cascade` on default-on paths). P4.2: the owner chose t
 
 All routing value rests on one channel: `updatedInput.model` in Claude Code's PreToolUse. It broke once
 (`CLAUDE_CODE_SUBAGENT_MODEL_FORCE`). Keep `doctor` failing loudly on that case, and keep the worker route
-(`delegate` with `--effort` and a model) as the second channel, which the hook cannot replace for effort.
+(`delegate` with `--effort` and a model) as the second channel. Since 2026-12-09 the hook also sets a
+subagent's effort through `updatedInput.effort` ([probe](../../evidence/effort-hook-probe-2026-12-09.md)),
+but it only lowers a requested effort the target model cannot run; it never picks one.
 
 ### P6: worker continuation (owner approved breaking the freeze, 2026-10-31)
 

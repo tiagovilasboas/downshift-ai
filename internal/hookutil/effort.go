@@ -7,7 +7,7 @@ import "github.com/tiagovilasboas/downshift-ai/internal/core"
 
 // EffortRank orders the cross-harness effort vocabulary. Unknown values rank -1.
 func EffortRank(v string) int {
-	for i, e := range []string{"none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"} {
+	for i, e := range effortLevels {
 		if v == e {
 			return i
 		}

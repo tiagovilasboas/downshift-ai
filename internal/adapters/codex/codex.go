@@ -108,17 +108,10 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	if plan.RewriteModel && !core.CanWriteSessionID(harnessID, plan.Model.ID, plan.Session, res) {
 		return allow(), "", decision
 	}
-	effort, effortOK, effortChanged := core.ConstrainEffort(res, harnessID, plan.Model.ID, decision.Effort)
-	effortValue := effort.String()
-	if res != nil {
-		effortValue = res.EffortFor(harnessID, plan.Model.ID, effort)
-	}
 	requestedEffort := hookutil.StringField(ti, "reasoning_effort")
-	applyEffort := plan.ApplyEffort && effortOK && hookutil.EffortAllowed(decision, requestedEffort, effortValue, plan.RewriteModel)
-	if plan.ApplyEffort && effortChanged {
-		decision.Corrections = append(decision.Corrections, core.RuleEffortUnsupported)
-	}
-	if !plan.RewriteModel && (!applyEffort || effortValue == requestedEffort) {
+	effort := hookutil.ChooseEffort(core.CodexCaps, plan, &decision, res, plan.Model.ID, requestedEffort, plan.RewriteModel)
+	applyEffort, effortValue := effort.Write, effort.Value
+	if !plan.RewriteModel && !applyEffort {
 		return allow(), "", decision
 	}
 
