@@ -27,7 +27,7 @@ func ApplyOutputCaps(evs []Event, caps OutputCaps) []Event {
 			evs[i].Limit = set.Success
 		}
 	}
-	return evs
+	return applyBurstShares(evs)
 }
 
 // unnamedShellRun is a direct run (or a legacy row with no entry and no
@@ -36,7 +36,7 @@ func (e Event) unnamedShellRun() bool {
 	if e.Harness != "" && e.Harness != HarnessUnknown {
 		return false
 	}
-	return e.Entry == EntryDirect || ((e.Entry == "" || e.Entry == "unknown") && e.Session == "")
+	return e.directShellRun()
 }
 
 // strictestShell is the shell limit set with the smallest successful inline
