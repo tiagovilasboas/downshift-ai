@@ -969,5 +969,6 @@
     "delegated": 0,
     "done": 0,
     "gateway_routed": 0
-  }
+  },
+  "tool_deny_estimated": []
 }
