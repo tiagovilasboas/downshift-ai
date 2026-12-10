@@ -52,8 +52,12 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.32.0
+## Novo na v0.33.0
 
+- **Economia contra o padrão do harness (`#423`)**: um corte é medido contra o que o harness mostraria ao modelo, não contra a saída bruta inteira (o Claude Code mostra uma prévia de 2.000 caracteres de um resultado de Bash acima de 30.000). No registro de 30 dias do autor a manchete foi de 14,8M para 7,3M tokens; o número sem esse teto aparece ao lado.
+- **Próximos passos (`#424`, `#426`)**: o `downshift report` e o `downshift session` listam até cinco ações que mais economizariam aqui, cada uma com o comando e um ganho marcado como medido, estimado ou evidência de estudo.
+- **O mesmo líquido checado em todo lugar (`#424`, `#426`)**: `stats`, `session`, o painel e o `export` mostram o mesmo líquido do `report` e dizem se ele foi checado contra as sessões.
+- **O custo do próprio Downshift é contado (`#422`, `#424`, `#425`, `#426`)**: os resultados das suas ferramentas MCP, releituras de arquivo cortado, texto de roteamento dos hooks e as notas do próprio compactador são descontados da economia líquida.
 - **Bloqueie as ferramentas que você nunca usa (`#415`, `#417`)**: o `downshift tools deny-unused` lista as ferramentas embutidas que as suas sessões carregam mas nunca chamam, com os tokens por turno, e só as põe na lista de bloqueio do Claude Code depois de um sim. O `downshift doctor` avisa quando há alguma. Num estudo pré-registrado, bloquear 20 ferramentas não usadas cortou 32,8% [25,8%, 39,3%] das leituras de cache com a mesma aceitação; os tokens faturáveis não mudaram ([estudo](../evidence/tools-deny-study-2026-12-09.md)).
 - **Economia do bloqueio no relatório (`#419`)**: o `downshift report` mostra as leituras de cache que as ferramentas bloqueadas evitaram, marcadas como estimativa e fora dos totais medidos.
 - **Effort respeita o orquestrador (`#414`)**: no Claude Code, o Downshift aplica o effort que o orquestrador pediu e nunca o sobe. Um estudo mediu quanto se economiza ao escolher `low` em vez de `medium` (8,2% [3,1%, 12,8%] menos tokens faturáveis com a mesma aceitação em duas tarefas); é evidência para essa escolha, não uma economia do Downshift ([estudo](../evidence/effort-study-2026-12-10.md)).
@@ -84,7 +88,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.32.0](../releases/v0.32.0.md)
+[Notas da v0.33.0](../releases/v0.33.0.md)
 
 ## Novo na v0.25.0
 
