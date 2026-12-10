@@ -100,7 +100,6 @@ func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home st
 // notYetDenied drops the candidates already in the harness's user-scope or
 // current-directory deny list. Unreadable or invalid files count as no deny.
 func notYetDenied(cands []fixedcontext.Candidate, caps core.HarnessCapabilities, home string) []fixedcontext.Candidate {
-	denied := map[string]bool{}
 	files := []string{filepath.Join(home, filepath.FromSlash(caps.ToolDenyUserFile))}
 	if wd, err := os.Getwd(); err == nil {
 		files = append(files, filepath.Join(wd, filepath.FromSlash(caps.ToolDenyLocalFile)))
@@ -109,17 +108,7 @@ func notYetDenied(cands []fixedcontext.Candidate, caps core.HarnessCapabilities,
 	for i, c := range cands {
 		names[i] = c.Name
 	}
-	for _, f := range files {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			continue
-		}
-		if _, _, present, err := configfile.AppendUnique(b, strings.Split(caps.ToolDenyKey, "."), names); err == nil {
-			for _, n := range present {
-				denied[n] = true
-			}
-		}
-	}
+	denied := deniedIn(files, caps.ToolDenyKey, names)
 	var left []fixedcontext.Candidate
 	for _, c := range cands {
 		if !denied[c.Name] {
@@ -127,6 +116,24 @@ func notYetDenied(cands []fixedcontext.Candidate, caps core.HarnessCapabilities,
 		}
 	}
 	return left
+}
+
+// deniedIn says which of names the deny key (dotted path) of the settings
+// files lists. Unreadable or invalid files count as no deny.
+func deniedIn(files []string, key string, names []string) map[string]bool {
+	denied := map[string]bool{}
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		if _, _, present, err := configfile.AppendUnique(b, strings.Split(key, "."), names); err == nil {
+			for _, n := range present {
+				denied[n] = true
+			}
+		}
+	}
+	return denied
 }
 
 func unusedToolsText(cands []fixedcontext.Candidate, sessions int, charsPerToken float64) string {

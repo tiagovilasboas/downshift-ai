@@ -315,6 +315,8 @@ their own `Direct runs (...)` line, apart from the ledger and the Compactor line
   `unobserved` for a harness with no rankable spawn, never 0), and the Compactor tokens are the leading
   section; neither is repeated here.
 
+The **tool deny (estimated)** line follows the Compactor totals, one per harness with a tool deny switch (Claude Code today) whose deny list kept built-in tools out of main sessions in the window. It is an estimate, not a measurement: each denied tool is priced at its median definition length in the sessions of the last 30 days that still loaded it, times the turns of the window's main sessions that no longer did, divided by the chars-per-token ratio. A tool with no measured length is skipped. It counts cache reads, not billable tokens, and is never added to the Compactor or any total ([tools-deny study](../evidence/tools-deny-study-2026-12-09.md): cache reads -32.8%, billable unchanged). `--json` carries it as `tool_deny_estimated` with `estimated: true`; tool names and counts only.
+
 The **Efficiency per harness** section follows the Compactor section: premium capacity preserved (completed tasks that ran below the frontier tier), spawns by the tier they ran on, and the routed table's completed and rework figures (`efficiency` in `--json`; see [report.md](../guides/report.md#efficiency)).
 
 `--json` carries the same data as `why_spawns_changed`, `tokens_by_harness` and
