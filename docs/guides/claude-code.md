@@ -195,7 +195,7 @@ Each built-in tool's definition is sent on every turn, used or not. `downshift d
 `unused-tools` row (a warning with a fix when some are not yet denied), the built-in tools your sessions loaded but never called;
 `downshift tools deny-unused` writes them to `permissions.deny`, which drops them from the model's tool list
 ([probe, 2026-12-09](../evidence/fixed-context-probe-2026-12-09.md)).
-The study (`docs/evidence/tools-deny-study-2026-12-09.md`) found cache reads -32.8%
+The [tools-deny study](../evidence/tools-deny-study-2026-12-09.md) found cache reads -32.8%
 [25.8%, 39.3%], billable tokens unchanged (+0.2%) and acceptance 40/40 in both arms, so the row warns.
 
 - **How it decides:** the newest 100 sessions of the last 30 days, main and subagent (a deny applies to
