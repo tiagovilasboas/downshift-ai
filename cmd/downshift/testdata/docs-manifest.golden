@@ -846,7 +846,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     },
     "claude-code": {
       "CanRewriteModel": true,
@@ -907,7 +909,22 @@
         "other"
       ],
       "ContextLogDir": ".claude/projects",
-      "ContextLogFormat": "claude-jsonl"
+      "ContextLogFormat": "claude-jsonl",
+      "ToolDenyKey": "permissions.deny",
+      "ToolDenyProtected": [
+        "Agent",
+        "Task",
+        "ToolSearch",
+        "Skill",
+        "AskUserQuestion",
+        "ExitPlanMode",
+        "Bash",
+        "Read",
+        "Edit",
+        "Write",
+        "Grep",
+        "Glob"
+      ]
     },
     "codex": {
       "CanRewriteModel": true,
@@ -947,7 +964,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     },
     "cursor": {
       "CanRewriteModel": true,
@@ -992,7 +1011,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     },
     "kiro": {
       "CanRewriteModel": false,
@@ -1037,7 +1058,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     },
     "kirocrew": {
       "CanRewriteModel": false,
@@ -1077,7 +1100,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     },
     "opencode": {
       "CanRewriteModel": true,
@@ -1119,7 +1144,9 @@
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
       "ContextLogDir": "",
-      "ContextLogFormat": ""
+      "ContextLogFormat": "",
+      "ToolDenyKey": "",
+      "ToolDenyProtected": null
     }
   }
 }

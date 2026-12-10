@@ -224,6 +224,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkCatalog(rep, env)
 	checkContext(rep, env)
 	checkFixedContext(rep, env)
+	checkUnusedTools(rep, env)
 	checkLedgerWrites(rep)
 	checkTokenCalibration(rep, env)
 	checkSecurityAuditSkill(rep, env)
@@ -280,7 +281,6 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 		}
 		checkHarness(rep, env, nc, wiring, pathBin, events)
 	}
-
 	if env.Cat != nil {
 		unknown := env.Cat.EffortUnknownModels()
 		rep.EffortUnknownCount = len(unknown)

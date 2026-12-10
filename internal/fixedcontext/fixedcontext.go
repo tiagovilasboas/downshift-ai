@@ -34,6 +34,14 @@ type Part struct {
 	Chars int
 }
 
+// ToolDef is one tool definition the harness sent: name and length only.
+type ToolDef struct {
+	Name     string
+	Deferred bool // loaded on demand, so it costs nothing until used
+	MCP      bool // an MCP tool (mcp__ prefix)
+	Chars    int  // length of the serialized definition
+}
+
 // Session is what one session log says about its fixed context.
 type Session struct {
 	Start          time.Time
@@ -46,6 +54,8 @@ type Session struct {
 	FirstTurnInput int64  // input + cache write + cache read, first unique message id
 	InputSide      int64  // the same over every unique message id
 	Turns          int
+	Tools          []ToolDef      // first API turn, deferred tools included; empty when the log has none
+	Calls          map[string]int // tool_use count by tool name over the whole log
 }
 
 // A calibrated chars-per-token ratio outside this band is not believed: it
