@@ -173,6 +173,9 @@ const (
 	EntryAddedNudge        = "added_nudge"
 	EntryAddedSessionStart = "added_session_start"
 	EntryAddedShellAdvise  = "added_shell_advise"
+	// EntryAddedMCP is the result text one of Downshift's own MCP tools
+	// returned to the model (retrieve excluded: the retrieval log nets it).
+	EntryAddedMCP = "added_mcp"
 )
 
 // AddedEvent is the row of text Downshift added to the model's context: its

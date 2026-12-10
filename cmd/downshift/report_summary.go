@@ -33,8 +33,9 @@ type paneRow struct {
 	// AddedBytes and AddedTokens are the text Downshift put in the model's
 	// context (notes, nudge, session-start line); SavedBytes and TokensSaved are
 	// already net of them.
-	AddedBytes  int64 `json:"compactor_added_bytes,omitempty"`
-	AddedTokens int64 `json:"compactor_added_tokens,omitempty"`
+	AddedBytes  int64            `json:"compactor_added_bytes,omitempty"`
+	AddedTokens int64            `json:"compactor_added_tokens,omitempty"`
+	AddedByKind map[string]int64 `json:"compactor_added_by_kind,omitempty"`
 	// Honor is how many post-run rows the harness's transcript shows the model
 	// received; NotHonoredBytes is the cut of the not-found ones, already left
 	// out of SavedBytes. A harness with no transcript shows them unverified.
@@ -88,7 +89,7 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 	s := paneRow{
 		Harness: h, TokensSaved: c.Tokens, RawBytes: c.RawBytes, SavedBytes: c.SavedBytes,
 		Commands: c.Commands, Compacted: c.Compacted, RetrievedBytes: c.RetrievedBytes, RetrievedPct: c.RetrievedPct,
-		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes, UnverifiedBytes: c.UnverifiedBytes,
+		AddedBytes: c.AddedBytes, AddedTokens: c.AddedTokens, AddedByKind: c.AddedByKind, Honor: c.Honor, NotHonoredBytes: c.NotHonoredBytes, UnverifiedBytes: c.UnverifiedBytes,
 		HookCommands: hook, DirectCommands: direct,
 		ModelSwitched: n.ModelSwitched, EffortChanged: n.EffortChanged, Held: n.Held, HeldGuardrail: n.HeldGuardrail,
 	}
@@ -185,7 +186,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 			fmt.Fprintf(w, "      %-36s %s\n", paneHeader[i], cells[i])
 		}
 		if s.AddedBytes > 0 {
-			fmt.Fprintf(w, "      %-36s %s (~%s tokens, already subtracted)\n", "added context", humanBytes(s.AddedBytes), readout.ShortTokens(s.AddedTokens))
+			fmt.Fprintf(w, "      %-36s %s (~%s tokens, already subtracted)\n", "added context", humanBytes(s.AddedBytes)+accounting.AddedKindsText(s.AddedByKind), readout.ShortTokens(s.AddedTokens))
 		}
 		if line := accounting.HonorText(accounting.Compactor{Honor: s.Honor, NotHonoredBytes: s.NotHonoredBytes, UnverifiedBytes: s.UnverifiedBytes}); line != "" {
 			fmt.Fprintf(w, "      %s\n", line)
