@@ -51,6 +51,10 @@ type DataQuality struct {
 	// TranscriptsUnread lists the harnesses whose transcripts the report could
 	// not read at all; their post-run cuts are unchecked.
 	TranscriptsUnread []TranscriptUnread `json:"transcripts_unread,omitempty"`
+	// AddedLoggedFrom is, per added-context kind, the date its logging starts
+	// inside the window, or "none" (AddedLoggedFrom): before it, that cost is
+	// missing from the net.
+	AddedLoggedFrom map[string]string `json:"added_logged_from,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }
