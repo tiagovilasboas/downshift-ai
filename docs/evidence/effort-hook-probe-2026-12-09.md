@@ -57,6 +57,8 @@ Where to observe the effort afterwards:
 
 ## Limits
 
+- Update 2026-12-10: not yet confirmed in everyday use. A 30-day log read that day held no decision row from a 0.32.0 binary, the first that writes `updatedInput.effort` on the settings hook. In that log 69 of 69 small-tier children ran at `medium`, the session's effort: earlier binaries recorded a planned `low` on the decision row but never sent it.
+
 - One version, one model, one operator, one run per case.
 - Only `low` was written. `xhigh` and `max` were not tried.
 - The children wrote 4 output tokens each and no thinking tokens, so this probe says nothing about how many tokens

@@ -72,7 +72,7 @@ func TestLedgerLine(t *testing.T) {
 			want:  "Token ledger (last 7 days): 45k cut by the compactor (calibrated: 2.2 bytes/token on 412 of your steps)"},
 		{name: "compactor", l: Ledger{CompactorSaved: 45_000, CompactorEstimate: tokencalib.Calibration{}.Label()},
 			scope: Scope{Kind: ScopeAll},
-			want:  "Token ledger (all time): 45k cut by the compactor (estimate: saved bytes / 4, not calibrated)"},
+			want:  "Token ledger (retained log): 45k cut by the compactor (estimate: saved bytes / 4, not calibrated)"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -68,11 +68,12 @@ func FromDecision(d core.Decision, correlationID, binaryVersion string) telemetr
 	return ev
 }
 
-// finalEffort is the level the hook left the child on, when it knows it, else
-// the decision's recommendation.
+// finalEffort is the level the hook left the child on, when it knows it. An
+// adapter that set none wrote no effort, so the row says unobserved: the
+// decision's tier effort is a plan, never what the child ran at.
 func finalEffort(d core.Decision) string {
 	if d.FinalEffort != "" {
 		return d.FinalEffort
 	}
-	return d.Effort.String()
+	return telemetry.EffortUnobserved
 }

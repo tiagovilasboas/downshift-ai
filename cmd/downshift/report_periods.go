@@ -65,10 +65,12 @@ func runReportPeriods(req periodsRequest, asJSON bool, stdout, stderr io.Writer,
 		fmt.Fprintf(stderr, "error reading event log: %v\n", err)
 		return 1
 	}
-	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
+	view := readRawExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: req.days})
+	execEvents := view.Events
 	var honorNote honorReadNote
 	execEvents = accounting.ApplyHonor(execEvents, postRunHonorClassifier(reportReaderFor(req.days, now, &honorNote)))
 	honorNote.print(stderr)
+	view.withHonorChecked(execEvents, req.days).printReadNote(stderr)
 	opts := accounting.PeriodOptions{Per: req.per, Now: now, Loc: now.Location(), Calibration: loadTokenCalibration()}
 	if !req.history {
 		opts.Days, opts.Fill = req.days, true

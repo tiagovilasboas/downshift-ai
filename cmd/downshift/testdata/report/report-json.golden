@@ -1,4 +1,16 @@
 {
+  "data_quality": {
+    "honor_check": {
+      "state": "none",
+      "post_run_cuts": 0,
+      "checked": 0
+    },
+    "log_read": {
+      "skipped_lines": 0,
+      "failed_files": 0
+    },
+    "window": "retained log, since 2026-10-01"
+  },
   "version": "dev",
   "days": 0,
   "routed": {
@@ -262,7 +274,8 @@
   ],
   "numbers": {
     "scope": {
-      "kind": "days"
+      "kind": "days",
+      "since": "2026-10-01"
     },
     "routing": {
       "by_harness": {
@@ -332,12 +345,12 @@
       }
     },
     "display": {
-      "tokens_saved": "Tokens saved (estimate): 1.0k (all time: compactor)",
+      "tokens_saved": "Tokens saved (estimate): 1.0k (retained log, since 2026-10-01: compactor)",
       "tokens_saved_short": "1.0k",
-      "scope_label": "all time",
+      "scope_label": "retained log, since 2026-10-01",
       "routing": "claude-code: 1.5k of 1.5k billable below the requested model (1 spawn, no session model)",
       "compactor": "Commands: 1 · Compacted: 1 · saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)",
-      "ledger": "Token ledger (all time): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
+      "ledger": "Token ledger (retained log, since 2026-10-01): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
     }
   },
   "current_harness": "claude-code",
@@ -687,7 +700,8 @@
   ],
   "why_spawns_changed": {
     "scope": {
-      "kind": "days"
+      "kind": "days",
+      "since": "2026-10-01"
     },
     "decisions": 8,
     "harnesses": [
@@ -901,7 +915,8 @@
   ],
   "efficiency": {
     "scope": {
-      "kind": "days"
+      "kind": "days",
+      "since": "2026-10-01"
     },
     "harnesses": [
       {
@@ -977,5 +992,8 @@
     "done": 0,
     "gateway_routed": 0
   },
-  "tool_deny_estimated": []
+  "tool_deny_estimated": [],
+  "own_context_estimated": [],
+  "next_steps": [],
+  "next_steps_partial": false
 }

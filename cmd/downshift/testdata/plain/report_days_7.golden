@@ -4,6 +4,10 @@ exit: 0
 
 _downshift dev_
 
+## Next steps
+
+Nothing to suggest: no step applies to the data in this window.
+
 ## Compaction savings per harness
 
 Tokens kept out of the context by the Compactor, with the run, read-back and subagent figures, per harness.

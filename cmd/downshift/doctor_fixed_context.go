@@ -89,7 +89,7 @@ func fixedContextText(sum fixedcontext.Summary, truncated bool) string {
 	}
 	parts := fmt.Sprintf("system %s, built-in tools %s, MCP tools %s", fmtK(k[fixedcontext.KindSystem]), fmtK(k[fixedcontext.KindBuiltinTools]), fmtK(k[fixedcontext.KindMCPTools]))
 	if own := k[fixedcontext.KindOwnTools]; own > 0 {
-		parts += ", Downshift " + fmtK(own)
+		parts += ", Downshift's own MCP tools " + fmtK(own)
 	}
 	text := fmt.Sprintf("about %s %s of system prompt and tool definitions resent every turn (%s)", fmtK(total), unit, parts)
 	if sum.Calibrated == 0 {
@@ -99,6 +99,9 @@ func fixedContextText(sum fixedcontext.Summary, truncated bool) string {
 	}
 	if truncated {
 		text += fmt.Sprintf("; read %d of %d sessions in %ds", sum.Sessions, fixedContextSessions, int(fixedContextBudget/time.Second))
+	}
+	if k[fixedcontext.KindOwnTools] > 0 {
+		text += "; the Downshift share is its MCP tool definitions only (skills and MCP instructions not measured), informational; to leave the MCP server out run `downshift setup --no-mcp`"
 	}
 	return text
 }

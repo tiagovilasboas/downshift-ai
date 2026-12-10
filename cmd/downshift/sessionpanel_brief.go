@@ -4,6 +4,7 @@
 package main
 
 import (
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 )
 
@@ -30,6 +31,10 @@ type panelBrief struct {
 	TokensSavedEstimate *int64 `json:"tokens_saved_estimate,omitempty"`
 	TokensSavedShort    string `json:"tokens_saved_short,omitempty"`
 	WorkingMemoryLine   string `json:"working_memory_line,omitempty"`
+	// TokensSavedScope and DataQuality say which window the saving covers and
+	// whether its post-run cuts were checked; set with the report figure.
+	TokensSavedScope string                  `json:"tokens_saved_scope,omitempty"`
+	DataQuality      *accounting.DataQuality `json:"data_quality,omitempty"`
 }
 
 // briefSpawn is one spawn row of the brief panel.

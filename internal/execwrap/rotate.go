@@ -4,8 +4,6 @@
 package execwrap
 
 import (
-	"bufio"
-	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -99,33 +97,4 @@ func replaceFile(src, dst string) {
 func overLimit(path string, limit int64) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Size() > limit
-}
-
-// scanLog calls fn for every line of the log in chronological order from the
-// oldest rotated generation (.6) through the newest (.1) to the current file.
-// A rotation between reads can under-count for a moment, never double count.
-// A missing file is empty, not an error.
-func scanLog(path string, fn func(line []byte)) error {
-	for gen := maxRotatedGenerations; gen >= 1; gen-- {
-		if err := scanFile(rotatedPath(path, gen), fn); err != nil {
-			return err
-		}
-	}
-	return scanFile(path, fn)
-}
-
-func scanFile(path string, fn func(line []byte)) error {
-	f, err := os.Open(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return err
-	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		fn(sc.Bytes())
-	}
-	return sc.Err()
 }

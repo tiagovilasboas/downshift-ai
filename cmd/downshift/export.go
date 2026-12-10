@@ -43,9 +43,11 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error reading event log: %v\n", err)
 		return 1
 	}
-	execEvents, _ := accounting.ReadExecEvents(harnessOutputCaps())
+	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
+	view := readExecView(scope)
 
-	e := operatorexport.Build(events, execEvents, days, time.Now().UTC())
+	e := operatorexport.Build(events, view.Events, days, time.Now().UTC())
+	e.Quality = operatorexport.QualityOf(view.Quality(e.Quality.Window))
 
 	// Runtime sensor: never emit an export the allowlist cannot vouch for. The
 	// package test is the CI sensor; this is the one that guards a real run.
