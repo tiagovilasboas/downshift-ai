@@ -1101,6 +1101,20 @@ A session-scoped report nets the context Downshift added only when the row carri
 
 A harness marked no gets no step; Downshift never applies any of them for you.
 
+## Next steps (`report`, `session`, 2026-12-10)
+
+`downshift report` and `downshift session` print a short Next steps block ([report guide](../guides/report.md#next-steps)). Each step is computed for every harness from shared data and kept only where the harness can honor it, read from `HarnessCapabilities`:
+
+| Step | Needs | claude-code | cursor | codex | kiro | kirocrew | antigravity | opencode |
+|---|---|---|---|---|---|---|---|---|
+| Deny unused built-in tools (report only) | `ContextLogFormat`, `ToolDenyKey` | yes | no | no | no | no | no | no |
+| Unused MCP server (report only) | `ContextLogFormat` | yes | no | no | no | no | no | no |
+| Commands left unwrapped in a pipe or chain | `CanRewriteShellCommand` | yes (post-run still cuts large outputs) | yes | yes | no | no | yes | yes |
+| Main-session work on a frontier model | `MainWorkObserved`, `CanRewriteModel` | yes | no | no | no (no model rewrite) | no | no | no |
+| Child effort | `CanApplyEffort` and a recorded child effort | yes | no | computed, empty: no usage record carries the child's effort | no | no | no | no |
+
+A harness marked no gets no step; Downshift never applies any of them for you.
+
 ## Revalidation
 
 Every TBD cell must be re-checked per harness release: hook contracts
