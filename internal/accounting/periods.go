@@ -178,11 +178,7 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 		if !ok || !in(t) || (ev.NotARun() && !added) {
 			continue
 		}
-		h := ev.Harness
-		if h == "" {
-			h = UnknownHarness
-		}
-		k := [2]string{o.periodKey(t), h}
+		k := [2]string{o.periodKey(t), execHarness(ev)}
 		c := cell(k[0], k[1])
 		if added {
 			saved[k] += ev.NetSavedBytes()

@@ -24,9 +24,9 @@ func periodsState(t *testing.T) {
 	day := func(back int) string {
 		return time.Now().UTC().Add(-time.Duration(back) * 24 * time.Hour).Format(time.RFC3339)
 	}
-	body := `{"ts":"` + day(1) + `","harness":"claude-code","raw_bytes":4000,"emitted_bytes":0,"compacted":true}` + "\n" +
-		`{"ts":"` + day(1) + `","harness":"codex","raw_bytes":800,"emitted_bytes":0,"compacted":true}` + "\n" +
-		`{"ts":"` + day(2) + `","harness":"claude-code","raw_bytes":400,"emitted_bytes":0,"compacted":true}` + "\n"
+	body := `{"ts":"` + day(1) + `","harness":"claude-code","entry":"hook","raw_bytes":4000,"emitted_bytes":0,"compacted":true}` + "\n" +
+		`{"ts":"` + day(1) + `","harness":"codex","entry":"hook","raw_bytes":800,"emitted_bytes":0,"compacted":true}` + "\n" +
+		`{"ts":"` + day(2) + `","harness":"claude-code","entry":"hook","raw_bytes":400,"emitted_bytes":0,"compacted":true}` + "\n"
 	if err := os.WriteFile(filepath.Join(dir, "exec-events.jsonl"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}

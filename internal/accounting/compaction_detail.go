@@ -16,6 +16,9 @@ import (
 // Counts and estimated tokens only, never a figure summed across harnesses.
 type CompactionDetail struct {
 	Harnesses []HarnessCompaction `json:"harnesses"`
+	// Basis is the token ratio the figures used (tokencalib.Calibration.Label):
+	// calibrated bytes per token from the user's sessions, else the fallback.
+	Basis string `json:"-"`
 }
 
 // HarnessCompaction is one harness's Compactor detail. Families is sorted by
@@ -41,7 +44,8 @@ type HarnessCompaction struct {
 
 // FamilyCompaction is one command family in one harness. RawTokens is the
 // output the commands printed and AvoidedTokens what the Compactor kept out of
-// the context; both are bytes / Scope.Calibration's ratio, an estimate.
+// the context; both are gross (before read-back and unproven post-run cuts are
+// subtracted) and are bytes divided by Scope.Calibration's ratio, an estimate.
 type FamilyCompaction struct {
 	Family        string `json:"family"`
 	Commands      int64  `json:"commands"`
@@ -75,6 +79,16 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 		if ev.Passthrough == execwrap.PassthroughAdded {
 			continue // added context is netted in the totals, it is not a run
 		}
+		if isDirectExec(ev) {
+			// Same split as the per-harness row: a hand-run `downshift compact`
+			// is not the harness's, so it gets its own group.
+			d := get(DirectHarness)
+			d.addRun(ev)
+			if isUnknownHarness(ev.Harness) {
+				d.addUnknown(UnknownHarnessReason(ev.Entry))
+			}
+			continue
+		}
 		a := get(ev.Harness)
 		a.addRun(ev)
 		if isUnknownHarness(ev.Harness) {
@@ -91,7 +105,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 			a.metachars[sk.Metachar]++
 		}
 	}
-	out := CompactionDetail{Harnesses: []HarnessCompaction{}}
+	out := CompactionDetail{Harnesses: []HarnessCompaction{}, Basis: scope.Calibration.Label()}
 	for h, a := range acc {
 		out.Harnesses = append(out.Harnesses, a.row(h, scope.Calibration))
 	}

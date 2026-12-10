@@ -52,7 +52,7 @@ func seedCompactorAndQuota(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ev := execwrap.Event{TS: time.Now().UTC().Format(time.RFC3339), Harness: "claude-code", RawBytes: 4400, EmittedBytes: 400, Compacted: true}
+	ev := execwrap.Event{TS: time.Now().UTC().Format(time.RFC3339), Entry: "hook", Harness: "claude-code", RawBytes: 4400, EmittedBytes: 400, Compacted: true}
 	if err := execwrap.Append(path, ev); err != nil {
 		t.Fatal(err)
 	}

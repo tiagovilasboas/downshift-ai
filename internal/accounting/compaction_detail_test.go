@@ -16,12 +16,12 @@ func TestBuildCompactionDetail(t *testing.T) {
 	recent := now.Add(-time.Hour).Format(time.RFC3339)
 	old := now.Add(-40 * 24 * time.Hour).Format(time.RFC3339)
 	execEvents := []execwrap.Event{
-		{TS: recent, Harness: "claude-code", Family: "go-test", RawBytes: 4000, EmittedBytes: 400, Compacted: true},
-		{TS: recent, Harness: "claude-code", Family: "go-test", RawBytes: 800, EmittedBytes: 800, Passthrough: execwrap.PassthroughSmallOutput},
-		{TS: recent, Harness: "claude-code", Family: "git-diff", RawBytes: 8000, EmittedBytes: 8000, Passthrough: execwrap.PassthroughUnrecognized},
-		{TS: recent, Harness: "claude-code", Family: "git-status", RawBytes: 40, EmittedBytes: 40},
-		{TS: recent, Family: "make", RawBytes: 400, EmittedBytes: 400, Passthrough: execwrap.PassthroughNonZeroExit},
-		{TS: old, Harness: "claude-code", Family: "go-test", RawBytes: 99999, EmittedBytes: 1, Compacted: true},
+		{TS: recent, Entry: "hook", Harness: "claude-code", Family: "go-test", RawBytes: 4000, EmittedBytes: 400, Compacted: true},
+		{TS: recent, Entry: "hook", Harness: "claude-code", Family: "go-test", RawBytes: 800, EmittedBytes: 800, Passthrough: execwrap.PassthroughSmallOutput},
+		{TS: recent, Entry: "hook", Harness: "claude-code", Family: "git-diff", RawBytes: 8000, EmittedBytes: 8000, Passthrough: execwrap.PassthroughUnrecognized},
+		{TS: recent, Entry: "hook", Harness: "claude-code", Family: "git-status", RawBytes: 40, EmittedBytes: 40},
+		{TS: recent, Entry: "hook", Family: "make", RawBytes: 400, EmittedBytes: 400, Passthrough: execwrap.PassthroughNonZeroExit},
+		{TS: old, Entry: "hook", Harness: "claude-code", Family: "go-test", RawBytes: 99999, EmittedBytes: 1, Compacted: true},
 	}
 	skips := []execwrap.SkipEvent{
 		{TS: recent, Reason: execwrap.SkipMetachar, Harness: "claude-code"},
@@ -54,13 +54,16 @@ func TestBuildCompactionDetail(t *testing.T) {
 			Families:       []FamilyCompaction{{Family: "make", Commands: 1, RawTokens: 100, RawBytes: 400}},
 			NotCompacted:   []ReasonCount{{Reason: execwrap.PassthroughNonZeroExit, Count: 1}},
 			Skipped:        []ReasonCount{},
-			UnknownReasons: []ReasonCount{{Reason: UnknownLegacyRow, Count: 1}},
+			UnknownReasons: []ReasonCount{{Reason: UnknownHookNoHarness, Count: 1}},
 		},
 		{
 			Harness: "kirocrew", Families: []FamilyCompaction{}, NotCompacted: []ReasonCount{},
 			Skipped: []ReasonCount{{Reason: execwrap.SkipMetachar, Count: 1}},
 		},
-	}}
+	}, Basis: got.Basis}
+	if got.Basis == "" {
+		t.Error("detail carries no token basis")
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("detail mismatch\n got: %+v\nwant: %+v", got, want)
 	}

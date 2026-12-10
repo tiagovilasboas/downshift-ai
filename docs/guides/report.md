@@ -118,7 +118,11 @@ chat renders. Under the Compactor figures, each harness gets its own block:
 - **By family**: per command family (`go-test`, `git-diff`, `npm-test`...), the commands, how many
   were compacted, the output tokens they printed and the tokens the Compactor kept out of the
   context. Largest output first; the first 8 families are shown, `--json` carries all of them.
-  Tokens are bytes / 4, an estimate.
+  Tokens are bytes divided by the bytes-per-token ratio calibrated on your own sessions (the
+  fixed 4 only when there is no calibration yet; the caption says which). The avoided column is
+  gross: it does not subtract what `retrieve` read back or unproven post-run cuts, so it can
+  exceed the net figure in the Summary. Direct runs (`downshift compact` by hand) are their own
+  `direct` block, not part of a harness.
 - **Not compacted**: why a wrapped command's output went through whole: the output shape was not
   recognized, the output was already short, the command failed (its output is kept whole), it was
   not allowlisted, or the reason was not recorded.

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
@@ -92,9 +93,17 @@ func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 	ev := collectUnused(root, h.Caps.ToolDenyProtected, fixedContextReaders[h.Caps.ContextLogFormat], keep, o.Budget)
 	p.Sessions, p.charsPerToken = ev.sessions, ev.charsPerToken
 	switch {
+	case ev.truncated:
+		// A partial read can call a tool "never called" wrongly: write nothing.
+		p.Reason = fmt.Sprintf("read %s before the %ds time budget ran out; nothing is denied from a partial read, run it again",
+			plural(ev.read, "session"), int(o.Budget/time.Second))
+		return p, nil
 	case ev.sessions < unusedToolsMinSessions:
 		p.Reason = fmt.Sprintf("%s with tool definitions in the last %d days, fewer than %d; nothing to deny",
 			plural(ev.sessions, "session"), fixedContextDays, unusedToolsMinSessions)
+		if o.Scope != "user" {
+			p.Reason += "; --scope user looks at the sessions of every directory"
+		}
 		return p, nil
 	case len(ev.cands) == 0:
 		p.Reason = fmt.Sprintf("every loaded built-in tool was called in %d sessions; nothing to deny", ev.sessions)

@@ -22,13 +22,16 @@ func TestBuildCompactionDetail_UnknownReasons(t *testing.T) {
 	skips := []execwrap.SkipEvent{{TS: ts, Reason: "metachar"}}
 	got := BuildCompactionDetail(evs, skips, Scope{Kind: ScopeAll}, now)
 	want := []ReasonCount{
-		{Reason: "no_harness_env", Count: 2}, {Reason: "hook_no_harness", Count: 1},
-		{Reason: "legacy_row", Count: 1}, {Reason: "post_tool_use", Count: 1}, {Reason: "skip_row", Count: 1},
+		{Reason: "hook_no_harness", Count: 1}, {Reason: "post_tool_use", Count: 1}, {Reason: "skip_row", Count: 1},
 	}
+	wantDirect := []ReasonCount{{Reason: "no_harness_env", Count: 2}, {Reason: "legacy_row", Count: 1}}
 	seen := false
 	for _, h := range got.Harnesses {
 		if h.Harness == "codex" && h.UnknownReasons != nil {
 			t.Errorf("known harness carries unknown reasons: %+v", h.UnknownReasons)
+		}
+		if h.Harness == DirectHarness && !reflect.DeepEqual(h.UnknownReasons, wantDirect) {
+			t.Errorf("direct reasons = %+v, want %+v", h.UnknownReasons, wantDirect)
 		}
 		if h.Harness == UnknownHarness {
 			seen = true

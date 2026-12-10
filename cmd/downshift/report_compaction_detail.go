@@ -81,7 +81,7 @@ func printCompactionDetailMarkdown(w io.Writer, d accounting.CompactionDetail) {
 	for _, h := range d.Harnesses {
 		fmt.Fprintf(w, "### %s: %d commands, %d compacted\n\n", h.Harness, h.Commands, h.Compacted)
 		if len(h.Families) > 0 {
-			fmt.Fprint(w, "**By family** (largest output first; tokens are bytes / 4, an estimate)\n\n")
+			fmt.Fprintf(w, "**By family** (largest output first; %s; avoided is gross, before read-back and unverified cuts)\n\n", detailBasis(d))
 			fmt.Fprintln(w, "| family | commands | compacted | output tokens | tokens avoided | cut |")
 			fmt.Fprintln(w, "|---|--:|--:|--:|--:|--:|")
 			for _, f := range firstFamilies(h.Families) {
@@ -118,7 +118,7 @@ func printCompactionDetailText(w io.Writer, d accounting.CompactionDetail) {
 	if len(d.Harnesses) == 0 {
 		return
 	}
-	fmt.Fprintln(w, "\nCOMPACTION DETAIL PER HARNESS (tokens are bytes / 4, an estimate)")
+	fmt.Fprintf(w, "\nCOMPACTION DETAIL PER HARNESS (%s; avoided is gross, before read-back and unverified cuts)\n", detailBasis(d))
 	for _, h := range d.Harnesses {
 		fmt.Fprintf(w, "   %s: %d commands, %d compacted\n", h.Harness, h.Commands, h.Compacted)
 		if len(h.Families) > 0 {
@@ -168,4 +168,13 @@ func cutPct(f accounting.FamilyCompaction) string {
 		return "-"
 	}
 	return fmt.Sprintf("%.0f%%", 100*float64(f.AvoidedTokens)/float64(f.RawTokens))
+}
+
+// detailBasis words the token ratio behind the detail figures: the calibrated
+// bytes per token measured on the user's sessions, or the fixed fallback.
+func detailBasis(d accounting.CompactionDetail) string {
+	if d.Basis == "" {
+		return "tokens are an estimate"
+	}
+	return "tokens are an estimate, " + d.Basis
 }
