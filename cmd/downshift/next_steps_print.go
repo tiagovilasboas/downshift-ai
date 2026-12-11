@@ -15,7 +15,7 @@ import (
 const (
 	nextStepsEmpty = "Nothing to suggest: no step applies to the data in this window."
 	// nextStepsNotTokens heads the steps that do not save measured tokens.
-	nextStepsNotTokens = "Not a token saving (quota or unmeasured):"
+	nextStepsNotTokens = "Not measured here, or quota rather than tokens:"
 	nextStepsPartial   = "Some logs were read only in part before the time budget ran out, so this list may be incomplete."
 )
 

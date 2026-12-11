@@ -153,7 +153,7 @@ var paneHeader = []string{
 // summaryNote says what the table covers and what it never does; estimate
 // is the ratio label (tokencalib.Calibration.Label).
 func summaryNote(estimate string) string {
-	return "Per harness, never summed. Tokens saved are the Compactor's (" + estimate + ", " +
+	return "One row per harness; the figures below (COMPACTOR, Net, `stats`, `tokens_saved_estimate`) add every row, direct runs included. The direct row holds every run typed or scripted outside a hook, whichever harness it ran in (Claude Code's too): harness rows count hook runs only. Tokens saved are the Compactor's (" + estimate + ", " +
 		"net of what `retrieve` read back and of the context Downshift added). Post-run cuts count only once the transcript shows the model got them (the check line below). Cheaper-model tokens still ran, below the session model: never added to tokens saved."
 }
 
@@ -188,7 +188,7 @@ func paneNames(rows []paneRow) map[string]bool {
 }
 
 func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
-	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, per harness, never summed)\n", scope.Label())
+	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, one row per harness; the COMPACTOR line below adds every row, direct runs included)\n", scope.Label())
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No compaction events in this window.")
 		if rest := harnessesWithoutEvents(nil); len(rest) > 0 {
