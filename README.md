@@ -52,8 +52,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.4
+## New in v0.33.5
 
+- **Steps you followed are measured (`#446`)**: `report` records each Next step's own metric when it is shown and, once the step stops applying, compares an equal window after, per session or per turn, under "Steps you followed". It says "too little data" or "not attributable" when it cannot tell.
+- **Programs with no compressor are named (`#446`)**: shell rows record the program name (no arguments or paths), and the uncut-output step splits the no-compressor bucket by program.
+- **grep and rg context output grouped (`#446`)**: `grep -n`/`rg -n` output with context lines is grouped by file; the original stays in CCR.
 - **Storage has a purpose (`#444`)**: every file Downshift writes now has a purge policy, and an hourly sweep runs it even when nothing new is written. Log caps are smaller (20 MB × 3 for telemetry), and leftovers of old versions (old binaries in `backups/`) are removed.
 - **More of Downshift's own context is netted (`#442`, `#443`)**: Claude Code subagents are charged for Downshift's MCP instructions, and the name and description lines of Downshift's own skills, agents and commands are charged once per session.
 - **Missing costs are bounded (`#442`)**: when Downshift's own costs have no rows yet (an older hook binary), `report` prints an estimated upper bound of what is missing beside the net.
@@ -102,7 +105,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.4.md)
+[v0.33.5 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.5.md)
 
 ## New in v0.25.0
 

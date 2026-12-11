@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.5] - 2026-12-11
+
 ### Added
 
 - `report` measures the Next steps you followed: when a step is shown it records the step's own metric over the 7 days before (numbers only), and once the step stops applying it compares an equal window after, per session or per turn, under "Steps you followed" (`followed_steps` in JSON). It says "too little data" under a minimum and "not attributable" when two steps of the same area stopped applying together. Not in `session`.
