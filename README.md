@@ -52,8 +52,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.2
+## New in v0.33.3
 
+- **Subagent steering counted (`#439`)**: on Claude Code each subagent spawn subtracts the installed steering block the child loads again; it was charged once per session only.
+- **Next steps say what they are (`#440`)**: token-saving steps come first and the rest sit under "Not a token saving (quota or unmeasured)"; a new step names the command families that passed the most output uncut.
+- **Older hook binary is flagged (`#440`)**: rows record the Downshift version that wrote them, and `report` and `stats` say when the hooks run an older binary than the one printing the report.
 - **Steering counted once, on every harness (`#437`)**: the installed steering block is subtracted once per harness and session, not on every SessionStart firing, and harnesses with no SessionStart hook (Codex, OpenCode, Antigravity, KiroCrew) log it on the first hook event of a session.
 - **Costs with no row are named (`#437`)**: `report` and `stats` say when Downshift's MCP was used and no MCP-result or fixed-context cost was ever logged, and the read-back share is of the cut the Net line uses.
 - **Fixed context counted (`#435`)**: the instructions and tool definitions Downshift's MCP server adds, and the steering block setup installs, are subtracted from net savings once per session.
@@ -94,7 +97,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.2.md)
+[v0.33.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.3.md)
 
 ## New in v0.25.0
 

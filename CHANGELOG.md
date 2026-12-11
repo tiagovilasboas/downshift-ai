@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.3] - 2026-12-11
+
 ### Added
 
 - Next steps says which steps save tokens: each step carries a `kind` (`tokens`, `quota` or `unmeasured`), token-saving steps come first, and the rest sit under "Not a token saving (quota or unmeasured):". Delegating main-session work to a small tier is `quota`; running commands outside a pipe and lowering effort are `unmeasured`.
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Release pipeline: the keyless signing step retries up to five times with backoff. v0.33.2 was tagged but never published because the transparency log refused entries during a shard rotation.
 - A subagent's copy of the installed steering block is subtracted: on Claude Code each spawn the hook lets through logs one `added_fixed_context` row (`scope: "spawn"`), sized as the block setup installed. It was charged once per session only, though every subagent loads it again (about 780 spawns in 30 days on the author's log). Other harnesses are unknown and not charged; MCP instructions and tool definitions are not charged per spawn.
 - The "No row yet for" note no longer depends on an MCP cut being in scope: it also fires when a harness with steering installed has hook sessions in scope and no `added_fixed_context` row at all, so it shows in `session` too.
 - A steering row whose append fails no longer leaves its once-per-session marker behind, so the next event of the session logs it.

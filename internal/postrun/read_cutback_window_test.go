@@ -107,7 +107,13 @@ func TestReadBack_NettedAfterDedupWindow(t *testing.T) {
 func TestReadCutRecord_StoresNoPathOrContent(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv(paths.EnvStateDir, dir)
-	file := filepath.Join(t.TempDir(), "secret-name.lock")
+	// A named parent: t.TempDir's own base is digits ("002") and can turn up
+	// inside a timestamp or size, which made this test fail by chance.
+	parent := filepath.Join(t.TempDir(), "secret-parent")
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(parent, "secret-name.lock")
 	body := makeLockfile(1500)
 	if err := os.WriteFile(file, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
@@ -119,7 +125,7 @@ func TestReadCutRecord_StoresNoPathOrContent(t *testing.T) {
 		t.Fatalf("want one read-cuts record, got %d", len(entries))
 	}
 	data, _ := os.ReadFile(filepath.Join(dir, readCutSubdir, entries[0].Name()))
-	for _, leak := range []string{"secret-name", "pkg-0", filepath.Base(filepath.Dir(file))} {
+	for _, leak := range []string{"secret-name", "pkg-0", "secret-parent"} {
 		if strings.Contains(string(data), leak) {
 			t.Fatalf("record leaks %q: %s", leak, data)
 		}
