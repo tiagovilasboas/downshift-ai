@@ -6,12 +6,15 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
@@ -108,5 +111,35 @@ func TestSessionStartAnswersWithContextAndTheToolsToCall(t *testing.T) {
 	// instructions, and repeating them here costs tokens in every session.
 	if strings.Contains(ctx, "providers first") || len(ctx) > 300 {
 		t.Errorf("context repeats the instructions or is %d bytes (cap 300): %s", len(ctx), ctx)
+	}
+}
+
+// With the agent-trigger block installed in the harness's instructions file,
+// session start also logs its size once as fixed context for that session.
+func TestSessionStartLogsTheInstalledSteeringOnce(t *testing.T) {
+	home := t.TempDir()
+	testenv.SetHome(t, home)
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+	block := setup.AgentsBlockBegin + "\n" + setup.AgentTriggers + "\n" + setup.AgentsBlockEnd
+	path := filepath.Join(home, ".claude", "CLAUDE.md")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("# mine\n"+block+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	in := strings.NewReader(`{"hook_event_name":"SessionStart","session_id":"sess-fixed","source":"startup"}`)
+	if code := runClaudeCodeSessionStart(in, io.Discard); code != 0 {
+		t.Fatalf("exit = %d", code)
+	}
+	var fixed []execwrap.Event
+	for _, r := range sessionStartRows(t) {
+		if r.Entry == execwrap.EntryAddedFixedContext {
+			fixed = append(fixed, r)
+		}
+	}
+	if len(fixed) != 1 || fixed[0].AddedBytes != int64(len(block)) || fixed[0].Session != telemetry.HashSessionID("sess-fixed") {
+		t.Fatalf("want one fixed-context row of %d bytes in the session, got %+v", len(block), fixed)
 	}
 }

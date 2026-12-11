@@ -32,6 +32,12 @@ type Info struct {
 	Name         string
 	Version      string
 	Instructions string
+	// OnFixedContext, when set, gets the client's name and the bytes of fixed
+	// context the server put in its model context: the instructions and the
+	// tool definitions. Called once per server process (one stdio client, one
+	// session), at its first successful tools/list, which every client sends
+	// in both protocol eras.
+	OnFixedContext func(client string, fixedBytes int)
 }
 
 // Server is an MCP server for a fixed set of tools.
@@ -47,10 +53,17 @@ func New(info Info, ts []tools.Tool, log *slog.Logger) (*Server, error) {
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
+	defs := make([]*mcp.Tool, 0, len(ts))
+	for _, t := range ts {
+		defs = append(defs, &mcp.Tool{Name: t.Name, Description: t.Description, InputSchema: t.Schema(), Annotations: annotations(t), Meta: meta(t)})
+	}
 	s := mcp.NewServer(&mcp.Implementation{Name: info.Name, Version: info.Version},
 		&mcp.ServerOptions{Instructions: info.Instructions, Logger: log})
-	for _, t := range ts {
-		s.AddTool(&mcp.Tool{Name: t.Name, Description: t.Description, InputSchema: t.Schema(), Annotations: annotations(t), Meta: meta(t)}, adapt(t, log))
+	for i, t := range ts {
+		s.AddTool(defs[i], adapt(t, log))
+	}
+	if info.OnFixedContext != nil {
+		s.AddReceivingMiddleware(fixedContextOnce(FixedBytes(info.Instructions, defs), info.OnFixedContext))
 	}
 	return &Server{srv: s}, nil
 }

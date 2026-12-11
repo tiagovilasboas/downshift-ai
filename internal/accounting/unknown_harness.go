@@ -30,7 +30,7 @@ const (
 // UnknownHarnessReason says why an exec row has no harness, from its entry.
 func UnknownHarnessReason(entry string) string {
 	switch entry {
-	case "direct", execwrap.EntryContextCompress, execwrap.EntryMCPTool, execwrap.EntryAddedMCP:
+	case "direct", execwrap.EntryContextCompress, execwrap.EntryMCPTool, execwrap.EntryAddedMCP, execwrap.EntryAddedFixedContext:
 		return UnknownNoHarnessEnv
 	case entryPostToolUse:
 		return UnknownPostToolUse

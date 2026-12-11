@@ -125,7 +125,7 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 	workers.SetAgentHarnesses(workerAgentHarnesses())
 	wireWorkerTokens(deps.Work, os.Getenv, errW)
 	all := tools.WithAdded(append(tools.Info(deps), tools.WorkTools(deps)...), recordMCPAdded)
-	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: mcpInstructionsFor(mode)}, all, log)
+	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: mcpInstructionsFor(mode), OnFixedContext: recordMCPFixed}, all, log)
 	if err != nil {
 		fmt.Fprintln(errW, "mcp serve:", err)
 		return 1

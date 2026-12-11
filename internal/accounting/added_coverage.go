@@ -17,6 +17,7 @@ import (
 // cost happened and is missing from the net.
 var addedKindsTracked = []string{
 	execwrap.EntryAddedMCP,
+	execwrap.EntryAddedFixedContext,
 	execwrap.EntryAddedSessionStart,
 	execwrap.EntryAddedAdvice,
 	execwrap.EntryAddedNudge,
