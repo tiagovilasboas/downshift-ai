@@ -4,6 +4,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -16,23 +18,27 @@ import (
 
 // postRunAnswer is the shared post-run step of the honor runner: on a harness
 // that declares ReplacesToolOutput and whose adapter exposes the finished
-// tool's result, it compacts that result (internal/postrun), logs one exec row
-// (entry post_tool_use) and returns the adapter's answer carrying the
-// replacement. Anything else, a panic included, returns prev unchanged: the
-// tool already ran, so the hook only ever falls back to its usual answer.
-func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any) {
+// tool's result, it compacts that result (internal/postrun) and returns the
+// adapter's answer carrying the replacement, plus commit, which logs the exec
+// row (entry post_tool_use). The caller runs commit only once the answer is on
+// stdout, so a cut that never reached the harness is never counted; when the
+// adapter could not carry the replacement the row says nothing was cut.
+// Anything else, a panic included, returns prev unchanged and a no-op commit:
+// the tool already ran, so the hook only ever falls back to its usual answer.
+func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit func()) {
+	commit = func() {}
 	defer func() {
 		if recover() != nil {
-			out = prev
+			out, commit = prev, func() {}
 		}
 	}()
 	caps, ok := core.CapsFor(port.ID)
 	if !ok || len(caps.ReplacesToolOutput) == 0 || port.ParseToolOutput == nil || port.ReplaceToolOutput == nil || !postRunOn() {
-		return prev
+		return prev, commit
 	}
 	in, ok := port.ParseToolOutput(raw)
 	if !ok {
-		return prev
+		return prev, commit
 	}
 	keep, _ := ccrKeep() // a successful call: only full CCR stores it
 	bal := loadBalanced()
@@ -45,13 +51,35 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any) {
 		PreWrapped:       wouldPreWrap(port.ID, raw),
 	})
 	if res.Considered {
-		recordPostRun(port.ID, in.Session, in.ToolUse, res)
 		maybeSample(sampleSink(), res, in.Stdout)
 	}
-	if !res.Replaced {
-		return prev
+	out = prev
+	if res.Replaced {
+		out = port.ReplaceToolOutput(prev, res.Output)
+		if sameAnswer(out, prev) {
+			res = notDelivered(res)
+		}
 	}
-	return port.ReplaceToolOutput(prev, res.Output)
+	if res.Considered {
+		commit = func() { recordPostRun(port.ID, in.Session, in.ToolUse, res) }
+	}
+	return out, commit
+}
+
+// sameAnswer reports whether the adapter returned the answer unchanged, as it
+// does when it cannot encode the replacement.
+func sameAnswer(a, b any) bool {
+	ea, errA := json.Marshal(a)
+	eb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && bytes.Equal(ea, eb)
+}
+
+// notDelivered is res as the harness saw it when the replacement did not
+// reach the answer: the whole output, nothing cut.
+func notDelivered(res postrun.Result) postrun.Result {
+	res.Replaced, res.Compacted, res.Folded = false, false, false
+	res.EmittedBytes = res.RawBytes
+	return res
 }
 
 // wouldPreWrap reports whether the pre-run hook actually wrapped the call,
