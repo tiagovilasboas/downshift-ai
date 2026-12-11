@@ -1,0 +1,66 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"sort"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+)
+
+// uncutFamilyOther labels runs no family claimed.
+const uncutFamilyOther = "other"
+
+// uncutPassed says whether a run's output reached the model uncut by a failure
+// to recognise or hold it: not compacted, an actual run, and neither a
+// deliberately short output nor a failed command kept whole.
+func uncutPassed(e execwrap.Event) bool {
+	if e.Compacted || e.NotARun() {
+		return false
+	}
+	return e.Passthrough != execwrap.PassthroughSmallOutput && e.Passthrough != execwrap.PassthroughNonZeroExit
+}
+
+// uncutFacts sums, per harness and command family, the bytes the model saw of
+// runs left uncut (execwrap.Event.SeenBytes, the harness-default limit applied)
+// in the window. Families only, never a command line or a path. Harness-agnostic:
+// every harness present in the events gets its own fact; direct runs, which
+// name no harness, get none.
+func uncutFacts(events []execwrap.Event, since time.Time) []accounting.UncutFact {
+	type key struct{ harness, family string }
+	sums := map[key]*accounting.UncutFamily{}
+	for _, e := range events {
+		if e.Harness == "" || e.Harness == execwrap.HarnessUnknown || !uncutPassed(e) || !inWindow(e.TS, since) {
+			continue
+		}
+		fam := string(e.Family)
+		if fam == "" {
+			fam = uncutFamilyOther
+		}
+		k := key{e.Harness, fam}
+		if sums[k] == nil {
+			sums[k] = &accounting.UncutFamily{Family: fam}
+		}
+		sums[k].Bytes += e.SeenBytes()
+		sums[k].Runs++
+	}
+	byHarness := map[string][]accounting.UncutFamily{}
+	for k, v := range sums {
+		byHarness[k.harness] = append(byHarness[k.harness], *v)
+	}
+	var out []accounting.UncutFact
+	for h, fams := range byHarness {
+		sort.Slice(fams, func(i, j int) bool {
+			if fams[i].Bytes != fams[j].Bytes {
+				return fams[i].Bytes > fams[j].Bytes
+			}
+			return fams[i].Family < fams[j].Family
+		})
+		out = append(out, accounting.UncutFact{Harness: h, Families: fams})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Harness < out[j].Harness })
+	return out
+}

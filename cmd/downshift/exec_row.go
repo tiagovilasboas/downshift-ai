@@ -24,6 +24,7 @@ func appendExecRow(res execwrap.Result, session, harness, entry string, extra fu
 	}
 	ev := execwrap.EventFrom(res, now)
 	ev.Session, ev.Harness, ev.Entry, ev.Client = session, harness, entry, envClient()
+	ev.Writer = writerVersion()
 	if extra != nil {
 		extra(&ev)
 	}
@@ -32,4 +33,13 @@ func appendExecRow(res execwrap.Result, session, harness, entry string, extra fu
 		return err
 	}
 	return nil
+}
+
+// writerVersion is the version stamped on a row: the one `downshift version`
+// prints, empty for a dev build so a row never carries a made-up number.
+func writerVersion() string {
+	if v := telemetryVersion(); v != "dev" {
+		return v
+	}
+	return ""
 }

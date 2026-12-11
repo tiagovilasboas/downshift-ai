@@ -113,7 +113,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		cache := newFixedSessionCache()
 		data.ToolDeny = toolDenyEstimates(home, days, time.Now(), scope.Calibration, cache)
 		data.OwnContext = ownContextEstimates(home, days, time.Now(), scope.Calibration, cache)
-		fillReportNextSteps(&data, events, days, home, cache)
+		fillReportNextSteps(&data, events, execEvents, days, home, cache)
 		cache.disk.save(time.Now())
 	}
 

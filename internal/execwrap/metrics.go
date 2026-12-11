@@ -147,6 +147,11 @@ type Event struct {
 	// Prog is ProducerProgram: the bounded code of the program that most
 	// likely produced the output. Rows written before it carry none.
 	Prog string `json:"prog,omitempty"`
+
+	// Writer is the Downshift version that wrote the row (release builds
+	// only; empty for a dev build). A report compares it with its own version
+	// to tell when the hooks run an older binary.
+	Writer string `json:"w,omitempty"`
 	// Limit is what the row's harness shows the model of this kind of output
 	// by default, for the row's exit class. Set when the log is read
 	// (ApplyOutputCaps), never written; zero means none known. See BaselineBytes.

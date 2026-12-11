@@ -15,6 +15,14 @@ const (
 	BasisStudy     = "study evidence" // a published study, not this user's saving
 )
 
+// Kind says what kind of gain a step offers, so the list never reads every
+// step as a token saving.
+const (
+	KindTokens     = "tokens"     // a token figure from this machine's logs (estimated)
+	KindQuota      = "quota"      // moves work to a cheaper tier: quota, not fewer tokens
+	KindUnmeasured = "unmeasured" // no token saving measured here (a count, a size, a study)
+)
+
 // Step ids, stable for JSON readers.
 const (
 	StepDenyUnusedTools = "deny-unused-tools"
@@ -22,6 +30,7 @@ const (
 	StepShellChains     = "unwrapped-shell-chains"
 	StepMainWork        = "main-session-frontier-work"
 	StepEffort          = "child-effort"
+	StepUncutOutput     = "uncut-output"
 )
 
 // NextStep is one action this machine's data points to: what to do, the exact
@@ -38,6 +47,7 @@ type NextStep struct {
 	Gain     string `json:"gain"`
 	Unit     string `json:"unit"`
 	Basis    string `json:"basis"`
+	Kind     string `json:"kind"`
 	Tokens   int64  `json:"tokens_per_turn,omitempty"`
 	Evidence string `json:"evidence,omitempty"`
 	Estimate bool   `json:"estimate"`
@@ -90,6 +100,7 @@ type NextStepsInput struct {
 	ShellChains []ShellChainFact
 	MainWork    []MainWorkFact
 	Effort      []EffortFact
+	Uncut       []UncutFact
 	// Partial: some source was read only in part (time budget), so a step
 	// may be missing.
 	Partial bool
@@ -101,9 +112,9 @@ type NextStepsPlan struct {
 	Partial bool       `json:"next_steps_partial"`
 }
 
-// RankNextSteps builds one step per applicable fact, puts the steps with a
-// token figure first (largest first) and the rest after in a fixed order
-// (shell chains, main-session work, effort, then sizes without a token ratio),
+// RankNextSteps builds one step per applicable fact, puts the token steps
+// (Kind tokens, a token figure) first (largest first) and the rest after in a fixed order
+// (uncut output, shell chains, main-session work, effort, then sizes without a token ratio),
 // and keeps at most MaxNextSteps. Pure: a fact with nothing to act on yields
 // no step, and nothing is invented for a missing number.
 func RankNextSteps(in NextStepsInput) NextStepsPlan {
@@ -133,11 +144,16 @@ func RankNextSteps(in NextStepsInput) NextStepsPlan {
 			steps = append(steps, s)
 		}
 	}
-	order := map[string]int{StepShellChains: 0, StepMainWork: 1, StepEffort: 2, StepDenyUnusedTools: 3, StepUnusedMCP: 4}
+	for _, f := range in.Uncut {
+		if s, ok := uncutStep(f); ok {
+			steps = append(steps, s)
+		}
+	}
+	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5}
 	sort.SliceStable(steps, func(i, j int) bool {
 		a, b := steps[i], steps[j]
-		if (a.Tokens > 0) != (b.Tokens > 0) {
-			return a.Tokens > 0
+		if (a.Kind == KindTokens) != (b.Kind == KindTokens) {
+			return a.Kind == KindTokens
 		}
 		if a.Tokens != b.Tokens {
 			return a.Tokens > b.Tokens

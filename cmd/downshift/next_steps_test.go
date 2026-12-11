@@ -44,7 +44,7 @@ func TestNextStepsInReportTextMarkdownAndJSON(t *testing.T) {
 	}
 	md := runReportOut(t)
 	head, _, _ := strings.Cut(md, "## Compaction savings per harness")
-	if !strings.Contains(head, "## Next steps\n\n1. claude-code: "+chainStepText) || !strings.Contains(head, "30 calls, measured here; token saving not measured") {
+	if !strings.Contains(head, "## Next steps\n\n"+nextStepsNotTokens+"\n1. claude-code: "+chainStepText) || !strings.Contains(head, "30 calls, measured here; token saving not measured") {
 		t.Errorf("markdown block missing or not before the Compactor section:\n%s", head)
 	}
 	var out struct {
@@ -55,7 +55,7 @@ func TestNextStepsInReportTextMarkdownAndJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	if out.Partial == nil || len(out.NextSteps) == 0 || out.NextSteps[0].ID != accounting.StepShellChains ||
-		out.NextSteps[0].Unit != "calls" || out.NextSteps[0].Basis != accounting.BasisMeasured || out.NextSteps[0].Estimate {
+		out.NextSteps[0].Kind != accounting.KindUnmeasured || out.NextSteps[0].Unit != "calls" || out.NextSteps[0].Basis != accounting.BasisMeasured || out.NextSteps[0].Estimate {
 		t.Errorf("json next_steps = %+v partial=%v", out.NextSteps, out.Partial)
 	}
 }
@@ -130,5 +130,68 @@ func TestEffortFactsLastRecordPerChild(t *testing.T) {
 	got := effortFacts(events, time.Time{})
 	if len(got) != 1 || got[0].ByLevel["medium"] != 1 || len(got[0].ByLevel) != 1 {
 		t.Errorf("got %+v", got)
+	}
+}
+
+func TestNextStepsLinesGroupByKind(t *testing.T) {
+	tok := accounting.NextStep{ID: "a", Title: "tok", Kind: accounting.KindTokens, Gain: "g"}
+	quota := accounting.NextStep{ID: "b", Title: "quota", Kind: accounting.KindQuota, Gain: "g"}
+	unm := accounting.NextStep{ID: "c", Title: "unm", Kind: accounting.KindUnmeasured, Gain: "g"}
+	tests := []struct {
+		name  string
+		steps []accounting.NextStep
+		want  []string
+	}{
+		{"tokens only: no sub-heading", []accounting.NextStep{tok}, []string{"1. tok (g)."}},
+		{"tokens then others: one sub-heading, numbering continues", []accounting.NextStep{tok, quota, unm},
+			[]string{"1. tok (g).", nextStepsNotTokens, "2. quota (g).", "3. unm (g)."}},
+		{"others only: sub-heading first", []accounting.NextStep{unm}, []string{nextStepsNotTokens, "1. unm (g)."}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := nextStepsLines(tc.steps, false)
+			if strings.Join(got, "|") != strings.Join(tc.want, "|") {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUncutFacts(t *testing.T) {
+	now := time.Now()
+	ts := now.Format(time.RFC3339Nano)
+	old := now.AddDate(0, 0, -90).Format(time.RFC3339Nano)
+	mb := int64(1 << 20)
+	ev := func(h string, f execwrap.Family, raw int64, pass string, compacted bool, at string) execwrap.Event {
+		return execwrap.Event{TS: at, Harness: h, Family: f, RawBytes: raw, EmittedBytes: raw, Passthrough: pass, Compacted: compacted}
+	}
+	events := []execwrap.Event{
+		ev("claude-code", "", 2*mb, execwrap.PassthroughUnrecognized, false, ts),
+		ev("claude-code", "", mb, "", false, ts),
+		ev("claude-code", execwrap.FamilyMCPTool, mb, execwrap.PassthroughUnrecognized, false, ts),
+		ev("claude-code", "go-test", 9*mb, "", true, ts),                               // compacted: not uncut
+		ev("claude-code", "go-test", 9*mb, execwrap.PassthroughNonZeroExit, false, ts), // failed, kept on purpose
+		ev("claude-code", "git-log", 9*mb, execwrap.PassthroughSmallOutput, false, ts),
+		ev("claude-code", "other-old", 9*mb, execwrap.PassthroughUnrecognized, false, old), // out of window
+		ev("codex", "go-build", 3*mb, execwrap.PassthroughUnrecognized, false, ts),
+		ev("", "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
+		ev(execwrap.HarnessUnknown, "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
+	}
+	facts := uncutFacts(events, now.AddDate(0, 0, -30))
+	if len(facts) != 2 || facts[0].Harness != "claude-code" || facts[1].Harness != "codex" {
+		t.Fatalf("facts = %+v", facts)
+	}
+	cc := facts[0].Families
+	if len(cc) != 2 || cc[0].Family != "other" || cc[0].Bytes != 3*mb || cc[0].Runs != 2 || cc[1].Family != "mcp-tool" {
+		t.Errorf("claude-code families = %+v", cc)
+	}
+	plan := accounting.RankNextSteps(accounting.NextStepsInput{Uncut: facts})
+	if len(plan.Steps) != 2 {
+		t.Fatalf("steps = %+v", plan.Steps)
+	}
+	line := nextStepLine(0, plan.Steps[0])
+	want := "claude-code: 2 command families passed 4.0 MiB uncut: other (3.0 MiB, 2 runs), mcp-tool (1.0 MiB, 1 run)"
+	if !strings.Contains(line, want) || !strings.Contains(line, "`downshift learning suggestions`") {
+		t.Errorf("line = %s", line)
 	}
 }

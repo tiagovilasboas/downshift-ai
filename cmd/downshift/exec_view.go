@@ -60,6 +60,9 @@ func (v execView) Quality(window string) accounting.DataQuality {
 	q := accounting.DataQualityOf(v.Honor, v.Read, window)
 	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
 	q.AddedNeverLogged = accounting.AddedNeverLogged(v.Events, v.scope, v.now, steeringInstalled())
+	wv := accounting.WriterVersionsOf(v.Events, v.now, writerVersion(), compareVersions)
+	q.HookWriters = wv.Newest
+	q.HookWriterNote = wv.Note()
 	q.Notes = append(q.Notes, q.AddedNotes()...)
 	return q
 }

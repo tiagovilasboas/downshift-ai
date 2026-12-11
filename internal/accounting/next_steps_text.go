@@ -29,24 +29,25 @@ var effortRank = map[string]int{"low": 1, "medium": 2, "high": 3, "xhigh": 4, "m
 
 // perTurnSize is a size resent every turn: tokens when the ratio is
 // calibrated (an estimate), else the measured characters.
-func perTurnSize(tokens int64, chars int) (gain, unit, basis string) {
+// A size with no calibrated ratio has no token figure, so it is unmeasured.
+func perTurnSize(tokens int64, chars int) (gain, unit, basis, kind string) {
 	if tokens > 0 {
 		return fmt.Sprintf("≈%s tokens per turn of cache reads, not billable tokens; %s", readout.ShortTokens(tokens), BasisEstimated),
-			"cache-read tokens per turn", BasisEstimated
+			"cache-read tokens per turn", BasisEstimated, KindTokens
 	}
 	return fmt.Sprintf("%d characters of definitions per turn, no token ratio calibrated yet; %s", chars, BasisMeasured),
-		"characters per turn", BasisMeasured
+		"characters per turn", BasisMeasured, KindUnmeasured
 }
 
 func unusedToolsStep(f UnusedToolsFact) (NextStep, bool) {
 	if f.Tools <= 0 {
 		return NextStep{}, false
 	}
-	gain, unit, basis := perTurnSize(f.Tokens, f.Chars)
+	gain, unit, basis, kind := perTurnSize(f.Tokens, f.Chars)
 	return NextStep{
 		ID: StepDenyUnusedTools, Harness: f.Harness,
 		Title:   fmt.Sprintf("%s: deny the %s no session called in %d sessions", f.Harness, stepPlural(f.Tools, "built-in tool"), f.Sessions),
-		Command: DenyUnusedCommand, Gain: gain, Unit: unit, Basis: basis, Tokens: f.Tokens,
+		Command: DenyUnusedCommand, Gain: gain, Unit: unit, Basis: basis, Kind: kind, Tokens: f.Tokens,
 		Evidence: ToolsDenyEvidence, Estimate: f.Tokens > 0,
 	}, true
 }
@@ -55,12 +56,12 @@ func unusedMCPStep(f UnusedMCPFact) (NextStep, bool) {
 	if f.Server == "" || f.Chars <= 0 {
 		return NextStep{}, false
 	}
-	gain, unit, basis := perTurnSize(f.Tokens, f.Chars)
+	gain, unit, basis, kind := perTurnSize(f.Tokens, f.Chars)
 	return NextStep{
 		ID: StepUnusedMCP, Harness: f.Harness,
 		Title: fmt.Sprintf("%s: the MCP server `%s` was loaded in %s and called in none; disable or defer it in the harness's MCP settings (Downshift does not do this for you)",
 			f.Harness, f.Server, stepPlural(f.Sessions, "session")),
-		Gain: gain, Unit: unit, Basis: basis, Tokens: f.Tokens, Estimate: f.Tokens > 0,
+		Gain: gain, Unit: unit, Basis: basis, Kind: kind, Tokens: f.Tokens, Estimate: f.Tokens > 0,
 	}, true
 }
 
@@ -80,7 +81,7 @@ func shellChainStep(f ShellChainFact) (NextStep, bool) {
 		ID: StepShellChains, Harness: f.Harness,
 		Title: fmt.Sprintf("%s: have the agent run test, build and git commands on their own, not inside a pipe, chain or redirect, so the hook can wrap them in the Compactor",
 			f.Harness),
-		Gain: gain, Unit: "calls", Basis: BasisMeasured,
+		Gain: gain, Unit: "calls", Basis: BasisMeasured, Kind: KindUnmeasured,
 	}, true
 }
 
@@ -93,7 +94,7 @@ func mainWorkStep(f MainWorkFact) (NextStep, bool) {
 		Title: fmt.Sprintf("%s: the main session made %d read/search/shell calls on a frontier model; delegate that work to a subagent whose prompt starts with `[tier=small]`",
 			f.Harness, f.Frontier),
 		Gain: fmt.Sprintf("%d calls, %s; token saving not measured: delegating moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost", f.Frontier, BasisMeasured),
-		Unit: "calls", Basis: BasisMeasured,
+		Unit: "calls", Basis: BasisMeasured, Kind: KindQuota,
 	}, true
 }
 
@@ -108,7 +109,7 @@ func effortStep(f EffortFact) (NextStep, bool) {
 			Title: fmt.Sprintf("%s: %d of %d child runs on a small-tier model ran at medium effort or higher; choose `low` for mechanical spawns through the per-call effort or the agent definition's effort; Downshift applies the effort the orchestrator asks for and never lowers it itself",
 				f.Harness, f.SmallHigh, f.Small),
 			Gain: effortStudyGain + "; " + effortSmallNotMeasured + "; " + BasisStudy + ", not this machine's saving", Unit: "billable tokens (study)",
-			Basis: BasisStudy, Evidence: EffortEvidence, Estimate: true,
+			Basis: BasisStudy, Kind: KindUnmeasured, Evidence: EffortEvidence, Estimate: true,
 		}, true
 	case f.TierKnown == 0 && len(f.ByLevel) > 0:
 		return NextStep{
@@ -116,7 +117,7 @@ func effortStep(f EffortFact) (NextStep, bool) {
 			Title: fmt.Sprintf("%s: child runs by effort: %s; their model tier is unknown, so no effort is suggested",
 				f.Harness, levelsText(f.ByLevel)),
 			Gain: effortStudyGain + ", " + BasisStudy + ", not this machine's saving", Unit: "child runs",
-			Basis: BasisMeasured, Evidence: EffortEvidence, Estimate: false,
+			Basis: BasisMeasured, Kind: KindUnmeasured, Evidence: EffortEvidence, Estimate: false,
 		}, true
 	}
 	return NextStep{}, false

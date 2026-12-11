@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Next steps says which steps save tokens: each step carries a `kind` (`tokens`, `quota` or `unmeasured`), token-saving steps come first, and the rest sit under "Not a token saving (quota or unmeasured):". Delegating main-session work to a small tier is `quota`; running commands outside a pipe and lowering effort are `unmeasured`.
+- A Next steps entry for the largest outputs Downshift did not cut: per harness, the top three command families by bytes the model saw uncut in the window (shown from 1 MiB), with `downshift learning suggestions`. Family names only; it is the size of what passed, not a promised saving. In `report`, not in `session`.
+- Each row records the Downshift version that wrote it (`w`). When hook rows of the last 24 hours come from an older version than the one printing the report, or carry none, the data-quality note says so and names the fix (`downshift update`, then a new session); `hook_writers` in `--json`.
+
 ### Fixed
 
 - A subagent's copy of the installed steering block is subtracted: on Claude Code each spawn the hook lets through logs one `added_fixed_context` row (`scope: "spawn"`), sized as the block setup installed. It was charged once per session only, though every subagent loads it again (about 780 spawns in 30 days on the author's log). Other harnesses are unknown and not charged; MCP instructions and tool definitions are not charged per spawn.

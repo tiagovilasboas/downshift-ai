@@ -58,6 +58,12 @@ type DataQuality struct {
 	// AddedNeverLogged lists the added-context kinds with no row in the log
 	// although the log shows the cost exists (AddedNeverLogged).
 	AddedNeverLogged []string `json:"added_never_logged,omitempty"`
+	// HookWriters is, per hook-written entry class, the newest Downshift
+	// version seen on its rows in the last 24 h (WriterVersionsOf).
+	HookWriters map[string]string `json:"hook_writers,omitempty"`
+	// HookWriterNote is the sentence shown when the hooks run an older
+	// Downshift than the one printing the report; empty when nothing is amiss.
+	HookWriterNote string `json:"hook_writer_note,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }
