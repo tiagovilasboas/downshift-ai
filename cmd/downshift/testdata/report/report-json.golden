@@ -994,5 +994,6 @@
     "logs_read": 0,
     "logs_cached": 0,
     "logs_unread": 0
-  }
+  },
+  "followed_steps": []
 }

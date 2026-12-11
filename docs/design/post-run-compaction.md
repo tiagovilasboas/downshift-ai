@@ -47,7 +47,10 @@ Rules:
   dropped, and a count per file of the rest (`compressor.CapSearchRows`). It cuts only
   when nine lines in ten are search rows (so a search chained with a file read,
   `grep -l` lists and `uniq -c` counts stay whole), never past an explicit
-  `head -n N` or `tail -n N` the output fits, and it skips a leading `cd`. stdout is compacted; stderr is cut only
+  `head -n N` or `tail -n N` the output fits, and it skips a leading `cd`.
+  Numbered search output with context lines (`-A`, `-B`, `-C`), which it
+  leaves whole, gets `compressor.GroupGrepContext` instead: each run of one
+  file's rows under one header, nothing dropped. stdout is compacted; stderr is cut only
   when it alone is over 16 KB.
 - **Search (M2).** A Grep or Glob result over 16 KB (since `v0.30.1`: over 2 KiB or 40 lines) is cut once CCR stored it:
   matches keep the first 20 of each file and a count per file of the rest

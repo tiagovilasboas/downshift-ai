@@ -144,6 +144,31 @@ the transcript read or the whole event log, and `session` reads only the log's t
 
 A count-only step (shell chains, main-session work) needs at least 20 calls to be shown.
 
+### Steps you followed
+
+When `report` shows a step it records, in `next-steps-followed.json` under the state directory, the step id, the
+harness, the step's own metric over the 7 days before and the time (numbers only; an MCP server is kept as a hash,
+never its name). A later report (window of 7 days or more, every log read in full) that finds the step no longer
+applies marks it followed at that time and measures the same metric over an equal 7-day window from then (still
+filling until it is full). The block (`STEPS YOU FOLLOWED` in `--text`, `## Steps you followed` in markdown,
+`followed_steps` in `--json`; never in `session`) lists each one: the step, when it was shown and stopped applying,
+and before → after per unit, so a quieter week is not read as a saving:
+
+| Step | Metric, per unit | Fewest units each side | Kind |
+|---|---|---|---|
+| Deny unused built-in tools | built-in tool definitions per main session (resent every turn): cache-read tokens per turn, estimated with the calibrated ratio (characters when none) | 5 sessions | `tokens` |
+| Unused MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
+| Commands in pipes and chains | unwrapped per 100 allowlisted commands the hook saw | 20 commands | `unmeasured` |
+| Uncut output | bytes the model saw uncut per run | 20 runs | `unmeasured` |
+| Main-session work | frontier read/search/shell calls per main session | 5 sessions | `quota` |
+| Child effort | % of small-tier child runs at `medium` or higher | 10 child runs | `unmeasured` |
+
+Under the fewest units the line says `too little data`. Two steps of the same harness and area (pipes and uncut
+output; main-session work and child effort) that stopped applying in overlapping periods read `not attributable`:
+either could explain the change. A step that applies again is no longer listed; a followed step leaves the file 90
+days after it stopped applying. "Stopped applying" is when a report first saw it, not when you changed something,
+and other causes (a new Downshift release, a different workload) are not ruled out.
+
 ## Checked and partial figures
 
 `report` is the one command that checks post-run cuts against the harness transcripts, and
