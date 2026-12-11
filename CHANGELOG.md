@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Built with Go 1.27.5** for GO-2026-7049, GO-2026-7051 and GO-2026-7052 in the standard library's `net/http` and GO-2026-7038 in `encoding/json`, reachable from the 9router health check, self-update and the routing floor loader. govulncheck reports no vulnerabilities.
+
 ### Changed
 
 - The Compactor headline is every cut Downshift made: direct runs (`downshift compact` with no hook session, `context compress`, Downshift's own MCP cuts) are inside it, and the direct line says how much of it they are ("Of which direct runs …, already in the figures above"). The headline line reads "Compactor, all runs". `downshift export` (schema 6) includes them in `tokens.compactor_avoided` and adds `tokens.compactor_avoided_direct`, so the harness rows plus it equal the total.
