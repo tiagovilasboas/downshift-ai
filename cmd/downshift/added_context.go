@@ -77,6 +77,7 @@ func appendScopedRow(entry, scope, harness, session string, n int) error {
 	ev := execwrap.AddedEvent(entry, harness, session, n, now)
 	ev.Scope = scope
 	ev.Client = envClient()
+	ev.Writer = writerVersion()
 	if err := execwrap.Append(path, ev); err != nil {
 		execwrap.RecordLedgerFailure(now)
 		return err

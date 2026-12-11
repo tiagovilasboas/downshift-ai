@@ -135,3 +135,72 @@ func TestCountOnlyStepsNeedAFloor(t *testing.T) {
 		t.Fatal("a main work step below the floor was shown")
 	}
 }
+
+func TestNextStepKinds(t *testing.T) {
+	mb := int64(1 << 20)
+	tests := []struct {
+		name string
+		in   NextStepsInput
+		want string
+	}{
+		{"unused tools with a ratio: tokens", NextStepsInput{UnusedTools: []UnusedToolsFact{{Harness: "h", Tools: 2, Sessions: 20, Chars: 400, Tokens: 100}}}, KindTokens},
+		{"unused tools without a ratio: unmeasured", NextStepsInput{UnusedTools: []UnusedToolsFact{{Harness: "h", Tools: 2, Sessions: 20, Chars: 400}}}, KindUnmeasured},
+		{"unused MCP with a ratio: tokens", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "s", Sessions: 20, Chars: 400, Tokens: 100}}}, KindTokens},
+		{"unused MCP without a ratio: unmeasured", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "s", Sessions: 20, Chars: 400}}}, KindUnmeasured},
+		{"shell chains: unmeasured", NextStepsInput{ShellChains: []ShellChainFact{{Harness: "h", Calls: 30}}}, KindUnmeasured},
+		{"main-session work: quota", NextStepsInput{MainWork: []MainWorkFact{{Harness: "h", Frontier: 30}}}, KindQuota},
+		{"effort suggestion: unmeasured", NextStepsInput{Effort: []EffortFact{{Harness: "h", TierKnown: 2, Small: 2, SmallHigh: 2}}}, KindUnmeasured},
+		{"effort distribution: unmeasured", NextStepsInput{Effort: []EffortFact{{Harness: "h", ByLevel: map[string]int{"low": 1}}}}, KindUnmeasured},
+		{"uncut output: unmeasured", NextStepsInput{Uncut: []UncutFact{{Harness: "h", Families: []UncutFamily{{"other", 2 * mb, 5}}}}}, KindUnmeasured},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			p := RankNextSteps(tc.in)
+			if len(p.Steps) != 1 || p.Steps[0].Kind != tc.want {
+				t.Errorf("steps = %+v, want kind %s", p.Steps, tc.want)
+			}
+		})
+	}
+}
+
+func TestRankNextStepsTokenKindFirst(t *testing.T) {
+	p := RankNextSteps(NextStepsInput{
+		ShellChains: []ShellChainFact{{Harness: "a", Calls: 100}},
+		MainWork:    []MainWorkFact{{Harness: "a", Frontier: 100}},
+		UnusedTools: []UnusedToolsFact{{Harness: "a", Tools: 1, Sessions: 20, Chars: 100, Tokens: 10}},
+	})
+	if got := strings.Join(stepIDs(p), ","); got != "deny-unused-tools/a,unwrapped-shell-chains/a,main-session-frontier-work/a" {
+		t.Errorf("got %s", got)
+	}
+}
+
+func TestUncutStepThresholdAndShape(t *testing.T) {
+	mb := int64(1 << 20)
+	fams := []UncutFamily{{"other", 2 * mb, 18201}, {"mcp-tool", mb / 2, 7}, {"git-log", mb / 4, 1}, {"go-test", mb / 8, 1}}
+	tests := []struct {
+		name string
+		fact UncutFact
+		ok   bool
+	}{
+		{"below one MiB is noise", UncutFact{Harness: "h", Families: []UncutFamily{{"other", mb - 1, 99}}}, false},
+		{"no families", UncutFact{Harness: "h"}, false},
+		{"at the threshold", UncutFact{Harness: "h", Families: []UncutFamily{{"other", mb, 3}}}, true},
+		{"many families name three", UncutFact{Harness: "h", Families: fams}, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s, ok := uncutStep(tc.fact)
+			if ok != tc.ok {
+				t.Fatalf("ok = %v", ok)
+			}
+			if ok && (s.Command != UncutCandidatesCommand || s.Unit != "bytes" || s.Estimate || !strings.Contains(s.Gain, "not a promised saving")) {
+				t.Errorf("step = %+v", s)
+			}
+		})
+	}
+	s, _ := uncutStep(UncutFact{Harness: "h", Families: fams})
+	want := "h: 4 command families passed 2.9 MiB uncut: other (2.0 MiB, 18201 runs), mcp-tool (512.0 KiB, 7 runs), git-log (256.0 KiB, 1 run)"
+	if s.Title != want {
+		t.Errorf("title = %q", s.Title)
+	}
+}

@@ -25,7 +25,7 @@ import (
 // loaded, plus the context-log read the report already did for its tool-deny
 // and own-context estimates (cache): the tool and MCP steps are report only,
 // as `session` must stay fast.
-func fillReportNextSteps(data *reportOut, events []telemetry.Event, days int, home string, cache fixedSessionCache) {
+func fillReportNextSteps(data *reportOut, events []telemetry.Event, execEvents []execwrap.Event, days int, home string, cache fixedSessionCache) {
 	now := time.Now()
 	since := windowStart(days, now)
 	skips, _ := accounting.ReadSkipEvents()
@@ -33,6 +33,7 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, days int, ho
 		ShellChains: shellChainFacts(skips, since),
 		MainWork:    mainWorkFacts(data.MainSessionWork),
 		Effort:      effortFacts(events, since),
+		Uncut:       uncutFacts(execEvents, since),
 	}
 	collect := func(h core.NamedCaps) fixedSessions { return cache.collect(h, home, days, now) }
 	addFixedContextFacts(&in, home, collect)

@@ -412,6 +412,17 @@ incomplete.") and puts the counts in `data_quality.log_read` (`report --json`,
 stderr. The event log (`events.jsonl`) is read by `telemetry` and is not covered by these
 counts.
 
+### Writer version
+
+Each row `downshift` appends carries `w`, the Downshift version that wrote it (omitted for a
+dev build). Hooks and the MCP server can run an older binary than the one printing a report,
+and then newer cost rows (`added_mcp`, `added_fixed_context`, ...) are never written. Among
+the hook-written rows (`hook`, `post_tool_use`, `added_*`) of the last 24 hours, the report
+takes the newest writer version. When it is older than the reporting binary, or no such row
+carries a version while the binary has one, a data-quality note says so and tells the user to
+run `downshift update` and start a new session. `data_quality.hook_writers` holds the newest
+version per entry class. Nothing fires without recent rows, on a match, or for a dev build.
+
 ### The window label
 
 A scope with no day limit (`--days=0`) covers the retained log: the rotated generations

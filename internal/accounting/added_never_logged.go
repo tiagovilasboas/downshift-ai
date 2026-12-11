@@ -105,5 +105,8 @@ func (q DataQuality) AddedNotes() []string {
 	if n := AddedNeverLoggedNote(q.AddedNeverLogged); n != "" {
 		out = append(out, n)
 	}
+	if q.HookWriterNote != "" {
+		out = append(out, q.HookWriterNote)
+	}
 	return out
 }

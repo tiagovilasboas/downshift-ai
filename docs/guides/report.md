@@ -117,8 +117,10 @@ small window is small, so read the counts next to every rate.
 Right after the Summary (`NEXT STEPS` in `--text`, `next_steps` in `--json`) the report lists at most five actions
 this machine's data points to, each with the command when one is verified and the gain with its unit
 and basis: `measured here` (counted in your logs), `estimated here` (your logs and the calibrated characters-per-token
-ratio) or `study evidence` (a published result, not your saving). Steps with a token figure come first, largest first;
-counts and study evidence follow. A count-only step says "token saving not measured": not every step saves tokens.
+ratio) or `study evidence` (a published result, not your saving). Each step has a `kind` (`next_steps[].kind` in
+`--json`): `tokens` (a token figure from your logs), `quota` (moves work to a cheaper tier, not fewer tokens) or
+`unmeasured` (a count, a size or a study; no token saving measured). Token steps come first, largest first; the rest
+follow under the line "Not a token saving (quota or unmeasured):".
 Nothing is invented: a step whose data is missing is left out, and when nothing
 applies one line says so. The tool and MCP steps read the harness's session logs once per log: each log's facts
 (tool and MCP server names, counts and sizes; a hash of its path, never the path) are kept in
@@ -135,6 +137,7 @@ incomplete (`next_steps_partial`).
 | Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; token saving not measured (run alone, the command is wrapped, but running it apart can take more turns; on Claude Code the post-run hook still cuts large outputs) |
 | Main-session work on a frontier model | the main-session mechanical work log | calls, measured; token saving not measured: delegating with a `[tier=small]` prompt moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost |
 | Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` session effort on a mid-tier model, two tasks ([study](../evidence/effort-study-2026-12-10.md)); the saving on small-tier children is not measured; shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
+| Output that reached the model uncut | per harness, runs left whole (output shape not recognised, too large, no reason recorded; short and failed runs excluded), summed by command family with the bytes the model saw; shown from 1 MiB; kind `unmeasured` (`downshift learning suggestions` lists candidates) | bytes and runs, measured; the size of what passed, not a promised saving |
 
 `downshift session` prints the same block under the tree without the two tool steps and the effort step: they need
 the transcript read or the whole event log, and `session` reads only the log's tail to stay fast. They stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
