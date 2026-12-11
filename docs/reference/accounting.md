@@ -166,6 +166,8 @@ classified as `KindOwnTools` (for Claude Code the `mcp__downshift__*` and plugin
 `plugin_downshift_*` tool definitions loaded in full) times their turns, over the
 calibrated chars-per-token ratio. A truncated read sets `truncated` (a lower bound);
 no turns, or no own definition in any log, prints nothing; no ratio keeps characters.
+The once-per-session size of the same definitions is netted in the headline as
+`added_fixed_context` (above); this estimate is their per-turn re-read, in cache reads.
 What it cannot see: MCP server instructions (inside the system prompt, not separable),
 installed skills and the agents mod, and tools the harness defers (they cost nothing
 until used). The line says so; no size is guessed. When both sides have a token figure
@@ -276,6 +278,8 @@ answer. Adapters only build the answer. A channel not declared counts nothing.
 | antigravity | hook | stderr, exit 0 | runner lines | unknown | no |
 | opencode | route | stdout `reasonCode`, `action`, `model` | machine codes the plugin applies | unknown: the plugin is not in this repository; no prose | no |
 | any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
+| any | MCP server | instructions and tool definitions, at the first `tools/list` | instructions, tool schemas | yes, once per session | `added_fixed_context` |
+| claude-code, codex, kiro | SessionStart | instructions file | the steering block setup installed | yes, once per session | `added_fixed_context` |
 | any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
 | any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | `added_compactor_note` (`Result.NoteBytes`, carried as `added_bytes` on the run's row); rows written before it carry none |
 
@@ -298,8 +302,20 @@ and is subtracted from the all-time, window and harness totals, and from a sessi
 when the row carries the session.
 `retrieve` is not wrapped: its read-back is already netted by the retrieval log
 (`RecordRetrievalMeta`). The report names the kinds: `Added context: N bytes (added_advice
-A, added_mcp B)` and `added_by_kind` in the JSON Compactor figures. The fixed context
-(MCP instructions, tool schemas, skills) is not counted.
+A, added_mcp B)` and `added_by_kind` in the JSON Compactor figures.
+
+`added_fixed_context` is the fixed context Downshift puts in a session, counted once per
+session, the same unit as a cut (bytes that entered the context once, not once per turn
+the harness re-read them from its cache). Two sources write it: Downshift's MCP server,
+at its first successful `tools/list` (one stdio client is one session), with the bytes of
+its instructions plus the JSON of every tool definition it sent
+(`transport.FixedBytes`); and the SessionStart hook, with the bytes of the steering block
+setup installed in the harness's instructions file (`setup.InstalledSteeringBytes`: for
+Claude Code the agent-trigger block in `~/.claude/CLAUDE.md`, markers included), when it
+is there. Rows carry the harness and session the writer can know, like `added_mcp`.
+Installed skills and the agents mod are not counted: a skill costs only its one-line
+description until used, and the mod draws in the interface, not in the model's context.
+The per-turn re-read stays apart, as cache reads, in the own-context estimate below.
 
 `report` also checks every compacted `post_tool_use` row against the harness's own
 transcripts (`postrun.HonorVerdicts`, the same join `doctor` uses, one read per harness

@@ -22,6 +22,14 @@ func recordMCPAdded(_, client string, n int) {
 	_ = appendAddedRow(execwrap.EntryAddedMCP, harness, session, n)
 }
 
+// recordMCPFixed logs the fixed context the server sent a client at its
+// initialization (instructions and tool definitions) as added context, once
+// per session, with the same harness and session the server can know.
+func recordMCPFixed(client string, n int) {
+	harness, session := mcpAddedOwner(client, os.Getenv)
+	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
+}
+
 // mcpAddedOwner names the harness and hashed session of an MCP result from
 // what the server can truthfully know: the client's clientInfo.name, matched
 // against HarnessCapabilities.MCPClientNames, and the session variable that
