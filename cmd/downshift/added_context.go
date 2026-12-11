@@ -62,6 +62,12 @@ func recordHookContext(harness, session string, out any, n int) {
 // appendAddedRow writes the added row of one source. A failed write is counted
 // like any other ledger failure (execwrap.RecordLedgerFailure).
 func appendAddedRow(entry, harness, session string, n int) error {
+	return appendScopedRow(entry, "", harness, session, n)
+}
+
+// appendScopedRow is appendAddedRow with the row's Scope label set
+// (execwrap.ScopeSpawn on a per-spawn row; "" otherwise).
+func appendScopedRow(entry, scope, harness, session string, n int) error {
 	now := time.Now()
 	path, err := execwrap.EventsPath()
 	if err != nil {
@@ -69,6 +75,7 @@ func appendAddedRow(entry, harness, session string, n int) error {
 		return err
 	}
 	ev := execwrap.AddedEvent(entry, harness, session, n, now)
+	ev.Scope = scope
 	ev.Client = envClient()
 	if err := execwrap.Append(path, ev); err != nil {
 		execwrap.RecordLedgerFailure(now)

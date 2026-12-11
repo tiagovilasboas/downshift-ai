@@ -131,6 +131,9 @@ type Event struct {
 	// (Result.NoteBytes, kind EntryAddedCompactorNote). Bytes only, never the
 	// text. NetSavedBytes subtracts it, so it is a cost against the savings.
 	AddedBytes int64 `json:"added_bytes,omitempty"`
+	// Scope is ScopeSpawn on an added row charged per subagent spawn, and
+	// empty everywhere else (a once-per-session or once-per-process row).
+	Scope string `json:"scope,omitempty"`
 	// Inner and Kind are set only on a post-run row of a compound command
 	// (Family "other"): Inner is InnerFamily, the first allowlisted program
 	// inside it ("" when none), Kind its MetacharKind. Codes, never text.

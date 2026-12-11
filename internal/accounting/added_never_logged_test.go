@@ -44,7 +44,7 @@ func TestAddedNeverLogged(t *testing.T) {
 		{"empty log", nil, days, nil},
 	}
 	for _, c := range cases {
-		if got := AddedNeverLogged(c.evs, c.scope, now); !reflect.DeepEqual(got, c.want) {
+		if got := AddedNeverLogged(c.evs, c.scope, now, nil); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
 	}
@@ -60,5 +60,45 @@ func TestAddedNeverLogged(t *testing.T) {
 	q := DataQuality{AddedLoggedFrom: map[string]string{"added_nudge": "2026-12-01"}, AddedNeverLogged: both}
 	if len(q.AddedNotes()) != 2 {
 		t.Errorf("AddedNotes = %v, want both lines", q.AddedNotes())
+	}
+}
+
+func TestAddedNeverLoggedSteering(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	ts := now.Add(-time.Hour).Format(time.RFC3339)
+	hook := func(entry, harness, sess string) execwrap.Event {
+		return execwrap.Event{TS: ts, Entry: entry, Harness: harness, Session: sess, Family: "other"}
+	}
+	fixed := func(harness string) execwrap.Event {
+		return execwrap.AddedEvent(execwrap.EntryAddedFixedContext, harness, "x", 5, now.Add(-90*24*time.Hour))
+	}
+	mcp := execwrap.Event{TS: ts, Entry: execwrap.EntryMCPTool, Family: execwrap.FamilyMCPServer, Session: "s"}
+	days, sess := Scope{Kind: ScopeDays, Days: 7}, Scope{Kind: ScopeSession, SessionHash: "s"}
+	on := func(h string) bool { return h == "claude-code" }
+	fc := []string{execwrap.EntryAddedFixedContext}
+	cases := []struct {
+		name      string
+		evs       []execwrap.Event
+		scope     Scope
+		installed func(string) bool
+		want      []string
+	}{
+		{"hook session, steering installed, never logged", []execwrap.Event{hook("hook", "claude-code", "s")}, days, on, fc},
+		{"post_tool_use row counts", []execwrap.Event{hook("post_tool_use", "claude-code", "s")}, days, on, fc},
+		{"session scope", []execwrap.Event{hook("hook", "claude-code", "s")}, sess, on, fc},
+		{"other session out of scope", []execwrap.Event{hook("hook", "claude-code", "o")}, sess, on, nil},
+		{"steering not installed", []execwrap.Event{hook("hook", "claude-code", "s")}, days, func(string) bool { return false }, nil},
+		{"unknown steering (nil)", []execwrap.Event{hook("hook", "claude-code", "s")}, days, nil, nil},
+		{"row without session", []execwrap.Event{hook("hook", "claude-code", "")}, days, on, nil},
+		{"logged for that harness once, long ago", []execwrap.Event{hook("hook", "claude-code", "s"), fixed("claude-code")}, days, on, nil},
+		{"logged only for another harness", []execwrap.Event{hook("hook", "claude-code", "s"), fixed("codex")}, days, on, fc},
+		{"mcp evidence keeps both kinds", []execwrap.Event{mcp}, sess, nil, []string{execwrap.EntryAddedMCP, execwrap.EntryAddedFixedContext}},
+		{"steering and mcp, mcp logged", []execwrap.Event{mcp, hook("hook", "claude-code", "s"),
+			execwrap.AddedEvent(execwrap.EntryAddedMCP, "claude-code", "s", 5, now)}, days, on, fc},
+	}
+	for _, c := range cases {
+		if got := AddedNeverLogged(c.evs, c.scope, now, c.installed); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
 	}
 }

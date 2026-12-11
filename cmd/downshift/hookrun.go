@@ -181,11 +181,13 @@ func runHookAdapter[E any](
 	// Record telemetry only when a real routing decision was made.
 	// A zero Decision (Harness == "") means the event was not a subagent spawn.
 	// A batch adapter reports one decision per entry; each gets its own record.
+	spawns := 0
 	for _, routed := range recordedDecisions(decision, out) {
 		decision := routed
 		if decision.Harness == "" {
 			continue
 		}
+		spawns++
 		// Spawn-time surface. Honor and usage stay unobserved until that
 		// harness's own post-spawn port records them. One line, spawn events only.
 		fmt.Fprintf(wireStderr(), "downshift: honor=unobserved quota=%s usage=unobserved\n", readout.ProjectQuota(decision.Session.QuotaStatus, decision.Session.CreditHeld))
@@ -242,6 +244,11 @@ func runHookAdapter[E any](
 			fmt.Fprintf(wireStderr(), "downshift: spawn %s\n", spawn.Line())
 		}
 		_ = telemetry.WriteLive(spawn)
+	}
+	// Each spawn that runs (paused ones too) starts a child that loads the
+	// installed steering again; a blocked one starts none (steering_spawn.go).
+	if !fate.denied {
+		logSpawnSteering(harness, sessionHash, spawns)
 	}
 	// Measured after every stderr line above: on a block the harness relays
 	// all of stderr to the model. A paused run answered fail-open: nothing.
