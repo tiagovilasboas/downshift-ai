@@ -26,10 +26,22 @@ type UncutFamily struct {
 	Runs   int
 }
 
+// UncutProgram is one program's uncut bytes inside the no-compressor bucket.
+type UncutProgram struct {
+	Name  string
+	Bytes int64
+}
+
+// UncutUnknownProgram names rows written before the program field existed.
+const UncutUnknownProgram = "unknown program"
+
 // UncutFact is a harness's uncut output, families largest first.
 type UncutFact struct {
 	Harness  string
 	Families []UncutFamily
+	// OtherPrograms splits the "other" family by program, largest first; a row
+	// with no program name is UncutUnknownProgram.
+	OtherPrograms []UncutProgram
 }
 
 // UncutFamilyOther labels runs no command family claimed: no compressor exists
@@ -61,7 +73,7 @@ func uncutStep(f UncutFact) (NextStep, bool) {
 	}
 	return NextStep{
 		ID: StepUncutOutput, Harness: f.Harness,
-		Title:   fmt.Sprintf("%s: %s", f.Harness, uncutTitle(total, named, parts, other)),
+		Title:   fmt.Sprintf("%s: %s", f.Harness, uncutTitle(total, named, parts, other, f.OtherPrograms)),
 		Command: UncutCandidatesCommand,
 		Gain:    fmt.Sprintf("%s seen by the model, %s; the size of what passed, not a promised saving", FormatBytes(total), BasisMeasured),
 		Unit:    "bytes", Basis: BasisMeasured, Kind: KindUnmeasured,
@@ -71,11 +83,15 @@ func uncutStep(f UncutFact) (NextStep, bool) {
 // uncutTitle is the step sentence after the harness name. Runs with no
 // compressor are said plainly: the command lists them by program, the log
 // does not.
-func uncutTitle(total int64, named []UncutFamily, parts []string, other UncutFamily) string {
+func uncutTitle(total int64, named []UncutFamily, parts []string, other UncutFamily, progs []UncutProgram) string {
 	noComp := ""
 	if other.Runs > 0 {
-		noComp = fmt.Sprintf("%s in %s with no compressor (no compressor exists for these; the command ranks them by program)",
-			FormatBytes(other.Bytes), stepPlural(other.Runs, "run"))
+		noComp = fmt.Sprintf("%s in %s with no compressor", FormatBytes(other.Bytes), stepPlural(other.Runs, "run"))
+		if len(progs) == 0 {
+			noComp += " (no compressor exists for these; the command ranks them by program)"
+		} else {
+			noComp += ": " + programsText(progs)
+		}
 	}
 	if len(named) == 0 {
 		return fmt.Sprintf("%s passed uncut: %s", FormatBytes(total), noComp)
@@ -92,4 +108,13 @@ func familiesText(n int) string {
 		return "1 command family"
 	}
 	return fmt.Sprintf("%d command families", n)
+}
+
+// programsText lists the largest programs of the no-compressor bucket.
+func programsText(progs []UncutProgram) string {
+	parts := make([]string, min(len(progs), uncutShown))
+	for i := range parts {
+		parts[i] = fmt.Sprintf("%s (%s)", progs[i].Name, FormatBytes(progs[i].Bytes))
+	}
+	return strings.Join(parts, ", ")
 }

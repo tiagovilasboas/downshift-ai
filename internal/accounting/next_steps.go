@@ -118,6 +118,33 @@ type NextStepsPlan struct {
 // and keeps at most MaxNextSteps. Pure: a fact with nothing to act on yields
 // no step, and nothing is invented for a missing number.
 func RankNextSteps(in NextStepsInput) NextStepsPlan {
+	steps := ApplicableSteps(in)
+	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5}
+	sort.SliceStable(steps, func(i, j int) bool {
+		a, b := steps[i], steps[j]
+		if (a.Kind == KindTokens) != (b.Kind == KindTokens) {
+			return a.Kind == KindTokens
+		}
+		if a.Tokens != b.Tokens {
+			return a.Tokens > b.Tokens
+		}
+		if order[a.ID] != order[b.ID] {
+			return order[a.ID] < order[b.ID]
+		}
+		return a.Harness < b.Harness
+	})
+	if len(steps) > MaxNextSteps {
+		steps = steps[:MaxNextSteps]
+	}
+	if steps == nil {
+		steps = []NextStep{}
+	}
+	return NextStepsPlan{Steps: steps, Partial: in.Partial}
+}
+
+// ApplicableSteps is every step the facts call for, uncapped and unranked:
+// what "the step still applies" means when a shown step is judged followed.
+func ApplicableSteps(in NextStepsInput) []NextStep {
 	var steps []NextStep
 	for _, f := range in.UnusedTools {
 		if s, ok := unusedToolsStep(f); ok {
@@ -149,25 +176,5 @@ func RankNextSteps(in NextStepsInput) NextStepsPlan {
 			steps = append(steps, s)
 		}
 	}
-	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5}
-	sort.SliceStable(steps, func(i, j int) bool {
-		a, b := steps[i], steps[j]
-		if (a.Kind == KindTokens) != (b.Kind == KindTokens) {
-			return a.Kind == KindTokens
-		}
-		if a.Tokens != b.Tokens {
-			return a.Tokens > b.Tokens
-		}
-		if order[a.ID] != order[b.ID] {
-			return order[a.ID] < order[b.ID]
-		}
-		return a.Harness < b.Harness
-	})
-	if len(steps) > MaxNextSteps {
-		steps = steps[:MaxNextSteps]
-	}
-	if steps == nil {
-		steps = []NextStep{}
-	}
-	return NextStepsPlan{Steps: steps, Partial: in.Partial}
+	return steps
 }

@@ -91,6 +91,7 @@ never blocks a hook. Paths are under the state dir unless noted.
 |------|---------|--------|--------------|
 | `ccr/` | Raw output of compacted commands ([ccr.md](ccr.md)) | 24 h, 128 MiB total, oldest first | On write and in the hourly sweep |
 | `ccr-samples/` | 1-in-10 samples of uncompressed output | 24 h, total-size cap, oldest first | On write and in the hourly sweep |
+| `next-steps-followed.json` | Numbers behind "Steps you followed" (step id, harness, times, the metric before; an MCP server only as a hash) | One record per step and harness; a followed step is dropped 90 days after it was followed; a step that applies again is dropped | When `report` writes it |
 | `context-sensor.json` | Per-session context aggregates | Sessions not seen for 30 days are dropped; at most 500 sessions, least recently seen first | On write and in the hourly sweep |
 | `context-compactions.jsonl` | Potential-savings history | 30 days, newest 5000 records (overflow to `.1`) | On write and in the hourly sweep |
 | `compressor-learning.json` | Command patterns with no compressor yet | Patterns not seen for 90 days are dropped; at most 1000, least recently seen first | On write and in the hourly sweep |

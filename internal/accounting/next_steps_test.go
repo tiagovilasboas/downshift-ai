@@ -218,3 +218,14 @@ func TestUncutStepThresholdAndShape(t *testing.T) {
 		})
 	}
 }
+
+func TestUncutTitleNamesProgramsOfOther(t *testing.T) {
+	mb := int64(1 << 20)
+	f := UncutFact{Harness: "h", Families: []UncutFamily{{"other", 37 * mb, 26133}},
+		OtherPrograms: []UncutProgram{{"grep", 12 * mb}, {"cat", 8 * mb}, {"python3", 4 * mb}, {"ls", mb}}}
+	s, _ := uncutStep(f)
+	want := "h: 37.0 MiB passed uncut: 37.0 MiB in 26133 runs with no compressor: grep (12.0 MiB), cat (8.0 MiB), python3 (4.0 MiB)"
+	if s.Title != want {
+		t.Errorf("title = %q", s.Title)
+	}
+}

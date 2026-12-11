@@ -222,6 +222,9 @@ type reportOut struct {
 	// NextStepsFacts says how fresh the context-log facts behind the tool and
 	// MCP steps are: logs read now, logs taken from the per-log cache.
 	NextStepsFacts *nextStepsFacts `json:"next_steps_facts,omitempty"`
+	// FollowedSteps is the Steps you followed block (next_steps_followed.go):
+	// shown steps that stopped applying, their own metric before and after.
+	FollowedSteps []accounting.FollowedStep `json:"followed_steps"`
 }
 
 // buildReportOut assembles every section of the report from the logs, for
