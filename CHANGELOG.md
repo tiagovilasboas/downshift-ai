@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A post-run cut is logged only once the hook's answer is on stdout, and when the adapter could not carry the replacement the row says nothing was cut (emitted = raw). Before, the row was written before the answer was built, so a failed encode or write counted a cut the model never got; only `report`'s transcript check caught it, not `stats` or the session panel.
+
 ### Added
 
 - `doctor` prints Downshift's disk use in the state dir (size and file count); it warns only above 500 MB.

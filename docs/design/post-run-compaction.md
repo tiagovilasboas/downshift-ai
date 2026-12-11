@@ -28,7 +28,7 @@ post-run answer reach what the wrapper misses, at a cost the hook can pay?
 | `hookport.ToolOutput`, `Port.ParseToolOutput`, `Port.ReplaceToolOutput` | The harness-free view of a finished call (stdout, stderr, matches, file list, exit code, the presence of each field) and the adapter's two functions: read the payload, write the answer |
 | `internal/postrun` | The policy: what to compact, how, and what the exec row says. No harness name |
 | `execwrap.CompactCaptured` | The wrapper's own compaction (`compactHeld`, now shared by `gate.finish`) applied to output that already exists |
-| `cmd/downshift` `postRunAnswer` | Called by the honor runner. Reads the switches, the CCR port and the balanced switch, logs the exec row (entry `post_tool_use`), fails open |
+| `cmd/downshift` `postRunAnswer` | Called by the honor runner. Reads the switches, the CCR port and the balanced switch, returns the answer and a commit that logs the exec row (entry `post_tool_use`) once the answer is on stdout; a replacement the adapter could not carry is logged as no cut; fails open |
 | `internal/adapters/claudecode/tooloutput.go` | Reads `tool_response` and answers `updatedToolOutput` with the tool's own object, only the text fields it carried replaced |
 
 Rules:

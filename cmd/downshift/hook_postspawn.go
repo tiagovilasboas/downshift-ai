@@ -69,14 +69,17 @@ func runHonor(in io.Reader, port hookport.Port, catalog core.Resolver) (rc int) 
 		fmt.Fprintf(os.Stderr, "downshift: honor unobserved for %s\n", port.ID)
 		return neutral()
 	}
-	answer := postRunAnswer(port, data, obs.Stdout)
+	answer, commit := postRunAnswer(port, data, obs.Stdout)
 	encoded, err := json.Marshal(answer)
 	if err != nil {
 		return neutral()
 	}
 	responded = true
+	if _, err := fmt.Fprintf(os.Stdout, "%s\n", encoded); err != nil {
+		return 0
+	}
+	commit()
 	recordAddedContext(port.ID, payloadSession(data), answer)
-	fmt.Fprintf(os.Stdout, "%s\n", encoded)
 	if obs.Note != "" {
 		fmt.Fprintf(os.Stderr, "downshift: %s\n", obs.Note)
 	}
