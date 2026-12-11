@@ -10,7 +10,6 @@ import (
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
-	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -79,11 +78,9 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	_, _ = fmt.Fprintln(out, string(b))
 	session := sessionStartSessionHash(in)
 	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, session, len(sessionStartContext))
-	if home, err := os.UserHomeDir(); err == nil {
-		if n := setup.InstalledSteeringBytes(home, harness); n > 0 {
-			_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
-		}
-	}
+	// SessionStart fires again on resume, clear and compact: the steering row
+	// is logged once per (harness, session), not once per firing.
+	logInstalledSteeringOnce(harness, session)
 	return 0
 }
 

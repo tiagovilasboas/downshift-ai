@@ -34,7 +34,7 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   It applies to rows a harness's shell tool would have delivered: pre-run
   rewrite and post-run shell rows, and direct runs (`downshift compact` typed
   inside a harness's shell tool). A direct run that names no harness gets the
-  strictest shell limit any harness declares. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Post-run Read, search and MCP
+  strictest shell limit any harness declares. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). A direct row carries no session (a row with one is a hook row), so two unrelated direct runs of one harness in the same second are grouped too: a known limit. Post-run Read, search and MCP
   rows get their harness's limit for that kind where one is declared; on
   Claude Code none is, because its post-run hook gets those results after
   Claude Code's own limits. Added context and retrieve rows are measured
@@ -279,7 +279,7 @@ answer. Adapters only build the answer. A channel not declared counts nothing.
 | opencode | route | stdout `reasonCode`, `action`, `model` | machine codes the plugin applies | unknown: the plugin is not in this repository; no prose | no |
 | any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
 | any | MCP server | instructions and tool definitions, at the first `tools/list` | instructions, tool schemas | yes, once per session | `added_fixed_context` |
-| claude-code, codex, kiro | SessionStart | instructions file | the steering block setup installed | yes, once per session | `added_fixed_context` |
+| claude-code, codex, opencode, kiro, antigravity, kirocrew | SessionStart, or the first hook event of a session | instructions file | the steering block setup installed | yes, once per session | `added_fixed_context` |
 | any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
 | any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | `added_compactor_note` (`Result.NoteBytes`, carried as `added_bytes` on the run's row); rows written before it carry none |
 
@@ -309,10 +309,23 @@ session, the same unit as a cut (bytes that entered the context once, not once p
 the harness re-read them from its cache). Two sources write it: Downshift's MCP server,
 at its first successful `tools/list` (one stdio client is one session), with the bytes of
 its instructions plus the JSON of every tool definition it sent
-(`transport.FixedBytes`); and the SessionStart hook, with the bytes of the steering block
-setup installed in the harness's instructions file (`setup.InstalledSteeringBytes`: for
-Claude Code the agent-trigger block in `~/.claude/CLAUDE.md`, markers included), when it
-is there. Rows carry the harness and session the writer can know, like `added_mcp`.
+(`transport.FixedBytes`); and the hooks, with the bytes of the steering block setup
+installed in the harness's instructions file (`setup.InstalledSteeringBytes`: for Claude
+Code the agent-trigger block in `~/.claude/CLAUDE.md`, markers included), when it is
+there. The steering row is written by one shared function (`logInstalledSteeringOnce`)
+that the SessionStart hook and the shared hook runner both call, so it is logged at most
+once per harness and session: on the first SessionStart or hook event that carries a
+session id. A SessionStart that fires again (resume, clear, compact) adds nothing; rows
+written before this change repeat once per firing. The dedupe is an empty marker per
+(harness, session) under `fixed-context-seen/` in the state directory, named by a digest
+(no id, name or path), pruned after 30 days; a later event costs one stat. An event
+with no session id logs no steering row, since it could not be deduplicated. It covers
+every harness with steering whose hook payload carries a session id: claude-code,
+codex, kiro, antigravity and kirocrew; for opencode a spawn names the child session,
+so each child session gets its own row. Cursor installs no steering. The two sources
+do not overlap: the MCP row is the server's own instructions and tool schemas, the
+steering row is the block in the instructions file. Rows carry the harness and session
+the writer can know, like `added_mcp`.
 Installed skills and the agents mod are not counted: a skill costs only its one-line
 description until used, and the mod draws in the interface, not in the model's context.
 The per-turn re-read stays apart, as cache reads, in the own-context estimate below.

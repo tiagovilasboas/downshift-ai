@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The steering block's `added_fixed_context` row is logged once per harness and session, not on every SessionStart firing (resume, clear and compact fired it again, up to 16 times in one session on the author's log). An empty marker named by a digest in `fixed-context-seen/` in the state directory holds the claim; markers older than 30 days are pruned.
+- Harnesses with no SessionStart hook (Codex, OpenCode, Antigravity, KiroCrew) log the steering row too: the shared hook runner logs it on the first event of a session. The accounting reference said Codex was covered when it was not.
+- `report` and `stats` say when a cost has no row at all: with Downshift MCP calls in scope and no `added_mcp` or `added_fixed_context` row in the log, the data-quality note reads "No row yet for: MCP results, fixed context; these costs are not subtracted" (`added_never_logged` in `--json`). The note, with the "logged from" dates, is now in the report text and markdown, not only in `stats` and JSON.
+- The read-back share ("N% of cut", `retrieved_pct`) is a share of the gross cut against the harness default, the cut the Net line uses, not of the raw cut; it was understated (5.1% shown for 9.1% on the author's Claude Code log).
+
 ## [0.33.1] - 2026-12-11
 
 ### Security

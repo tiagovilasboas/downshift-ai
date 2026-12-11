@@ -55,6 +55,9 @@ type DataQuality struct {
 	// inside the window, or "none" (AddedLoggedFrom): before it, that cost is
 	// missing from the net.
 	AddedLoggedFrom map[string]string `json:"added_logged_from,omitempty"`
+	// AddedNeverLogged lists the added-context kinds with no row in the log
+	// although the log shows the cost exists (AddedNeverLogged).
+	AddedNeverLogged []string `json:"added_never_logged,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }

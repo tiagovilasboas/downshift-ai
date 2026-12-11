@@ -142,6 +142,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// tokens, from the same exec-log rows the routing table reuses below.
 	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
 	printSummaryText(stdout, data.Summary, scope)
+	printAddedNotes(stdout, data.DataQuality, "%s\n\n")
 	printNextStepsText(stdout, data)
 
 	// The routed row, the rework per verdict, the plan lens and the per-harness

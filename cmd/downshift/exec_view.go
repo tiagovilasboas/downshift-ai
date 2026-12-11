@@ -57,9 +57,8 @@ func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
 func (v execView) Quality(window string) accounting.DataQuality {
 	q := accounting.DataQualityOf(v.Honor, v.Read, window)
 	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
-	if note := accounting.AddedLoggedFromNote(q.AddedLoggedFrom); note != "" {
-		q.Notes = append(q.Notes, note)
-	}
+	q.AddedNeverLogged = accounting.AddedNeverLogged(v.Events, v.scope, v.now)
+	q.Notes = append(q.Notes, q.AddedNotes()...)
 	return q
 }
 
