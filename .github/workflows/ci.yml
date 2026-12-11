@@ -533,11 +533,22 @@ jobs:
 
       # Keyless: the certificate binds the signature to this workflow's identity.
       - name: Sign checksums.txt (keyless)
+        # The transparency log can refuse entries for a while (2026-12-11: four
+        # runs failed with a 500 during a log shard rotation), so retry.
         run: |
           set -eu
-          cosign sign-blob --yes \
-            --bundle dist/checksums.txt.sigstore.json \
-            dist/checksums.txt
+          for attempt in 1 2 3 4 5; do
+            if cosign sign-blob --yes \
+              --bundle dist/checksums.txt.sigstore.json \
+              dist/checksums.txt; then
+              exit 0
+            fi
+            echo "::warning::cosign sign-blob failed (attempt $attempt of 5)"
+            rm -f dist/checksums.txt.sigstore.json
+            sleep $((attempt * 30))
+          done
+          echo "::error::cosign sign-blob failed 5 times"
+          exit 1
 
       - name: Upload signature and SBOM to the draft release
         env:
