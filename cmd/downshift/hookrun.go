@@ -116,6 +116,8 @@ func runHookAdapter[E any](
 	// block setup installed for this harness (steering_once.go); later events
 	// cost one stat. Harnesses with no SessionStart hook get it only here.
 	logInstalledSteeringOnce(harness, sessionHash)
+	// Expired originals leave the disk even when nothing new is stored.
+	sweepStoresIfDue(time.Now())
 	// A shell-tool call is not a spawn: the opt-in exec wrapper may rewrite
 	// its command (shellrewrite.go), and it is never routed or denied.
 	if out, isShell := shellRewrite(harness, ev); isShell {

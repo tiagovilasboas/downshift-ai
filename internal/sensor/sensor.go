@@ -126,6 +126,7 @@ func (s *Store) recordLocked(sessionHash, harness, toolName string, output []byt
 	}
 
 	data[sessionHash] = obs
+	pruneSessions(data, obs.LastSeen)
 	if err := s.saveAll(data); err != nil {
 		return err
 	}

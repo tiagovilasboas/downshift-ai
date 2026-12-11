@@ -134,6 +134,9 @@ type Event struct {
 	// Scope is ScopeSpawn on an added row charged per subagent spawn, and
 	// empty everywhere else (a once-per-session or once-per-process row).
 	Scope string `json:"scope,omitempty"`
+	// Part is PartListing on the added_fixed_context row of the skill, agent
+	// and command listing; empty on every other row. A label, never text.
+	Part string `json:"part,omitempty"`
 	// Inner and Kind are set only on a post-run row of a compound command
 	// (Family "other"): Inner is InnerFamily, the first allowlisted program
 	// inside it ("" when none), Kind its MetacharKind. Codes, never text.

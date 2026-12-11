@@ -39,7 +39,7 @@ Cada entrada registrada no arquivo `events.jsonl` obedece a um esquema estrito:
 * **Vantagem:** O arquivo de telemetria pode ser compartilhado em relatórios de auditoria, issues do GitHub ou pull requests sem qualquer risco de vazamento de propriedade intelectual ou credenciais.
 * **Custo:** Como o texto do prompt não é persistido, não é possível reclassificar retroativamente uma tarefa do passado a partir do arquivo de log; a depuração precisa ser realizada inspecionando diretamente as sessões dos harnesses ou usando `downshift session --why`.
 
-O arquivo `~/.downshift/events.jsonl` é a telemetria de tokens e de rota; os backups rotacionados (100 MB por padrão) não entram nos totais do `stats`, que avisa disso.
+O arquivo `~/.downshift/events.jsonl` é a telemetria de tokens e de rota; os backups rotacionados (20 MB por padrão) não entram nos totais do `stats`, que avisa disso.
 
 `policy_floor` conta as decisões em que um piso de tier definido pelo operador (`.downshift/policy.json`, veja [config.md](../../guides/config.md)) elevou o tier. É registrado pelo executor compartilhado para todos os harnesses.
 

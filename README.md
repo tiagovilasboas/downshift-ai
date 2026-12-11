@@ -52,8 +52,13 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.3
+## New in v0.33.4
 
+- **Storage has a purpose (`#444`)**: every file Downshift writes now has a purge policy, and an hourly sweep runs it even when nothing new is written. Log caps are smaller (20 MB × 3 for telemetry), and leftovers of old versions (old binaries in `backups/`) are removed.
+- **More of Downshift's own context is netted (`#442`, `#443`)**: Claude Code subagents are charged for Downshift's MCP instructions, and the name and description lines of Downshift's own skills, agents and commands are charged once per session.
+- **Missing costs are bounded (`#442`)**: when Downshift's own costs have no rows yet (an older hook binary), `report` prints an estimated upper bound of what is missing beside the net.
+- **No harness is measured against raw output (`#443`)**: Cursor, Kiro, KiroCrew, Antigravity and MCP rows use the strictest known output limit, so their savings are not overstated.
+- **Honest next steps and labels (`#442`)**: runs with no compressor are not counted as a command family, and the summed lines say they add every harness plus direct runs.
 - **Subagent steering counted (`#439`)**: on Claude Code each subagent spawn subtracts the installed steering block the child loads again; it was charged once per session only.
 - **Next steps say what they are (`#440`)**: token-saving steps come first and the rest sit under "Not a token saving (quota or unmeasured)"; a new step names the command families that passed the most output uncut.
 - **Older hook binary is flagged (`#440`)**: rows record the Downshift version that wrote them, and `report` and `stats` say when the hooks run an older binary than the one printing the report.
@@ -97,7 +102,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.3.md)
+[v0.33.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.4.md)
 
 ## New in v0.25.0
 

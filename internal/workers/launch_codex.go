@@ -16,6 +16,10 @@ import (
 // codex-cli 0.163.0 rejects it), so launch and resume both ride on this one.
 const codexApprovalNever = `approval_policy="never"`
 
+// ReportTempPrefix names a Codex worker's report file in the OS temp
+// directory; the idle sweep deletes a crashed worker's leftover by it.
+const ReportTempPrefix = "downshift-worker-"
+
 func codexReadOnly(spec Spec) (argv, error) {
 	return codexArgv("read-only", false, spec)
 }
@@ -24,7 +28,7 @@ func codexReadOnly(spec Spec) (argv, error) {
 // differing in the sandbox and, for write, the never-ask approval policy
 // (a -c override, since `codex exec` has no -a flag).
 func codexArgv(sandbox string, approveNever bool, spec Spec) (argv, error) {
-	f, err := os.CreateTemp("", "downshift-worker-*.txt")
+	f, err := os.CreateTemp("", ReportTempPrefix+"*.txt")
 	if err != nil {
 		return argv{}, errors.New("cannot create the worker's report file")
 	}

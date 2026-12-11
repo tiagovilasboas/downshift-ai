@@ -144,6 +144,8 @@ func run() {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return
 	}
+	// Rotate like events.jsonl, so the spawn log never grows without bound.
+	_, _ = telemetry.RotationPolicyFromEnv().MaybeRotate(path)
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return

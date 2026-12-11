@@ -33,9 +33,13 @@ type spool struct {
 	pending []byte // bytes a failed write could not put in the file
 }
 
+// SpoolTempPrefix names every spool file; the idle sweep deletes a crashed
+// run's leftover by this prefix.
+const SpoolTempPrefix = "downshift-spool-"
+
 // newSpool creates the spool file in the OS temporary directory (0600).
 func newSpool() (*spool, error) {
-	f, err := os.CreateTemp("", "downshift-spool-*")
+	f, err := os.CreateTemp("", SpoolTempPrefix+"*")
 	if err != nil {
 		return nil, err
 	}

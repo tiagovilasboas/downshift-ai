@@ -9,15 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.4] - 2026-12-11
+
 ### Added
 
 - Claude Code subagents are charged for Downshift's MCP instructions too: the MCP server records only their byte count at its first `tools/list`, and the per-spawn fixed-context row adds it (capability `SubagentLoadsMCPInstructions`). Tool definitions stay charged once per server.
 - When a data-quality check says Downshift's own costs have no rows yet (older hook binary, no fixed-context or MCP rows), the report prints an estimated upper bound of what is missing beside the notes, and `--json` carries `missing_cost_upper_bytes` and `missing_cost_parts`. It is never subtracted from the measured net.
+- The name and description lines of Downshift's own installed skills, agents and commands are netted on Claude Code, once per session (`added_fixed_context`, `part: listing`; capability `ListsSkillDescriptions`). About 1.7 KB for the six skills setup writes, about 5.3 KB through the plugin.
 
 ### Fixed
 
 - The uncut-output Next step no longer counts runs with no compressor as a command family: it shows them apart and says no compressor exists for them. It skips direct rows, sizes post-run rows at the harness limit like the rest of the report, and sits under "Not measured here, or quota rather than tokens:".
 - Report and `stats` labels say that the COMPACTOR line, Net and `tokens_saved_estimate` add every harness row plus direct runs, and that the direct row holds every run typed or scripted outside a hook. No figure changed.
+- A harness that declares no output limit (Cursor, Kiro, KiroCrew, Antigravity) and `mcp_tool` rows are measured against the strictest limit known for that kind of output, like unnamed direct runs, instead of the whole raw output, so their savings are not overstated.
+- Every file Downshift writes now has a purge policy that runs even when the writer is idle. A shared sweep, at most once an hour from the hook runner and SessionStart (any harness), expires the output store and samples, dedup records, session markers, the compaction log, per-session sensor totals (30 days, 500 sessions), the compressor learning store (90 days, 1000 entries), `report --clear` backups (30 days), desktop view snapshots (TTL, 20 MiB), pause flags (12 h), the probe log (14 days), and Downshift's own temp files left by a crash (24 h). Table in docs/guides/config.md ("Storage and purge").
+- Smaller log caps: routing telemetry and main-work logs rotate at 20 MB with 3 backups (was 100 MB × 10), exec logs keep 3 generations of 10 MB (was 6, still over 30 days of history); rotated files older than 90 days are deleted. The monitor log (`agents.jsonl`) now rotates.
+- Leftovers of old versions in the state directory are removed: old binaries under `backups/downshift-v*`, `diagnostics/`, `mode.json`, `adapt-memory.json`, `scores-refresh.lock`, `session-models.json.bak-*`; setup backups older than 30 days unless they are the newest copy of a path.
+- `doctor` lists worker worktrees that are merged or older than 14 days, with the `git worktree remove` command; they are never deleted automatically.
+- Tests no longer leave a temp directory per run (child `go` commands wrote a read-only module cache under the test HOME).
 
 ## [0.33.3] - 2026-12-11
 
@@ -789,7 +798,6 @@ Release notes: [docs/releases/v0.11.2.md](docs/releases/v0.11.2.md).
   - Compressor Learning (`downshift learning`) promoted to Functional.
   - Antigravity harness promoted from Experimental to Functional status with verified setup wizard support, MCP server tools, and hook integration.
 - Language switcher added to `README.md` linking English and Brazilian Portuguese documentation.
-
 
 ## [0.10.0] - 2026-11-07
 
