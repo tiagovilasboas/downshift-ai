@@ -25,6 +25,9 @@ type followData struct {
 	fixed  map[string]fixedSessionsRatio
 	// unusedMCP is, per harness, the hashes of every unused MCP server.
 	unusedMCP map[string][]uint32
+	// fixedFacts holds the tool and MCP facts (and Partial) of the
+	// context-log evidence, for followFacts.
+	fixedFacts accounting.NextStepsInput
 }
 
 type fixedSessionsRatio struct {

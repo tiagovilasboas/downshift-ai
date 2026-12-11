@@ -204,9 +204,9 @@ func TestUncutStepThresholdAndShape(t *testing.T) {
 		want string
 	}{
 		{"other is not a family and is said plainly", fams,
-			"h: 3 command families passed 2.9 MiB uncut: mcp-tool (512.0 KiB, 7 runs), git-log (256.0 KiB, 1 run), go-test (128.0 KiB, 1 run); plus 2.0 MiB in 18201 runs with no compressor (no compressor exists for these; the command ranks them by program)"},
+			"h: 3 command families passed 2.9 MiB uncut: mcp-tool (512.0 KiB, 7 runs), git-log (256.0 KiB, 1 run), go-test (128.0 KiB, 1 run); of that, 2.0 MiB in 18201 runs had no compressor (no compressor exists for these; the command ranks them by program)"},
 		{"only other: no family count", []UncutFamily{{"other", 2 * mb, 5}},
-			"h: 2.0 MiB passed uncut: 2.0 MiB in 5 runs with no compressor (no compressor exists for these; the command ranks them by program)"},
+			"h: 2.0 MiB passed uncut: 2.0 MiB in 5 runs had no compressor (no compressor exists for these; the command ranks them by program)"},
 		{"no other: unchanged", []UncutFamily{{"mcp-tool", 2 * mb, 1}},
 			"h: 1 command family passed 2.0 MiB uncut: mcp-tool (2.0 MiB, 1 run)"},
 	}
@@ -224,7 +224,7 @@ func TestUncutTitleNamesProgramsOfOther(t *testing.T) {
 	f := UncutFact{Harness: "h", Families: []UncutFamily{{"other", 37 * mb, 26133}},
 		OtherPrograms: []UncutProgram{{"grep", 12 * mb}, {"cat", 8 * mb}, {"python3", 4 * mb}, {"ls", mb}}}
 	s, _ := uncutStep(f)
-	want := "h: 37.0 MiB passed uncut: 37.0 MiB in 26133 runs with no compressor: grep (12.0 MiB), cat (8.0 MiB), python3 (4.0 MiB)"
+	want := "h: 37.0 MiB passed uncut: 37.0 MiB in 26133 runs had no compressor: grep (12.0 MiB), cat (8.0 MiB), python3 (4.0 MiB)"
 	if s.Title != want {
 		t.Errorf("title = %q", s.Title)
 	}

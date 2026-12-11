@@ -190,7 +190,7 @@ func TestUncutFacts(t *testing.T) {
 		t.Fatalf("steps = %+v", plan.Steps)
 	}
 	line := nextStepLine(0, plan.Steps[0])
-	want := "claude-code: 1 command family passed 4.0 MiB uncut: mcp-tool (1.0 MiB, 1 run); plus 3.0 MiB in 2 runs with no compressor"
+	want := "claude-code: 1 command family passed 4.0 MiB uncut: mcp-tool (1.0 MiB, 1 run); of that, 3.0 MiB in 2 runs had no compressor"
 	if !strings.Contains(line, want) || !strings.Contains(line, "`downshift learning suggestions`") {
 		t.Errorf("line = %s", line)
 	}
@@ -245,7 +245,7 @@ func TestUncutFactsSplitOtherByProgram(t *testing.T) {
 		t.Errorf("programs = %+v", p)
 	}
 	plan := accounting.RankNextSteps(accounting.NextStepsInput{Uncut: facts})
-	if len(plan.Steps) != 1 || !strings.Contains(plan.Steps[0].Title, "with no compressor: grep (3.0 MiB), cat (2.0 MiB), unknown program (1.0 MiB)") {
+	if len(plan.Steps) != 1 || !strings.Contains(plan.Steps[0].Title, "had no compressor: grep (3.0 MiB), cat (2.0 MiB), unknown program (1.0 MiB)") {
 		t.Errorf("steps = %+v", plan.Steps)
 	}
 }

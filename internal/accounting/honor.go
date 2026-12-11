@@ -64,7 +64,7 @@ func ApplyHonor(evs []execwrap.Event, classify HonorClassifier) []execwrap.Event
 // HonorUncheckedNote is what a surface that has no honor verdict for a window
 // (stats, the session panel, export before any `downshift report`) says, so
 // its figure is not read as the verified net.
-const HonorUncheckedNote = "Not yet checked: post-run cuts count as saved here until `downshift report` verifies them against the transcripts."
+const HonorUncheckedNote = "Not yet checked: this net is provisional and higher than `downshift report`'s, because post-run cuts count as saved until `downshift report` verifies them against the transcripts."
 
 // HasPostRunCuts reports whether evs holds a compacted post-run row, the only
 // rows the honor check applies to.

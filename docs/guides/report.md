@@ -148,9 +148,13 @@ A count-only step (shell chains, main-session work) needs at least 20 calls to b
 
 When `report` shows a step it records, in `next-steps-followed.json` under the state directory, the step id, the
 harness, the step's own metric over the 7 days before and the time (numbers only; an MCP server is kept as a hash,
-never its name). A later report (window of 7 days or more, every log read in full) that finds the step no longer
-applies marks it followed at that time and measures the same metric over an equal 7-day window from then (still
-filling until it is full). The block (`STEPS YOU FOLLOWED` in `--text`, `## Steps you followed` in markdown,
+never its name). Whether a step still applies is judged on a fixed 7-day window ending now, whatever `--days` says
+(the tool and MCP steps keep the doctor's evidence: the newest sessions of the last 30 days). While it still
+applies, each later report (window of 7 days or more, every log read in full) refreshes that metric to the 7 days
+just ended, so the "before" is the week just before it stopped applying. A report that finds the step no longer
+applies marks it followed only when those 7 days had at least the fewest units below (a quiet week is not a
+change); otherwise the step stays pending, and leaves once its "before" is more than 14 days old. A followed step
+is measured on the same metric over an equal 7-day window from then (still filling until it is full). The block (`STEPS YOU FOLLOWED` in `--text`, `## Steps you followed` in markdown,
 `followed_steps` in `--json`; never in `session`) lists each one: the step, when it was shown and stopped applying,
 and before → after per unit, so a quieter week is not read as a saving:
 
@@ -166,8 +170,9 @@ and before → after per unit, so a quieter week is not read as a saving:
 Under the fewest units the line says `too little data`. Two steps of the same harness and area (pipes and uncut
 output; main-session work and child effort) that stopped applying in overlapping periods read `not attributable`:
 either could explain the change. A step that applies again is no longer listed; a followed step leaves the file 90
-days after it stopped applying. "Stopped applying" is when a report first saw it, not when you changed something,
-and other causes (a new Downshift release, a different workload) are not ruled out.
+days after it stopped applying. "Stopped applying" is when a report first saw it, not when you changed something;
+the 7-day "before" can already hold part of the change, which understates a drop rather than inflating it. It is a
+before/after comparison with no control for other changes (a new Downshift release, a different workload).
 
 ## Checked and partial figures
 

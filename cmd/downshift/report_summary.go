@@ -112,7 +112,7 @@ func paneRowOf(h string, n accounting.Numbers) (paneRow, bool) {
 		s.CheaperObserved, s.CheaperPct = true, 100*float64(r.BelowBillable)/float64(r.Billable)
 	}
 	spawns := s.ModelSwitched + s.EffortChanged + s.Held
-	return s, c.Commands > 0 || spawns > 0 || s.CheaperObserved
+	return s, c.Commands > 0 || spawns > 0 || s.CheaperObserved || c.Tokens != 0
 }
 
 // shownBytes is the base of the cut share: what the harness would have shown
@@ -138,8 +138,12 @@ func paneCells(s paneRow) []string {
 			read = fmt.Sprintf("%s (%.1f%% of cut)", read, s.RetrievedPct)
 		}
 	}
+	name := s.Harness
+	if name == accounting.UnknownHarness {
+		name = "unknown (direct/MCP)"
+	}
 	return []string{
-		s.Harness, readout.ShortTokens(s.TokensSaved), cut,
+		name, readout.ShortTokens(s.TokensSaved), cut,
 		fmt.Sprintf("%d · %d", s.Commands, s.Compacted), fmt.Sprintf("%d · %d", s.HookCommands, s.DirectCommands), read,
 		fmt.Sprintf("%d · %d · %d (%d guardrail)", s.ModelSwitched, s.EffortChanged, s.Held, s.HeldGuardrail), cheaper,
 	}

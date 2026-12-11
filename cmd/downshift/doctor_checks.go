@@ -91,6 +91,7 @@ func checkState(rep *doctorReport, env doctorEnv) []telemetry.Event {
 		return nil
 	}
 	rep.add(doctorCheck{ID: "state dir", Status: doctorOK, Detail: fmt.Sprintf("%s (%s)", dir, src)})
+	checkDiskUse(rep, dir)
 	checkOrphanedScores(rep, env, dir)
 	events, _ := telemetry.ReadEventsTail(telemetry.DefaultTailBytes)
 

@@ -13,7 +13,7 @@ import (
 // The block's title and caption in `report` (text and markdown).
 const (
 	FollowedTitle   = "Steps you followed"
-	FollowedCaption = "a step the report showed that stopped applying: its own metric per session, run or command, over the window before it was shown and an equal window after"
+	FollowedCaption = "a step the report showed that stopped applying over a full 7-day window with enough activity: its own metric per session, run or command, over the window just before it stopped applying and an equal window after; a before/after comparison, with no control for other changes"
 )
 
 // FollowedStepLine is one numbered line of the block: the step, when it was

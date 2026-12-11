@@ -16,7 +16,7 @@ const (
 )
 
 // FollowedStep is one step that stopped applying after the report showed it:
-// its own metric per unit before (the window before it was shown) and after
+// its own metric per unit before (the window just before it stopped applying) and after
 // (an equal window from when it stopped applying, still filling until it is
 // full). Before and After are set only when Status is measured.
 type FollowedStep struct {

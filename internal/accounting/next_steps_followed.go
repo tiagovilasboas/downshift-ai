@@ -9,11 +9,13 @@ import (
 	"time"
 )
 
-// Steps you followed: when the report shows a step it records the step's own
-// metric over the window just before; when a later report finds the step no
-// longer applies it records that time; the judge (next_steps_judge.go) then
-// compares the metric over an equal window after. The record holds step ids,
-// a harness name, numbers and times: never a tool, server, command or path.
+// Steps you followed: while a step applies over the fixed window, each report
+// refreshes the step's own metric over the window just ended; when a report
+// finds the step no longer applies over that window, with enough activity in
+// it, it records that time; the judge (next_steps_judge.go) then compares the
+// metric over an equal window after. Before/after only: nothing controls for
+// other changes. The record holds step ids, a harness name, numbers and
+// times: never a tool, server, command or path.
 
 // StepMeasure is a step's own metric over a window: Value summed over the
 // window, Units the normaliser (sessions, runs, commands or child runs), so a
@@ -32,25 +34,42 @@ type StepKey struct {
 	Subject uint32 `json:"subject,omitempty"`
 }
 
-// StepRecord is one shown step's state. Times are Unix seconds; FollowedAt is
-// 0 while the step still applies.
+// StepRecord is one shown step's state. Times are Unix seconds. Before is the
+// metric over the window ending at BeforeAt (0 in older files: ShownAt);
+// FollowedAt is 0 while the step is pending (still applies, or stopped with
+// too little activity to tell).
 type StepRecord struct {
 	StepKey
 	ShownAt    int64       `json:"shown_at"`
 	WindowSecs int64       `json:"window_s"`
 	Before     StepMeasure `json:"before"`
+	BeforeAt   int64       `json:"before_at,omitempty"`
 	FollowedAt int64       `json:"followed_at,omitempty"`
 }
 
-// ShownStep is a step the report shows now, with its metric over the window
-// that ends now.
-type ShownStep struct {
-	Key    StepKey
-	Before StepMeasure
+// StepsNow is what this report knows over the fixed window ending now: the
+// steps it shows, the steps the facts still call for, and each step's own
+// metric over that window.
+type StepsNow struct {
+	Shown   []StepKey
+	Applies map[StepKey]bool
+	Latest  func(StepKey) StepMeasure
 }
 
 // stepRecordKeep is how long a followed step stays in the file and the report.
 const stepRecordKeep = 90 * 24 * time.Hour
+
+// stepBeforeMaxAge bounds a pending record's before: a step that stopped
+// applying with its before older than this (no report refreshed it) leaves,
+// since a stale before against a fresh after is no measurement.
+const stepBeforeMaxAge = 14 * 24 * time.Hour
+
+func (r StepRecord) beforeEnd() int64 {
+	if r.BeforeAt != 0 {
+		return r.BeforeAt
+	}
+	return r.ShownAt
+}
 
 // SubjectHash is the stored stand-in for a step's object name.
 func SubjectHash(name string) uint32 {
@@ -59,36 +78,65 @@ func SubjectHash(name string) uint32 {
 	return h.Sum32()
 }
 
-// UpdateStepRecords is the next state of the file. A record whose step no
-// longer applies is marked followed now; a followed record whose step applies
-// again is dropped (the dev went back, so nothing is credited) and recorded
-// afresh if shown; a shown step with no record is recorded with its before
-// metric, unless that metric has no units (nothing to compare against).
-// Followed records older than stepRecordKeep leave. Pure: now is passed in.
-func UpdateStepRecords(prev []StepRecord, shown []ShownStep, applies map[StepKey]bool, now time.Time, window time.Duration) []StepRecord {
+// UpdateStepRecords is the next state of the file.
+//   - A pending record whose step still applies gets its before refreshed to
+//     the window ending now, so the before is the window just before the step
+//     stopped applying.
+//   - A pending record whose step no longer applies is marked followed now
+//     only when the window ending now has at least the step's fewest units
+//     (a quiet stretch is not a change); otherwise it stays pending, and it
+//     leaves once its before is older than stepBeforeMaxAge.
+//   - A followed record whose step applies again is dropped (the dev went
+//     back, so nothing is credited) and recorded afresh if shown.
+//   - A shown step that applies, with no record, is recorded with its metric,
+//     unless that metric has no units (nothing to compare against).
+//   - Followed records older than stepRecordKeep leave.
+//
+// Pure: now is passed in.
+func UpdateStepRecords(prev []StepRecord, cur StepsNow, now time.Time, window time.Duration) []StepRecord {
+	latest := func(k StepKey) StepMeasure {
+		if cur.Latest == nil {
+			return StepMeasure{}
+		}
+		return cur.Latest(k)
+	}
 	seen := map[StepKey]bool{}
 	var out []StepRecord
 	for _, r := range prev {
 		if seen[r.StepKey] {
 			continue
 		}
+		applies := cur.Applies[r.StepKey]
 		switch {
-		case applies[r.StepKey] && r.FollowedAt != 0:
+		case applies && r.FollowedAt != 0:
 			continue
-		case !applies[r.StepKey] && r.FollowedAt == 0:
-			r.FollowedAt = now.Unix()
-		case r.FollowedAt != 0 && now.Sub(time.Unix(r.FollowedAt, 0)) > stepRecordKeep:
+		case applies:
+			if m := latest(r.StepKey); m.Units > 0 {
+				r.Before, r.BeforeAt, r.WindowSecs = m, now.Unix(), int64(window/time.Second)
+			}
+		case r.FollowedAt == 0:
+			if now.Sub(time.Unix(r.beforeEnd(), 0)) > stepBeforeMaxAge {
+				continue
+			}
+			if latest(r.StepKey).Units >= followedSpec(r.ID, 0).min {
+				r.FollowedAt = now.Unix()
+			}
+		case now.Sub(time.Unix(r.FollowedAt, 0)) > stepRecordKeep:
 			continue
 		}
 		seen[r.StepKey] = true
 		out = append(out, r)
 	}
-	for _, s := range shown {
-		if seen[s.Key] || s.Before.Units <= 0 {
+	for _, k := range cur.Shown {
+		if seen[k] || !cur.Applies[k] {
 			continue
 		}
-		seen[s.Key] = true
-		out = append(out, StepRecord{StepKey: s.Key, ShownAt: now.Unix(), WindowSecs: int64(window / time.Second), Before: s.Before})
+		m := latest(k)
+		if m.Units <= 0 {
+			continue
+		}
+		seen[k] = true
+		out = append(out, StepRecord{StepKey: k, ShownAt: now.Unix(), WindowSecs: int64(window / time.Second), Before: m, BeforeAt: now.Unix()})
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].ShownAt != out[j].ShownAt {
