@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-11
+
 ### Security
 
 - **Built with Go 1.27.5** for GO-2026-7049, GO-2026-7051 and GO-2026-7052 in the standard library's `net/http` and GO-2026-7038 in `encoding/json`, reachable from the 9router health check, self-update and the routing floor loader. govulncheck reports no vulnerabilities.
