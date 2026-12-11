@@ -68,6 +68,17 @@ func appendAddedRow(entry, harness, session string, n int) error {
 // appendScopedRow is appendAddedRow with the row's Scope label set
 // (execwrap.ScopeSpawn on a per-spawn row; "" otherwise).
 func appendScopedRow(entry, scope, harness, session string, n int) error {
+	return appendLabeledRow(entry, scope, "", harness, session, n)
+}
+
+// appendPartRow is appendAddedRow with the row's Part label set
+// (execwrap.PartListing on the listing row).
+func appendPartRow(entry, part, harness, session string, n int) error {
+	return appendLabeledRow(entry, "", part, harness, session, n)
+}
+
+// appendLabeledRow writes one added row with its Scope and Part labels.
+func appendLabeledRow(entry, scope, part, harness, session string, n int) error {
 	now := time.Now()
 	path, err := execwrap.EventsPath()
 	if err != nil {
@@ -75,7 +86,7 @@ func appendScopedRow(entry, scope, harness, session string, n int) error {
 		return err
 	}
 	ev := execwrap.AddedEvent(entry, harness, session, n, now)
-	ev.Scope = scope
+	ev.Scope, ev.Part = scope, part
 	ev.Client = envClient()
 	ev.Writer = writerVersion()
 	if err := execwrap.Append(path, ev); err != nil {

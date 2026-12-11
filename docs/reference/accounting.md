@@ -33,8 +33,7 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   and sources per harness: [harness-matrix.md](harness-matrix.md#default-output-limits).
   It applies to rows a harness's shell tool would have delivered: pre-run
   rewrite and post-run shell rows, and direct runs (`downshift compact` typed
-  inside a harness's shell tool). A direct run that names no harness gets the
-  strictest shell limit any harness declares. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). A direct row carries no session (a row with one is a hook row), so two unrelated direct runs of one harness in the same second are grouped too: a known limit. Post-run Read, search and MCP
+  inside a harness's shell tool). A row whose harness declares no limits at all (not named, or named with none sourced: Cursor, Kiro, KiroCrew, Antigravity) gets the strictest limit any harness declares for the same kind of output (shell, Read, search, MCP), the smallest saving it could have made: a harness with no sourced limit is never credited more than the most conservative known one would have shown. A harness that declares some limits keeps them, and a kind it leaves out stays unadjusted. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). A direct row carries no session (a row with one is a hook row), so two unrelated direct runs of one harness in the same second are grouped too: a known limit. Post-run Read, search and MCP
   rows get their harness's limit for that kind where one is declared; on
   Claude Code none is, because its post-run hook gets those results after
   Claude Code's own limits. Added context and retrieve rows are measured
@@ -280,6 +279,7 @@ answer. Adapters only build the answer. A channel not declared counts nothing.
 | any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
 | any | MCP server | instructions and tool definitions, at the first `tools/list` | instructions, tool schemas | yes, once per session | `added_fixed_context` |
 | claude-code, codex, opencode, kiro, antigravity, kirocrew | SessionStart, or the first hook event of a session | instructions file | the steering block setup installed | yes, once per session | `added_fixed_context` |
+| claude-code (`ListsSkillDescriptions`) | SessionStart, or the first hook event of a session | skill, agent and command listing | name and description of each skill, agent and command Downshift installed | yes, once per session | `added_fixed_context`, `part: listing` |
 | claude-code (`SubagentLoadsSteering`, `SubagentLoadsMCPInstructions`) | PreToolUse of each subagent spawn the runner lets through (paused too, blocked not) | instructions file and MCP server instructions, loaded again by the child | the steering block setup installed, plus the instructions size the MCP server stamped for the session | yes, once per spawn | `added_fixed_context`, `scope: spawn` |
 | any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
 | any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | `added_compactor_note` (`Result.NoteBytes`, carried as `added_bytes` on the run's row); rows written before it carry none |
@@ -348,8 +348,24 @@ pruned after 14 days, and the hook reads the stamp of its own session. No stamp 
 server in that session, a harness without `MCPSessionEnv`, or a session id the server never
 saw, as after `/clear`) charges no MCP bytes. Tool definitions are never charged per spawn:
 a harness may defer them.
-Installed skills and the agents mod are not counted: a skill costs only its one-line
-description until used, and the mod draws in the interface, not in the model's context.
+The listing of Downshift's own skills, agents and commands is netted too. A harness
+that declares `HookContextCaps.ListsSkillDescriptions` (claude-code today: skill
+descriptions are in context every session, and the Agent tool lists each subagent's
+description) gets a sibling `added_fixed_context` row with `part: listing`, under the
+same once-per-session marker as the steering row. `setup.InstalledListingBytes` sizes
+it from disk: the frontmatter `name` and `description` of each skill and agent file
+setup wrote (it carries the ownership marker, so a user's own skill is never counted)
+and, when the `downshift@downshift` plugin is enabled, of every skill, agent and command
+in its user install, with the `downshift:` prefix the listing shows. On a default
+Claude Code install measured from the repository's files that is about 1.7 KB for the
+six skills setup writes, or about 5.3 KB through the plugin (eleven skills, fifteen
+agents, one command). Still not netted: a skill or command body, which loads only when
+it is used; the listing in a subagent, which a Claude Code child does not get (it
+inherits no skills and has no Agent tool), so nothing is charged per spawn; the listing
+on codex, cursor, opencode, kiro, kirocrew and antigravity, whose up-front listing is
+not verified; and any truncation the harness applies to long descriptions. The agents
+mod (`downshift-agents`) carries no skill, agent or command: it draws in the interface,
+not in the model's context.
 The per-turn re-read stays apart, as cache reads, in the own-context estimate below.
 
 `report` also checks every compacted `post_tool_use` row against the harness's own
