@@ -52,8 +52,12 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.0
+## Novo na v0.33.1
 
+- **Contexto fixo contado (`#435`)**: as instruções e definições de ferramentas do servidor MCP do Downshift e o bloco de steering que o setup instala saem da economia líquida, uma vez por sessão.
+- **Execuções em script medidas como uma chamada (`#432`)**: execuções diretas de um harness no mesmo segundo são uma saída de shell sob o limite do harness, não um limite por execução; no log do autor o líquido das execuções diretas foi de 1.098.806 B para 362.451 B.
+- **Contexto acima do padrão descontado (`#428`-`#431`)**: uma execução que pôs no contexto mais do que o padrão do harness mostraria é descontada; execuções diretas entram no total; o relatório diz desde quando cada custo é registrado.
+- **Go 1.27.5**: correções da biblioteca padrão em `net/http` e `encoding/json`.
 - **Economia contra o padrão do harness (`#423`)**: um corte é medido contra o que o harness mostraria ao modelo, não contra a saída bruta inteira (o Claude Code mostra uma prévia de 2.000 caracteres de um resultado de Bash acima de 30.000). No registro de 30 dias do autor a manchete foi de 14,8M para 7,3M tokens; o número sem esse teto aparece ao lado.
 - **Próximos passos (`#424`, `#426`)**: o `downshift report` e o `downshift session` listam até cinco ações que mais economizariam aqui, cada uma com o comando e um ganho marcado como medido, estimado ou evidência de estudo.
 - **O mesmo líquido checado em todo lugar (`#424`, `#426`)**: `stats`, `session`, o painel e o `export` mostram o mesmo líquido do `report` e dizem se ele foi checado contra as sessões.
@@ -88,7 +92,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.0](../releases/v0.33.0.md)
+[Notas da v0.33.1](../releases/v0.33.1.md)
 
 ## Novo na v0.25.0
 
