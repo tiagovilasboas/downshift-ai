@@ -306,10 +306,16 @@ func TestHandle_UnlabeledSessionIDIsEligible(t *testing.T) {
 func TestMain(m *testing.M) {
 	core.WireSession()
 	quota.Register()
-	os.Setenv("DOWNSHIFT_STATE_DIR", filepath.Join(os.TempDir(), "downshift-test-state-cursor"))
+	stateDir, err := os.MkdirTemp("", "downshift-test-state-cursor-")
+	if err != nil {
+		os.Exit(1)
+	}
+	os.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
 	os.Setenv("DOWNSHIFT_SESSION_MODELS", filepath.Join(os.TempDir(), "downshift-session-models-absent.json"))
 	os.Setenv("DOWNSHIFT_DISCOVERY", "off")
-	os.Exit(m.Run())
+	code := m.Run()
+	os.RemoveAll(stateDir)
+	os.Exit(code)
 }
 
 // --- Held decisions must not rewrite via the family path ---

@@ -53,6 +53,7 @@ func checkWorkers(rep *doctorReport, env doctorEnv) {
 		c.Fix = workersFixSetup + " " + workersFixPolicy
 	}
 	rep.add(c)
+	checkWorkerWorktrees(rep)
 	if w.Mode == policy.WorkersOff {
 		if st, err := gateway.LoadState(); err == nil && st.Enabled {
 			rep.add(doctorCheck{ID: "gateway", Status: doctorWarn, Detail: gatewayIdleMessage, Fix: workersFixSetup})

@@ -45,5 +45,9 @@ func RegularFile(p string) (os.FileInfo, error) {
 	return info, nil
 }
 
+// OwnedByCaller reports whether info belongs to the current user. Where the
+// owner is not read (Windows, whose temp directory is per-user) it is true.
+func OwnedByCaller(info os.FileInfo) bool { return !ownerKnown || ownedByCaller(info) }
+
 // ErrNotRegular is returned for a path that is a symlink or a special file.
 var ErrNotRegular = errors.New("paths: not a regular file")

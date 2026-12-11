@@ -5,10 +5,13 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/fromcore"
@@ -24,6 +27,7 @@ func TestMain(m *testing.M) {
 	// Tests run hooks; the background refresh must never start a real harness CLI.
 	discoverRefreshSpawn = func(string) error { return nil }
 	fromcore.Install(catalog.Load())
+	pinGoCaches()
 	root, err := os.MkdirTemp("", "downshift-cmd-test-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "TestMain: temp dir:", err)
@@ -45,6 +49,50 @@ func TestMain(m *testing.M) {
 	os.Setenv("PATH", strings.Join(append([]string{empty}, systemPathDirs()...), string(os.PathListSeparator)))
 	os.Setenv("USERPROFILE", root) // Windows: os.UserHomeDir reads this
 	code := m.Run()
-	os.RemoveAll(root)
+	removeTree(root)
 	os.Exit(code)
+}
+
+// pinGoCaches exports the real Go module, build and GOPATH locations before
+// HOME is redirected, so child go build/run commands never populate a
+// read-only module cache under the throwaway HOME. -modcacherw is a backstop.
+func pinGoCaches() {
+	for _, k := range []string{"GOMODCACHE", "GOPATH", "GOCACHE"} {
+		if os.Getenv(k) != "" {
+			continue
+		}
+		if out, err := exec.Command("go", "env", k).Output(); err == nil {
+			if v := strings.TrimSpace(string(out)); v != "" {
+				os.Setenv(k, v)
+			}
+		}
+	}
+	flags := os.Getenv("GOFLAGS")
+	if !strings.Contains(flags, "-modcacherw") {
+		os.Setenv("GOFLAGS", strings.TrimSpace(flags+" -modcacherw"))
+	}
+}
+
+// removeTree deletes root; on failure it makes every entry writable and
+// retries, and reports a residual error on stderr without failing the suite.
+func removeTree(root string) {
+	if os.RemoveAll(root) == nil {
+		return
+	}
+	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			os.Chmod(p, 0o700)
+		}
+		return nil
+	})
+	var err error
+	for i := 0; i < 5; i++ { // a straggler child may recreate a file mid-removal
+		if err = os.RemoveAll(root); err == nil {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "TestMain: cleanup left", root+":", err)
+	}
 }

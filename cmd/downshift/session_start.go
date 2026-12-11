@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
@@ -81,6 +82,8 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// SessionStart fires again on resume, clear and compact: the steering row
 	// is logged once per (harness, session), not once per firing.
 	logInstalledSteeringOnce(harness, session)
+	// Expired originals leave the disk even when nothing new is stored.
+	sweepStoresIfDue(time.Now())
 	return 0
 }
 

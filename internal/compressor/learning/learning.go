@@ -70,7 +70,8 @@ func Record(argv []string, output []byte, family execwrap.Family) error {
 	}
 
 	sig := signatureOf(argv)
-	now := time.Now().UTC().Format(time.RFC3339)
+	at := time.Now().UTC()
+	now := at.Format(time.RFC3339)
 
 	storeMu.Lock()
 	defer storeMu.Unlock()
@@ -111,6 +112,7 @@ func Record(argv []string, output []byte, family execwrap.Family) error {
 		entry.SampleBytes = len(output)
 	}
 
+	pruneEntries(store, at)
 	store.UpdatedAt = now
 	return save(store)
 }

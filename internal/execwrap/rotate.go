@@ -18,12 +18,17 @@ const rotateLockWait = 50 * time.Millisecond
 
 // LogRotateBytes is the size past which an exec log (exec-events.jsonl,
 // exec-skips.jsonl) rotates before the next append. Up to maxRotatedGenerations
-// older generations (.1 through .6) are retained; anything older is dropped.
+// older generations (.1 through .3) are retained; anything older is dropped.
+// At the author's rate (~25 MB of exec logs in 40 days) the live file plus two
+// full generations already cover a 30-day report; the third is headroom.
 const LogRotateBytes = 10 << 20
 
 const (
 	rotatedSuffix         = ".1"
-	maxRotatedGenerations = 6
+	maxRotatedGenerations = 3
+
+	// RotatedMaxAge is how long a rotated generation is kept, by modification time.
+	RotatedMaxAge = 90 * 24 * time.Hour
 )
 
 // rotateMu makes the size check and the rename one step inside a process, so
@@ -56,7 +61,7 @@ func rotateIfLarge(path string, limit int64) {
 	rotateWithLimit(path, limit)
 }
 
-// rotateWithLimit shifts existing generations (.5->.6 .. .1->.2) and renames
+// rotateWithLimit shifts existing generations (.2->.3, .1->.2) and renames
 // path to path+".1" when path exceeds limit.
 func rotateWithLimit(path string, limit int64) {
 	rotateMu.Lock()
@@ -74,6 +79,7 @@ func rotateWithLimit(path string, limit int64) {
 	if !overLimit(path, limit) {
 		return
 	}
+	_ = PruneAgedGenerations(path, time.Now(), RotatedMaxAge)
 	for gen := maxRotatedGenerations - 1; gen >= 1; gen-- {
 		src := rotatedPath(path, gen)
 		if _, err := os.Stat(src); err != nil {
@@ -97,4 +103,22 @@ func replaceFile(src, dst string) {
 func overLimit(path string, limit int64) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Size() > limit
+}
+
+// PruneAgedGenerations deletes the rotated generations of path (.1 through
+// .maxRotatedGenerations) whose modification time is older than maxAge before
+// now. The live file is never touched.
+func PruneAgedGenerations(path string, now time.Time, maxAge time.Duration) error {
+	var first error
+	for gen := 1; gen <= maxRotatedGenerations; gen++ {
+		p := rotatedPath(path, gen)
+		info, err := os.Stat(p)
+		if err != nil || now.Sub(info.ModTime()) <= maxAge {
+			continue
+		}
+		if err := os.Remove(p); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
 }

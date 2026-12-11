@@ -105,10 +105,10 @@ Version 2 added:
 
 ## Rotation Policy
 
-The log rotates by size, not by age:
+The log rotates by size, not by age; old backups expire by age:
 
-- **Size** — rotates when it passes 100 MB
-- **Backups** — keeps 10 rotated files
+- **Size** — rotates when it passes 20 MB
+- **Backups** — keeps 3 rotated files, and deletes any whose last write is older than 90 days
 - **Compression** — none
 
 Change the limits with environment variables (`DOWNSHIFT_LOG_MAX_MB=0` turns rotation off):

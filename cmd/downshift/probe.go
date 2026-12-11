@@ -66,7 +66,7 @@ func runProbe(args []string, in io.Reader, out, errw io.Writer) int {
 	if err != nil {
 		return 0
 	}
-	file := filepath.Join(dir, "probe.jsonl")
+	file := filepath.Join(dir, probeFileName)
 	if info, err := os.Stat(file); err == nil && info.Size() >= probeMaxBytes {
 		return 0
 	}

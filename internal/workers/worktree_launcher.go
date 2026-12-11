@@ -51,7 +51,7 @@ func (w writeIsolated) Launch(spec Spec) (Process, error) {
 	if err != nil {
 		return nil, err
 	}
-	note := fmt.Sprintf("worktree: %s (branch %s). Review the diff with git before you merge; Downshift does not merge.", path, branch)
+	note := fmt.Sprintf("worktree: %s (branch %s). Review the diff with git before you merge; Downshift does not merge. Once merged or dropped, free the disk with: %s", path, branch, WorktreeRemoveCommand(path))
 	return &noted{Process: proc, note: note, path: path, base: base}, nil
 }
 

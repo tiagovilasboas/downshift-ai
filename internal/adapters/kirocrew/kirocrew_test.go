@@ -198,10 +198,16 @@ func TestHandle_AllowsUnknownModel(t *testing.T) {
 func TestMain(m *testing.M) {
 	core.WireSession()
 	quota.Register()
-	os.Setenv("DOWNSHIFT_STATE_DIR", filepath.Join(os.TempDir(), "downshift-test-state-kirocrew"))
+	stateDir, err := os.MkdirTemp("", "downshift-test-state-kirocrew-")
+	if err != nil {
+		os.Exit(1)
+	}
+	os.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
 	os.Setenv("DOWNSHIFT_SESSION_MODELS", filepath.Join(os.TempDir(), "downshift-session-models-absent.json"))
 	os.Setenv("DOWNSHIFT_DISCOVERY", "off")
-	os.Exit(m.Run())
+	code := m.Run()
+	os.RemoveAll(stateDir)
+	os.Exit(code)
 }
 
 // A current model marked explicit_only is the user's deliberate choice: the

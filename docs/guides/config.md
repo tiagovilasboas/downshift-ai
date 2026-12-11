@@ -77,6 +77,40 @@ Outside the core: `DOWNSHIFT_EXEC=0` (kill switch for the `downshift compact` sh
 
 CCR (compress-cache-retrieve) is on by default and keeps the raw output of every compacted command under `~/.downshift/ccr/`, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. `DOWNSHIFT_CCR=0` turns it off completely; `"ccr": false` in `context-optimization.json` (state dir, same file as `"exec"`) keeps only the output of failed runs, which `"ccr_failures": false` or `DOWNSHIFT_CCR_FAILURES=0` also turns off; `DOWNSHIFT_CCR=1` forces every run on. The environment wins over the file. Balanced compaction (on by default) cuts an output over 16 KB once CCR stored its raw output; `"balanced": false` or `DOWNSHIFT_BALANCED=0` keeps outputs lossless. `balanced_threshold_kb`, `balanced_log_head`, `balanced_log_tail`, `balanced_hunk_lines`, `balanced_diff_lines`, `balanced_matches_per_file` and `balanced_match_lines` in the same file change the threshold and the cut (absent or zero keeps each default); `downshift doctor` prints the values in effect. `"ccr_samples": false` or `DOWNSHIFT_CCR_SAMPLES=0` turns off the local 1-in-10 sampling of uncompressed output (`downshift ccr samples`). See [ccr.md](ccr.md).
 
+## Storage and purge
+
+Downshift does not grow storage without a purpose: every file it writes has a
+purge policy, and the policy also runs while the writer is idle. Most stores
+prune when they write. On top of that, the shared hook runner and the
+SessionStart hook run one sweep at most once per hour across all sessions and
+harnesses (stamped by `ccr-sweep.stamp` in the state dir; every other hook
+event pays one stat). The sweep never creates the state dir, ignores errors and
+never blocks a hook. Paths are under the state dir unless noted.
+
+| Path | Purpose | Policy | When it runs |
+|------|---------|--------|--------------|
+| `ccr/` | Raw output of compacted commands ([ccr.md](ccr.md)) | 24 h, 128 MiB total, oldest first | On write and in the hourly sweep |
+| `ccr-samples/` | 1-in-10 samples of uncompressed output | 24 h, total-size cap, oldest first | On write and in the hourly sweep |
+| `context-sensor.json` | Per-session context aggregates | Sessions not seen for 30 days are dropped; at most 500 sessions, least recently seen first | On write and in the hourly sweep |
+| `context-compactions.jsonl` | Potential-savings history | 30 days, newest 5000 records (overflow to `.1`) | On write and in the hourly sweep |
+| `compressor-learning.json` | Command patterns with no compressor yet | Patterns not seen for 90 days are dropped; at most 1000, least recently seen first | On write and in the hourly sweep |
+| `desktopview/` | Last desktop view per scope (delta base) | Views past the 10 min TTL; 20 MiB total, oldest first; stale temp files after 1 h | Per key on read, all keys in the hourly sweep |
+| `read-dedup/`, `read-seen/`, `mcp-dedup/`, `read-cuts/` | Read and MCP dedup records | Their TTL (10 min, 10 min, 1 h, 30 days), 512 files each | On write and in the hourly sweep |
+| `ccr-loop-*.json` | Repeated-failure streak per session | 24 h untouched | On a failing run and in the hourly sweep |
+| `paused/<hash>` | Per-session routing pause | 12 h TTL (the pause ends then) | In the hourly sweep |
+| `fixed-context-seen/` | One marker per session whose steering was logged | 30 days | On a new session and in the hourly sweep |
+| `mcp-instructions/` | MCP instructions size per session | 14 days | On write and in the hourly sweep |
+| `backups/report-clear-*` | Files moved by `downshift report clear` | 30 days | In the hourly sweep |
+| `probe.jsonl` | `downshift probe` field names | Deleted 14 days after the last line; 2 MiB cap while written | In the hourly sweep |
+| `events.jsonl`, `agents.jsonl`, `main-work.jsonl` | Routing telemetry, dsmon spawn log, main-session work | Rotated by size (`DOWNSHIFT_LOG_MAX_MB`, `DOWNSHIFT_LOG_MAX_BACKUPS`); rotated backups older than 90 days deleted (`PruneAgedBackups`) | Rotation on write; aged backups also in the hourly sweep |
+| `exec-events.jsonl`, `exec-skips.jsonl`, `exec-retrievals.jsonl` | `downshift compact` metrics, skip reasons, retrievals | Rotated at 10 MiB into `.1`–`.3`; generations older than 90 days deleted (`PruneAgedGenerations`) | Rotation on write; aged generations also in the hourly sweep |
+| Files old versions left (`mode.json`, `adapt-memory.json`, `diagnostics/`, superseded `backups/` copies, ...) | Nothing reads them | Deleted; setup backups only after 30 days, and the newest copy setup undo needs is kept (`cleanStateOrphans`) | In the hourly sweep |
+| `$TMPDIR/downshift-spool-*`, `downshift-worker-*`, `downshift-update-*`, `downshift-smoke-*` | Temp files of a run, a Codex worker report, update and setup checks | Deleted by the run itself; a crash leftover you own is deleted after 24 h | In the hourly sweep |
+| `.downshift-update-*` next to the binary | New binary staged by `downshift update` | Leftover deleted after 1 h | At the next `downshift update` (the binary dir may be read-only, so never from a hook) |
+| `<repo>/.downshift/worktrees/<id>` | Write worker worktree | Never deleted automatically: it may hold work. `collect` prints the remove command; `downshift doctor` lists worktrees merged into HEAD with nothing uncommitted, or older than 14 days, with `git worktree remove "<path>"` | When you run it |
+
+`downshift uninstall --purge` removes the whole state dir and the harness config backups in one go. Worker worktrees and the OS temp directory are not touched by it.
+
 Classifier evaluation switches, for contributors comparing routing precision: `DOWNSHIFT_DOMAIN_SIGNALS=0`, `DOWNSHIFT_DOMAIN_INTERACTIONS=0` and `DOWNSHIFT_DOMAIN_DEDUP=0` each turn off one layer of domain enrichment ([contrib/classifier.md](../contrib/classifier.md)). All three are on by default and `downshift config` does not report them.
 
 ## OpenRouter allowlist (optional)
