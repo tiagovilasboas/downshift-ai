@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-11
+
 ### Fixed
 
 - The steering block's `added_fixed_context` row is logged once per harness and session, not on every SessionStart firing (resume, clear and compact fired it again, up to 16 times in one session on the author's log). An empty marker named by a digest in `fixed-context-seen/` in the state directory holds the claim; markers older than 30 days are pruned.
