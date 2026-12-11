@@ -33,7 +33,7 @@ func (s ReadStats) Add(o ReadStats) ReadStats {
 }
 
 // scanLog calls fn for every line of the log in chronological order from the
-// oldest rotated generation (.6) through the newest (.1) to the current file.
+// oldest rotated generation (.3) through the newest (.1) to the current file.
 // A rotation between reads can under-count for a moment, never double count.
 // A missing file is empty, not an error. An unreadable file does not stop the
 // later ones; the first error is returned after the whole scan.

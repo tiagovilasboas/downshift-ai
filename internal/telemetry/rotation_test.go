@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -135,11 +136,11 @@ func TestRotationPolicy_NonexistentFileDoesNotError(t *testing.T) {
 
 func TestDefaultRotationPolicy(t *testing.T) {
 	policy := telemetry.DefaultRotationPolicy()
-	if policy.MaxSizeMB != 100 {
-		t.Errorf("MaxSizeMB = %d, want 100", policy.MaxSizeMB)
+	if policy.MaxSizeMB != 20 {
+		t.Errorf("MaxSizeMB = %d, want 20", policy.MaxSizeMB)
 	}
-	if policy.MaxBackups != 10 {
-		t.Errorf("MaxBackups = %d, want 10", policy.MaxBackups)
+	if policy.MaxBackups != 3 {
+		t.Errorf("MaxBackups = %d, want 3", policy.MaxBackups)
 	}
 	if policy.MaxAgeDays != 0 {
 		t.Errorf("MaxAgeDays = %d, want 0", policy.MaxAgeDays)
@@ -174,5 +175,44 @@ func TestCleanupOldBackups_IgnoresLockFile(t *testing.T) {
 	}
 	if backups != 1 {
 		t.Fatalf("want exactly 1 backup kept, got %d (%v)", backups, entries)
+	}
+}
+
+func TestPruneAgedBackups(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	cases := []struct {
+		name string
+		file string
+		age  time.Duration
+		kept bool
+	}{
+		{"rotated older than 90 days goes", "events.jsonl.2026-08-01T10-00-00", 91 * day, false},
+		{"rotated at exactly 90 days stays", "events.jsonl.2026-09-12T10-00-00", 90 * day, true},
+		{"recent rotated stays", "events.jsonl.2026-12-01T10-00-00", 10 * day, true},
+		{"manual backup is never touched", "events.jsonl.bak-test", 200 * day, true},
+		{"live log is never touched", "events.jsonl", 200 * day, true},
+		{"lock file is never touched", "events.jsonl.lock", 200 * day, true},
+	}
+	dir := t.TempDir()
+	log := filepath.Join(dir, "events.jsonl")
+	for _, c := range cases {
+		p := filepath.Join(dir, c.file)
+		if err := os.WriteFile(p, []byte("x\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		mt := now.Add(-c.age)
+		if err := os.Chtimes(p, mt, mt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := telemetry.PruneAgedBackups(log, now, telemetry.RotatedMaxAge); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		_, err := os.Stat(filepath.Join(dir, c.file))
+		if (err == nil) != c.kept {
+			t.Errorf("%s: kept=%v, want %v", c.name, err == nil, c.kept)
+		}
 	}
 }

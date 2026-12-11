@@ -25,18 +25,28 @@ type RotationPolicy struct {
 }
 
 // DefaultRotationPolicy returns a reasonable rotation policy:
-// - Rotate when log exceeds 100 MB
-// - Keep 10 most recent backups
-// - No age-based rotation
+//   - Rotate when log exceeds 20 MB
+//   - Keep 3 most recent backups (the author's events.jsonl grows ~4 MB in 40
+//     days, so 3 backups plus the live file span years of 30-day reports)
+//   - No age-based rotation; backups older than RotatedMaxAge are pruned
 func DefaultRotationPolicy() RotationPolicy {
 	return RotationPolicy{
-		MaxSizeMB:  100,
-		MaxBackups: 10,
+		MaxSizeMB:  DefaultMaxSizeMB,
+		MaxBackups: DefaultMaxBackups,
 	}
 }
 
+// Default rotation caps and the age limit for rotated generations.
+const (
+	DefaultMaxSizeMB  = 20
+	DefaultMaxBackups = 3
+	// RotatedMaxAge is how long a rotated generation is kept, judged by its
+	// modification time (the time of its newest record).
+	RotatedMaxAge = 90 * 24 * time.Hour
+)
+
 // RotationPolicyFromEnv returns the effective rotation policy.
-// DOWNSHIFT_LOG_MAX_MB (default 100) and DOWNSHIFT_LOG_MAX_BACKUPS (default 10)
+// DOWNSHIFT_LOG_MAX_MB (default 20) and DOWNSHIFT_LOG_MAX_BACKUPS (default 3)
 // override sizes; set max MB to 0 to disable rotation.
 func RotationPolicyFromEnv() RotationPolicy {
 	p := DefaultRotationPolicy()
@@ -94,7 +104,8 @@ func (p RotationPolicy) MaybeRotate(path string) (string, error) {
 		return path, fmt.Errorf("failed to rotate log: %w", err)
 	}
 
-	// Clean up old backups.
+	// Clean up old backups, by age first and then by count.
+	_ = PruneAgedBackups(path, time.Now(), RotatedMaxAge)
 	if p.MaxBackups > 0 {
 		if err := cleanupOldBackups(path, p.MaxBackups); err != nil {
 			// The rotation itself succeeded; callers decide how to surface it.
@@ -172,4 +183,26 @@ func RotatedBackupCount() int {
 		return 0
 	}
 	return len(backups)
+}
+
+// PruneAgedBackups deletes the timestamp-rotated backups of logPath whose
+// modification time is older than maxAge before now. The live log and manual
+// backups (events.jsonl.bak-test) are never touched.
+func PruneAgedBackups(logPath string, now time.Time, maxAge time.Duration) error {
+	backups, err := listRotatedBackups(logPath)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(logPath)
+	var errs []error
+	for _, e := range backups {
+		info, err := e.Info()
+		if err != nil || now.Sub(info.ModTime()) <= maxAge {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !os.IsNotExist(err) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }

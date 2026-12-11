@@ -68,7 +68,7 @@ func runReportClear(args []string, in io.Reader, stdout, stderr io.Writer, now t
 		fmt.Fprintf(stdout, "Nothing to clear in %s.\n", paths.DisplayStateDir())
 		return 0
 	}
-	backup := filepath.Join(dir, "backups", "report-clear-"+now.UTC().Format("20060102T150405Z"))
+	backup := filepath.Join(dir, "backups", reportClearBackupPrefix+now.UTC().Format("20060102T150405Z"))
 	fmt.Fprintf(stdout, "These measurement files in %s will move to %s:\n", paths.DisplayStateDir(), backup)
 	for _, f := range found {
 		fmt.Fprintf(stdout, "  %-28s %s\n", f.name, humanBytes(f.size))
@@ -103,7 +103,7 @@ func runReportClear(args []string, in io.Reader, stdout, stderr io.Writer, now t
 	}
 	moved := len(found) - failed
 	fmt.Fprintf(stdout, "Moved %d of %d files. The routed figures and the compaction totals start again from zero.\n", moved, len(found))
-	fmt.Fprintf(stdout, "To undo, move the files back from %s.\n", backup)
+	fmt.Fprintf(stdout, "To undo, move the files back from %s within 30 days; older backups are deleted.\n", backup)
 	if failed > 0 {
 		return 1
 	}

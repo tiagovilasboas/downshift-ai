@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Every file Downshift writes now has a purge policy that runs even when the writer is idle. A shared sweep, at most once an hour from the hook runner and SessionStart (any harness), expires the output store and samples, dedup records, session markers, the compaction log, per-session sensor totals (30 days, 500 sessions), the compressor learning store (90 days, 1000 entries), `report --clear` backups (30 days), desktop view snapshots (TTL, 20 MiB), pause flags (12 h), the probe log (14 days), and Downshift's own temp files left by a crash (24 h). Table in docs/guides/config.md ("Storage and purge").
+- Smaller log caps: routing telemetry and main-work logs rotate at 20 MB with 3 backups (was 100 MB × 10), exec logs keep 3 generations of 10 MB (was 6, still over 30 days of history); rotated files older than 90 days are deleted. The monitor log (`agents.jsonl`) now rotates.
+- Leftovers of old versions in the state directory are removed: old binaries under `backups/downshift-v*`, `diagnostics/`, `mode.json`, `adapt-memory.json`, `scores-refresh.lock`, `session-models.json.bak-*`; setup backups older than 30 days unless they are the newest copy of a path.
+- `doctor` lists worker worktrees that are merged or older than 14 days, with the `git worktree remove` command; they are never deleted automatically.
+- Tests no longer leave a temp directory per run (child `go` commands wrote a read-only module cache under the test HOME).
+
 ### Added
 
 - Claude Code subagents are charged for Downshift's MCP instructions too: the MCP server records only their byte count at its first `tools/list`, and the per-spawn fixed-context row adds it (capability `SubagentLoadsMCPInstructions`). Tool definitions stay charged once per server.

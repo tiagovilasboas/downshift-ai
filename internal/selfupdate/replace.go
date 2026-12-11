@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // Replace swaps the executable at target for data. target is resolved through
@@ -22,6 +23,7 @@ func Replace(target string, data []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	removeStaleSiblings(real, time.Now())
 	tmp, err := writeSibling(real, data, fi.Mode().Perm()|0o100)
 	if err != nil {
 		return "", err
@@ -35,7 +37,7 @@ func Replace(target string, data []byte) (string, error) {
 
 // writeSibling writes data to a new file in target's directory.
 func writeSibling(target string, data []byte, mode os.FileMode) (string, error) {
-	f, err := os.CreateTemp(filepath.Dir(target), ".downshift-update-*")
+	f, err := os.CreateTemp(filepath.Dir(target), siblingPrefix+"*")
 	if err != nil {
 		return "", fmt.Errorf("cannot write next to %s: %w", target, err)
 	}
