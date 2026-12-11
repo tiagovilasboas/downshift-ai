@@ -249,3 +249,20 @@ func TestUncutFactsSplitOtherByProgram(t *testing.T) {
 		t.Errorf("steps = %+v", plan.Steps)
 	}
 }
+
+func TestUncutProgramFallsBackToCodes(t *testing.T) {
+	for _, tc := range []struct {
+		ev   execwrap.Event
+		want string
+	}{
+		{execwrap.Event{Program: "grep", Prog: "sed"}, "grep"},
+		{execwrap.Event{Prog: "sed", Head: "cat"}, "sed"},
+		{execwrap.Event{Head: "cat"}, "cat"},
+		{execwrap.Event{Prog: "unknown", Head: "unknown"}, accounting.UncutUnknownProgram},
+		{execwrap.Event{}, accounting.UncutUnknownProgram},
+	} {
+		if got := uncutProgram(tc.ev); got != tc.want {
+			t.Errorf("uncutProgram(%+v) = %q, want %q", tc.ev, got, tc.want)
+		}
+	}
+}

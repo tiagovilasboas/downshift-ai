@@ -89,11 +89,15 @@ func uncutSeen(e execwrap.Event) int64 {
 }
 
 // uncutProgram is the program a no-compressor run is grouped under.
+// Rows written before Program existed fall back to Prog (the producer code)
+// and then Head (the command-head code); codes only, never text.
 func uncutProgram(e execwrap.Event) string {
-	if e.Program == "" {
-		return accounting.UncutUnknownProgram
+	for _, p := range []string{e.Program, e.Prog, e.Head} {
+		if p != "" && p != "unknown" {
+			return p
+		}
 	}
-	return e.Program
+	return accounting.UncutUnknownProgram
 }
 
 // sortedPrograms orders programs by bytes, largest first, then by name.
