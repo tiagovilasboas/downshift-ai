@@ -83,7 +83,10 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	opts.Desktop = desktopStep(session, argv)
 	res := execwrap.Run(argv, opts)
 	if len(args) > 1 {
-		_ = appendExecRow(res, session, harness, entry, func(ev *execwrap.Event) { ev.Model = envModel(harness) })
+		_ = appendExecRow(res, session, harness, entry, func(ev *execwrap.Event) {
+			ev.Model = envModel(harness)
+			ev.Program = execwrap.ProgramFromArgv(argv)
+		})
 		if res.ExitCode != 0 {
 			cascade.RecordFailure(session, strings.Join(args[1:], " "), envModel(harness), fmt.Sprintf("command exited with code %d", res.ExitCode))
 		}

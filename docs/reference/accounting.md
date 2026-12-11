@@ -206,6 +206,18 @@ Refused and `retrieve` rows ran no program, so they are not commands: they are c
 apart in `not_runs` by code, and `not_compacted` no longer lists them. Added-context rows
 are netted in the totals and appear in neither.
 
+### Exec log `p` (program) field
+
+Shell rows (the wrapper and the post-run hook) carry `p`: the program the command ran,
+never an argument, path or environment assignment. It is the lowercase basename of the
+first word (either path separator, `.exe` dropped), at most 32 characters of
+`[a-z0-9._+-]`, and absent when the word holds anything else. Leading `VAR=val` words are
+skipped, `sudo`, `env`, `xargs`, `time` and `nice` hand over to the next word, and a
+pipeline is named by its first command. Read, search and MCP rows carry none, and so do
+rows written before the field. The uncut-output Next step uses it to split the
+no-compressor bucket: "plus 37.0 MiB in 26133 runs with no compressor: grep (12.1 MiB),
+cat (8.0 MiB), python3 (4.2 MiB)"; rows with no `p` count as "unknown program".
+
 ### Exec log `entry` codes
 
 | `entry` | Written by |

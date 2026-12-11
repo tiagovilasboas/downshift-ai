@@ -228,3 +228,41 @@ func TestUncutFactsDirectAndPostRun(t *testing.T) {
 		})
 	}
 }
+
+func TestUncutFactsSplitOtherByProgram(t *testing.T) {
+	now := time.Now()
+	ts := now.Format(time.RFC3339Nano)
+	mb := int64(1 << 20)
+	ev := func(prog string, raw int64) execwrap.Event {
+		return execwrap.Event{TS: ts, Harness: "claude-code", RawBytes: raw, EmittedBytes: raw, Passthrough: execwrap.PassthroughUnrecognized, Program: prog}
+	}
+	facts := uncutFacts([]execwrap.Event{ev("grep", 2*mb), ev("grep", mb), ev("cat", 2*mb), ev("", mb)}, now.AddDate(0, 0, -30))
+	if len(facts) != 1 || len(facts[0].OtherPrograms) != 3 {
+		t.Fatalf("facts = %+v", facts)
+	}
+	p := facts[0].OtherPrograms
+	if p[0].Name != "grep" || p[0].Bytes != 3*mb || p[1].Name != "cat" || p[2].Name != accounting.UncutUnknownProgram {
+		t.Errorf("programs = %+v", p)
+	}
+	plan := accounting.RankNextSteps(accounting.NextStepsInput{Uncut: facts})
+	if len(plan.Steps) != 1 || !strings.Contains(plan.Steps[0].Title, "with no compressor: grep (3.0 MiB), cat (2.0 MiB), unknown program (1.0 MiB)") {
+		t.Errorf("steps = %+v", plan.Steps)
+	}
+}
+
+func TestUncutProgramFallsBackToCodes(t *testing.T) {
+	for _, tc := range []struct {
+		ev   execwrap.Event
+		want string
+	}{
+		{execwrap.Event{Program: "grep", Prog: "sed"}, "grep"},
+		{execwrap.Event{Prog: "sed", Head: "cat"}, "sed"},
+		{execwrap.Event{Head: "cat"}, "cat"},
+		{execwrap.Event{Prog: "unknown", Head: "unknown"}, accounting.UncutUnknownProgram},
+		{execwrap.Event{}, accounting.UncutUnknownProgram},
+	} {
+		if got := uncutProgram(tc.ev); got != tc.want {
+			t.Errorf("uncutProgram(%+v) = %q, want %q", tc.ev, got, tc.want)
+		}
+	}
+}

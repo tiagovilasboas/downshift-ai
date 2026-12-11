@@ -4,14 +4,12 @@
 package main
 
 import (
-	"math"
 	"strconv"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
-	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
 	"github.com/tiagovilasboas/downshift-ai/internal/mainwork"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -40,6 +38,10 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, execEvents [
 	plan := accounting.RankNextSteps(in)
 	data.NextSteps, data.NextStepsPartial = plan.Steps, plan.Partial
 	data.NextStepsFacts = factsFreshness(collect)
+	data.FollowedSteps = []accounting.FollowedStep{}
+	if path, err := accounting.FollowedStepsPath(); err == nil {
+		data.FollowedSteps = trackFollowedSteps(path, in, plan, newFollowData(events, execEvents, skips, collect), days, now)
+	}
 }
 
 // sessionNextSteps is the session view's block: the steps that need neither a
@@ -149,61 +151,4 @@ func effortFacts(events []telemetry.Event, since time.Time) []accounting.EffortF
 		}
 	}
 	return out
-}
-
-// addFixedContextFacts judges, per harness with a readable context log, from
-// the report's one read of that log (main and subagent sessions, newest
-// first). It keeps the newest unusedToolsLimit sessions, the evidence doctor's
-// unused-tools row judges from; a read the time budget cut before that many
-// judges nothing and marks the list partial.
-func addFixedContextFacts(in *accounting.NextStepsInput, home string, collect func(core.NamedCaps) fixedSessions) {
-	for _, h := range core.AllHarnessCaps() {
-		if _, ok := fixedContextReaders[h.Caps.ContextLogFormat]; !ok {
-			continue
-		}
-		read := collect(h)
-		got := read.sessions
-		if read.truncated && len(got) < unusedToolsLimit {
-			in.Partial = true
-			continue
-		}
-		if len(got) > unusedToolsLimit {
-			got = got[:unusedToolsLimit]
-		}
-		var main []fixedcontext.Session
-		sessions := 0
-		for _, s := range got {
-			if len(s.Tools) > 0 {
-				sessions++
-			}
-			if !s.Subagent {
-				main = append(main, s)
-			}
-		}
-		ratio := fixedcontext.Summarize(main).CharsPerToken
-		if h.Caps.ToolDenyKey != "" {
-			cands := notYetDenied(fixedcontext.Unused(got, h.Caps.ToolDenyProtected, unusedToolsMinSessions), h.Caps, home)
-			if len(cands) > 0 {
-				chars := 0
-				for _, c := range cands {
-					chars += c.Chars
-				}
-				in.UnusedTools = append(in.UnusedTools, accounting.UnusedToolsFact{
-					Harness: h.Harness, Tools: len(cands), Sessions: sessions, Chars: chars, Tokens: perTurnTokens(chars, ratio)})
-			}
-		}
-		if servers := fixedcontext.UnusedMCP(got, unusedToolsMinSessions); len(servers) > 0 {
-			s := servers[0]
-			in.UnusedMCP = append(in.UnusedMCP, accounting.UnusedMCPFact{
-				Harness: h.Harness, Server: s.Name, Sessions: s.Sessions, Chars: s.Chars, Tokens: perTurnTokens(s.Chars, ratio)})
-		}
-	}
-}
-
-// perTurnTokens converts characters with the calibrated ratio; 0 when none.
-func perTurnTokens(chars int, ratio float64) int64 {
-	if ratio <= 0 {
-		return 0
-	}
-	return int64(math.Round(float64(chars) / ratio))
 }

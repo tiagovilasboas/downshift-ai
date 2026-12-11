@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
@@ -62,6 +63,13 @@ func printNextStepsMarkdown(w io.Writer, out reportOut) {
 		fmt.Fprintln(w, l)
 	}
 	fmt.Fprintln(w)
+	if len(out.FollowedSteps) > 0 {
+		fmt.Fprintf(w, "## %s\n\n%s.\n\n", accounting.FollowedTitle, upperFirst(accounting.FollowedCaption))
+		for i, f := range out.FollowedSteps {
+			fmt.Fprintln(w, accounting.FollowedStepLine(i, f))
+		}
+		fmt.Fprintln(w)
+	}
 }
 
 // printNextStepsText is the same block for `report --text`.
@@ -71,6 +79,21 @@ func printNextStepsText(w io.Writer, out reportOut) {
 		fmt.Fprintf(w, "   %s\n", l)
 	}
 	fmt.Fprintln(w)
+	if len(out.FollowedSteps) > 0 {
+		fmt.Fprintf(w, "%s (%s)\n", strings.ToUpper(accounting.FollowedTitle), accounting.FollowedCaption)
+		for i, f := range out.FollowedSteps {
+			fmt.Fprintf(w, "   %s\n", accounting.FollowedStepLine(i, f))
+		}
+		fmt.Fprintln(w)
+	}
+}
+
+// upperFirst capitalises a sentence's first letter.
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // reportNextStepsLines is the report's block body plus how fresh its

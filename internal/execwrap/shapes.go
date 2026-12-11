@@ -26,7 +26,8 @@ func ShapesFor(command string, data []byte) Shapes {
 	return Shapes{On: true, Limited: withinRequestedLimit(command, data), SearchLed: LedBySearch(command), Searches: runsSearch(command), FileRead: readsFile(command), LsLong: listsLongByName(command)}
 }
 
-// rewrite tries, in order, grep grouping (search-led only), the diff rules,
+// rewrite tries, in order, grep context grouping (a command that runs a
+// search), grep grouping (search-led only), the diff rules,
 // the fold of grep row blocks inside mixed output (a command that runs a
 // search anywhere) and path prefix factoring, and returns the first that
 // applies. Each keeps every changed line, path and match; the caller stores
@@ -35,6 +36,13 @@ func ShapesFor(command string, data []byte) Shapes {
 func (s Shapes) rewrite(data []byte, balanced bool) ([]byte, bool) {
 	if !s.On || !balanced {
 		return data, false
+	}
+	if s.SearchLed || s.Searches {
+		// Numbered rows with context lines (-A/-B/-C): every row of a file
+		// under one header, before the match-only grouping below.
+		if out, ok := compressor.GroupGrepContext(data); ok {
+			return out, true
+		}
 	}
 	if s.SearchLed {
 		if out, ok := compressor.GroupGrepLines(data); ok {

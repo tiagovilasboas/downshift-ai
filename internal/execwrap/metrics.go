@@ -150,6 +150,11 @@ type Event struct {
 	// Prog is ProducerProgram: the bounded code of the program that most
 	// likely produced the output. Rows written before it carry none.
 	Prog string `json:"prog,omitempty"`
+	// Program is ProgramName: the lowercase basename of the program a shell
+	// command ran (grep, python3), at most 32 characters of [a-z0-9._+-]. Never
+	// an argument, path or environment assignment. Empty on rows of other tools
+	// and on rows written before it existed.
+	Program string `json:"p,omitempty"`
 
 	// Writer is the Downshift version that wrote the row (release builds
 	// only; empty for a dev build). A report compares it with its own version
