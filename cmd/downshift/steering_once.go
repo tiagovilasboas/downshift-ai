@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
@@ -26,8 +27,9 @@ const steeringSeenDir = "fixed-context-seen"
 const steeringSeenTTL = 30 * 24 * time.Hour
 
 // logInstalledSteeringOnce writes the added_fixed_context row for the steering
-// block setup installed in harness's instructions file, at most once per
-// (harness, session). The SessionStart hook and the shared hook runner both
+// block setup installed in harness's instructions file, and a sibling row (Part
+// execwrap.PartListing) for what the harness lists up front of Downshift's own
+// installed skills, agents and commands, at most once per (harness, session). The SessionStart hook and the shared hook runner both
 // call it, so every harness whose payload carries a session id gets the row
 // on its first event, and a SessionStart that fires again (resume, clear,
 // compact) logs nothing more. No session id (an empty or malformed hash):
@@ -53,14 +55,32 @@ func logInstalledSteeringOnce(harness, sessionHash string) {
 		return
 	}
 	n := setup.InstalledSteeringBytes(home, harness)
-	if n <= 0 || !claimSteeringMarker(dir, marker) {
+	l := installedListingBytes(home, harness)
+	if n+l <= 0 || !claimSteeringMarker(dir, marker) {
 		return
 	}
 	// The exclusive claim keeps one row per session under a race; a failed
-	// append gives the claim back, so a later event of the session retries.
-	if appendAddedRow(execwrap.EntryAddedFixedContext, harness, sessionHash, n) != nil {
+	// first append gives the claim back, so a later event of the session
+	// retries. A listing row that fails after the steering row was written is
+	// lost rather than letting a retry charge the steering twice.
+	first := n > 0
+	if first && appendAddedRow(execwrap.EntryAddedFixedContext, harness, sessionHash, n) != nil {
+		_ = os.Remove(marker)
+		return
+	}
+	if l > 0 && appendPartRow(execwrap.EntryAddedFixedContext, execwrap.PartListing, harness, sessionHash, l) != nil && !first {
 		_ = os.Remove(marker)
 	}
+}
+
+// installedListingBytes is what harness lists up front for Downshift's own
+// installed skills, agents and commands (setup.InstalledListingBytes), or 0
+// on a harness not known to list them (HookContextCaps.ListsSkillDescriptions).
+func installedListingBytes(home, harness string) int {
+	if caps, ok := core.CapsFor(harness); !ok || !caps.ListsSkillDescriptions {
+		return 0
+	}
+	return setup.InstalledListingBytes(home, harness)
 }
 
 // steeringMarker is the marker path of one (harness, session).

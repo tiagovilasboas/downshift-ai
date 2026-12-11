@@ -36,6 +36,11 @@ const (
 // The once-per-session row of the same entry carries no Scope.
 const ScopeSpawn = "spawn"
 
+// PartListing is the Part of the added_fixed_context row that charges the
+// name and description the harness lists up front for each skill, agent and
+// command Downshift installed. The steering row of the same session has none.
+const PartListing = "listing"
+
 // AddedEvent is the row of text Downshift added to the model's context: its
 // byte count and labels, never the text.
 func AddedEvent(entry, harness, session string, n int, now time.Time) Event {

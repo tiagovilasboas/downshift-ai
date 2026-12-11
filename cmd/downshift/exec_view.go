@@ -84,12 +84,14 @@ func (v execView) printReadNote(w io.Writer) {
 }
 
 // steeringInstalled tells accounting whether a harness has Downshift's steering
-// installed under the user's home: the one disk read the never-logged rule
+// (or a listed skill, agent or command) installed under the user's home: the one disk read the never-logged rule
 // needs, kept at the edge. Unknown home reads as not installed.
 func steeringInstalled() func(harness string) bool {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
-	return func(harness string) bool { return setup.InstalledSteeringBytes(home, harness) > 0 }
+	return func(harness string) bool {
+		return setup.InstalledSteeringBytes(home, harness) > 0 || installedListingBytes(home, harness) > 0
+	}
 }

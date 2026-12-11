@@ -18,6 +18,9 @@ import (
 // are unknown and get nothing. The MCP server's instructions and tool
 // definitions are not charged here: what a child loads of them, and the
 // worker mode that sizes the instructions, are not knowable from the hook.
+// Nor is the skill, agent and command listing (PartListing): a Claude Code
+// subagent inherits no skills and has no Agent tool, so it is charged once
+// per session only.
 // The runner calls it on the pre-spawn event only (child-end and post-tool
 // events run other commands), so one spawn is one row. Bytes, harness and
 // session hash only. It fails open: any error logs nothing.
