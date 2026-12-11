@@ -21,11 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Claude Code subagents are charged for Downshift's MCP instructions too: the MCP server records only their byte count at its first `tools/list`, and the per-spawn fixed-context row adds it (capability `SubagentLoadsMCPInstructions`). Tool definitions stay charged once per server.
 - When a data-quality check says Downshift's own costs have no rows yet (older hook binary, no fixed-context or MCP rows), the report prints an estimated upper bound of what is missing beside the notes, and `--json` carries `missing_cost_upper_bytes` and `missing_cost_parts`. It is never subtracted from the measured net.
+- The name and description lines of Downshift's own installed skills, agents and commands are netted on Claude Code, once per session (`added_fixed_context`, `part: listing`; capability `ListsSkillDescriptions`). About 1.7 KB for the six skills setup writes, about 5.3 KB through the plugin.
 
 ### Fixed
 
 - The uncut-output Next step no longer counts runs with no compressor as a command family: it shows them apart and says no compressor exists for them. It skips direct rows, sizes post-run rows at the harness limit like the rest of the report, and sits under "Not measured here, or quota rather than tokens:".
 - Report and `stats` labels say that the COMPACTOR line, Net and `tokens_saved_estimate` add every harness row plus direct runs, and that the direct row holds every run typed or scripted outside a hook. No figure changed.
+- A harness that declares no output limit (Cursor, Kiro, KiroCrew, Antigravity) and `mcp_tool` rows are measured against the strictest limit known for that kind of output, like unnamed direct runs, instead of the whole raw output, so their savings are not overstated.
 
 ## [0.33.3] - 2026-12-11
 

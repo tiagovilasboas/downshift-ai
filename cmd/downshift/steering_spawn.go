@@ -23,7 +23,9 @@ import (
 // neither is unknown and gets nothing. The runner calls it on the pre-spawn
 // event only (child-end and post-tool events run other commands), so one spawn
 // is one row. Bytes, harness and session hash only. It fails open: any error
-// logs nothing.
+// logs nothing. Nor is the skill, agent and command listing (PartListing): a
+// Claude Code subagent inherits no skills and has no Agent tool, so it is
+// charged once per session only.
 func logSpawnSteering(harness, sessionHash string, spawns int) {
 	defer func() { _ = recover() }()
 	if harness == "" || spawns <= 0 {
