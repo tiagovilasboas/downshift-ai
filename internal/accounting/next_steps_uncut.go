@@ -32,28 +32,59 @@ type UncutFact struct {
 	Families []UncutFamily
 }
 
+// UncutFamilyOther labels runs no command family claimed: no compressor exists
+// for them, and the exec log keeps no finer program name to split them by.
+const UncutFamilyOther = "other"
+
 // uncutStep names the families whose output Downshift did not cut. The figure
 // is the size of what passed, not a promised saving, so the step is unmeasured.
+// "other" is not a family: it is counted and shown apart, in the total only.
 func uncutStep(f UncutFact) (NextStep, bool) {
 	var total int64
+	var named []UncutFamily
+	var other UncutFamily
 	for _, fam := range f.Families {
 		total += fam.Bytes
+		if fam.Family == UncutFamilyOther {
+			other = fam
+			continue
+		}
+		named = append(named, fam)
 	}
 	if total < minUncutBytes {
 		return NextStep{}, false
 	}
-	n := min(len(f.Families), uncutShown)
+	n := min(len(named), uncutShown)
 	parts := make([]string, n)
-	for i, fam := range f.Families[:n] {
+	for i, fam := range named[:n] {
 		parts[i] = fmt.Sprintf("%s (%s, %s)", fam.Family, FormatBytes(fam.Bytes), stepPlural(fam.Runs, "run"))
 	}
 	return NextStep{
 		ID: StepUncutOutput, Harness: f.Harness,
-		Title:   fmt.Sprintf("%s: %s passed %s uncut: %s", f.Harness, familiesText(len(f.Families)), FormatBytes(total), strings.Join(parts, ", ")),
+		Title:   fmt.Sprintf("%s: %s", f.Harness, uncutTitle(total, named, parts, other)),
 		Command: UncutCandidatesCommand,
 		Gain:    fmt.Sprintf("%s seen by the model, %s; the size of what passed, not a promised saving", FormatBytes(total), BasisMeasured),
 		Unit:    "bytes", Basis: BasisMeasured, Kind: KindUnmeasured,
 	}, true
+}
+
+// uncutTitle is the step sentence after the harness name. Runs with no
+// compressor are said plainly: the command lists them by program, the log
+// does not.
+func uncutTitle(total int64, named []UncutFamily, parts []string, other UncutFamily) string {
+	noComp := ""
+	if other.Runs > 0 {
+		noComp = fmt.Sprintf("%s in %s with no compressor (no compressor exists for these; the command ranks them by program)",
+			FormatBytes(other.Bytes), stepPlural(other.Runs, "run"))
+	}
+	if len(named) == 0 {
+		return fmt.Sprintf("%s passed uncut: %s", FormatBytes(total), noComp)
+	}
+	t := fmt.Sprintf("%s passed %s uncut: %s", familiesText(len(named)), FormatBytes(total), strings.Join(parts, ", "))
+	if noComp != "" {
+		t += "; plus " + noComp
+	}
+	return t
 }
 
 func familiesText(n int) string {

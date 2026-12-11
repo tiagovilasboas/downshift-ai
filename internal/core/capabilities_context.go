@@ -32,6 +32,13 @@ type HookContextCaps struct {
 	// steering row then also charges what Downshift's own installed ones list
 	// (setup.InstalledListingBytes). False means not known: nothing is charged.
 	ListsSkillDescriptions bool
+	// SubagentLoadsMCPInstructions means every subagent's fresh context again
+	// holds the instructions of the MCP servers its parent session connected.
+	// The shared hook runner then charges the Downshift MCP server's
+	// instructions once per spawn it lets through, sized from the stamp the
+	// server wrote for that session (cmd/downshift/mcp_instructions_stamp.go).
+	// Tool definitions are never charged per spawn. False means not known.
+	SubagentLoadsMCPInstructions bool
 }
 
 var (
@@ -40,13 +47,16 @@ var (
 	// to Claude (hooks reference, "Exit code 2 behavior"). systemMessage is
 	// shown to the user only and is not listed. A subagent's context carries
 	// ~/.claude/CLAUDE.md again, as user memory (observed in a Claude Code
-	// subagent, Opus 5.5 session, 2026-12-11). Skill descriptions are in
-	// context every session (code.claude.com/docs/en/skills), and the Agent
-	// tool lists each subagent's description (code.claude.com/docs/en/sub-agents).
-	// A subagent does not inherit the skills (same page) and has no Agent
-	// tool, so the listing is charged per session, not per spawn.
+	// subagent, Opus 5.5 session, 2026-12-11), and the "MCP Server
+	// Instructions" block with the downshift server's text (observed in a
+	// Claude Code subagent's context, Opus 5.5 session, 2026-12-11). Skill
+	// descriptions are in context every session (code.claude.com/docs/en/skills),
+	// and the Agent tool lists each subagent's description
+	// (code.claude.com/docs/en/sub-agents). A subagent does not inherit the
+	// skills (same page) and has no Agent tool, so the listing is charged per
+	// session, not per spawn.
 	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true,
-		SubagentLoadsSteering: true, ListsSkillDescriptions: true}
+		SubagentLoadsSteering: true, SubagentLoadsMCPInstructions: true, ListsSkillDescriptions: true}
 	// cursorHookContext: agent_message is the message Cursor sends to the agent
 	// (cursor.com/docs/agent/hooks, preToolUse and beforeShellExecution
 	// output); not verified live. Exit 2 is not used by Downshift on Cursor.

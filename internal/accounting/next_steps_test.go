@@ -198,9 +198,23 @@ func TestUncutStepThresholdAndShape(t *testing.T) {
 			}
 		})
 	}
-	s, _ := uncutStep(UncutFact{Harness: "h", Families: fams})
-	want := "h: 4 command families passed 2.9 MiB uncut: other (2.0 MiB, 18201 runs), mcp-tool (512.0 KiB, 7 runs), git-log (256.0 KiB, 1 run)"
-	if s.Title != want {
-		t.Errorf("title = %q", s.Title)
+	titles := []struct {
+		name string
+		fams []UncutFamily
+		want string
+	}{
+		{"other is not a family and is said plainly", fams,
+			"h: 3 command families passed 2.9 MiB uncut: mcp-tool (512.0 KiB, 7 runs), git-log (256.0 KiB, 1 run), go-test (128.0 KiB, 1 run); plus 2.0 MiB in 18201 runs with no compressor (no compressor exists for these; the command ranks them by program)"},
+		{"only other: no family count", []UncutFamily{{"other", 2 * mb, 5}},
+			"h: 2.0 MiB passed uncut: 2.0 MiB in 5 runs with no compressor (no compressor exists for these; the command ranks them by program)"},
+		{"no other: unchanged", []UncutFamily{{"mcp-tool", 2 * mb, 1}},
+			"h: 1 command family passed 2.0 MiB uncut: mcp-tool (2.0 MiB, 1 run)"},
+	}
+	for _, tc := range titles {
+		t.Run(tc.name, func(t *testing.T) {
+			if s, _ := uncutStep(UncutFact{Harness: "h", Families: tc.fams}); s.Title != tc.want {
+				t.Errorf("title = %q", s.Title)
+			}
+		})
 	}
 }

@@ -152,7 +152,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 
 	// Compactor savings are produced outside the event log, so they are
 	// appended here rather than inside readout.PrintReport.
-	fmt.Fprintf(stdout, "\n📦 COMPACTOR (%s)\n", nums.Scope.Label())
+	fmt.Fprintf(stdout, "\n📦 COMPACTOR (%s; all harnesses and direct runs added)\n", nums.Scope.Label())
 	fmt.Fprintf(stdout, "   %s\n", nums.Display.Compactor)
 	if line := accounting.NetArithmeticText(nums.Compactor); line != "" {
 		fmt.Fprintf(stdout, "   Net: %s\n", line)
