@@ -11,13 +11,21 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
-// FixedSizes are the per-harness facts the missing-cost bound needs. The cmd
-// edge reads them (installed steering, the MCP server's stamps, the capability
-// table, spawn counts from telemetry), so accounting touches no HOME, setup or
-// core. A nil func or map reads as 0 or false.
+// FixedSizes are the per-harness facts the missing-cost estimate needs. The
+// cmd edge reads them (installed steering and listing, the MCP server's
+// stamps, the capability table, spawn counts from telemetry), so accounting
+// touches no HOME, setup or core. A nil func or map reads as 0 or false.
 type FixedSizes struct {
 	// Steering is the steering block bytes installed for a harness.
 	Steering func(harness string) int
+	// Listing is what the harness lists up front of Downshift's installed
+	// skills, agents and commands; 0 on a harness that lists none.
+	Listing func(harness string) int
+	// MCPSession is the estimated once-per-session fixed context of
+	// Downshift's MCP server for a session of the harness with no row of its
+	// own; 0 when the harness's MCP rows cannot be tied to a session or no
+	// size is known.
+	MCPSession func(harness string) int
 	// MCPInstructions is the largest instructions size Downshift's MCP server
 	// stamped for a harness.
 	MCPInstructions func(harness string) int
@@ -27,38 +35,40 @@ type FixedSizes struct {
 	Spawns map[string]int
 }
 
-// MissingCost is the estimated upper bound of Downshift's own fixed context
-// the log holds no row for. Never subtracted from the measured net.
+// MissingCost is the estimate of Downshift's own fixed context the log holds
+// no row for. Never subtracted from the measured net.
 type MissingCost struct {
 	UpperBytes int64
-	// Parts names what the bound covers ("steering", "MCP instructions").
+	// Parts names what the estimate covers ("steering", "skill and agent
+	// listing", "MCP instructions").
 	Parts []string
 }
 
-// MissingCostUpper bounds, from above, the fixed context missing from the net
-// once a data-quality check says a cost is missing (flagged: AddedNeverLogged
-// is not empty, or the hooks run an older or unversioned binary). Per harness
-// with hooked sessions or spawns in scope:
+// MissingCostUpper estimates the fixed context missing from the net once a
+// data-quality check says a cost is missing (flagged: AddedNeverLogged is not
+// empty, or the hooks run an older or unversioned binary). Per hooked session
+// in scope, a session counting as covered only by its own rows (another
+// session's row, even a later one, covers nothing):
 //
-//   - steering never logged for the harness (no added_fixed_context row at
-//     all): installed steering × its hooked sessions in scope;
-//   - per spawn: spawns × (steering if reloaded + MCP instructions if
-//     reloaded), minus the per-spawn bytes already logged in scope, floored
-//     at 0.
+//   - steering and MCP fixed context: the parts it has fewer main
+//     added_fixed_context rows for, largest first;
+//   - the listing, when it has no row of Part listing.
 //
-// It assumes every spawn had the MCP server, so it can only overstate. Zero
-// and no parts when not flagged or nothing is owed.
+// Per harness: spawns × (steering if reloaded + MCP instructions if
+// reloaded), minus the per-spawn bytes already logged in scope, floored at 0.
+//
+// An estimate, not a bound: it assumes every session and spawn had the MCP
+// server (overstates), but sizes the MCP part by its stamped instructions
+// without the tool definitions and sees only sessions with a hook row
+// (understates). Zero and no parts when not flagged or nothing is owed.
 func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged bool, sz FixedSizes) MissingCost {
 	if !flagged {
 		return MissingCost{}
 	}
-	fixedFor := map[string]bool{}
+	covered := sessionFixedCoverage(evs)
 	sessions := map[string]map[string]bool{}
 	spawnLogged := map[string]int64{}
 	for _, ev := range evs {
-		if ev.Passthrough == execwrap.PassthroughAdded && ev.Entry == execwrap.EntryAddedFixedContext {
-			fixedFor[ev.Harness] = true
-		}
 		if ev.Harness == "" || !inScopeRow(ev, scope, now) {
 			continue
 		}
@@ -80,12 +90,15 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 		harnesses[h] = true
 	}
 	var out MissingCost
-	steeringPart, mcpPart := false, false
+	parts := map[string]bool{}
 	for h := range harnesses {
 		steer := sizeOf(sz.Steering, h)
-		if !fixedFor[h] && steer > 0 && len(sessions[h]) > 0 {
-			out.UpperBytes += steer * int64(len(sessions[h]))
-			steeringPart = true
+		mcpSession, listing := sizeOf(sz.MCPSession, h), sizeOf(sz.Listing, h)
+		for s := range sessions[h] {
+			for _, p := range sessionOwed(covered[sessionKey{h, s}], steer, mcpSession, listing) {
+				out.UpperBytes += p.bytes
+				parts[p.label] = true
+			}
 		}
 		var per int64
 		reS, reM := false, false
@@ -101,15 +114,14 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 		}
 		if owed := per*int64(sz.Spawns[h]) - spawnLogged[h]; owed > 0 {
 			out.UpperBytes += owed
-			steeringPart = steeringPart || (reS && steer > 0)
-			mcpPart = mcpPart || (reM && mcp > 0)
+			parts[partSteering] = parts[partSteering] || (reS && steer > 0)
+			parts[partMCP] = parts[partMCP] || (reM && mcp > 0)
 		}
 	}
-	if steeringPart {
-		out.Parts = append(out.Parts, "steering")
-	}
-	if mcpPart {
-		out.Parts = append(out.Parts, "MCP instructions")
+	for _, p := range []string{partSteering, partListing, partMCP} {
+		if parts[p] {
+			out.Parts = append(out.Parts, p)
+		}
 	}
 	return out
 }
@@ -125,14 +137,14 @@ func sizeOf(f func(string) int, h string) int64 {
 	return 0
 }
 
-// MissingCostNote is the one sentence for an estimated bound, "" for none.
+// MissingCostNote is the one sentence for the estimate, "" for none.
 func MissingCostNote(m MissingCost) string {
 	if m.UpperBytes <= 0 {
 		return ""
 	}
-	return "Estimated: the measured net may be up to ~" + FormatBytes(m.UpperBytes) +
+	return "Estimated: the measured net may be ~" + FormatBytes(m.UpperBytes) +
 		" lower once Downshift's own context is logged here (" + strings.Join(m.Parts, ", ") +
-		": not yet logged); an upper bound, not subtracted from the measured net."
+		": not yet logged); an estimate, not subtracted from the measured net."
 }
 
 // SpawnsByHarness counts the spawn decisions in scope a child started from,
@@ -149,4 +161,17 @@ func SpawnsByHarness(events []telemetry.Event, scope Scope, now time.Time) map[s
 		out[ev.Harness]++
 	}
 	return out
+}
+
+// MCPCallsInScope counts the plan and delegate calls Downshift's MCP server
+// recorded in scope (telemetry.OutcomeMCPTool): each returned a result to the
+// model. The records carry no session, so a session scope counts none.
+func MCPCallsInScope(events []telemetry.Event, scope Scope, now time.Time) int {
+	n := 0
+	for _, ev := range events {
+		if ev.Outcome == telemetry.OutcomeMCPTool && inScopeRow(execwrap.Event{TS: ev.Timestamp, Session: ev.SessionID}, scope, now) {
+			n++
+		}
+	}
+	return n
 }

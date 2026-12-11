@@ -64,8 +64,8 @@ type DataQuality struct {
 	// HookWriterNote is the sentence shown when the hooks run an older
 	// Downshift than the one printing the report; empty when nothing is amiss.
 	HookWriterNote string `json:"hook_writer_note,omitempty"`
-	// MissingCostUpperBytes is the estimated upper bound of Downshift's own
-	// fixed context with no row while a check above says it is missing
+	// MissingCostUpperBytes is the estimate (not a bound; the key keeps its
+	// name) of Downshift's own fixed context with no row while a check above says it is missing
 	// (MissingCostUpper). Never subtracted from the measured net.
 	MissingCostUpperBytes int64 `json:"missing_cost_upper_bytes,omitempty"`
 	// MissingCostParts names what that bound covers.

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` prints Downshift's disk use in the state dir (size and file count); it warns only above 500 MB.
+
+### Fixed
+
+- The missing-cost estimate is scoped per session: a session is covered only by its own fixed-context row, so one logged session no longer hides every older one. It now includes the skill and agent listing, and the "MCP results" check also fires on plan or delegate calls in telemetry. The text says "estimate" instead of "upper bound" (the JSON keys keep their names). The MCP instructions stamp is refreshed when a spawn reads it, so a long session keeps it past 14 days.
+- `doctor`'s MCP probe no longer logs added-context rows or a stamp: it showed as costs that never reached a model and cleared the "no row yet" check.
+- "Steps you followed" no longer claims a gain from a stale before or a quiet week: while a step applies its before is refreshed to the latest 7 days, "stopped applying" is decided on a fixed 7-day window independent of `--days` and needs the step's minimum activity, and the block says it is a before/after with no control for other changes.
+- The program name on shell rows records `script` for user scripts (script extension, relative path, or a path outside the system bin dirs) and skips the values of wrapper flags (`sudo -u`, `env -C`, `timeout 5`, `nice -n`…), so a script or argument name no longer reaches the log.
+- The uncut-output step no longer reads as two added figures ("…; of that, X in N runs had no compressor"), the `report` text table shows the `unknown (direct/MCP)` row so the rows add up to the headline, and `stats` says its net is provisional until `report` verifies the cuts.
+
 ## [0.33.5] - 2026-12-11
 
 ### Added

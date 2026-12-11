@@ -25,8 +25,8 @@ import (
 // mcpStampDirName is the stamps' directory under the state dir.
 const mcpStampDirName = "mcp-instructions"
 
-// mcpStampMaxAge is how long a stamp is kept; older ones are pruned when the
-// server writes a new one.
+// mcpStampMaxAge is how long a stamp is kept since it was written or last
+// read by a spawn; older ones are pruned when the server writes a new one.
 const mcpStampMaxAge = 14 * 24 * time.Hour
 
 // mcpStampMaxBytes bounds a stamped size: a larger value is not trusted.
@@ -45,6 +45,9 @@ func mcpStampName(harness, session string) string {
 // stampMCPInstructions records, for the session the server can attribute
 // client to, the byte count of the instructions it sent. Best effort.
 func stampMCPInstructions(client string, n int) {
+	if isDoctorProbeClient(client) {
+		return
+	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
 	dir, err := paths.Join(mcpStampDirName)
 	if err != nil {
@@ -94,13 +97,27 @@ func pruneMCPStamps(dir string, now time.Time) {
 }
 
 // readMCPStamp is the stamped byte count of one harness and session, 0 when
-// there is none or it is not a sane number.
+// there is none or it is not a sane number. The spawn hook reads it, so a
+// found stamp gets its mtime refreshed: a session that keeps spawning keeps
+// its stamp past mcpStampMaxAge, and only idle ones are pruned.
 func readMCPStamp(dir, harness, session string) int {
 	name := mcpStampName(harness, session)
 	if name == "" {
 		return 0
 	}
-	data, err := os.ReadFile(filepath.Join(dir, name))
+	path := filepath.Join(dir, name)
+	n := stampSize(path)
+	if n > 0 {
+		now := time.Now()
+		_ = os.Chtimes(path, now, now)
+	}
+	return n
+}
+
+// stampSize is the size held in the stamp at path, 0 when it is missing or
+// not a sane number. It never touches the file.
+func stampSize(path string) int {
+	data, err := os.ReadFile(path)
 	if err != nil || len(data) > 16 {
 		return 0
 	}
@@ -112,7 +129,8 @@ func readMCPStamp(dir, harness, session string) int {
 }
 
 // maxMCPStamp is the largest stamped size of a harness over its kept stamps:
-// the per-spawn MCP size the missing-cost bound uses. 0 when none.
+// the MCP size the missing-cost estimate uses. 0 when none. A report reads
+// it, so it refreshes no stamp.
 func maxMCPStamp(dir, harness string) int {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -121,10 +139,10 @@ func maxMCPStamp(dir, harness string) int {
 	best := 0
 	for _, e := range entries {
 		session, ok := strings.CutPrefix(e.Name(), harness+".")
-		if !ok {
+		if !ok || mcpStampName(harness, session) == "" {
 			continue
 		}
-		if n := readMCPStamp(dir, harness, session); n > best {
+		if n := stampSize(filepath.Join(dir, e.Name())); n > best {
 			best = n
 		}
 	}
