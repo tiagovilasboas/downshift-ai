@@ -55,8 +55,9 @@ type Summary struct {
 	// harness's cap hid anyway: RetrievedBytes - RetrievedPastCapBytes (see
 	// Event.NetSavedBytes).
 	RetrievedBytes int64 `json:"retrieved_bytes,omitempty"`
-	// RetrievedPct is the share of the raw cut (RawCutBytes) pulled back via
-	// `downshift retrieve`, capped at 100.0 (sensor for compression signal loss).
+	// RetrievedPct is the share of the gross cut (GrossCutBytes, against the
+	// harness default baseline) pulled back via `downshift retrieve`, capped at
+	// 100.0; the raw cut stands in only when the gross cut is zero.
 	RetrievedPct float64 `json:"retrieved_pct,omitempty"`
 	// Refused and Retrieves count the rows that ran no program (Event.NotARun):
 	// a refused command and a retrieve of stored output. They are not in
@@ -281,10 +282,15 @@ func SummarizeEvents(evs []Event) Summary {
 		}
 		s.ByFamily[ev.Family]++
 	}
-	// RetrievedPct stays a share of the raw cut: it is the signal-loss sensor
-	// of the compressor, not a savings figure.
-	if s.RetrievedBytes > 0 && rawCut > 0 {
-		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(rawCut))
+	// RetrievedPct is a share of the gross cut the report's Net line uses (the
+	// cut against the harness default baseline); the raw cut only stands in
+	// when the baseline cut is zero.
+	denom := grossCut
+	if denom <= 0 {
+		denom = rawCut
+	}
+	if s.RetrievedBytes > 0 && denom > 0 {
+		s.RetrievedPct = min(100.0, 100*float64(s.RetrievedBytes)/float64(denom))
 	}
 	// GrossCutBytes = SavedBytes + (RetrievedBytes - RetrievedPastCapBytes) +
 	// AddedBytes + NotHonoredBytes + UnverifiedBytes.

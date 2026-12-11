@@ -108,6 +108,14 @@ func runHookAdapter[E any](
 	if err != nil {
 		return fail("INVALID_EVENT", parseErrorField(err))
 	}
+	sessionHash := ""
+	if identified, ok := any(ev).(interface{ SessionIdentifier() string }); ok {
+		sessionHash = telemetry.HashSessionID(identified.SessionIdentifier())
+	}
+	// The first event of a session, whatever tool it is, nets the steering
+	// block setup installed for this harness (steering_once.go); later events
+	// cost one stat. Harnesses with no SessionStart hook get it only here.
+	logInstalledSteeringOnce(harness, sessionHash)
 	// A shell-tool call is not a spawn: the opt-in exec wrapper may rewrite
 	// its command (shellrewrite.go), and it is never routed or denied.
 	if out, isShell := shellRewrite(harness, ev); isShell {
@@ -141,10 +149,6 @@ func runHookAdapter[E any](
 		projectDir, _ = os.Getwd()
 	}
 	defer hookctx.SetProjectDir(projectDir)()
-	sessionHash := ""
-	if identified, ok := any(ev).(interface{ SessionIdentifier() string }); ok {
-		sessionHash = telemetry.HashSessionID(identified.SessionIdentifier())
-	}
 	defer hookctx.SetSessionID(sessionHash)()
 	if breaker.hold(correlationID) {
 		wire.failOpen(wireFailOpenCircuit, correlationID)

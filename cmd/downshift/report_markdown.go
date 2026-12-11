@@ -21,6 +21,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	printReportHead(w, out)
 	printNextStepsMarkdown(w, out)
 	printSummaryMarkdown(w, out.Summary, out.Numbers.Ledger.CompactorEstimate)
+	printAddedNotes(w, out.DataQuality, "_%s_\n\n")
 	if n := out.Numbers.Compactor.RetrievedBytes; n > 0 {
 		fmt.Fprintf(w, "_Read back with `retrieve`: %d bytes; the charged part is subtracted from the savings above%s._\n\n", n, accounting.ReadBackApartText(out.Numbers.Compactor))
 	}

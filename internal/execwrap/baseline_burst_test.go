@@ -66,3 +66,20 @@ func TestBurstOnlyGroupsDirectRunsOfOneHarness(t *testing.T) {
 		t.Errorf("a burst under the limit keeps raw minus emitted: %d %d", small[0].CutBytes(), small[1].CutBytes())
 	}
 }
+
+// RetrievedPct divides by the gross cut the report's Net line uses (against
+// the harness default baseline), not by the raw cut.
+func TestRetrievedPctUsesBaselineCut(t *testing.T) {
+	ev := directRun("2026-12-01T10:00:00Z", 50000, 1000)
+	ev.RetrievedBytes = 500
+	evs := []Event{ev}
+	ApplyOutputCaps(evs, burstCaps)
+	// Baseline preview 2,000, seen 1,000: gross cut 1,000 (raw cut 49,000).
+	s := SummarizeEvents(evs)
+	if s.GrossCutBytes != 1000 {
+		t.Fatalf("gross cut = %d, want 1000", s.GrossCutBytes)
+	}
+	if s.RetrievedPct != 50 {
+		t.Errorf("RetrievedPct = %.2f, want 50 (of the gross cut)", s.RetrievedPct)
+	}
+}

@@ -219,3 +219,12 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 	}
 	fmt.Fprintln(w)
 }
+
+// printAddedNotes prints the added-context coverage lines of the data-quality
+// block under the summary (format has one %s and the line break), the same
+// words stats and report --json carry.
+func printAddedNotes(w io.Writer, q accounting.DataQuality, format string) {
+	for _, n := range q.AddedNotes() {
+		fmt.Fprintf(w, format, n)
+	}
+}
