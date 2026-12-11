@@ -97,10 +97,16 @@ func decodeOverwriteSubagents(t *testing.T, out antigravity.Output) []map[string
 func TestMain(m *testing.M) {
 	core.WireSession()
 	quota.Register()
-	os.Setenv("DOWNSHIFT_STATE_DIR", filepath.Join(os.TempDir(), "downshift-test-state-antigravity"))
+	stateDir, err := os.MkdirTemp("", "downshift-test-state-antigravity-")
+	if err != nil {
+		os.Exit(1)
+	}
+	os.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
 	os.Setenv("DOWNSHIFT_SESSION_MODELS", filepath.Join(os.TempDir(), "downshift-session-models-absent.json"))
 	os.Setenv("DOWNSHIFT_DISCOVERY", "off")
-	os.Exit(m.Run())
+	code := m.Run()
+	os.RemoveAll(stateDir)
+	os.Exit(code)
 }
 
 func TestEvent_TaskText(t *testing.T) {

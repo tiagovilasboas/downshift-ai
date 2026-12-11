@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRotateWithLimitRetainsMultipleGenerationsInOrder(t *testing.T) {
@@ -40,7 +41,7 @@ func TestRotateWithLimitRetainsMultipleGenerationsInOrder(t *testing.T) {
 	}
 	expected = append(expected, activeLine)
 
-	// Generations .1 through .6 must exist; .7 must never be created.
+	// Generations .1 through .3 must exist; .4 must never be created.
 	for gen := 1; gen <= maxRotatedGenerations; gen++ {
 		if _, err := os.Stat(rotatedPath(path, gen)); err != nil {
 			t.Fatalf("expected rotated generation .%d to exist: %v", gen, err)
@@ -99,5 +100,39 @@ func TestRotateWithLimitSkipsWhenUnderLimitAndHandlesSparseGenerations(t *testin
 	}
 	if _, err := os.Stat(rotatedPath(path, 3)); !os.IsNotExist(err) {
 		t.Fatalf("expected .3 not to exist, got err=%v", err)
+	}
+}
+
+func TestPruneAgedGenerations(t *testing.T) {
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	ages := map[int]time.Duration{1: 5 * day, 2: 90 * day, 3: 91 * day}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "exec-events.jsonl")
+	if err := os.WriteFile(path, []byte("live\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := now.Add(-400 * day)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	for gen, age := range ages {
+		p := rotatedPath(path, gen)
+		if err := os.WriteFile(p, []byte("x\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		mt := now.Add(-age)
+		if err := os.Chtimes(p, mt, mt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := PruneAgedGenerations(path, now, RotatedMaxAge); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{path: true, rotatedPath(path, 1): true, rotatedPath(path, 2): true, rotatedPath(path, 3): false}
+	for p, kept := range want {
+		if _, err := os.Stat(p); (err == nil) != kept {
+			t.Errorf("%s kept=%v, want %v", filepath.Base(p), err == nil, kept)
+		}
 	}
 }
