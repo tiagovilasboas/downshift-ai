@@ -12,7 +12,7 @@ import (
 )
 
 // uncutFamilyOther labels runs no family claimed.
-const uncutFamilyOther = "other"
+const uncutFamilyOther = accounting.UncutFamilyOther
 
 // uncutPassed says whether a run's output reached the model uncut by a failure
 // to recognise or hold it: not compacted, an actual run, and neither a
@@ -26,14 +26,16 @@ func uncutPassed(e execwrap.Event) bool {
 
 // uncutFacts sums, per harness and command family, the bytes the model saw of
 // runs left uncut (execwrap.Event.SeenBytes, the harness-default limit applied)
-// in the window. Families only, never a command line or a path. Harness-agnostic:
-// every harness present in the events gets its own fact; direct runs, which
-// name no harness, get none.
+// in the window; a post-run row counts what the harness would have shown
+// (BaselineBytes) when that is less. Families only, never a command line or a
+// path. Harness-agnostic: every harness present in the events gets its own
+// fact; direct runs (typed, outside any hook) get none even when they name a
+// harness.
 func uncutFacts(events []execwrap.Event, since time.Time) []accounting.UncutFact {
 	type key struct{ harness, family string }
 	sums := map[key]*accounting.UncutFamily{}
 	for _, e := range events {
-		if e.Harness == "" || e.Harness == execwrap.HarnessUnknown || !uncutPassed(e) || !inWindow(e.TS, since) {
+		if e.Harness == "" || e.Harness == execwrap.HarnessUnknown || e.Entry == execwrap.EntryDirect || !uncutPassed(e) || !inWindow(e.TS, since) {
 			continue
 		}
 		fam := string(e.Family)
@@ -44,7 +46,7 @@ func uncutFacts(events []execwrap.Event, since time.Time) []accounting.UncutFact
 		if sums[k] == nil {
 			sums[k] = &accounting.UncutFamily{Family: fam}
 		}
-		sums[k].Bytes += e.SeenBytes()
+		sums[k].Bytes += uncutSeen(e)
 		sums[k].Runs++
 	}
 	byHarness := map[string][]accounting.UncutFamily{}
@@ -63,4 +65,14 @@ func uncutFacts(events []execwrap.Event, since time.Time) []accounting.UncutFact
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Harness < out[j].Harness })
 	return out
+}
+
+// uncutSeen is what the model saw of an uncut run: the report's SeenBytes, and
+// for a post-run row (seen whole) no more than the harness would have shown of
+// its own output anyway.
+func uncutSeen(e execwrap.Event) int64 {
+	if e.Entry == execwrap.EntryPostToolUse {
+		return min(e.SeenBytes(), e.BaselineBytes())
+	}
+	return e.SeenBytes()
 }

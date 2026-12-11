@@ -26,6 +26,13 @@ type HookContextCaps struct {
 	// block once per spawn it lets through (cmd/downshift/steering_spawn.go).
 	// False means not known: nothing is charged per spawn.
 	SubagentLoadsSteering bool
+	// SubagentLoadsMCPInstructions means every subagent's fresh context again
+	// holds the instructions of the MCP servers its parent session connected.
+	// The shared hook runner then charges the Downshift MCP server's
+	// instructions once per spawn it lets through, sized from the stamp the
+	// server wrote for that session (cmd/downshift/mcp_instructions_stamp.go).
+	// Tool definitions are never charged per spawn. False means not known.
+	SubagentLoadsMCPInstructions bool
 }
 
 var (
@@ -34,8 +41,10 @@ var (
 	// to Claude (hooks reference, "Exit code 2 behavior"). systemMessage is
 	// shown to the user only and is not listed. A subagent's context carries
 	// ~/.claude/CLAUDE.md again, as user memory (observed in a Claude Code
-	// subagent, Opus 5.5 session, 2026-12-11).
-	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true, SubagentLoadsSteering: true}
+	// subagent, Opus 5.5 session, 2026-12-11), and the "MCP Server
+	// Instructions" block with the downshift server's text (observed in a
+	// Claude Code subagent's context, Opus 5.5 session, 2026-12-11).
+	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true, SubagentLoadsSteering: true, SubagentLoadsMCPInstructions: true}
 	// cursorHookContext: agent_message is the message Cursor sends to the agent
 	// (cursor.com/docs/agent/hooks, preToolUse and beforeShellExecution
 	// output); not verified live. Exit 2 is not used by Downshift on Cursor.
