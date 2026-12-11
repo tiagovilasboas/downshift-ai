@@ -52,8 +52,13 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.3
+## Novo na v0.33.4
 
+- **Armazenamento com propósito (`#444`)**: todo arquivo que o Downshift grava tem política de expurgo, e uma limpeza de hora em hora a aplica mesmo quando nada novo é gravado. Os logs têm tetos menores (20 MB × 3 na telemetria), e as sobras de versões antigas (binários velhos em `backups/`) saem.
+- **Mais do contexto do próprio Downshift descontado (`#442`, `#443`)**: no Claude Code os subagentes pagam as instruções do MCP do Downshift, e as linhas de nome e descrição das skills, agentes e comandos do Downshift são cobradas uma vez por sessão.
+- **Custo sem linha ganha teto (`#442`)**: quando os custos próprios ainda não têm linha (binário antigo nos hooks), o `report` mostra ao lado do líquido um teto estimado do que falta.
+- **Nenhum harness medido contra a saída inteira (`#443`)**: Cursor, Kiro, KiroCrew, Antigravity e as linhas de MCP usam o limite de saída mais restrito conhecido, e a economia deles não sai inflada.
+- **Próximos passos e rótulos honestos (`#442`)**: execuções sem compressor não contam como família de comando, e as linhas somadas dizem que juntam todo harness e as execuções diretas.
 - **Steering dos subagentes contado (`#439`)**: no Claude Code cada subagente disparado desconta o bloco de steering que ele carrega de novo; antes era cobrado só uma vez por sessão.
 - **Próximos passos dizem o que são (`#440`)**: os que economizam tokens vêm primeiro e os demais ficam sob "Not a token saving (quota or unmeasured)"; um passo novo mostra as famílias de comando que mais passaram saída sem corte.
 - **Binário antigo nos hooks é avisado (`#440`)**: cada linha guarda a versão do Downshift que a gravou, e o `report` e o `stats` dizem quando os hooks rodam um binário mais antigo que o do relatório.
@@ -97,7 +102,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.3](../releases/v0.33.3.md)
+[Notas da v0.33.4](../releases/v0.33.4.md)
 
 ## Novo na v0.25.0
 
