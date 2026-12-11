@@ -8,21 +8,43 @@ import "strings"
 // maxProgramName bounds the program name kept on a row.
 const maxProgramName = 32
 
-// wrapperFlagArgs lists, per wrapper program, the flags that take a separate
-// value, so `sudo -u x cmd` names cmd and not x.
-var wrapperFlagArgs = map[string]string{
-	"sudo":  "-u -g -h -p -C -D -R -T -U",
-	"env":   "-u -C -S",
-	"xargs": "-n -I -L -P -s -d -E -a",
-	"time":  "-f -o",
-	"nice":  "-n",
+// wrapper describes a program that hands over to the command after it: the
+// flags that take a separate value, and the positional words to skip (the
+// duration of timeout).
+type wrapper struct {
+	flags string
+	skip  int
 }
+
+// wrappers are skipped so `sudo -u x cmd` names cmd and not x.
+var wrappers = map[string]wrapper{
+	"sudo":    {flags: "-u -g -h -p -C -D -R -T -U -r -t"},
+	"env":     {flags: "-u -C -S -P"},
+	"xargs":   {flags: "-n -I -L -P -s -d -E -a"},
+	"time":    {flags: "-f -o"},
+	"nice":    {flags: "-n"},
+	"timeout": {flags: "-s -k", skip: 1},
+	"nohup":   {},
+	"command": {},
+	"exec":    {},
+	"stdbuf":  {flags: "-i -o -e"},
+	"ionice":  {flags: "-c -n -p"},
+}
+
+// scriptExts mark a user script, whose name can hold a client or project name.
+var scriptExts = []string{".sh", ".bash", ".zsh", ".py", ".rb", ".js", ".ts", ".pl", ".ps1", ".cmd", ".bat"}
+
+// systemDirs hold programs shipped with the system; a plain absolute path to
+// one of them is still a program name.
+var systemDirs = []string{"/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/local/bin/", "/opt/homebrew/bin/"}
 
 // ProgramName returns the program a shell command runs, for the exec log: the
 // lowercase basename of its first word, never an argument, path or environment
 // assignment. Leading VAR=val words are skipped, and a wrapper (sudo, env,
-// xargs, time, nice) hands over to the next word. A pipeline or list is named
-// by its first command. Anything outside [a-z0-9._+-] gives "".
+// xargs, time, nice, timeout, ...) hands over to the next word, flag values
+// included. A pipeline or list is named by its first command. A user script
+// (script extension, or a relative or non-system path) is "script", never its
+// name. Anything outside [a-z0-9._+-] gives "".
 func ProgramName(command string) string {
 	return ProgramFromArgv(shellWords(command))
 }
@@ -35,18 +57,50 @@ func ProgramFromArgv(words []string) string {
 			continue
 		}
 		name := cleanProgram(w)
-		flags, wrapper := wrapperFlagArgs[name]
-		if !wrapper {
+		wr, isWrapper := wrappers[name]
+		if !isWrapper {
+			if isUserScript(w) {
+				return "script"
+			}
 			return name
 		}
-		for i+1 < len(words) && strings.HasPrefix(words[i+1], "-") {
+		for i+1 < len(words) && strings.HasPrefix(words[i+1], "-") && words[i+1] != "-" {
 			i++
-			if strings.Contains(" "+flags+" ", " "+words[i]+" ") {
+			f := words[i]
+			if strings.HasPrefix(f, "--") && !strings.Contains(f, "=") {
+				return "" // a long flag may take a value: unsure
+			}
+			if strings.Contains(" "+wr.flags+" ", " "+f+" ") {
 				i++
 			}
 		}
+		i += wr.skip
 	}
 	return ""
+}
+
+// isUserScript reports a first word that names a user file rather than a
+// program: a script extension, or a path that is not a plain absolute path to
+// a system binary (or a Windows executable).
+func isUserScript(word string) bool {
+	lower := strings.ToLower(word)
+	for _, e := range scriptExts {
+		if strings.HasSuffix(lower, e) {
+			return true
+		}
+	}
+	if !strings.ContainsAny(word, `/\`) {
+		return false
+	}
+	if strings.HasSuffix(lower, ".exe") && len(word) > 2 && word[1] == ':' {
+		return false // C:\Tools\git.exe
+	}
+	for _, d := range systemDirs {
+		if strings.HasPrefix(word, d) && !strings.ContainsAny(word[len(d):], `/\`) {
+			return false
+		}
+	}
+	return true
 }
 
 // cleanProgram reduces a word to a lowercase basename without a .exe suffix,

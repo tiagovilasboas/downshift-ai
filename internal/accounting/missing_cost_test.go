@@ -20,8 +20,13 @@ func TestMissingCostUpper(t *testing.T) {
 	hook := func(h, s, at string) execwrap.Event {
 		return execwrap.Event{TS: at, Entry: execwrap.EntryHook, Harness: h, Session: s, Family: "other"}
 	}
-	fixed := func(h, scope string, n int64) execwrap.Event {
-		return execwrap.Event{TS: ts, Passthrough: execwrap.PassthroughAdded, Entry: execwrap.EntryAddedFixedContext, Harness: h, Scope: scope, AddedBytes: n}
+	fixed := func(h, s, scope string, n int64) execwrap.Event {
+		return execwrap.Event{TS: ts, Passthrough: execwrap.PassthroughAdded, Entry: execwrap.EntryAddedFixedContext, Harness: h, Session: s, Scope: scope, AddedBytes: n}
+	}
+	listingRow := func(h, s string) execwrap.Event {
+		ev := fixed(h, s, "", 300)
+		ev.Part = execwrap.PartListing
+		return ev
 	}
 	sizes := func(spawns map[string]int) FixedSizes {
 		return FixedSizes{
@@ -30,6 +35,12 @@ func TestMissingCostUpper(t *testing.T) {
 			ReloadsPerSpawn: func(h string) (bool, bool) { return h == "claude-code", h == "claude-code" },
 			Spawns:          spawns,
 		}
+	}
+	full := func(spawns map[string]int) FixedSizes {
+		sz := sizes(spawns)
+		sz.Listing = func(h string) int { return map[string]int{"claude-code": 300}[h] }
+		sz.MCPSession = func(h string) int { return map[string]int{"claude-code": 900}[h] }
+		return sz
 	}
 	days := Scope{Kind: ScopeDays, Days: 7}
 	cases := []struct {
@@ -40,18 +51,40 @@ func TestMissingCostUpper(t *testing.T) {
 		want      int64
 		wantParts []string
 	}{
-		{"not flagged: no bound", []execwrap.Event{hook("claude-code", "a", ts)}, false, sizes(map[string]int{"claude-code": 5}), 0, nil},
+		{"not flagged: no estimate", []execwrap.Event{hook("claude-code", "a", ts)}, false, sizes(map[string]int{"claude-code": 5}), 0, nil},
 		{"steering never logged: sessions × steering, plus spawns × (steering + MCP)",
 			[]execwrap.Event{hook("claude-code", "a", ts), hook("claude-code", "b", ts), hook("claude-code", "a", ts)}, true,
 			sizes(map[string]int{"claude-code": 3}), 2*1000 + 3*(1000+900), []string{"steering", "MCP instructions"}},
 		{"codex: sessions only, nothing reloaded per spawn",
 			[]execwrap.Event{hook("codex", "a", ts)}, true, sizes(map[string]int{"codex": 4}), 400, []string{"steering"}},
 		{"session steering logged, older writer: spawns owed minus spawn bytes logged",
-			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "", 1000), fixed("claude-code", execwrap.ScopeSpawn, 1000)}, true,
+			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000), fixed("claude-code", "a", execwrap.ScopeSpawn, 1000)}, true,
 			sizes(map[string]int{"claude-code": 2}), 2*1900 - 1000, []string{"steering", "MCP instructions"}},
 		{"all spawn bytes logged: nothing owed",
-			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "", 1000), fixed("claude-code", execwrap.ScopeSpawn, 1900)}, true,
+			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000), fixed("claude-code", "a", execwrap.ScopeSpawn, 1900)}, true,
 			sizes(map[string]int{"claude-code": 1}), 0, nil},
+		{"another session's row covers no other session",
+			[]execwrap.Event{hook("claude-code", "a", ts), hook("claude-code", "b", ts), fixed("claude-code", "b", "", 1000)}, true,
+			sizes(nil), 1000, []string{"steering"}},
+		{"a row without session covers no session",
+			[]execwrap.Event{hook("codex", "a", ts), fixed("codex", "", "", 400)}, true, sizes(nil), 400, []string{"steering"}},
+		{"a session's own row from before the window covers it",
+			[]execwrap.Event{hook("codex", "a", ts), {TS: old, Passthrough: execwrap.PassthroughAdded, Entry: execwrap.EntryAddedFixedContext, Harness: "codex", Session: "a", AddedBytes: 400}}, true,
+			sizes(nil), 0, nil},
+		{"spawn rows do not cover the session",
+			[]execwrap.Event{hook("codex", "a", ts), fixed("codex", "a", execwrap.ScopeSpawn, 400)}, true, sizes(nil), 400, []string{"steering"}},
+		{"uncovered session: steering + listing + MCP fixed",
+			[]execwrap.Event{hook("claude-code", "a", ts)}, true, full(nil), 1000 + 300 + 900, []string{"steering", "skill and agent listing", "MCP instructions"}},
+		{"one main row: the larger part is charged, listing logged",
+			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 900), listingRow("claude-code", "a")}, true,
+			full(nil), 1000, []string{"steering"}},
+		{"both main rows, no listing row: listing only",
+			[]execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000), fixed("claude-code", "a", "", 900)}, true,
+			full(nil), 300, []string{"skill and agent listing"}},
+		{"fully covered session", []execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000),
+			fixed("claude-code", "a", "", 900), listingRow("claude-code", "a")}, true, full(nil), 0, nil},
+		{"listing row of another session", []execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000),
+			fixed("claude-code", "a", "", 900), listingRow("claude-code", "b")}, true, full(nil), 300, []string{"skill and agent listing"}},
 		{"sessions outside the window are not counted",
 			[]execwrap.Event{hook("codex", "a", old)}, true, sizes(nil), 0, nil},
 		{"unknown sizes: nothing estimated", []execwrap.Event{hook("claude-code", "a", ts)}, true,
@@ -65,19 +98,49 @@ func TestMissingCostUpper(t *testing.T) {
 	}
 }
 
+func TestMCPCallsInScope(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	recent := now.Add(-time.Hour).Format(time.RFC3339Nano)
+	evs := []telemetry.Event{
+		{Timestamp: recent, Outcome: telemetry.OutcomeMCPTool},
+		{Timestamp: recent, Outcome: telemetry.OutcomeMCPTool},
+		{Timestamp: now.Add(-30 * 24 * time.Hour).Format(time.RFC3339Nano), Outcome: telemetry.OutcomeMCPTool},
+		{Timestamp: recent, Harness: "claude-code", Entry: telemetry.EntryHook},
+	}
+	cases := []struct {
+		name  string
+		scope Scope
+		want  int
+	}{
+		{"window", Scope{Kind: ScopeDays, Days: 7}, 2},
+		{"whole log", Scope{Kind: ScopeAll}, 3},
+		{"session scope: the records carry no session", Scope{Kind: ScopeSession, SessionHash: "a"}, 0},
+	}
+	for _, c := range cases {
+		if got := MCPCallsInScope(evs, c.scope, now); got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
 func TestMissingCostNote(t *testing.T) {
 	if MissingCostNote(MissingCost{}) != "" {
-		t.Error("no bound, no note")
+		t.Error("no estimate, no note")
 	}
 	note := MissingCostNote(MissingCost{UpperBytes: 3 << 20, Parts: []string{"steering", "MCP instructions"}})
-	for _, s := range []string{"Estimated", "up to ~3.0 MiB lower", "steering, MCP instructions", "not subtracted from the measured net"} {
+	for _, s := range []string{"Estimated", "may be ~3.0 MiB lower", "steering, MCP instructions", "an estimate, not subtracted from the measured net"} {
 		if !strings.Contains(note, s) {
 			t.Errorf("note %q lacks %q", note, s)
 		}
 	}
 	q := DataQuality{MissingCostUpperBytes: 2048, MissingCostParts: []string{"steering"}}
 	if notes := q.AddedNotes(); len(notes) != 1 || !strings.Contains(notes[0], "~2.0 KiB") {
-		t.Errorf("AddedNotes = %v, want the bound sentence", notes)
+		t.Errorf("AddedNotes = %v, want the estimate sentence", notes)
+	}
+	for _, s := range []string{"up to", "upper bound"} {
+		if strings.Contains(note, s) {
+			t.Errorf("note %q still says %q", note, s)
+		}
 	}
 }
 

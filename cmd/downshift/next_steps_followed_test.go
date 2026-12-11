@@ -101,8 +101,9 @@ func TestFollowedMeasures(t *testing.T) {
 	}
 }
 
-// TestTrackFollowedStepsLifecycle drives three reports on a fake clock: the
-// step is shown, then its condition goes away, then the after window fills.
+// TestTrackFollowedStepsLifecycle drives reports on a fake clock: the step is
+// shown, stays pending while the fixed window still holds its condition, is
+// followed after a clean, busy week, and the after window fills.
 func TestTrackFollowedStepsLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), accounting.FollowedStepsFile)
 	chainIn := accounting.NextStepsInput{ShellChains: []accounting.ShellChainFact{{Harness: "claude-code", Calls: 30}}}
@@ -116,21 +117,94 @@ func TestTrackFollowedStepsLifecycle(t *testing.T) {
 	if got := report(chainIn, 30, followNow); len(got) != 0 {
 		t.Fatalf("a shown step is not followed yet: %+v", got)
 	}
-	if got := report(none, 1, followNow.AddDate(0, 0, 2)); len(got) != 0 {
+	if got := report(none, 1, followNow.AddDate(0, 0, 6)); len(got) != 0 {
 		t.Fatalf("a short window must judge nothing followed: %+v", got)
 	}
-	got := report(none, 30, followNow.AddDate(0, 0, 2))
-	if len(got) != 1 || got[0].Status != accounting.FollowedTooLittle || got[0].Followed != "2026-12-03" || got[0].BeforeUnits != 100 {
-		t.Fatalf("condition gone: want followed with too little data after, got %+v", got)
+	if got := report(none, 30, followNow.AddDate(0, 0, 2)); len(got) != 0 {
+		t.Fatalf("the fixed window still holds the chains: the step is pending, got %+v", got)
 	}
-	s2, e2 := chainData(5, 2, 98)
+	s1, e1 := chainData(5, 0, 50) // a clean, busy stretch
+	d.skips, d.exec = append(d.skips, s1...), append(d.exec, e1...)
+	got := report(none, 30, followNow.AddDate(0, 0, 6))
+	if len(got) != 1 || got[0].Status != accounting.FollowedTooLittle || got[0].Followed != "2026-12-07" || got[0].BeforeUnits != 100 {
+		t.Fatalf("clean busy week: want followed with too little data after, got %+v", got)
+	}
+	s2, e2 := chainData(8, 0, 100)
 	d.skips, d.exec = append(d.skips, s2...), append(d.exec, e2...)
-	got = report(none, 30, followNow.AddDate(0, 0, 12))
-	if len(got) != 1 || got[0].Status != accounting.FollowedMeasured || got[0].Before != 30 || got[0].After != 2 || got[0].AfterDays != 7 {
-		t.Fatalf("after window full: want 30 → 2 per 100 commands, got %+v", got)
+	got = report(none, 30, followNow.AddDate(0, 0, 14))
+	if len(got) != 1 || got[0].Status != accounting.FollowedMeasured || got[0].Before != 30 || got[0].After != 0 || got[0].AfterDays != 7 {
+		t.Fatalf("genuine drop: want 30 → 0 per 100 commands, got %+v", got)
 	}
-	if got := report(chainIn, 30, followNow.AddDate(0, 0, 13)); len(got) != 0 {
+	s3, e3 := chainData(14.5, 25, 5)
+	d.skips, d.exec = append(d.skips, s3...), append(d.exec, e3...)
+	if got := report(chainIn, 30, followNow.AddDate(0, 0, 15)); len(got) != 0 {
 		t.Fatalf("a step that applies again is no longer followed: %+v", got)
+	}
+}
+
+// TestTrackFollowedStepsFixedWindow: whether a step stopped applying is
+// judged on the fixed 7-day window with enough activity, never on --days.
+func TestTrackFollowedStepsFixedWindow(t *testing.T) {
+	chainIn := accounting.NextStepsInput{ShellChains: []accounting.ShellChainFact{{Harness: "claude-code", Calls: 30}}}
+	none := accounting.NextStepsInput{}
+	shownSkips, shownExec := chainData(-1, 30, 70)
+	tests := []struct {
+		name         string
+		day          float64 // the second report, days after the first
+		extraDay     float64 // when the extra commands ran
+		skipped      int
+		wrapped      int
+		in           accounting.NextStepsInput
+		days         int
+		wantFollowed bool
+	}{
+		{"chains still in the fixed window, short --days: pending", 3, 2, 4, 40, none, 7, false},
+		{"chains still in the fixed window, long --days: pending", 3, 2, 4, 40, chainIn, 90, false},
+		{"chains still in the fixed window, all days: pending", 3, 2, 4, 40, none, 0, false},
+		{"clean busy week, --days still sees old chains: followed", 9, 7, 0, 40, chainIn, 30, true},
+		{"clean busy week, short --days: followed", 9, 7, 0, 40, none, 7, true},
+		{"clean quiet week: pending", 9, 7, 0, 3, none, 30, false},
+		{"no activity at all: pending", 9, 7, 0, 0, none, 30, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), accounting.FollowedStepsFile)
+			d := followData{skips: shownSkips, exec: shownExec}
+			trackFollowedSteps(path, chainIn, accounting.RankNextSteps(chainIn), d, 30, followNow)
+			s, e := chainData(tc.extraDay, tc.skipped, tc.wrapped)
+			d.skips, d.exec = append(append([]execwrap.SkipEvent(nil), shownSkips...), s...), append(append([]execwrap.Event(nil), shownExec...), e...)
+			at := followNow.Add(time.Duration(tc.day * 24 * float64(time.Hour)))
+			got := trackFollowedSteps(path, tc.in, accounting.RankNextSteps(tc.in), d, tc.days, at)
+			if (len(got) == 1) != tc.wantFollowed {
+				t.Errorf("followed = %+v, want followed %v", got, tc.wantFollowed)
+			}
+			if recs := accounting.LoadStepRecords(path); len(recs) != 1 {
+				t.Errorf("the record must stay (pending or followed): %+v", recs)
+			}
+		})
+	}
+}
+
+// TestTrackFollowedStepsRefreshesBefore: a step shown weeks ago and still
+// applying is measured against the latest window, not the first one.
+func TestTrackFollowedStepsRefreshesBefore(t *testing.T) {
+	path := filepath.Join(t.TempDir(), accounting.FollowedStepsFile)
+	chainIn := accounting.NextStepsInput{ShellChains: []accounting.ShellChainFact{{Harness: "claude-code", Calls: 80}}}
+	none := accounting.NextStepsInput{}
+	old, oldExec := chainData(-1, 80, 20) // 80 per 100 when first shown
+	d := followData{skips: old, exec: oldExec}
+	trackFollowedSteps(path, chainIn, accounting.RankNextSteps(chainIn), d, 30, followNow)
+	s, e := chainData(20, 25, 75) // three weeks on: 25 per 100, still applying
+	d.skips, d.exec = append(d.skips, s...), append(d.exec, e...)
+	trackFollowedSteps(path, chainIn, accounting.RankNextSteps(chainIn), d, 30, followNow.AddDate(0, 0, 21))
+	s, e = chainData(23, 0, 100)
+	d.skips, d.exec = append(d.skips, s...), append(d.exec, e...)
+	trackFollowedSteps(path, none, accounting.RankNextSteps(none), d, 30, followNow.AddDate(0, 0, 28))
+	s, e = chainData(30, 0, 100)
+	d.skips, d.exec = append(d.skips, s...), append(d.exec, e...)
+	got := trackFollowedSteps(path, none, accounting.RankNextSteps(none), d, 30, followNow.AddDate(0, 0, 36))
+	if len(got) != 1 || got[0].Status != accounting.FollowedMeasured || got[0].Before != 25 || got[0].After != 0 {
+		t.Fatalf("want the refreshed before (25 per 100), not the first (80): %+v", got)
 	}
 }
 

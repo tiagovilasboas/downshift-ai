@@ -40,7 +40,7 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, execEvents [
 	data.NextStepsFacts = factsFreshness(collect)
 	data.FollowedSteps = []accounting.FollowedStep{}
 	if path, err := accounting.FollowedStepsPath(); err == nil {
-		data.FollowedSteps = trackFollowedSteps(path, in, plan, newFollowData(events, execEvents, skips, collect), days, now)
+		data.FollowedSteps = trackFollowedSteps(path, in, plan, newFollowData(events, execEvents, skips, home, collect, now), days, now)
 	}
 }
 

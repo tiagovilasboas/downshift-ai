@@ -132,3 +132,42 @@ func TestMcpServerStampsInstructionsAtToolsList(t *testing.T) {
 		t.Fatalf("stamp = %d, want %d", got, want)
 	}
 }
+
+// A spawn reading its session's stamp refreshes it, so a session that lives
+// past mcpStampMaxAge keeps it; the report's maxMCPStamp refreshes nothing.
+func TestMCPStampRefreshedBySpawnRead(t *testing.T) {
+	old := time.Now().Add(-mcpStampMaxAge + time.Hour)
+	cases := []struct {
+		name      string
+		read      func(dir string) int
+		refreshed bool
+	}{
+		{"spawn read", func(dir string) int { return readMCPStamp(dir, "claude-code", "live") }, true},
+		{"report max", func(dir string) int { return maxMCPStamp(dir, "claude-code") }, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), mcpStampDirName)
+			if err := writeMCPStamp(dir, "claude-code", "live", 897, old); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(dir, "claude-code.live")
+			_ = os.Chtimes(path, old, old)
+			if got := tc.read(dir); got != 897 {
+				t.Fatalf("read = %d, want 897", got)
+			}
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := info.ModTime().After(old.Add(time.Minute)); got != tc.refreshed {
+				t.Fatalf("refreshed = %v, want %v", got, tc.refreshed)
+			}
+			// Two hours later a new session's write prunes only an unrefreshed stamp.
+			_ = writeMCPStamp(dir, "claude-code", "other", 500, time.Now().Add(2*time.Hour))
+			if kept := stampSize(path) > 0; kept != tc.refreshed {
+				t.Fatalf("kept after prune = %v, want %v", kept, tc.refreshed)
+			}
+		})
+	}
+}

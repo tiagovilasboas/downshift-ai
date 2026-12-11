@@ -176,6 +176,10 @@ func probeMcpTools(ctx context.Context, command string) (mcpProbeResult, error) 
 	return readMcpReplies(ctx, stdout)
 }
 
+// mcpDoctorClientName is the clientInfo.name the probe sends; the server logs
+// nothing for it (isDoctorProbeClient).
+const mcpDoctorClientName = "downshift-doctor"
+
 // mcpInitID and mcpListID are the request ids used by the probe; the tools/list
 // reply is matched by mcpListID. The tools/call id is mcpCallID.
 const (
@@ -194,7 +198,7 @@ func writeMcpHandshake(w interface {
 		{"jsonrpc": "2.0", "id": mcpInitID, "method": "initialize", "params": map[string]any{
 			"protocolVersion": "2025-06-18",
 			"capabilities":    map[string]any{},
-			"clientInfo":      map[string]any{"name": "downshift-doctor", "version": buildVersion},
+			"clientInfo":      map[string]any{"name": mcpDoctorClientName, "version": buildVersion},
 		}},
 		{"jsonrpc": "2.0", "method": "notifications/initialized"},
 		{"jsonrpc": "2.0", "id": mcpListID, "method": "tools/list"},

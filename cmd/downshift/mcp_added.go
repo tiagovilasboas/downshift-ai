@@ -12,12 +12,22 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
+// isDoctorProbeClient reports whether the MCP client is `downshift doctor`'s own
+// probe: nothing it receives reaches a model, so the server logs no added row
+// and writes no instructions stamp for it.
+func isDoctorProbeClient(client string) bool {
+	return strings.TrimSpace(client) == mcpDoctorClientName
+}
+
 // recordMCPAdded writes the added-context row of one result a Downshift MCP
 // tool returned to the model (internal/mcp/tools.WithAdded hands it in, so the
 // tools package never imports the ledger). The row holds the byte count only:
 // no tool arguments, text or path. It is not an exec cut, so it counts in the
 // headline total (hook side), never in the direct bucket.
 func recordMCPAdded(_, client string, n int) {
+	if isDoctorProbeClient(client) {
+		return
+	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
 	_ = appendAddedRow(execwrap.EntryAddedMCP, harness, session, n)
 }
@@ -26,6 +36,9 @@ func recordMCPAdded(_, client string, n int) {
 // initialization (instructions and tool definitions) as added context, once
 // per session, with the same harness and session the server can know.
 func recordMCPFixed(client string, n int) {
+	if isDoctorProbeClient(client) {
+		return
+	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
 	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
 }

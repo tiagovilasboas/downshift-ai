@@ -86,7 +86,7 @@ func uncutStep(f UncutFact) (NextStep, bool) {
 func uncutTitle(total int64, named []UncutFamily, parts []string, other UncutFamily, progs []UncutProgram) string {
 	noComp := ""
 	if other.Runs > 0 {
-		noComp = fmt.Sprintf("%s in %s with no compressor", FormatBytes(other.Bytes), stepPlural(other.Runs, "run"))
+		noComp = fmt.Sprintf("%s in %s had no compressor", FormatBytes(other.Bytes), stepPlural(other.Runs, "run"))
 		if len(progs) == 0 {
 			noComp += " (no compressor exists for these; the command ranks them by program)"
 		} else {
@@ -98,7 +98,7 @@ func uncutTitle(total int64, named []UncutFamily, parts []string, other UncutFam
 	}
 	t := fmt.Sprintf("%s passed %s uncut: %s", familiesText(len(named)), FormatBytes(total), strings.Join(parts, ", "))
 	if noComp != "" {
-		t += "; plus " + noComp
+		t += "; of that, " + noComp
 	}
 	return t
 }

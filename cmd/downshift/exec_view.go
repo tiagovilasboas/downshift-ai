@@ -59,7 +59,7 @@ func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
 func (v execView) Quality(window string) accounting.DataQuality {
 	q := accounting.DataQualityOf(v.Honor, v.Read, window)
 	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
-	q.AddedNeverLogged = accounting.AddedNeverLogged(v.Events, v.scope, v.now, steeringInstalled())
+	q.AddedNeverLogged = accounting.AddedNeverLoggedWith(v.Events, v.scope, v.now, steeringInstalled(), mcpCallsEvidence(v.Events, v.scope, v.now))
 	wv := accounting.WriterVersionsOf(v.Events, v.now, writerVersion(), compareVersions)
 	q.HookWriters = wv.Newest
 	q.HookWriterNote = wv.Note()

@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package accounting
+
+import (
+	"sort"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+)
+
+// Labels of the parts the missing-cost estimate covers, in print order.
+const (
+	partSteering = "steering"
+	partListing  = "skill and agent listing"
+	partMCP      = "MCP instructions"
+)
+
+// sessionKey is one (harness, hashed session).
+type sessionKey struct{ harness, session string }
+
+// sessionFixedRows is what one session logged of its own once-per-session
+// fixed context: main rows (Part and Scope empty: the steering row of the
+// hook and the MCP server's row, which carry the same labels) and whether it
+// has its listing row.
+type sessionFixedRows struct {
+	main    int
+	listing bool
+}
+
+// sessionFixedCoverage reads, over the whole log (a session's row may sit
+// before the window), each session's own once-per-session fixed-context rows.
+func sessionFixedCoverage(evs []execwrap.Event) map[sessionKey]sessionFixedRows {
+	out := map[sessionKey]sessionFixedRows{}
+	for _, ev := range evs {
+		if ev.Passthrough != execwrap.PassthroughAdded || ev.Entry != execwrap.EntryAddedFixedContext || ev.Scope != "" || ev.Session == "" {
+			continue
+		}
+		k := sessionKey{ev.Harness, ev.Session}
+		r := out[k]
+		if ev.Part == execwrap.PartListing {
+			r.listing = true
+		} else {
+			r.main++
+		}
+		out[k] = r
+	}
+	return out
+}
+
+// sizedPart is one part of the fixed context and its estimated bytes.
+type sizedPart struct {
+	label string
+	bytes int64
+}
+
+// sessionOwed is what one session owes of its once-per-session fixed context
+// given its own rows: the main parts it has fewer rows for (largest first,
+// since a lone main row cannot say whether it is the steering or the MCP
+// server's), plus the listing when it has no listing row.
+func sessionOwed(rows sessionFixedRows, steer, mcp, listing int64) []sizedPart {
+	var main []sizedPart
+	if steer > 0 {
+		main = append(main, sizedPart{partSteering, steer})
+	}
+	if mcp > 0 {
+		main = append(main, sizedPart{partMCP, mcp})
+	}
+	sort.SliceStable(main, func(i, j int) bool { return main[i].bytes > main[j].bytes })
+	var out []sizedPart
+	for i := 0; i < len(main)-rows.main; i++ {
+		out = append(out, main[i])
+	}
+	if listing > 0 && !rows.listing {
+		out = append(out, sizedPart{partListing, listing})
+	}
+	return out
+}

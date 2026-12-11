@@ -212,10 +212,10 @@ Shell rows (the wrapper and the post-run hook) carry `p`: the program the comman
 never an argument, path or environment assignment. It is the lowercase basename of the
 first word (either path separator, `.exe` dropped), at most 32 characters of
 `[a-z0-9._+-]`, and absent when the word holds anything else. Leading `VAR=val` words are
-skipped, `sudo`, `env`, `xargs`, `time` and `nice` hand over to the next word, and a
+skipped, wrappers (`sudo`, `env`, `xargs`, `time`, `nice`, `timeout`, `nohup`, `command`, `exec`, `stdbuf`, `ionice`) hand over to the next word after their flag values, a user script (script extension, or a relative or non-system path) is recorded as `script`, and a
 pipeline is named by its first command. Read, search and MCP rows carry none, and so do
 rows written before the field. The uncut-output Next step uses it to split the
-no-compressor bucket: "plus 37.0 MiB in 26133 runs with no compressor: grep (12.1 MiB),
+no-compressor bucket: "of that, 37.0 MiB in 26133 runs had no compressor: grep (12.1 MiB),
 cat (8.0 MiB), python3 (4.2 MiB)"; rows with no `p` count as "unknown program".
 
 ### Exec log `entry` codes
@@ -425,7 +425,7 @@ reach rows already cached; delete `honor-cache.json` to check every row again. `
 say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
 the transcripts (<when>)" when every cut in the window has a verdict (<when> is the oldest
 check), "partly checked (<when>): N of M have a verdict" when some do, and "Not yet checked:
-post-run cuts count as saved here until `downshift report` verifies them" when none does
+this net is provisional and higher than report's, post-run cuts count as saved until `downshift report` verifies them" when none does
 (the gross figure). A row logged after the last report has no verdict, so it counts as
 saved and the state reads "partly checked" until `report` runs again. The JSON carries the
 same as `data_quality.honor_check` (`state`: `checked`, `partial`, `not_checked` or `none`;
@@ -458,28 +458,32 @@ carries a version while the binary has one, a data-quality note says so and tell
 run `downshift update` and start a new session. `data_quality.hook_writers` holds the newest
 version per entry class. Nothing fires without recent rows, on a match, or for a dev build.
 
-### Missing-cost bound
+### Missing-cost estimate
 
 A note that a cost has no row does not change the measured net, and the net is never
 lowered by a guess. When `added_never_logged` is not empty or the hook rows come from an
-older or unversioned binary, the surfaces also print an estimated upper bound of
-Downshift's own fixed context that is missing ("Estimated: the measured net may be up to
-~X lower once Downshift's own context is logged here (steering, MCP instructions: not yet
-logged); an upper bound, not subtracted from the measured net.") and put it in
-`data_quality.missing_cost_upper_bytes` and `missing_cost_parts` (`MissingCostUpper`). Per
-harness in scope: the installed steering bytes × its hooked sessions, when the log holds
-no `added_fixed_context` row for that harness; plus spawns × (steering if the harness sets
-`SubagentLoadsSteering`, + the largest stamped MCP instructions size if it sets
-`SubagentLoadsMCPInstructions`), minus the `scope: spawn` bytes already logged, floored at
-zero. Spawns are the non-blocked spawn decisions of the telemetry log in scope. It assumes
-every spawn had the MCP server, so it can only overstate. The cmd edge reads the sizes and
-counts, only when a check fires; accounting reads no home or setup. MCP results and the
-server's per-session fixed context are not in the bound.
+older or unversioned binary, the surfaces also print an estimate of Downshift's own fixed
+context that is missing ("Estimated: the measured net may be ~X lower once Downshift's own
+context is logged here (steering, skill and agent listing, MCP instructions: not yet
+logged); an estimate, not subtracted from the measured net.") and put it in
+`data_quality.missing_cost_upper_bytes` and `missing_cost_parts` (`MissingCostUpper`; the
+JSON keys keep their names). Per hooked session in scope, a part is covered only by that
+session's own `added_fixed_context` row of that part; a row of another session, with no
+session, or with `scope: spawn` covers nothing. Each uncovered session is charged the
+installed steering bytes, the listing bytes (harnesses that set `ListsSkillDescriptions`)
+and the largest stamped MCP instructions size. Spawns add steering if the harness sets
+`SubagentLoadsSteering` and the MCP instructions size if it sets
+`SubagentLoadsMCPInstructions`, minus the `scope: spawn` bytes already logged, floored at
+zero. MCP tool definitions are not stamped, and a harness whose MCP rows carry no session
+(Codex) gets no MCP part, so it is an estimate, not an upper bound. The "MCP results"
+check fires when the log has no `added_mcp` row but telemetry shows plan or delegate calls
+in scope. The cmd edge reads the sizes and counts, only when a check fires; accounting
+reads no home or setup.
 
 ### The window label
 
 A scope with no day limit (`--days=0`) covers the retained log: the rotated generations
-(up to six of 10 MiB) and the live file, not everything ever logged. Its label is
+(up to three of 10 MiB) and the live file, not everything ever logged. Its label is
 "retained log, since <oldest row date>" (`Scope.Since`, set by `Compute`), never "all time".
 The telemetry routing tables say "retained log" without a date.
 

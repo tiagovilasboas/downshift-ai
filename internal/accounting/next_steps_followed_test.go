@@ -20,35 +20,50 @@ func keyOf(id, harness string) StepKey { return StepKey{ID: id, Harness: harness
 func TestUpdateStepRecords(t *testing.T) {
 	chain := keyOf(StepShellChains, "claude-code")
 	mcpA := StepKey{ID: StepUnusedMCP, Harness: "claude-code", Subject: SubjectHash("a")}
+	wk := int64(week / time.Second)
 	before := StepMeasure{Value: 30, Units: 100}
-	shownRec := StepRecord{StepKey: chain, ShownAt: followT0.Unix(), WindowSecs: int64(week / time.Second), Before: before}
+	busy := StepMeasure{Value: 0, Units: 50} // a clean week with enough commands
+	quiet := StepMeasure{Value: 0, Units: 3} // under the 20 commands the step needs
+	shownRec := StepRecord{StepKey: chain, ShownAt: followT0.Unix(), WindowSecs: wk, Before: before, BeforeAt: followT0.Unix()}
 	followed := shownRec
 	followed.FollowedAt = followT0.Add(48 * time.Hour).Unix()
 	later := followT0.Add(72 * time.Hour)
+	refreshed := shownRec
+	refreshed.Before, refreshed.BeforeAt = StepMeasure{Value: 12, Units: 80}, later.Unix()
+	legacy := StepRecord{StepKey: chain, ShownAt: followT0.Unix(), WindowSecs: wk, Before: before} // no before_at: an older file
+	staleAt := followT0.Add(15 * 24 * time.Hour)
+	on := map[StepKey]bool{chain: true}
 	tests := []struct {
 		name    string
 		prev    []StepRecord
-		shown   []ShownStep
+		shown   []StepKey
 		applies map[StepKey]bool
+		latest  StepMeasure
 		now     time.Time
 		want    []StepRecord
 	}{
-		{"shown step is recorded with its before metric", nil, []ShownStep{{chain, before}}, map[StepKey]bool{chain: true}, followT0, []StepRecord{shownRec}},
-		{"shown step with no units is not recorded", nil, []ShownStep{{chain, StepMeasure{}}}, map[StepKey]bool{chain: true}, followT0, nil},
-		{"still applying keeps its first record", []StepRecord{shownRec}, []ShownStep{{chain, StepMeasure{Value: 1, Units: 1}}}, map[StepKey]bool{chain: true}, later, []StepRecord{shownRec}},
-		{"condition gone marks followed now", []StepRecord{shownRec}, nil, nil, followT0.Add(48 * time.Hour), []StepRecord{followed}},
-		{"followed stays followed", []StepRecord{followed}, nil, nil, later, []StepRecord{followed}},
-		{"applying again drops the followed record and records afresh", []StepRecord{followed}, []ShownStep{{chain, before}}, map[StepKey]bool{chain: true}, later,
-			[]StepRecord{{StepKey: chain, ShownAt: later.Unix(), WindowSecs: int64(week / time.Second), Before: before}}},
-		{"followed long ago leaves", []StepRecord{followed}, nil, nil, followT0.Add(100 * 24 * time.Hour), nil},
+		{"shown step is recorded with its before metric", nil, []StepKey{chain}, on, before, followT0, []StepRecord{shownRec}},
+		{"shown step with no units is not recorded", nil, []StepKey{chain}, on, StepMeasure{}, followT0, nil},
+		{"shown step that no longer applies over the fixed window is not recorded", nil, []StepKey{chain}, nil, before, followT0, nil},
+		{"stale before is refreshed while the step applies", []StepRecord{shownRec}, []StepKey{chain}, on, StepMeasure{Value: 12, Units: 80}, later, []StepRecord{refreshed}},
+		{"applying with no activity keeps the last before", []StepRecord{shownRec}, nil, on, StepMeasure{}, later, []StepRecord{shownRec}},
+		{"condition gone with enough activity marks followed now", []StepRecord{shownRec}, nil, nil, busy, followT0.Add(48 * time.Hour), []StepRecord{followed}},
+		{"quiet week stays pending", []StepRecord{shownRec}, nil, nil, quiet, later, []StepRecord{shownRec}},
+		{"pending with a before older than the bound leaves", []StepRecord{shownRec}, nil, nil, busy, staleAt, nil},
+		{"older file without before_at ages from shown_at", []StepRecord{legacy}, nil, nil, busy, staleAt, nil},
+		{"followed stays followed", []StepRecord{followed}, nil, nil, busy, later, []StepRecord{followed}},
+		{"applying again drops the followed record and records afresh", []StepRecord{followed}, []StepKey{chain}, on, before, later,
+			[]StepRecord{{StepKey: chain, ShownAt: later.Unix(), WindowSecs: wk, Before: before, BeforeAt: later.Unix()}}},
+		{"followed long ago leaves", []StepRecord{followed}, nil, nil, busy, followT0.Add(100 * 24 * time.Hour), nil},
 		{"another MCP server applying does not keep this one", []StepRecord{{StepKey: mcpA, ShownAt: followT0.Unix(), Before: before}}, nil,
-			map[StepKey]bool{{ID: StepUnusedMCP, Harness: "claude-code", Subject: SubjectHash("b")}: true}, later,
+			map[StepKey]bool{{ID: StepUnusedMCP, Harness: "claude-code", Subject: SubjectHash("b")}: true}, StepMeasure{Units: 6}, later,
 			[]StepRecord{{StepKey: mcpA, ShownAt: followT0.Unix(), Before: before, FollowedAt: later.Unix()}}},
-		{"duplicate records collapse", []StepRecord{shownRec, shownRec}, nil, map[StepKey]bool{chain: true}, later, []StepRecord{shownRec}},
+		{"duplicate records collapse", []StepRecord{shownRec, shownRec}, nil, on, StepMeasure{}, later, []StepRecord{shownRec}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := UpdateStepRecords(tc.prev, tc.shown, tc.applies, tc.now, week)
+			cur := StepsNow{Shown: tc.shown, Applies: tc.applies, Latest: func(StepKey) StepMeasure { return tc.latest }}
+			got := UpdateStepRecords(tc.prev, cur, tc.now, week)
 			if len(got) != len(tc.want) {
 				t.Fatalf("got %+v, want %+v", got, tc.want)
 			}

@@ -22,16 +22,30 @@ var neverLoggedLabels = []struct{ kind, label string }{
 // AddedNeverLogged lists the added-context kinds with no row in the log while
 // the scope's rows show the cost exists. Those costs are missing from the net
 // (an older binary, or the logging never fired). Nil when there is no evidence.
-//
-// Evidence: an mcp_tool row in scope proves Downshift's MCP server ran, so the
-// MCP results and its fixed context are owed. Separately, a hooked session in
-// scope on a harness whose steering is installed (steeringInstalled, decided
-// by the caller; nil means unknown) owes the fixed context when the log holds
-// no added_fixed_context row for that harness at all.
+// It is AddedNeverLoggedWith with no plan or delegate calls known.
 func AddedNeverLogged(evs []execwrap.Event, scope Scope, now time.Time, steeringInstalled func(harness string) bool) []string {
+	return AddedNeverLoggedWith(evs, scope, now, steeringInstalled, 0)
+}
+
+// AddedNeverLoggedWith is AddedNeverLogged with mcpCalls, the plan and
+// delegate calls Downshift's MCP server recorded in scope (MCPCallsInScope).
+//
+// Evidence of MCP use: an mcp_tool row in scope (a tool cut its result) or
+// mcpCalls > 0 (a plan or delegate result went back to the model). Either
+// proves Downshift's MCP server answered, so the MCP results and its fixed
+// context are owed while the log holds no row of that kind at all. Both
+// signals carry no session (the server cannot tell it across harnesses), so a
+// session scope never sees them: no row of the exec log ties MCP use to a
+// session except the added rows themselves, and the per-session stamps are
+// written by the same call that writes the fixed-context row. Separately, a
+// hooked session in scope on a harness whose steering is installed
+// (steeringInstalled, decided by the caller; nil means unknown) owes the fixed
+// context when the log holds no added_fixed_context row for that harness at
+// all.
+func AddedNeverLoggedWith(evs []execwrap.Event, scope Scope, now time.Time, steeringInstalled func(harness string) bool, mcpCalls int) []string {
 	logged := map[string]bool{}
 	fixedFor := map[string]bool{}
-	mcpUsed := false
+	mcpUsed := mcpCalls > 0
 	hooked := map[string]bool{}
 	for _, ev := range evs {
 		if ev.Passthrough == execwrap.PassthroughAdded {
@@ -58,9 +72,7 @@ func AddedNeverLogged(evs []execwrap.Event, scope Scope, now time.Time, steering
 	}
 	var out []string
 	for _, k := range neverLoggedLabels {
-		switch {
-		case k.kind == execwrap.EntryAddedFixedContext && steering,
-			mcpUsed && !logged[k.kind]:
+		if (k.kind == execwrap.EntryAddedFixedContext && steering) || (mcpUsed && !logged[k.kind]) {
 			out = append(out, k.kind)
 		}
 	}
