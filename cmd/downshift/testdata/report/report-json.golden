@@ -568,10 +568,7 @@
               "input": 1000
             }
           }
-        },
-        "compactor_saved_bytes": 0,
-        "compactor_tokens_estimate": 0,
-        "tokens_saved_estimate": 0
+        }
       }
     },
     {
@@ -691,10 +688,7 @@
         ],
         "routing_tokens": {
           "by_harness": {}
-        },
-        "compactor_saved_bytes": 0,
-        "compactor_tokens_estimate": 0,
-        "tokens_saved_estimate": 0
+        }
       }
     }
   ],

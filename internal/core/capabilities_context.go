@@ -20,14 +20,22 @@ type HookContextCaps struct {
 	// HookStderrOnBlock means everything the hook writes to stderr reaches the
 	// model when the hook blocks the call (exit 2).
 	HookStderrOnBlock bool
+	// SubagentLoadsSteering means every subagent the harness spawns starts
+	// with a fresh context that again holds the global instructions file setup
+	// writes the steering block into. The shared hook runner then charges that
+	// block once per spawn it lets through (cmd/downshift/steering_spawn.go).
+	// False means not known: nothing is charged per spawn.
+	SubagentLoadsSteering bool
 }
 
 var (
 	// claudeCodeHookContext: PreToolUse additionalContext reaches the model
 	// (probe, Claude Code 2.1.316, 2026-11-01); a blocking exit 2 shows stderr
 	// to Claude (hooks reference, "Exit code 2 behavior"). systemMessage is
-	// shown to the user only and is not listed.
-	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true}
+	// shown to the user only and is not listed. A subagent's context carries
+	// ~/.claude/CLAUDE.md again, as user memory (observed in a Claude Code
+	// subagent, Opus 5.5 session, 2026-12-11).
+	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true, SubagentLoadsSteering: true}
 	// cursorHookContext: agent_message is the message Cursor sends to the agent
 	// (cursor.com/docs/agent/hooks, preToolUse and beforeShellExecution
 	// output); not verified live. Exit 2 is not used by Downshift on Cursor.

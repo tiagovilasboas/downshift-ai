@@ -173,3 +173,24 @@ func printGroupTable(w io.Writer, r Report) {
 	}
 	fmt.Fprintf(w, "%-9s %7d %7d %10d %19s %9s\n", "routed", g.Spawns, g.Ended, g.Completed, tokens, reworkCell(g.Ended, g.ReworkRate))
 }
+
+// segmentReport is a Report whose Compactor totals are shadowed by nil
+// pointers: a shallower field hides the embedded one, and omitempty drops it.
+type segmentReport struct {
+	Report
+	CompactorSavedBytes     *int64 `json:"compactor_saved_bytes,omitempty"`
+	CompactorTokensEstimate *int64 `json:"compactor_tokens_estimate,omitempty"`
+	TokensSavedEstimate     *int64 `json:"tokens_saved_estimate,omitempty"`
+}
+
+// MarshalJSON writes the segment's report without the Compactor totals: they
+// are not split by harness here (BuildReport leaves them zero, the whole
+// report and summary_by_harness carry the real figures), and a zero would read
+// as a measurement.
+func (h HarnessReport) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Harness string        `json:"harness"`
+		Current bool          `json:"current,omitempty"`
+		Report  segmentReport `json:"report"`
+	}{h.Harness, h.Current, segmentReport{Report: h.Report}})
+}

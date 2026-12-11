@@ -851,6 +851,7 @@
       "MCPSessionEnv": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
+      "SubagentLoadsSteering": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "",
@@ -904,6 +905,7 @@
         "additionalContext"
       ],
       "HookStderrOnBlock": true,
+      "SubagentLoadsSteering": true,
       "AgentEnv": null,
       "ReportsChildVerification": true,
       "ChildEndEvent": "SubagentStop",
@@ -1000,6 +1002,7 @@
       "MCPSessionEnv": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
+      "SubagentLoadsSteering": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1072,6 +1075,7 @@
         "agent_message"
       ],
       "HookStderrOnBlock": false,
+      "SubagentLoadsSteering": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "subagentStop",
@@ -1126,6 +1130,7 @@
       "MCPSessionEnv": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
+      "SubagentLoadsSteering": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "PostToolUse",
@@ -1180,6 +1185,7 @@
       "MCPSessionEnv": "",
       "HookModelFields": null,
       "HookStderrOnBlock": true,
+      "SubagentLoadsSteering": false,
       "AgentEnv": null,
       "ReportsChildVerification": false,
       "ChildEndEvent": "postToolUse",
@@ -1229,6 +1235,7 @@
       "MCPSessionEnv": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
+      "SubagentLoadsSteering": false,
       "AgentEnv": [
         "OPENCODE"
       ],

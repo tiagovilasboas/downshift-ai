@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A subagent's copy of the installed steering block is subtracted: on Claude Code each spawn the hook lets through logs one `added_fixed_context` row (`scope: "spawn"`), sized as the block setup installed. It was charged once per session only, though every subagent loads it again (about 780 spawns in 30 days on the author's log). Other harnesses are unknown and not charged; MCP instructions and tool definitions are not charged per spawn.
+- The "No row yet for" note no longer depends on an MCP cut being in scope: it also fires when a harness with steering installed has hook sessions in scope and no `added_fixed_context` row at all, so it shows in `session` too.
+- A steering row whose append fails no longer leaves its once-per-session marker behind, so the next event of the session logs it.
+- `report --json`: `by_harness[].report` no longer carries `compactor_saved_bytes`, `compactor_tokens_estimate` and `tokens_saved_estimate`, which were always 0 there; the whole report keeps them.
+
 ## [0.33.2] - 2026-12-11
 
 ### Fixed

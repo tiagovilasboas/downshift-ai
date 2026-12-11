@@ -33,7 +33,8 @@ const steeringSeenTTL = 30 * 24 * time.Hour
 // compact) logs nothing more. No session id (an empty or malformed hash):
 // nothing is logged, because a row that cannot be deduplicated would be
 // counted on every firing. After the first call of a session it costs one
-// stat. It fails open: any error logs nothing and never blocks the hook.
+// stat. It fails open: any error logs nothing and never blocks the hook, and
+// a row that could not be written leaves no marker behind.
 func logInstalledSteeringOnce(harness, sessionHash string) {
 	defer func() { _ = recover() }()
 	if harness == "" || !telemetry.ValidSessionHash(sessionHash) {
@@ -55,7 +56,11 @@ func logInstalledSteeringOnce(harness, sessionHash string) {
 	if n <= 0 || !claimSteeringMarker(dir, marker) {
 		return
 	}
-	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, sessionHash, n)
+	// The exclusive claim keeps one row per session under a race; a failed
+	// append gives the claim back, so a later event of the session retries.
+	if appendAddedRow(execwrap.EntryAddedFixedContext, harness, sessionHash, n) != nil {
+		_ = os.Remove(marker)
+	}
 }
 
 // steeringMarker is the marker path of one (harness, session).

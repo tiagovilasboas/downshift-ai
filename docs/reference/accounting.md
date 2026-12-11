@@ -280,6 +280,7 @@ answer. Adapters only build the answer. A channel not declared counts nothing.
 | any | MCP tools | tool result | `providers`, `status`, … | yes | `added_mcp` |
 | any | MCP server | instructions and tool definitions, at the first `tools/list` | instructions, tool schemas | yes, once per session | `added_fixed_context` |
 | claude-code, codex, opencode, kiro, antigravity, kirocrew | SessionStart, or the first hook event of a session | instructions file | the steering block setup installed | yes, once per session | `added_fixed_context` |
+| claude-code (`SubagentLoadsSteering`) | PreToolUse of each subagent spawn the runner lets through (paused too, blocked not) | instructions file, loaded again by the child | the steering block setup installed | yes, once per spawn | `added_fixed_context`, `scope: spawn` |
 | any | `downshift compact` | stdout | marker `[downshift retrieve <id>]` or `[downshift compact: N to M bytes; …]`, spool line, notes | yes (tool output) | inside the row's `emitted_bytes` |
 | any | `downshift compact` | stderr | refusal (`refused: not allowlisted. Allowed: …`, up to about 300 bytes), not found, timed out, anti-loop warning | yes (tool output) | `added_compactor_note` (`Result.NoteBytes`, carried as `added_bytes` on the run's row); rows written before it carry none |
 
@@ -326,6 +327,20 @@ so each child session gets its own row. Cursor installs no steering. The two sou
 do not overlap: the MCP row is the server's own instructions and tool schemas, the
 steering row is the block in the instructions file. Rows carry the harness and session
 the writer can know, like `added_mcp`.
+A subagent starts with a fresh context that loads the instructions file again, but on
+Claude Code it shares the parent's session id, so the once-per-session row never covers
+it. The shared hook runner therefore charges one more `added_fixed_context` row per
+subagent spawn it lets through (`logSpawnSteering`: paused spawns too, a blocked one
+starts no child), with the same steering bytes and `scope: spawn`, so it can be told
+apart from the session row; a batch charges one row per entry. Only harnesses whose
+`HarnessCapabilities.SubagentLoadsSteering` is set are charged: claude-code today. For
+codex, kiro, kirocrew and antigravity whether a child reloads the file is unknown, so
+nothing is charged; opencode children already get their own session row; cursor
+installs no steering. It runs on the pre-spawn event only (post-tool and child-end
+events run other commands), costs one file read and one append per spawn, and fails
+open. The MCP server's instructions and tool definitions are not charged per spawn: a
+harness may defer tool definitions, and the instructions depend on the worker mode the
+server resolved in its own environment, which the hook cannot know.
 Installed skills and the agents mod are not counted: a skill costs only its one-line
 description until used, and the mod draws in the interface, not in the model's context.
 The per-turn re-read stays apart, as cache reads, in the own-context estimate below.

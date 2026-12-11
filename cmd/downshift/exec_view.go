@@ -6,10 +6,12 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
 
 // execView is the exec log as a surface shows it: the rows, how completely
@@ -57,7 +59,7 @@ func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
 func (v execView) Quality(window string) accounting.DataQuality {
 	q := accounting.DataQualityOf(v.Honor, v.Read, window)
 	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
-	q.AddedNeverLogged = accounting.AddedNeverLogged(v.Events, v.scope, v.now)
+	q.AddedNeverLogged = accounting.AddedNeverLogged(v.Events, v.scope, v.now, steeringInstalled())
 	q.Notes = append(q.Notes, q.AddedNotes()...)
 	return q
 }
@@ -76,4 +78,15 @@ func (v execView) printReadNote(w io.Writer) {
 	if note := accounting.ReadNote(v.Read); note != "" {
 		fmt.Fprintln(w, note)
 	}
+}
+
+// steeringInstalled tells accounting whether a harness has Downshift's steering
+// installed under the user's home: the one disk read the never-logged rule
+// needs, kept at the edge. Unknown home reads as not installed.
+func steeringInstalled() func(harness string) bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil
+	}
+	return func(harness string) bool { return setup.InstalledSteeringBytes(home, harness) > 0 }
 }
