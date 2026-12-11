@@ -31,6 +31,7 @@ func TestSession_WorkingMemoryIndicator(t *testing.T) {
 		RawBytes:     1400000,
 		EmittedBytes: 76000,
 		Compacted:    true,
+		Entry:        execwrap.EntryContextCompress, // no harness tool delivered it: no output cap
 		Session:      telemetry.HashSessionID("s-1"),
 	}
 	// Another session's savings must not leak into this session's line.
@@ -39,6 +40,7 @@ func TestSession_WorkingMemoryIndicator(t *testing.T) {
 		RawBytes:     900000,
 		EmittedBytes: 0,
 		Compacted:    true,
+		Entry:        execwrap.EntryContextCompress, // no harness tool delivered it: no output cap
 		Session:      telemetry.HashSessionID("s-other"),
 	}
 	if err := execwrap.Append(execPath, other); err != nil {

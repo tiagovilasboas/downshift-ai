@@ -35,7 +35,7 @@ func TestBaselineCutAndNet(t *testing.T) {
 		{"hook below inline: raw is the baseline", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 20000, EmittedBytes: 500}, 20000, 19500, 19500, false},
 		{"emitted above the preview: cut is zero, the excess is subtracted", Event{Entry: EntryHook, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 5000}, 2000, 0, -3000, true},
 		{"failed run uses the failure limit", Event{Entry: EntryHook, Harness: "h", ExitClass: fail, RawBytes: 50000, EmittedBytes: 3000}, 10000, 7000, 7000, false},
-		{"harness with no limit is unchanged", Event{Entry: EntryHook, Harness: "z", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 100000, 99500, 99500, false},
+		{"harness with no limit gets the strictest declared", Event{Entry: EntryHook, Harness: "z", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 2000, 1500, 1500, false},
 		{"direct run in a known harness is capped", Event{Entry: EntryDirect, Harness: "h", ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 2000, 1500, 1500, false},
 		{"direct run with no harness named gets the strictest shell limit", Event{Entry: EntryDirect, Harness: HarnessUnknown, ExitClass: ok, RawBytes: 100000, EmittedBytes: 500}, 2000, 1500, 1500, false},
 		{"post-run shell row is capped", Event{Entry: EntryPostToolUse, Harness: "h", Family: FamilyGoTest, ExitClass: ok, RawBytes: 40000, EmittedBytes: 500}, 2000, 1500, 1500, false},
@@ -131,8 +131,8 @@ func TestSeenBytesUnderTheHarnessLimit(t *testing.T) {
 	}
 }
 
-// A direct run whose harness is not named gets the strictest shell limit any
-// harness declares; a hook row with no harness stays unadjusted.
+// A row whose harness is not named gets the strictest shell limit any
+// harness declares, like a named harness with none.
 func TestStrictestShellForUnnamedDirectRuns(t *testing.T) {
 	caps := OutputCaps{
 		"wide":   {DeliveryShell: {Success: OutputLimit{InlineBytes: 50000, OverflowBytes: 50000}}},
@@ -144,7 +144,7 @@ func TestStrictestShellForUnnamedDirectRuns(t *testing.T) {
 		{Entry: EntryDirect, Harness: "", ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500},
 		{Entry: EntryHook, Session: "s", Harness: "", ExitClass: ExitClassZero, RawBytes: 100000, EmittedBytes: 500},
 	}, caps)
-	for i, want := range []int64{2000, 2000, 100000} {
+	for i, want := range []int64{2000, 2000, 2000} {
 		if got := evs[i].BaselineBytes(); got != want {
 			t.Errorf("row %d baseline %d, want %d", i, got, want)
 		}
