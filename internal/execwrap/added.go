@@ -31,6 +31,11 @@ const (
 	EntryAddedCompactorNote = "added_compactor_note"
 )
 
+// ScopeSpawn is the Scope of an added_fixed_context row charged for one
+// subagent spawn: the copy of the installed steering block the child loads.
+// The once-per-session row of the same entry carries no Scope.
+const ScopeSpawn = "spawn"
+
 // AddedEvent is the row of text Downshift added to the model's context: its
 // byte count and labels, never the text.
 func AddedEvent(entry, harness, session string, n int, now time.Time) Event {
