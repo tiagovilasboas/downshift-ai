@@ -13,8 +13,10 @@ import (
 )
 
 const (
-	nextStepsEmpty   = "Nothing to suggest: no step applies to the data in this window."
-	nextStepsPartial = "Some logs were read only in part before the time budget ran out, so this list may be incomplete."
+	nextStepsEmpty = "Nothing to suggest: no step applies to the data in this window."
+	// nextStepsNotTokens heads the steps that do not save measured tokens.
+	nextStepsNotTokens = "Not a token saving (quota or unmeasured):"
+	nextStepsPartial   = "Some logs were read only in part before the time budget ran out, so this list may be incomplete."
 )
 
 // nextStepLine is one numbered step: the sentence, its gain in parentheses
@@ -31,11 +33,17 @@ func nextStepLine(i int, s accounting.NextStep) string {
 	return line + "."
 }
 
-// nextStepsLines is the block's body: the steps, or the empty-state line, and
-// the partial note when a source was read only in part.
+// nextStepsLines is the block's body: the steps (token steps first, the rest
+// under their own sub-heading), or the empty-state line, and the partial note
+// when a source was read only in part. Numbering runs across both groups.
 func nextStepsLines(steps []accounting.NextStep, partial bool) []string {
 	var lines []string
+	apart := false
 	for i, s := range steps {
+		if s.Kind != accounting.KindTokens && !apart {
+			apart = true
+			lines = append(lines, nextStepsNotTokens)
+		}
 		lines = append(lines, nextStepLine(i, s))
 	}
 	if len(lines) == 0 {
