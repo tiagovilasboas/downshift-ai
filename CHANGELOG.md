@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.4] - 2026-12-11
+
 ### Added
 
 - Claude Code subagents are charged for Downshift's MCP instructions too: the MCP server records only their byte count at its first `tools/list`, and the per-spawn fixed-context row adds it (capability `SubagentLoadsMCPInstructions`). Tool definitions stay charged once per server.
@@ -796,7 +798,6 @@ Release notes: [docs/releases/v0.11.2.md](docs/releases/v0.11.2.md).
   - Compressor Learning (`downshift learning`) promoted to Functional.
   - Antigravity harness promoted from Experimental to Functional status with verified setup wizard support, MCP server tools, and hook integration.
 - Language switcher added to `README.md` linking English and Brazilian Portuguese documentation.
-
 
 ## [0.10.0] - 2026-11-07
 
