@@ -125,7 +125,14 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 	workers.SetAgentHarnesses(workerAgentHarnesses())
 	wireWorkerTokens(deps.Work, os.Getenv, errW)
 	all := tools.WithAdded(append(tools.Info(deps), tools.WorkTools(deps)...), recordMCPAdded)
-	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: mcpInstructionsFor(mode), OnFixedContext: recordMCPFixed}, all, log)
+	instructions := mcpInstructionsFor(mode)
+	// The fixed-context row, plus the stamp a spawn hook reads to charge
+	// these instructions once per subagent (mcp_instructions_stamp.go).
+	onFixed := func(client string, n int) {
+		recordMCPFixed(client, n)
+		stampMCPInstructions(client, len(instructions))
+	}
+	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: instructions, OnFixedContext: onFixed}, all, log)
 	if err != nil {
 		fmt.Fprintln(errW, "mcp serve:", err)
 		return 1

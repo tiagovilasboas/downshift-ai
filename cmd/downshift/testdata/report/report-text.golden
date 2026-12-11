@@ -1,6 +1,6 @@
 downshift dev
 
-COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out of the context, per harness, never summed)
+COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out of the context, one row per harness; the COMPACTOR line below adds every row, direct runs included)
    claude-code    1.0k tokens saved
       output cut                           91% (3.9 KiB of 4.3 KiB)
       runs · compacted                     1 · 1
@@ -9,7 +9,7 @@ COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out 
       subagents: model · effort · held     3 · 0 · 0 (0 guardrail)
       subagent tokens on a cheaper model   unobserved
       saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)
-   Per harness, never summed. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run cuts count only once the transcript shows the model got them (the check line below). Cheaper-model tokens still ran, below the session model: never added to tokens saved.
+   One row per harness; the figures below (COMPACTOR, Net, `stats`, `tokens_saved_estimate`) add every row, direct runs included. The direct row holds every run typed or scripted outside a hook, whichever harness it ran in (Claude Code's too): harness rows count hook runs only. Tokens saved are the Compactor's (estimate: saved bytes / 4, not calibrated, net of what `retrieve` read back and of the context Downshift added). Post-run cuts count only once the transcript shows the model got them (the check line below). Cheaper-model tokens still ran, below the session model: never added to tokens saved.
    no hook events: antigravity, codex, cursor, kiro, kirocrew, opencode
 
 NEXT STEPS (the actions that would save the most here)
@@ -57,7 +57,7 @@ routed          2       0          0                   -         -
 Routing tokens, by harness (billable = input + output + cache write)
   tokens not observed in this window
 
-📦 COMPACTOR (retained log, since 2026-10-01)
+📦 COMPACTOR (retained log, since 2026-10-01; all harnesses and direct runs added)
    Commands: 1 · Compacted: 1 · saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)
    Net: gross cut 4,000 B = net 4,000 B
 

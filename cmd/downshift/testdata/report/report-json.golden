@@ -350,7 +350,7 @@
       "scope_label": "retained log, since 2026-10-01",
       "routing": "claude-code: 1.5k of 1.5k billable below the requested model (1 spawn, no session model)",
       "compactor": "Commands: 1 · Compacted: 1 · saved is measured against the harness default (output whole up to 30,000 B, else 2,000 B shown)",
-      "ledger": "Token ledger (retained log, since 2026-10-01): 1.0k cut by the compactor (estimate: saved bytes / 4, not calibrated)"
+      "ledger": "Token ledger (retained log, since 2026-10-01): 1.0k cut by the compactor, all harnesses and direct runs (estimate: saved bytes / 4, not calibrated)"
     }
   },
   "current_harness": "claude-code",

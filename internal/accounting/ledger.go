@@ -46,10 +46,10 @@ func ledgerOf(n Numbers) Ledger {
 }
 
 // LedgerLine is the printed ledger for scope, e.g.
-// "Token ledger (last 7 days): 45k cut by the compactor (estimate: saved bytes / 4)".
+// "Token ledger (last 7 days): 45k cut by the compactor, all harnesses and direct runs (estimate: saved bytes / 4)".
 // Routing tokens are per harness and printed apart (readout.PrintRouting).
 func LedgerLine(l Ledger, scope Scope) string {
-	return fmt.Sprintf("Token ledger (%s): %s cut by the compactor (%s)",
+	return fmt.Sprintf("Token ledger (%s): %s cut by the compactor, all harnesses and direct runs (%s)",
 		scope.Label(),
 		readout.ShortTokens(l.CompactorSaved),
 		l.CompactorEstimate)
@@ -58,12 +58,12 @@ func LedgerLine(l Ledger, scope Scope) string {
 // CompactorScopeLine formats the Compactor's net cut percentage, byte totals,
 // run counts, and window/harness scope for `downshift stats`, matching the
 // byte-basis net cut shown in `downshift report`. Returns "" when no commands
-// ran in scope. Direct runs are not in c (DirectScopeLine prints them).
+// ran in scope. Direct runs are in c; DirectScopeLine prints them as an "of which".
 func CompactorScopeLine(c Compactor, scope Scope) string {
 	if c.Commands == 0 {
 		return ""
 	}
-	line := fmt.Sprintf("Compactor (%s, all harnesses): %s", scope.Label(), cutFigures(c))
+	line := fmt.Sprintf("Compactor (%s, all harnesses, direct runs included): %s", scope.Label(), cutFigures(c))
 	if c.RetrievedBytes > 0 {
 		line += fmt.Sprintf(" · %s read back%s", FormatBytes(c.RetrievedBytes), ReadBackApartText(c))
 	}

@@ -190,8 +190,41 @@ func TestUncutFacts(t *testing.T) {
 		t.Fatalf("steps = %+v", plan.Steps)
 	}
 	line := nextStepLine(0, plan.Steps[0])
-	want := "claude-code: 2 command families passed 4.0 MiB uncut: other (3.0 MiB, 2 runs), mcp-tool (1.0 MiB, 1 run)"
+	want := "claude-code: 1 command family passed 4.0 MiB uncut: mcp-tool (1.0 MiB, 1 run); plus 3.0 MiB in 2 runs with no compressor"
 	if !strings.Contains(line, want) || !strings.Contains(line, "`downshift learning suggestions`") {
 		t.Errorf("line = %s", line)
+	}
+}
+
+func TestUncutFactsDirectAndPostRun(t *testing.T) {
+	mb := int64(1 << 20)
+	ts := time.Now().UTC().Format(time.RFC3339)
+	base := execwrap.Event{TS: ts, Harness: "claude-code", Family: "go-build", RawBytes: 4 * mb, EmittedBytes: 4 * mb, Passthrough: execwrap.PassthroughUnrecognized}
+	tests := []struct {
+		name  string
+		tweak func(*execwrap.Event)
+		want  int64
+	}{
+		{"hook row counts whole", func(e *execwrap.Event) { e.Entry = execwrap.EntryHook }, 4 * mb},
+		{"direct row naming a harness is left out", func(e *execwrap.Event) { e.Entry = execwrap.EntryDirect }, 0},
+		{"post-run row counts what the harness would show", func(e *execwrap.Event) {
+			e.Entry = execwrap.EntryPostToolUse
+			e.Limit = execwrap.OutputLimit{InlineBytes: 1000, OverflowBytes: 2000}
+		}, 2000},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			e := base
+			tc.tweak(&e)
+			var got int64
+			for _, f := range uncutFacts([]execwrap.Event{e}, time.Time{}) {
+				for _, fam := range f.Families {
+					got += fam.Bytes
+				}
+			}
+			if got != tc.want {
+				t.Errorf("bytes = %d, want %d", got, tc.want)
+			}
+		})
 	}
 }

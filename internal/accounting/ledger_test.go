@@ -66,13 +66,13 @@ func TestLedgerLine(t *testing.T) {
 		want  string
 	}{
 		{name: "zero", l: Ledger{CompactorEstimate: tokencalib.Calibration{}.Label()}, scope: Scope{Kind: ScopeDays, Days: 7},
-			want: "Token ledger (last 7 days): 0 cut by the compactor (estimate: saved bytes / 4, not calibrated)"},
+			want: "Token ledger (last 7 days): 0 cut by the compactor, all harnesses and direct runs (estimate: saved bytes / 4, not calibrated)"},
 		{name: "calibrated", l: Ledger{CompactorSaved: 45_000, CompactorEstimate: tokencalib.Calibration{BytesPerToken: 2.2, Steps: 412}.Label()},
 			scope: Scope{Kind: ScopeDays, Days: 7},
-			want:  "Token ledger (last 7 days): 45k cut by the compactor (calibrated: 2.2 bytes/token on 412 of your steps)"},
+			want:  "Token ledger (last 7 days): 45k cut by the compactor, all harnesses and direct runs (calibrated: 2.2 bytes/token on 412 of your steps)"},
 		{name: "compactor", l: Ledger{CompactorSaved: 45_000, CompactorEstimate: tokencalib.Calibration{}.Label()},
 			scope: Scope{Kind: ScopeAll},
-			want:  "Token ledger (retained log): 45k cut by the compactor (estimate: saved bytes / 4, not calibrated)"},
+			want:  "Token ledger (retained log): 45k cut by the compactor, all harnesses and direct runs (estimate: saved bytes / 4, not calibrated)"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -90,7 +90,7 @@ func TestCompactorScopeLine(t *testing.T) {
 	got := CompactorScopeLine(Compactor{
 		Commands: 2, Compacted: 1, RawBytes: 4400, SavedBytes: 4000, RetrievedBytes: 200,
 	}, Scope{Kind: ScopeDays, Days: 30})
-	want := "Compactor (last 30 days, all harnesses): 91% (3.9 KiB of 4.3 KiB) net cut, 2 runs, 1 compacted · 200 B read back (use `downshift report` for per-harness)"
+	want := "Compactor (last 30 days, all harnesses, direct runs included): 91% (3.9 KiB of 4.3 KiB) net cut, 2 runs, 1 compacted · 200 B read back (use `downshift report` for per-harness)"
 	if got != want {
 		t.Errorf("CompactorScopeLine =\n %q\nwant:\n %q", got, want)
 	}
