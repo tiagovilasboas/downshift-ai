@@ -52,8 +52,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.1
+## New in v0.33.2
 
+- **Steering counted once, on every harness (`#437`)**: the installed steering block is subtracted once per harness and session, not on every SessionStart firing, and harnesses with no SessionStart hook (Codex, OpenCode, Antigravity, KiroCrew) log it on the first hook event of a session.
+- **Costs with no row are named (`#437`)**: `report` and `stats` say when Downshift's MCP was used and no MCP-result or fixed-context cost was ever logged, and the read-back share is of the cut the Net line uses.
 - **Fixed context counted (`#435`)**: the instructions and tool definitions Downshift's MCP server adds, and the steering block setup installs, are subtracted from net savings once per session.
 - **Scripted runs measured as one call (`#432`)**: direct runs of one harness logged in the same second are one shell output under the harness limit, not one limit per run; on the author's log the direct runs' net went from 1,098,806 B to 362,451 B.
 - **Context over the default netted (`#428`-`#431`)**: a run that put more in context than the harness default would have is subtracted; direct runs are inside the headline; the report says since when each added cost is logged.
@@ -92,7 +94,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.1.md)
+[v0.33.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.2.md)
 
 ## New in v0.25.0
 

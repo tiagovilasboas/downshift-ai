@@ -52,8 +52,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.1
+## Novo na v0.33.2
 
+- **Steering contado uma vez, em todo harness (`#437`)**: o bloco de steering instalado sai da economia uma vez por harness e sessão, não a cada disparo do SessionStart, e harnesses sem hook de SessionStart (Codex, OpenCode, Antigravity, KiroCrew) registram no primeiro evento de hook da sessão.
+- **Custo sem linha é avisado (`#437`)**: o `report` e o `stats` dizem quando o MCP do Downshift foi usado e nenhum custo de resultado de MCP ou de contexto fixo foi registrado, e a fatia de releitura é sobre o corte que a linha do líquido usa.
 - **Contexto fixo contado (`#435`)**: as instruções e definições de ferramentas do servidor MCP do Downshift e o bloco de steering que o setup instala saem da economia líquida, uma vez por sessão.
 - **Execuções em script medidas como uma chamada (`#432`)**: execuções diretas de um harness no mesmo segundo são uma saída de shell sob o limite do harness, não um limite por execução; no log do autor o líquido das execuções diretas foi de 1.098.806 B para 362.451 B.
 - **Contexto acima do padrão descontado (`#428`-`#431`)**: uma execução que pôs no contexto mais do que o padrão do harness mostraria é descontada; execuções diretas entram no total; o relatório diz desde quando cada custo é registrado.
@@ -92,7 +94,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.1](../releases/v0.33.1.md)
+[Notas da v0.33.2](../releases/v0.33.2.md)
 
 ## Novo na v0.25.0
 
