@@ -1,6 +1,6 @@
 ---
 name: downshift-orchestrator
-description: Playbook for the lead session when delegating to subagents or choosing a spawn's model and effort. Also when the user says "downshift full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", or "downshift shift <squad>" (security, quality, core, leadership).
+description: Lead playbook for delegating and picking a spawn's model and effort. Triggers "downshift full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", "downshift shift <squad>".
 triggers:
   - downshift full-power
   - downshift shift

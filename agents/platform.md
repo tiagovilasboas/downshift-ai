@@ -1,6 +1,6 @@
 ---
 name: platform
-description: "Backend infrastructure, DevOps, CI/CD, databases, and reliability"
+description: "Infrastructure, DevOps, CI/CD, databases, reliability"
 domain: leadership
 mode: read
 default_tier: mid

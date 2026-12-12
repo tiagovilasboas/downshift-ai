@@ -21,6 +21,11 @@ import (
 // session holding the instructions' byte count (no text, no path); the hook
 // reads the file of its own session. No file means no MCP server in that
 // session, and nothing is charged.
+//
+// A stamp written by a release build also holds the writing binary's version
+// after the size ("897 v0.33.8"), so doctor can tell a server still running an
+// older binary (checkMCPServerVersions). A stamp with no version was written by
+// a dev build or by a release that predates this field.
 
 // mcpStampDirName is the stamps' directory under the state dir.
 const mcpStampDirName = "mcp-instructions"
@@ -53,11 +58,17 @@ func stampMCPInstructions(client string, n int) {
 	if err != nil {
 		return
 	}
-	_ = writeMCPStamp(dir, harness, session, n, time.Now())
+	_ = writeMCPStampV(dir, harness, session, n, writerVersion(), time.Now())
 }
 
-// writeMCPStamp writes the stamp atomically and prunes stale ones.
+// writeMCPStamp writes a stamp with no version.
 func writeMCPStamp(dir, harness, session string, n int, now time.Time) error {
+	return writeMCPStampV(dir, harness, session, n, "", now)
+}
+
+// writeMCPStampV writes the stamp atomically and prunes stale ones. version is
+// recorded only when it is a plain version string.
+func writeMCPStampV(dir, harness, session string, n int, version string, now time.Time) error {
 	name := mcpStampName(harness, session)
 	if name == "" || n <= 0 || n > mcpStampMaxBytes {
 		return nil
@@ -70,7 +81,11 @@ func writeMCPStamp(dir, harness, session string, n int, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	_, werr := tmp.WriteString(strconv.Itoa(n))
+	body := strconv.Itoa(n)
+	if saneStampVersion(version) {
+		body += " " + version
+	}
+	_, werr := tmp.WriteString(body)
 	cerr := tmp.Close()
 	if werr != nil || cerr != nil {
 		_ = os.Remove(tmp.Name())
@@ -114,20 +129,6 @@ func readMCPStamp(dir, harness, session string) int {
 	return n
 }
 
-// stampSize is the size held in the stamp at path, 0 when it is missing or
-// not a sane number. It never touches the file.
-func stampSize(path string) int {
-	data, err := os.ReadFile(path)
-	if err != nil || len(data) > 16 {
-		return 0
-	}
-	n, err := strconv.Atoi(strings.TrimSpace(string(data)))
-	if err != nil || n <= 0 || n > mcpStampMaxBytes {
-		return 0
-	}
-	return n
-}
-
 // newestMCPStamp is the size in the most recently written or read stamp of a
 // harness, 0 when none. It never touches a file.
 func newestMCPStamp(dir, harness string) int {
@@ -147,27 +148,6 @@ func newestMCPStamp(dir, harness string) int {
 		}
 		if n := stampSize(filepath.Join(dir, e.Name())); n > 0 {
 			best, at = n, info.ModTime()
-		}
-	}
-	return best
-}
-
-// maxMCPStamp is the largest stamped size of a harness over its kept stamps:
-// the MCP size the missing-cost estimate uses. 0 when none. A report reads
-// it, so it refreshes no stamp.
-func maxMCPStamp(dir, harness string) int {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return 0
-	}
-	best := 0
-	for _, e := range entries {
-		session, ok := strings.CutPrefix(e.Name(), harness+".")
-		if !ok || mcpStampName(harness, session) == "" {
-			continue
-		}
-		if n := stampSize(filepath.Join(dir, e.Name())); n > best {
-			best = n
 		}
 	}
 	return best
