@@ -9,11 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.8] - 2026-12-12
+
 ### Added
-- The "No row yet" note names the harnesses that owe the fixed context (`fixed_context_owed_by` in JSON), so rows on one harness are not reported as missing everywhere.
 
 - `report` opens with one headline line (and a `headline` object in `--json`): net tokens and bytes for the window, the share of post-run cuts verified against the transcript, and the not-yet-logged own-context estimate.
 - `report`, `stats` and `export` accept `--days 7` and `--since 2w` (space form) as well as `--days=7`.
+
+### Changed
+
+- Next steps: the `[tier=small]` delegation step says its gain is quota (rate-limit units), not tokens; the deny-unused-tools step names the sessions observed and how to re-allow a tool; the unused-MCP step says how to enable it again. The missing-cost note says when most of the estimate comes from sessions logged by an older Downshift (`missing_cost_older_bytes`), which shrinks as they leave the window.
+- The "No row yet" note names the harnesses that owe the fixed context (`fixed_context_owed_by` in JSON), so rows on one harness are not reported as missing everywhere.
+- Codex and OpenCode subagent context loads are documented from their source (harness matrix); no new per-spawn charge, as a child may already be charged as its own session.
 
 ## [0.33.7] - 2026-12-12
 
