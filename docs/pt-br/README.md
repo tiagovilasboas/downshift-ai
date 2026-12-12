@@ -52,8 +52,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.6
+## Novo na v0.33.7
 
+- **Contexto fixo cobrado de novo após `/clear` e compactação (`#451`)**: no Claude Code, quando o SessionStart dispara com `clear` ou `compact`, o steering, a listagem de skills e agentes e as instruções do MCP do Downshift são cobrados mais uma vez, nunca duas se o id da sessão mudou.
+- **Texto dos hooks no Codex descontado (`#451`)**: `additionalContext` e o stderr de um bloqueio chegam ao modelo do Codex (lido no código-fonte dele), então agora são descontados.
 - **Corte só conta quando entregue (`#449`)**: o corte do pós-execução só vai para o log quando a resposta do hook chega ao harness; uma substituição que o harness não recebeu conta como nenhum corte.
 - **Custo próprio estimado por sessão (`#448`)**: cada sessão só é coberta pela própria linha de contexto fixo, e a listagem das skills e agentes entra na conta. O teste de MCP do `doctor` não grava mais custos, e o `doctor` mostra o uso de disco do Downshift.
 - **"Steps you followed" e nome do programa mais robustos (`#448`)**: nenhum ganho a partir de um "antes" velho ou de uma semana calma; scripts do usuário e valores de opções de wrappers não chegam ao log.
@@ -108,7 +110,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.6](../releases/v0.33.6.md)
+[Notas da v0.33.7](../releases/v0.33.7.md)
 
 ## Novo na v0.25.0
 

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.7] - 2026-12-12
+
 ### Fixed
 
 - On Codex, hook text that reaches the model is now netted: `additionalContext` and stderr on a block (read in openai/codex `codex-rs/hooks/src/events/pre_tool_use.rs`). Before, Codex declared no context channel and counted 0. Subagent reloads stay uncharged until verified.
