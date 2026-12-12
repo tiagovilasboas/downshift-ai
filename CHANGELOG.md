@@ -10,16 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- The "No row yet" note names the harnesses that owe the fixed context (`fixed_context_owed_by` in JSON), so rows on one harness are not reported as missing everywhere.
 
-- `report` opens with one headline line (and a `headline` object in `--json`): net tokens and bytes for the window, the share of post-run cuts verified against the transcript, and the not-yet-logged own-context estimate.
 - `doctor` has an `mcp servers` row: it warns when a Downshift MCP server still in use was started by an older binary than the installed one (read from the instructions stamps, which now also hold the writing release's version), with the fix "restart the harness sessions so their MCP servers run the new binary".
 - The missing-cost estimate gains an "MCP results" part when Downshift's MCP server answered but the log has no `added_mcp` row: sized only from the measured `mcp_tool` bytes, the calls with no logged byte count named as unsized (`missing_cost_unsized`), never guessed or subtracted.
-- `report`, `stats` and `export` accept `--days 7` and `--since 2w` (space form) as well as `--days=7`.
 
 ### Changed
 
 - Shorter skill, agent and command descriptions, with every trigger phrase kept: the plugin's listing, which Claude Code pays in every session and again after `/clear`, drops from 5,268 to 3,134 bytes (-40%). A test caps a fresh install's listing (setup skills plus plugin, now 4,081 bytes) at 4,490.
+
+## [0.33.8] - 2026-12-12
+
+### Added
+
+- `report` opens with one headline line (and a `headline` object in `--json`): net tokens and bytes for the window, the share of post-run cuts verified against the transcript, and the not-yet-logged own-context estimate.
+- `report`, `stats` and `export` accept `--days 7` and `--since 2w` (space form) as well as `--days=7`.
+
+### Changed
+
+- Next steps: the `[tier=small]` delegation step says its gain is quota (rate-limit units), not tokens; the deny-unused-tools step names the sessions observed and how to re-allow a tool; the unused-MCP step says how to enable it again. The missing-cost note says when most of the estimate comes from sessions logged by an older Downshift (`missing_cost_older_bytes`), which shrinks as they leave the window.
+- The "No row yet" note names the harnesses that owe the fixed context (`fixed_context_owed_by` in JSON), so rows on one harness are not reported as missing everywhere.
+- Codex and OpenCode subagent context loads are documented from their source (harness matrix); no new per-spawn charge, as a child may already be charged as its own session.
 
 ## [0.33.7] - 2026-12-12
 
