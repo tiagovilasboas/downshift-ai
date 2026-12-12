@@ -52,8 +52,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.8
+## New in v0.33.9
 
+- **40% shorter listing (`#456`)**: Downshift's skill, agent and command descriptions, which Claude Code lists in every session and again after `/clear`, went from 5,268 to 3,134 bytes; every trigger phrase is kept.
+- **`doctor` flags older MCP servers (`#456`)**: a server still in use that an older Downshift started does not log its results; `doctor` names it and says to restart the sessions. The missing-cost estimate now includes MCP results.
 - **One net line at the top of `report` (`#454`)**: net tokens for the window, the share of post-run cuts verified against the transcript, and the own-context estimate not yet subtracted. `--days 7` and `--since 2w` now work with a space.
 - **Honest Next steps (`#454`)**: the delegation step says its gain is quota, not tokens; the tool and MCP steps say how to undo them; the missing-cost note says when it comes from sessions an older Downshift logged, and the "No row yet" note names the harness.
 - **Fixed context charged again after `/clear` and compaction (`#451`)**: on Claude Code, when SessionStart fires with `clear` or `compact`, Downshift's steering, skill and agent listing and MCP instructions are charged once more, never twice if the session id changed.
@@ -112,7 +114,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.8 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.8.md)
+[v0.33.9 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.9.md)
 
 ## New in v0.25.0
 
