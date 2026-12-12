@@ -58,6 +58,9 @@ type DataQuality struct {
 	// AddedNeverLogged lists the added-context kinds with no row in the log
 	// although the log shows the cost exists (AddedNeverLogged).
 	AddedNeverLogged []string `json:"added_never_logged,omitempty"`
+	// FixedContextOwedBy names the harnesses behind a fixed-context entry of
+	// AddedNeverLogged (FixedContextOwedBy); empty when MCP use alone raised it.
+	FixedContextOwedBy []string `json:"fixed_context_owed_by,omitempty"`
 	// HookWriters is, per hook-written entry class, the newest Downshift
 	// version seen on its rows in the last 24 h (WriterVersionsOf).
 	HookWriters map[string]string `json:"hook_writers,omitempty"`

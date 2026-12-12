@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The "No row yet" note names the harnesses that owe the fixed context (`fixed_context_owed_by` in JSON), so rows on one harness are not reported as missing everywhere.
 
 - `report` opens with one headline line (and a `headline` object in `--json`): net tokens and bytes for the window, the share of post-run cuts verified against the transcript, and the not-yet-logged own-context estimate.
 - `report`, `stats` and `export` accept `--days 7` and `--since 2w` (space form) as well as `--days=7`.
