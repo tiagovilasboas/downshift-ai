@@ -50,8 +50,11 @@ func (v execView) withHonorChecked(evs []execwrap.Event, days int) execView {
 		since = v.now.Add(-time.Duration(days) * 24 * time.Hour)
 	}
 	fresh := accounting.HonorVerdictsOf(evs, since, v.now)
-	_ = accounting.SaveHonorCache(fresh, evs) // best effort: a failed write only leaves the fast surfaces unchecked
-	v.Honor = accounting.HonorStateOf(accounting.ScopeExec(evs, v.scope, v.now), fresh)
+	// The state reads the merged cache, not fresh: a final verdict kept from an
+	// earlier check keeps its time, so every surface says the same true date.
+	// A failed write only leaves the fast surfaces unchecked.
+	merged := accounting.StoreHonorVerdicts(fresh, evs)
+	v.Honor = accounting.HonorStateOf(accounting.ScopeExec(evs, v.scope, v.now), merged)
 	return v
 }
 

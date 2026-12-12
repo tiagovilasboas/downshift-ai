@@ -61,3 +61,42 @@ func TestKeepFinalVerdicts(t *testing.T) {
 		t.Fatal("input changed")
 	}
 }
+
+// The date every surface prints is the time the verdict was computed: a final
+// verdict the report kept from an earlier check keeps that check's time, and
+// only a verdict the report really recomputed carries the report's time.
+func TestMergedHonorStateDate(t *testing.T) {
+	old := time.Date(2026, 12, 10, 10, 19, 0, 0, time.UTC)
+	now := time.Date(2026, 12, 12, 10, 46, 0, 0, time.UTC)
+	h, u, nt := execwrap.HonorHonored, execwrap.HonorUnverified, execwrap.HonorNoTranscript
+	cases := []struct {
+		name          string
+		cached, fresh string
+		wantAt        time.Time
+	}{
+		{"reuses a final verdict", h, nt, old},
+		{"final verdict stands over another", h, u, old},
+		{"recomputes an unverified one", u, h, now},
+		{"first check", "", h, now},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			row := cutRow(now, time.Hour, "k")
+			cache := HonorVerdictCache{}
+			if c.cached != "" {
+				row.Honor = c.cached
+				cache = HonorVerdictsOf([]execwrap.Event{row}, time.Time{}, old)
+			}
+			row.Honor = c.fresh
+			rows := []execwrap.Event{row}
+			merged := mergeHonorCache(cache, HonorVerdictsOf(rows, time.Time{}, now), rows)
+			// The report shows the verdict the cache keeps; the fast surfaces read it back.
+			rows = KeepFinalVerdicts(rows, cache)
+			report := HonorStateOf(rows, merged)
+			_, fast := ApplyCachedHonor([]execwrap.Event{cutRow(now, time.Hour, "k")}, merged, Scope{}, now)
+			if !report.At.Equal(c.wantAt) || !fast.At.Equal(c.wantAt) {
+				t.Errorf("report At %v, fast At %v, want %v", report.At, fast.At, c.wantAt)
+			}
+		})
+	}
+}
