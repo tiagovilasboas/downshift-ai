@@ -337,12 +337,15 @@ block, the listing and the MCP server's instructions enter it again. On a harnes
 declares `HookContextCaps.ReloadsContextOnClear` (claude-code today: SessionStart fires
 again with source `clear` or `compact`, per the hooks guide), that SessionStart charges
 them once more (`logFixedContextReload`): one `added_fixed_context` row each, with
-`scope: clear` or `scope: compact` (the listing row keeps `part: listing`). The MCP row
-uses the session's own stamp, or the harness's newest stamp when the session has none,
-since the server keeps the session id it started with. Claude Code's docs do not say
-whether `/clear` keeps the session id, so the same call claims the session's
-once-per-session marker: with a new id, its first ordinary hook charges nothing for the
-same rebuild. Other harnesses compute nothing extra and stay once per session. The MCP
+`scope: clear` or `scope: compact` (the listing row keeps `part: listing`). Claude Code
+re-sends the MCP instructions after a rebuild (owner transcripts, 2.1.328: an
+`mcp_instructions_delta` follows 424 of 427 compactions). A compaction keeps the session
+id (verified in the same transcripts), so its MCP row uses the session's own stamp only.
+`/clear` starts a new id (verified in the 2.1.328 binary) while the MCP server keeps the
+id it started with, so a clear's MCP row falls back to the harness's newest stamp when
+the new id has none (inferred to be the cleared session's; a compaction after a `/clear`
+charges no MCP bytes). The same call claims the session's once-per-session marker: with
+a new id, its first ordinary hook charges nothing for the same rebuild. Other harnesses compute nothing extra and stay once per session. The MCP
 tool definitions are not charged again (the stamp holds the instructions only), and the
 missing-cost estimate counts these rows as covering their session, so a new id after
 `/clear` is not reported as owed. The dedupe is an empty marker per

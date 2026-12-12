@@ -29,12 +29,11 @@ var reloadScopes = map[string]string{
 // installed steering block, the listing (ListsSkillDescriptions) and the MCP
 // server's instructions when a stamp exists, each its own added_fixed_context
 // row with Scope clear or compact. Only a harness that declares
-// ReloadsContextOnClear is charged. The session id the payload carries may be
-// new (the docs do not say whether /clear keeps it), so the MCP size falls
-// back to the harness's newest stamp, and the session's once-per-session
-// marker is claimed here: the first ordinary hook of a new id then charges
-// nothing for the same rebuild. Bytes, harness and session hash only. It
-// fails open: any error logs nothing.
+// ReloadsContextOnClear is charged. /clear starts a new session id (see
+// reloadMCPBytes), so the session's once-per-session marker is claimed here:
+// the first ordinary hook of the new id then charges nothing for the same
+// rebuild. Bytes, harness and session hash only. It fails open: any error
+// logs nothing.
 func logFixedContextReload(harness, sessionHash, source string) {
 	defer func() { _ = recover() }()
 	scope := reloadScopes[source]
@@ -54,7 +53,7 @@ func logFixedContextReload(harness, sessionHash, source string) {
 	}
 	steer := setup.InstalledSteeringBytes(home, harness)
 	listing := installedListingBytes(home, harness)
-	mcp := reloadMCPBytes(harness, sessionHash)
+	mcp := reloadMCPBytes(harness, sessionHash, source)
 	if steer+listing+mcp <= 0 {
 		return
 	}
@@ -81,14 +80,30 @@ func logFixedContextReload(harness, sessionHash, source string) {
 }
 
 // reloadMCPBytes is the instructions size Downshift's MCP server stamped for
-// this session, or the harness's newest stamp when the session has none (the
-// server keeps the id it started with). 0 when no stamp exists.
-func reloadMCPBytes(harness, sessionHash string) int {
+// this session; 0 when no stamp exists. Claude Code re-sends the MCP server
+// instructions after a rebuild (verified, owner transcripts, Claude Code
+// 2.1.328: an mcp_instructions_delta re-adding them follows 424 of 427
+// compact_boundary records, with downshift among the added names in 414).
+//
+// compact keeps the session id (verified, same transcripts: the turns on
+// both sides of all 427 boundaries share it), so only the session's own stamp
+// counts: borrowing another session's could charge up to its whole size for
+// a session whose server never stamped.
+//
+// clear starts a new id (verified in the 2.1.328 binary: the /clear path
+// calls regenerateSessionId and resets CLAUDE_CODE_SESSION_ID only in its own
+// process; it reconnects no MCP server but the IDE one). The Downshift server
+// thus keeps the old id and its stamp stays under it, so the new id has none
+// and clear falls back to the harness's newest stamp (inferred to be the
+// cleared session's, or one of the same build; no /clear in the transcripts
+// confirms it end to end). A compaction after a /clear has no own stamp and
+// charges no MCP bytes: doubt stays on not over-charging.
+func reloadMCPBytes(harness, sessionHash, source string) int {
 	dir, err := paths.Join(mcpStampDirName)
 	if err != nil {
 		return 0
 	}
-	if n := readMCPStamp(dir, harness, sessionHash); n > 0 {
+	if n := readMCPStamp(dir, harness, sessionHash); n > 0 || source != "clear" {
 		return n
 	}
 	return newestMCPStamp(dir, harness)

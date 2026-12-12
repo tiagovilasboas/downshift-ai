@@ -104,7 +104,19 @@ func SaveHonorCache(fresh HonorVerdictCache, logRows []execwrap.Event) error {
 	return saveHonorCacheAt(path, fresh, logRows)
 }
 
-func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.Event) error {
+// StoreHonorVerdicts merges fresh into the cache file (best effort) and returns
+// the merged cache: the one the fast surfaces will read, so the report states
+// the check time from it and not from fresh, whose times are all "now" even
+// for the final verdicts the cache kept.
+func StoreHonorVerdicts(fresh HonorVerdictCache, logRows []execwrap.Event) HonorVerdictCache {
+	merged := mergeHonorCache(LoadHonorCache(), fresh, logRows)
+	_ = SaveHonorCache(fresh, logRows)
+	return merged
+}
+
+// mergeHonorCache keeps the cached verdicts of rows still in the log and lays
+// fresh over them by mergeVerdict.
+func mergeHonorCache(cached, fresh HonorVerdictCache, logRows []execwrap.Event) HonorVerdictCache {
 	live := map[string]bool{}
 	for _, ev := range logRows {
 		if isPostRunCut(ev) {
@@ -112,7 +124,7 @@ func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.E
 		}
 	}
 	merged := HonorVerdictCache{}
-	for k, v := range loadHonorCacheAt(path) {
+	for k, v := range cached {
 		if live[k] {
 			merged[k] = v
 		}
@@ -122,6 +134,11 @@ func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.E
 			merged[k] = mergeVerdict(merged[k], v)
 		}
 	}
+	return merged
+}
+
+func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.Event) error {
+	merged := mergeHonorCache(loadHonorCacheAt(path), fresh, logRows)
 	raw, err := json.Marshal(honorCacheFile{Version: honorCacheVersion, Rows: merged})
 	if err != nil {
 		return err

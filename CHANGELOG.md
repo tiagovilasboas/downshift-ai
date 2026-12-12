@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `report` now states the post-run check date from the verdicts actually kept (a final verdict reused from an earlier check keeps that check's time), so it matches `stats`, `session` and `export` instead of overstating freshness.
+- A compaction on Claude Code charges the MCP server instructions again only from the session's own stamp, never from another session's newest one; `/clear`, which starts a new session id, keeps the fallback.
+
 ## [0.33.9] - 2026-12-12
 
 ### Added
