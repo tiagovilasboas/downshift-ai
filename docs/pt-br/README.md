@@ -52,8 +52,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.7
+## Novo na v0.33.8
 
+- **Uma linha de líquido no topo do `report` (`#454`)**: tokens líquidos da janela, a parcela dos cortes conferida no transcript e a estimativa de custo próprio ainda não descontada. `--days 7` e `--since 2w` agora funcionam com espaço.
+- **Next steps honestos (`#454`)**: o passo de delegação diz que o ganho é cota, não token; os passos de ferramentas e MCP dizem como desfazer; a nota de custo faltante diz quando vem de sessões gravadas por um Downshift antigo, e o aviso "No row yet" nomeia a harness.
 - **Contexto fixo cobrado de novo após `/clear` e compactação (`#451`)**: no Claude Code, quando o SessionStart dispara com `clear` ou `compact`, o steering, a listagem de skills e agentes e as instruções do MCP do Downshift são cobrados mais uma vez, nunca duas se o id da sessão mudou.
 - **Texto dos hooks no Codex descontado (`#451`)**: `additionalContext` e o stderr de um bloqueio chegam ao modelo do Codex (lido no código-fonte dele), então agora são descontados.
 - **Corte só conta quando entregue (`#449`)**: o corte do pós-execução só vai para o log quando a resposta do hook chega ao harness; uma substituição que o harness não recebeu conta como nenhum corte.
@@ -110,7 +112,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.7](../releases/v0.33.7.md)
+[Notas da v0.33.8](../releases/v0.33.8.md)
 
 ## Novo na v0.25.0
 
