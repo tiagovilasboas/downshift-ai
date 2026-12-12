@@ -17,6 +17,9 @@ import (
 // tables a chat renders. Per harness, never summed; no money.
 func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	fmt.Fprintf(w, "# Downshift report (%s)\n\n", scope)
+	if line := out.Headline.Line(); line != "" {
+		fmt.Fprintf(w, "**%s**\n\n", line)
+	}
 	fmt.Fprintf(w, "_%s_\n\n", reportBuildLine(out.Version, out.Commit))
 	printReportHead(w, out)
 	printNextStepsMarkdown(w, out)

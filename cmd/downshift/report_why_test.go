@@ -135,9 +135,14 @@ func TestReport_TokensPerHarnessKeepsColumnsApart(t *testing.T) {
 	}
 	// The per-family detail breaks the same figure down by family; outside it,
 	// the per-harness figure appears once.
+	// The headline line at the top repeats the net by design.
 	outside := text
+	if strings.HasPrefix(outside, "Net saved, ") {
+		_, outside, _ = strings.Cut(outside, "\n")
+		text = outside
+	}
 	if i, j := strings.Index(text, "COMPACTION DETAIL PER HARNESS"), strings.Index(text, "WHY SPAWNS CHANGED"); i >= 0 && j > i {
-		outside = text[:i] + text[j:]
+		outside = outside[:i] + outside[j:]
 	}
 	if n := strings.Count(outside, readout.ShortTokens(1000)); n != 1 {
 		t.Errorf("the Compactor tokens of claude-code (%s) must be printed once, found %d:\n%s", readout.ShortTokens(1000), n, text)

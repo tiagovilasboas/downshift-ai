@@ -1,3 +1,5 @@
+Net saved, retained log, since 2026-10-01: 1.0k tokens (3.9 KiB)
+
 downshift dev
 
 COMPACTION SAVINGS PER HARNESS (retained log, since 2026-10-01; tokens kept out of the context, one row per harness; the COMPACTOR line below adds every row, direct runs included)

@@ -28,7 +28,7 @@ func runStats(args []string) int {
 	export, recalibrate := false, false
 	byHarness := false
 	daysSet, sinceSet := false, false
-	for _, arg := range args {
+	for _, arg := range joinValueFlags(args, "--days", "--since") {
 		switch {
 		case arg == "--export":
 			export = true

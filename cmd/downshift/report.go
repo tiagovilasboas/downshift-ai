@@ -31,6 +31,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	}
 	days := defaultReportDays
 	asJSON, asText := false, false
+	args = joinValueFlags(args, "--days", "--since")
 	var periods periodsRequest
 	daily, history, daysSet, sinceSet := false, false, false, false
 	for _, arg := range args {
@@ -116,6 +117,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		fillReportNextSteps(&data, events, execEvents, days, home, cache)
 		cache.disk.save(time.Now())
 	}
+	data.Headline = buildReportHeadline(data)
 
 	if styledReportWanted && !asJSON && !asText {
 		if err := showStyledReport(styledReportData(data, events, days, scope)); err == nil {
@@ -140,6 +142,9 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// The Compactor leads: it runs on every harness and OS with no
 	// model-rewrite channel, so it carries no platform risk. Per harness, in
 	// tokens, from the same exec-log rows the routing table reuses below.
+	if line := data.Headline.Line(); line != "" {
+		fmt.Fprintf(stdout, "%s\n\n", line)
+	}
 	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
 	printSummaryText(stdout, data.Summary, scope)
 	printAddedNotes(stdout, data.DataQuality, "%s\n\n")
@@ -181,6 +186,8 @@ type reportOut struct {
 	// DataQuality says how far the totals can be trusted: the honor check state
 	// and the completeness of the log read.
 	DataQuality accounting.DataQuality `json:"data_quality"`
+	// Headline is the one-line net answer printed first; absent without a Compactor run.
+	Headline *reportHeadline `json:"headline,omitempty"`
 	// Version and Commit name the binary that built the report, the same
 	// values `downshift version` prints.
 	Version string `json:"version"`

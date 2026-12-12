@@ -23,7 +23,7 @@ import (
 // store dump), which is a different concern and stays as it is.
 func runExport(args []string, stdout, stderr io.Writer) int {
 	days := defaultReportDays
-	for _, arg := range args {
+	for _, arg := range joinValueFlags(args, "--days") {
 		switch {
 		case strings.HasPrefix(arg, "--days="):
 			n, err := strconv.ParseFloat(strings.TrimPrefix(arg, "--days="), 64)

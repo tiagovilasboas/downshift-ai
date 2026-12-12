@@ -4,6 +4,7 @@
 package accounting
 
 import (
+	"sort"
 	"strings"
 	"time"
 
@@ -64,18 +65,45 @@ func AddedNeverLoggedWith(evs []execwrap.Event, scope Scope, now time.Time, stee
 			hooked[ev.Harness] = true
 		}
 	}
-	steering := false
-	for h := range hooked {
-		if !fixedFor[h] && steeringInstalled != nil && steeringInstalled(h) {
-			steering = true
-		}
-	}
+	steering := len(owedFixedHarnesses(hooked, fixedFor, steeringInstalled)) > 0
 	var out []string
 	for _, k := range neverLoggedLabels {
 		if (k.kind == execwrap.EntryAddedFixedContext && steering) || (mcpUsed && !logged[k.kind]) {
 			out = append(out, k.kind)
 		}
 	}
+	return out
+}
+
+// FixedContextOwedBy names the harnesses whose hooked sessions in scope owe
+// the fixed context with no added_fixed_context row for that harness at all
+// (the steering half of AddedNeverLoggedWith), sorted. The note names them so a
+// reader with rows on one harness is not told the whole kind is missing.
+func FixedContextOwedBy(evs []execwrap.Event, scope Scope, now time.Time, steeringInstalled func(harness string) bool) []string {
+	fixedFor := map[string]bool{}
+	hooked := map[string]bool{}
+	for _, ev := range evs {
+		if ev.Passthrough == execwrap.PassthroughAdded && ev.Entry == execwrap.EntryAddedFixedContext {
+			fixedFor[ev.Harness] = true
+		}
+		if !inScopeRow(ev, scope, now) {
+			continue
+		}
+		if (ev.Entry == execwrap.EntryHook || ev.Entry == execwrap.EntryPostToolUse) && ev.Session != "" && ev.Harness != "" {
+			hooked[ev.Harness] = true
+		}
+	}
+	return owedFixedHarnesses(hooked, fixedFor, steeringInstalled)
+}
+
+func owedFixedHarnesses(hooked, fixedFor map[string]bool, steeringInstalled func(harness string) bool) []string {
+	var out []string
+	for h := range hooked {
+		if !fixedFor[h] && steeringInstalled != nil && steeringInstalled(h) {
+			out = append(out, h)
+		}
+	}
+	sort.Strings(out)
 	return out
 }
 
@@ -93,11 +121,21 @@ func inScopeRow(ev execwrap.Event, scope Scope, now time.Time) bool {
 
 // AddedNeverLoggedNote is the sentence for AddedNeverLogged, "" for none.
 func AddedNeverLoggedNote(kinds []string) string {
+	return addedNeverLoggedNoteFor(kinds, nil)
+}
+
+// addedNeverLoggedNoteFor is AddedNeverLoggedNote naming, after "fixed
+// context", the harnesses that owe it (FixedContextOwedBy) when known.
+func addedNeverLoggedNoteFor(kinds, fixedOwedBy []string) string {
 	var names []string
 	for _, kind := range kinds {
 		for _, k := range neverLoggedLabels {
 			if k.kind == kind {
-				names = append(names, k.label)
+				label := k.label
+				if kind == execwrap.EntryAddedFixedContext && len(fixedOwedBy) > 0 {
+					label += " (" + strings.Join(fixedOwedBy, ", ") + ")"
+				}
+				names = append(names, label)
 			}
 		}
 	}
@@ -114,13 +152,13 @@ func (q DataQuality) AddedNotes() []string {
 	if n := AddedLoggedFromNote(q.AddedLoggedFrom); n != "" {
 		out = append(out, n)
 	}
-	if n := AddedNeverLoggedNote(q.AddedNeverLogged); n != "" {
+	if n := addedNeverLoggedNoteFor(q.AddedNeverLogged, q.FixedContextOwedBy); n != "" {
 		out = append(out, n)
 	}
 	if q.HookWriterNote != "" {
 		out = append(out, q.HookWriterNote)
 	}
-	if n := MissingCostNote(MissingCost{UpperBytes: q.MissingCostUpperBytes, Parts: q.MissingCostParts}); n != "" {
+	if n := MissingCostNote(MissingCost{UpperBytes: q.MissingCostUpperBytes, Parts: q.MissingCostParts, OlderBytes: q.MissingCostOlderBytes}); n != "" {
 		out = append(out, n)
 	}
 	return out

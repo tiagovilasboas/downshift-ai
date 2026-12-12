@@ -11,6 +11,14 @@
     },
     "window": "retained log, since 2026-10-01"
   },
+  "headline": {
+    "window": "retained log, since 2026-10-01",
+    "net_tokens": 1000,
+    "net_bytes": 4000,
+    "unverified_bytes": 0,
+    "not_found_bytes": 0,
+    "missing_cost_estimate_bytes": 0
+  },
   "version": "dev",
   "days": 0,
   "routed": {

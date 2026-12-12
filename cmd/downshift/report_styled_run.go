@@ -23,7 +23,7 @@ func wantsStyledReport(args []string) bool {
 	if len(args) == 0 || args[0] != "report" {
 		return false
 	}
-	for _, a := range args[1:] {
+	for _, a := range joinValueFlags(args[1:], "--days", "--since") {
 		if !strings.HasPrefix(a, "--days=") && !strings.HasPrefix(a, "--since=") && a != "--plain" {
 			return false
 		}
