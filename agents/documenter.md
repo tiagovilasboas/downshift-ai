@@ -1,6 +1,6 @@
 ---
 name: documenter
-description: "Technical writing, README, API docs, guides, and editorial review"
+description: "Technical writing: README, API docs, guides, editorial review"
 domain: support
 mode: write
 default_tier: mid

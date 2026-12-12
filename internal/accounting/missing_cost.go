@@ -33,6 +33,9 @@ type FixedSizes struct {
 	ReloadsPerSpawn func(harness string) (steering, mcp bool)
 	// Spawns is the count of spawns let through in scope, per harness.
 	Spawns map[string]int
+	// MCPCalls is the plan and delegate calls Downshift's MCP server recorded
+	// in scope (MCPCallsInScope); their result sizes are not logged.
+	MCPCalls int
 }
 
 // MissingCost is the estimate of Downshift's own fixed context the log holds
@@ -45,6 +48,9 @@ type MissingCost struct {
 	// OlderBytes is the part of UpperBytes owed by sessions an older
 	// Downshift logged (olderSessions): they can never get rows.
 	OlderBytes int64
+	// Unsized names costs the estimate knows exist but cannot size (the log
+	// holds no byte count): never put in UpperBytes, never guessed.
+	Unsized []string
 }
 
 // MissingCostUpper estimates the fixed context missing from the net once a
@@ -63,7 +69,9 @@ type MissingCost struct {
 // An estimate, not a bound: it assumes every session and spawn had the MCP
 // server (overstates), but sizes the MCP part by its stamped instructions
 // without the tool definitions and sees only sessions with a hook row
-// (understates). Zero and no parts when not flagged or nothing is owed.
+// (understates). The MCP results part (mcpResultsOwed) holds only the bytes
+// the log measured; the rest is named in Unsized. Zero and no parts when not
+// flagged or nothing is owed.
 func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged bool, sz FixedSizes) MissingCost {
 	if !flagged {
 		return MissingCost{}
@@ -125,7 +133,14 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 			parts[partMCP] = parts[partMCP] || (reM && mcp > 0)
 		}
 	}
-	for _, p := range []string{partSteering, partListing, partMCP} {
+	if sized, calls, owed := mcpResultsOwed(evs, scope, now, sz.MCPCalls); owed {
+		out.UpperBytes += sized
+		parts[partMCPResults] = true
+		if calls > 0 {
+			out.Unsized = append(out.Unsized, unsizedMCPResults(calls))
+		}
+	}
+	for _, p := range []string{partSteering, partListing, partMCP, partMCPResults} {
 		if parts[p] {
 			out.Parts = append(out.Parts, p)
 		}
@@ -147,11 +162,17 @@ func sizeOf(f func(string) int, h string) int64 {
 // MissingCostNote is the one sentence for the estimate, "" for none.
 func MissingCostNote(m MissingCost) string {
 	if m.UpperBytes <= 0 {
-		return ""
+		if len(m.Unsized) == 0 {
+			return ""
+		}
+		return "Not sized: " + strings.Join(m.Unsized, ", ") + " (no byte count is logged); the measured net may be lower by their size, which is not subtracted."
 	}
 	note := "Estimated: the measured net may be ~" + FormatBytes(m.UpperBytes) +
 		" lower once Downshift's own context is logged here (" + strings.Join(m.Parts, ", ") +
 		": not yet logged); an estimate, not subtracted from the measured net."
+	if len(m.Unsized) > 0 {
+		note += " Not in that figure (no byte count is logged): " + strings.Join(m.Unsized, ", ") + "."
+	}
 	switch {
 	case m.OlderBytes*2 > m.UpperBytes:
 		note += " Most of it is from sessions logged by an older Downshift, which can never get these rows; it shrinks as they leave the window."

@@ -1,6 +1,6 @@
 ---
 name: harness-engineer
-description: Plan and split multi-step agent work with Downshift. Use when the user names Downshift and asks how to split or parallelize subagent tasks, or why delegated work is not getting a smaller model.
+description: Plan and split multi-step agent work with Downshift; parallelize subagents.
 ---
 
 # Harness engineer (basic)

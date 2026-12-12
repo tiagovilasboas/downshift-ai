@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: "Code review, test strategy, quality gates, and verification evidence"
+description: "Code review, test strategy, quality gates, verification evidence"
 domain: quality
 mode: read
 default_tier: mid

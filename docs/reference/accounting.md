@@ -496,6 +496,16 @@ check fires when the log has no `added_mcp` row but telemetry shows plan or dele
 in scope. The cmd edge reads the sizes and counts, only when a check fires; accounting
 reads no home or setup.
 
+The estimate also holds an "MCP results" part (`mcpResultsOwed`) when Downshift's MCP
+server answered in scope (an `mcp_tool` row, or plan and delegate calls in telemetry) and
+the log holds no `added_mcp` row at all, for example because the servers still run a
+binary that predates that row (`downshift doctor` names them in its `mcp servers` row).
+Its bytes are only what the log measured: the emitted bytes of the `mcp_tool` rows in
+scope. The plan and delegate calls carry no byte count and the other tools (`providers`,
+`apply`, `status`) record nothing, so those results are named, not sized: `Unsized` in
+the code, `data_quality.missing_cost_unsized` in JSON, and a "Not in that figure" clause in
+the note. No number is invented, and none of it is subtracted from the measured net.
+
 ### The window label
 
 A scope with no day limit (`--days=0`) covers the retained log: the rotated generations

@@ -1,6 +1,6 @@
 ---
 name: downshift-effort
-description: Advice for the orchestrator on matching reasoning and verification effort to what a task puts at risk. Use when deciding how hard to think, how much to check, or what effort to give a subagent, with Downshift installed.
+description: Match reasoning and verification effort, incl. a subagent's, to task risk, with Downshift installed.
 ---
 
 # Effort follows the stakes

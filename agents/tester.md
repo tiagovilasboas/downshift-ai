@@ -1,6 +1,6 @@
 ---
 name: tester
-description: "Test runner and coverage analyst: runs test suites, reports coverage, identifies gaps, suggests test cases. Does not write tests (that's coder's job)."
+description: "Test runner and coverage analyst; runs suites, reports gaps. Does not write tests."
 domain: quality
 mode: read
 default_tier: small

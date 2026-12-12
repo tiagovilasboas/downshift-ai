@@ -166,3 +166,23 @@ func TestInstalledListingBytesDefaultClaudeCode(t *testing.T) {
 	}
 	t.Logf("claude-code listing: setup skills %d bytes, plugin %d bytes", setupOnly, plugin)
 }
+
+// listingBudget caps what a fresh claude-code install (setup's skills plus the
+// plugin) lists in every session. It is the measured size plus about 10%: a
+// longer description or a new item must earn its bytes here.
+const listingBudget = 4490
+
+func TestInstalledListingBytesStaysUnderBudget(t *testing.T) {
+	home := t.TempDir()
+	installOwnedSkills(t, home)
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	activatePlugin(t, home, root, true)
+	got := InstalledListingBytes(home, "claude-code")
+	t.Logf("fresh claude-code listing: %d bytes (budget %d)", got, listingBudget)
+	if got > listingBudget {
+		t.Fatalf("listing = %d bytes, over the %d budget", got, listingBudget)
+	}
+}

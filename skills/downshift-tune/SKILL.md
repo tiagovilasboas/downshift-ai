@@ -1,6 +1,6 @@
 ---
 name: downshift-tune
-description: Tune session tokens and quota, evidence first, one change at a time (routing, fixed context, tool output, project policy). Use only when the user names Downshift or asks to cut subagent tokens, context or quota where `downshift doctor` runs. Asks before writing outside the repo.
+description: Tune session tokens and quota, evidence first. Only when the user names Downshift or asks to cut subagent tokens or context.
 ---
 
 # Downshift tune
