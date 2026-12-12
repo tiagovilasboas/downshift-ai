@@ -46,7 +46,7 @@ func unusedToolsStep(f UnusedToolsFact) (NextStep, bool) {
 	gain, unit, basis, kind := perTurnSize(f.Tokens, f.Chars)
 	return NextStep{
 		ID: StepDenyUnusedTools, Harness: f.Harness,
-		Title:   fmt.Sprintf("%s: deny the %s no session called in %d sessions", f.Harness, stepPlural(f.Tools, "built-in tool"), f.Sessions),
+		Title:   fmt.Sprintf("%s: deny the %s no session called in %d sessions observed; if a task later needs one, re-allow it by removing it from the permissions deny list in the harness settings (the command has no undo)", f.Harness, stepPlural(f.Tools, "built-in tool"), f.Sessions),
 		Command: DenyUnusedCommand, Gain: gain, Unit: unit, Basis: basis, Kind: kind, Tokens: f.Tokens,
 		Evidence: ToolsDenyEvidence, Estimate: f.Tokens > 0,
 	}, true
@@ -59,7 +59,7 @@ func unusedMCPStep(f UnusedMCPFact) (NextStep, bool) {
 	gain, unit, basis, kind := perTurnSize(f.Tokens, f.Chars)
 	return NextStep{
 		ID: StepUnusedMCP, Harness: f.Harness,
-		Title: fmt.Sprintf("%s: the MCP server `%s` was loaded in %s and called in none; disable or defer it in the harness's MCP settings (Downshift does not do this for you)",
+		Title: fmt.Sprintf("%s: the MCP server `%s` was loaded in %s and called in none; disable or defer it in the harness's MCP settings (Downshift does not do this for you); if a task later needs it, enable it again there",
 			f.Harness, f.Server, stepPlural(f.Sessions, "session")),
 		Gain: gain, Unit: unit, Basis: basis, Kind: kind, Tokens: f.Tokens, Estimate: f.Tokens > 0,
 	}, true
@@ -91,7 +91,7 @@ func mainWorkStep(f MainWorkFact) (NextStep, bool) {
 	}
 	return NextStep{
 		ID: StepMainWork, Harness: f.Harness,
-		Title: fmt.Sprintf("%s: the main session made %d read/search/shell calls on a frontier model; delegate that work to a subagent whose prompt starts with `[tier=small]`",
+		Title: fmt.Sprintf("%s: the main session made %d read/search/shell calls on a frontier model; delegate that work to a subagent whose prompt starts with `[tier=small]`; the gain is quota (rate-limit units), not tokens",
 			f.Harness, f.Frontier),
 		Gain: fmt.Sprintf("%d calls, %s; token saving not measured: delegating moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost", f.Frontier, BasisMeasured),
 		Unit: "calls", Basis: BasisMeasured, Kind: KindQuota,

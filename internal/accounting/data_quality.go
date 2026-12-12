@@ -70,6 +70,9 @@ type DataQuality struct {
 	MissingCostUpperBytes int64 `json:"missing_cost_upper_bytes,omitempty"`
 	// MissingCostParts names what that bound covers.
 	MissingCostParts []string `json:"missing_cost_parts,omitempty"`
+	// MissingCostOlderBytes is the part of that estimate owed by sessions an
+	// older Downshift logged: they can never get rows.
+	MissingCostOlderBytes int64 `json:"missing_cost_older_bytes,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }

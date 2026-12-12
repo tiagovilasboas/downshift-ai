@@ -65,7 +65,7 @@ func (v execView) Quality(window string) accounting.DataQuality {
 	q.HookWriterNote = wv.Note()
 	if flagged := len(q.AddedNeverLogged) > 0 || wv.Older || wv.Unversioned; flagged {
 		m := accounting.MissingCostUpper(v.Events, v.scope, v.now, flagged, missingCostSizes(v.scope, v.now))
-		q.MissingCostUpperBytes, q.MissingCostParts = m.UpperBytes, m.Parts
+		q.MissingCostUpperBytes, q.MissingCostParts, q.MissingCostOlderBytes = m.UpperBytes, m.Parts, m.OlderBytes
 	}
 	q.Notes = append(q.Notes, q.AddedNotes()...)
 	return q

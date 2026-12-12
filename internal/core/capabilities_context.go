@@ -76,9 +76,20 @@ var (
 	// codexHookContext: PreToolUse additionalContext is collected into
 	// additional_contexts_for_model, and a block (JSON reason or non-empty
 	// stderr) becomes block_reason (openai/codex
-	// codex-rs/hooks/src/events/pre_tool_use.rs, read 2026-12-12). Subagent
-	// reloads are unverified, so nothing is charged per spawn.
+	// codex-rs/hooks/src/events/pre_tool_use.rs, read 2026-12-12). A spawned
+	// agent is its own thread that renders AGENTS.md into its own context
+	// (codex-rs/core session/mod.rs and session/world_state.rs, commit
+	// 640a5d9e2442). Whether its hook events carry its own session id, which
+	// would already charge it once as a session, is not traced; charging per
+	// spawn too could count it twice, so nothing is charged per spawn.
 	codexHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true}
+	// OpenCode declares no HookContextCaps: a child session (parentID) builds
+	// its own instructions from the AGENTS.md files and the instructions of
+	// each MCP server with a tool in its snapshot (anomalyco/opencode
+	// packages/core/src/session/context.ts and mcp/instructions.ts, commit
+	// ea5c26909). The spawn already names the child session, so its steering
+	// is charged once as that session's row; the MCP instructions cannot be
+	// sized, as no OpenCode MCP session variable is known to stamp them.
 	// kiroCrewHookContext: the preToolUse contract is exit 0 (allow) or exit 2
 	// (block, stderr relayed to the LLM); stdout carries nothing.
 	kiroCrewHookContext = HookContextCaps{HookStderrOnBlock: true}

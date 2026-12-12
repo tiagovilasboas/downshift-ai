@@ -54,3 +54,25 @@ func parseDaysFlag(raw string) (int, error) {
 	}
 	return int(n), nil
 }
+
+// joinValueFlags turns the space form of a value flag ("--days", "7") into the
+// "--days=7" form every parser here reads. A flag with no next argument, or
+// one already written with "=", is left as is.
+func joinValueFlags(args []string, names ...string) []string {
+	out := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		joined := false
+		for _, n := range names {
+			if args[i] == n && i+1 < len(args) {
+				out = append(out, n+"="+args[i+1])
+				i++
+				joined = true
+				break
+			}
+		}
+		if !joined {
+			out = append(out, args[i])
+		}
+	}
+	return out
+}

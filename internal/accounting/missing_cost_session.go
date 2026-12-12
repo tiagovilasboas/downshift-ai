@@ -5,6 +5,7 @@ package accounting
 
 import (
 	"sort"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 )
@@ -46,6 +47,38 @@ func sessionFixedCoverage(evs []execwrap.Event) map[sessionKey]sessionFixedRows 
 			r.main++
 		}
 		out[k] = r
+	}
+	return out
+}
+
+// olderSessions marks the sessions whose last hook row predates the first
+// session fixed-context row of their harness: an older Downshift logged them,
+// so they can never get those rows. With no such row for the harness, none is
+// marked (nothing says when logging began).
+func olderSessions(evs []execwrap.Event) map[sessionKey]bool {
+	first := map[string]time.Time{}
+	last := map[sessionKey]time.Time{}
+	for _, ev := range evs {
+		t, err := time.Parse(time.RFC3339, ev.TS)
+		if err != nil || ev.Harness == "" {
+			continue
+		}
+		if ev.Passthrough == execwrap.PassthroughAdded && ev.Entry == execwrap.EntryAddedFixedContext && sessionScope(ev.Scope) {
+			if f, ok := first[ev.Harness]; !ok || t.Before(f) {
+				first[ev.Harness] = t
+			}
+		}
+		if (ev.Entry == execwrap.EntryHook || ev.Entry == execwrap.EntryPostToolUse) && ev.Session != "" {
+			if k := (sessionKey{ev.Harness, ev.Session}); t.After(last[k]) {
+				last[k] = t
+			}
+		}
+	}
+	out := map[sessionKey]bool{}
+	for k, t := range last {
+		if f, ok := first[k.harness]; ok && t.Before(f) {
+			out[k] = true
+		}
 	}
 	return out
 }

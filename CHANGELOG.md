@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `report` opens with one headline line (and a `headline` object in `--json`): net tokens and bytes for the window, the share of post-run cuts verified against the transcript, and the not-yet-logged own-context estimate.
+- `report`, `stats` and `export` accept `--days 7` and `--since 2w` (space form) as well as `--days=7`.
+
 ## [0.33.7] - 2026-12-12
 
 ### Fixed
