@@ -1,6 +1,6 @@
 ---
 name: security
-description: "Security audit, threat modeling, vulnerability detection, and trust boundaries"
+description: "Security audit, threat modeling, vulnerabilities, trust boundaries"
 domain: security
 mode: read
 default_tier: frontier

@@ -1,6 +1,6 @@
 ---
 name: downshift-audit
-description: Read-only audit of a Downshift install and its fixed agent context. Use when the user names Downshift and asks why it does not rewrite models, whether hooks are wired, or where subagent tokens go.
+description: Read-only audit of a Downshift install; why models are not rewritten, hooks wired, where subagent tokens go.
 ---
 
 # Downshift audit

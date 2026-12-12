@@ -1,6 +1,6 @@
 ---
 name: downshift-squad
-description: Invoke Downshift agent squads. Use when the user says "squad", "time", "convoca", or wants specialized agents. For "downshift full power", "força total" or "downshift shift <squad>", use downshift-orchestrator.
+description: Invoke agent squads on "squad", "time", "convoca". "downshift full power" and "downshift shift" go to downshift-orchestrator.
 ---
 
 # Squad — Downshift Agent Orchestration

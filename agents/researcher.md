@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: "Code analysis and research specialist: understands codebases, finds patterns, traces dependencies, answers architectural questions. Read-only exploration."
+description: "Code research; codebase analysis, patterns, dependency tracing. Read-only."
 domain: core
 mode: read
 default_tier: small

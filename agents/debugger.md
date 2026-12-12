@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: "Debug and E2E test specialist: investigates test failures, flaky tests, E2E issues, and runtime bugs. Expert in test frameworks, browser automation, and failure analysis."
+description: "Debug and E2E specialist; test failures, flaky tests, runtime bugs."
 domain: quality
 mode: read
 default_tier: mid

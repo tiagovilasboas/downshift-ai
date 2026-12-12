@@ -1,6 +1,6 @@
 ---
 name: ai
-description: "AI/LLM architecture, model routing, agent orchestration, and FinOps"
+description: "AI/LLM architecture, model routing, orchestration, FinOps"
 domain: leadership
 mode: read
 default_tier: frontier

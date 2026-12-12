@@ -1,6 +1,6 @@
 ---
 name: coder-back
-description: "Backend specialist: writes clean, tested server-side code in Go/Node/PHP, API contracts, SQLite/MySQL persistence, concurrency, idempotency, and edge security."
+description: "Backend specialist; clean tested server-side code (Go/Node/PHP), API contracts, SQLite/MySQL, concurrency."
 domain: core
 mode: write
 default_tier: mid

@@ -158,7 +158,7 @@ func (q DataQuality) AddedNotes() []string {
 	if q.HookWriterNote != "" {
 		out = append(out, q.HookWriterNote)
 	}
-	if n := MissingCostNote(MissingCost{UpperBytes: q.MissingCostUpperBytes, Parts: q.MissingCostParts, OlderBytes: q.MissingCostOlderBytes}); n != "" {
+	if n := MissingCostNote(MissingCost{UpperBytes: q.MissingCostUpperBytes, Parts: q.MissingCostParts, OlderBytes: q.MissingCostOlderBytes, Unsized: q.MissingCostUnsized}); n != "" {
 		out = append(out, n)
 	}
 	return out

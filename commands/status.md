@@ -1,5 +1,5 @@
 ---
-description: "Session status: subagent tree, routing reasons, pause and resume"
+description: "Session status: subagent tree, routing reasons, pause/resume"
 argument-hint: [--why | --pause | --resume | --json]
 allowed-tools: Bash(downshift session:*)
 ---

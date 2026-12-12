@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "System design, cross-layer architecture, trade-offs, and interfaces"
+description: "System design, cross-layer architecture, trade-offs, interfaces"
 domain: leadership
 mode: read
 default_tier: frontier

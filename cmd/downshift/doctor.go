@@ -222,6 +222,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkFixedContext(rep, env)
 	checkUnusedTools(rep, env)
 	checkLedgerWrites(rep)
+	checkMCPServerVersions(rep, env)
 	checkTokenCalibration(rep, env)
 	checkSecurityAuditSkill(rep, env)
 	checkGateways(rep, env)

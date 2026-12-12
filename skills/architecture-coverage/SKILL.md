@@ -1,10 +1,6 @@
 ---
 name: architecture-coverage
-description: >
-  Fill the architecture coverage inventory before proposing a roadmap phase
-  that touches the Downshift binary. Triggers on: roadmap, architecture, BDI,
-  accounting, compaction, "the whole thing", or any plan with multiple phases.
-  Only applies when the workspace is the Downshift repository.
+description: Fill the coverage inventory before a roadmap phase touching the Downshift binary (roadmap, architecture). Downshift repo only.
 ---
 
 # Architecture coverage — procedure

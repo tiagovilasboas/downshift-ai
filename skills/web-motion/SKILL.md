@@ -1,6 +1,6 @@
 ---
 name: web-motion
-description: Smooth, high-impact web motion on the compositor. Use for web animation, scroll effects, "make it smooth", and agent-swarm or cursor build effects.
+description: Smooth web motion on the compositor; web animation, scroll effects, "make it smooth", swarm cursor effects.
 ---
 
 # Web motion

@@ -1,6 +1,6 @@
 ---
 name: coder
-description: "Full-Stack Integrator: vertical slices, end-to-end integration, and stitching backend APIs with frontend UI components. TDD when appropriate, minimal diffs."
+description: "Full-stack integrator; vertical slices, backend-to-UI integration. TDD, minimal diffs."
 domain: core
 mode: write
 default_tier: mid

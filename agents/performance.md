@@ -1,6 +1,6 @@
 ---
 name: performance
-description: "Performance analysis specialist: profiles code, identifies bottlenecks, analyzes complexity, suggests optimizations. Read-only analysis."
+description: "Performance analysis; profiling, bottlenecks, complexity. Read-only."
 domain: performance
 mode: read
 default_tier: small

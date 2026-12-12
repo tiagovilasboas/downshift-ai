@@ -76,6 +76,8 @@ type DataQuality struct {
 	// MissingCostOlderBytes is the part of that estimate owed by sessions an
 	// older Downshift logged: they can never get rows.
 	MissingCostOlderBytes int64 `json:"missing_cost_older_bytes,omitempty"`
+	// MissingCostUnsized names costs the estimate knows exist but cannot size.
+	MissingCostUnsized []string `json:"missing_cost_unsized,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }

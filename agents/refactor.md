@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: "Refactoring specialist: improves code structure without changing behavior. Renames, extracts, simplifies, removes duplication. Preserves tests."
+description: "Refactoring without changing behavior; rename, extract, simplify, dedupe."
 domain: core
 mode: write
 default_tier: mid

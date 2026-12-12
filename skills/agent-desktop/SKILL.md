@@ -1,10 +1,6 @@
 ---
 name: agent-desktop
-description: >
-  Operate a desktop app through its accessibility tree instead of screenshots.
-  Use when the task is computer use, operating, driving or clicking a desktop
-  or native app, GUI automation, or taking a screenshot of an app. Not for
-  browsers or web pages.
+description: Drive a desktop or native app via its accessibility tree, not screenshots (computer use, GUI automation). Not browsers.
 ---
 
 # agent-desktop

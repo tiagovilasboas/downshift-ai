@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `doctor` has an `mcp servers` row: it warns when a Downshift MCP server still in use was started by an older binary than the installed one (read from the instructions stamps, which now also hold the writing release's version), with the fix "restart the harness sessions so their MCP servers run the new binary".
+- The missing-cost estimate gains an "MCP results" part when Downshift's MCP server answered but the log has no `added_mcp` row: sized only from the measured `mcp_tool` bytes, the calls with no logged byte count named as unsized (`missing_cost_unsized`), never guessed or subtracted.
+
+### Changed
+
+- Shorter skill, agent and command descriptions, with every trigger phrase kept: the plugin's listing, which Claude Code pays in every session and again after `/clear`, drops from 5,268 to 3,134 bytes (-40%). A test caps a fresh install's listing (setup skills plus plugin, now 4,081 bytes) at 4,490.
+
 ## [0.33.8] - 2026-12-12
 
 ### Added

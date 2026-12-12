@@ -34,6 +34,7 @@ func missingCostSizes(scope accounting.Scope, now time.Time) accounting.FixedSiz
 	}
 	if events, err := telemetry.ReadEvents(); err == nil {
 		sz.Spawns = accounting.SpawnsByHarness(events, scope, now)
+		sz.MCPCalls = accounting.MCPCallsInScope(events, scope, now)
 	}
 	return sz
 }

@@ -1,6 +1,6 @@
 ---
 name: coder-front
-description: "Frontend and visual swarm specialist: React 19, Next.js, Tailwind 4, DOM and WAAPI motion, Swapo-style agent swarm visual effects (cursors, neon lasers, Tour Pill, particles), offline PWA, accessibility, and bundle budget."
+description: "Frontend and visual swarm specialist; React, Next.js, Tailwind, WAAPI motion, PWA, accessibility."
 domain: core
 mode: write
 default_tier: mid

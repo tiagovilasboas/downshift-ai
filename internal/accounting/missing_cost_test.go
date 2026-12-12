@@ -180,3 +180,55 @@ func TestSpawnsByHarness(t *testing.T) {
 		}
 	}
 }
+
+// The MCP results part: owed when the MCP server answered in scope and the
+// log has no added_mcp row; sized only by measured mcp_tool bytes, the calls
+// without a byte count named as unsized, never guessed.
+func TestMissingCostMCPResults(t *testing.T) {
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	ts := now.Add(-time.Hour).Format(time.RFC3339)
+	old := now.Add(-30 * 24 * time.Hour).Format(time.RFC3339)
+	days := Scope{Kind: ScopeDays, Days: 7}
+	tool := func(at string, emitted int64) execwrap.Event {
+		return execwrap.Event{TS: at, Entry: execwrap.EntryMCPTool, Harness: "unknown", EmittedBytes: emitted}
+	}
+	added := execwrap.Event{TS: ts, Passthrough: execwrap.PassthroughAdded, Entry: execwrap.EntryAddedMCP, Harness: "claude-code", AddedBytes: 100}
+	cases := []struct {
+		name      string
+		evs       []execwrap.Event
+		calls     int
+		flagged   bool
+		wantBytes int64
+		wantParts []string
+		wantUnsiz []string
+	}{
+		{"calls only: named, unsized, no bytes invented", nil, 4, true, 0, []string{"MCP results"}, []string{"MCP results of 4 plan or delegate calls"}},
+		{"one call", nil, 1, true, 0, []string{"MCP results"}, []string{"MCP results of 1 plan or delegate call"}},
+		{"mcp_tool rows are sized by their emitted bytes", []execwrap.Event{tool(ts, 700), tool(ts, 300), tool(old, 9000)}, 0, true, 1000, []string{"MCP results"}, nil},
+		{"rows and calls: sized part plus unsized calls", []execwrap.Event{tool(ts, 700)}, 2, true, 700, []string{"MCP results"}, []string{"MCP results of 2 plan or delegate calls"}},
+		{"an added_mcp row anywhere: nothing owed", []execwrap.Event{added}, 3, true, 0, nil, nil},
+		{"no evidence", nil, 0, true, 0, nil, nil},
+		{"not flagged", nil, 3, false, 0, nil, nil},
+	}
+	for _, c := range cases {
+		got := MissingCostUpper(c.evs, days, now, c.flagged, FixedSizes{MCPCalls: c.calls})
+		if got.UpperBytes != c.wantBytes || !reflect.DeepEqual(got.Parts, c.wantParts) || !reflect.DeepEqual(got.Unsized, c.wantUnsiz) {
+			t.Errorf("%s: got %d %v %v, want %d %v %v", c.name, got.UpperBytes, got.Parts, got.Unsized, c.wantBytes, c.wantParts, c.wantUnsiz)
+		}
+	}
+}
+
+func TestMissingCostNoteUnsized(t *testing.T) {
+	only := MissingCostNote(MissingCost{Parts: []string{"MCP results"}, Unsized: []string{"MCP results of 4 plan or delegate calls"}})
+	for _, s := range []string{"Not sized", "4 plan or delegate calls", "not subtracted"} {
+		if !strings.Contains(only, s) {
+			t.Errorf("unsized-only note %q lacks %q", only, s)
+		}
+	}
+	both := MissingCostNote(MissingCost{UpperBytes: 2048, Parts: []string{"steering", "MCP results"}, Unsized: []string{"MCP results of 2 plan or delegate calls"}})
+	for _, s := range []string{"~2.0 KiB", "steering, MCP results", "Not in that figure", "2 plan or delegate calls"} {
+		if !strings.Contains(both, s) {
+			t.Errorf("note %q lacks %q", both, s)
+		}
+	}
+}
