@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.9] - 2026-12-12
+
 ### Added
 
 - `doctor` has an `mcp servers` row: it warns when a Downshift MCP server still in use was started by an older binary than the installed one (read from the instructions stamps, which now also hold the writing release's version), with the fix "restart the harness sessions so their MCP servers run the new binary".

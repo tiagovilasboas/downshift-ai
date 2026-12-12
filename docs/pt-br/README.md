@@ -52,8 +52,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.8
+## Novo na v0.33.9
 
+- **Listagem 40% menor (`#456`)**: as descrições das skills, agentes e comandos do Downshift, que o Claude Code lista em toda sessão e de novo após `/clear`, caíram de 5.268 para 3.134 bytes, com todas as frases de gatilho mantidas.
+- **`doctor` aponta servidores MCP antigos (`#456`)**: um servidor ainda em uso iniciado por um Downshift antigo não registra seus resultados; o `doctor` o nomeia e pede para reiniciar as sessões. A estimativa de custo faltante agora inclui os resultados do MCP.
 - **Uma linha de líquido no topo do `report` (`#454`)**: tokens líquidos da janela, a parcela dos cortes conferida no transcript e a estimativa de custo próprio ainda não descontada. `--days 7` e `--since 2w` agora funcionam com espaço.
 - **Next steps honestos (`#454`)**: o passo de delegação diz que o ganho é cota, não token; os passos de ferramentas e MCP dizem como desfazer; a nota de custo faltante diz quando vem de sessões gravadas por um Downshift antigo, e o aviso "No row yet" nomeia a harness.
 - **Contexto fixo cobrado de novo após `/clear` e compactação (`#451`)**: no Claude Code, quando o SessionStart dispara com `clear` ou `compact`, o steering, a listagem de skills e agentes e as instruções do MCP do Downshift são cobrados mais uma vez, nunca duas se o id da sessão mudou.
@@ -112,7 +114,7 @@ downshift update
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
 - **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.8](../releases/v0.33.8.md)
+[Notas da v0.33.9](../releases/v0.33.9.md)
 
 ## Novo na v0.25.0
 
