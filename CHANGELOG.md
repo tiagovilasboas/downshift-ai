@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.10] - 2026-12-12
+
 ### Fixed
 
 - `report` now states the post-run check date from the verdicts actually kept (a final verdict reused from an earlier check keeps that check's time), so it matches `stats`, `session` and `export` instead of overstating freshness.

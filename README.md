@@ -52,14 +52,14 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.9
+## New in v0.33.10
 
+- **Same check date everywhere, safer compaction charge (`#458`)**: `report` dates the transcript check from the verdicts it kept, so it matches `stats`, `session` and `export`; after a compaction, MCP instructions are charged again only from the session's own stamp, never another session's.
 - **40% shorter listing (`#456`)**: Downshift's skill, agent and command descriptions, which Claude Code lists in every session and again after `/clear`, went from 5,268 to 3,134 bytes; every trigger phrase is kept.
 - **`doctor` flags older MCP servers (`#456`)**: a server still in use that an older Downshift started does not log its results; `doctor` names it and says to restart the sessions. The missing-cost estimate now includes MCP results.
 - **One net line at the top of `report` (`#454`)**: net tokens for the window, the share of post-run cuts verified against the transcript, and the own-context estimate not yet subtracted. `--days 7` and `--since 2w` now work with a space.
 - **Honest Next steps (`#454`)**: the delegation step says its gain is quota, not tokens; the tool and MCP steps say how to undo them; the missing-cost note says when it comes from sessions an older Downshift logged, and the "No row yet" note names the harness.
 - **Fixed context charged again after `/clear` and compaction (`#451`)**: on Claude Code, when SessionStart fires with `clear` or `compact`, Downshift's steering, skill and agent listing and MCP instructions are charged once more, never twice if the session id changed.
-- **Codex hook text netted (`#451`)**: `additionalContext` and stderr on a block reach Codex's model (read in its source), so they are now subtracted.
 - **Cuts count only when delivered (`#449`)**: a post-run cut is logged once the hook's answer reaches the harness; a replacement the harness never got counts as no cut.
 - **Missing-cost estimate per session (`#448`)**: each session is covered only by its own fixed-context row, and the skill and agent listing is included. `doctor`'s MCP probe no longer logs costs, and `doctor` shows Downshift's disk use.
 - **Sturdier "Steps you followed" and program names (`#448`)**: no gain from a stale before or a quiet week; user scripts and wrapper-flag values never reach the log.
@@ -114,7 +114,7 @@ downshift update
 - **A lean, bilingual agents pane (`#337`)**: about 20 rows instead of about 100, in English or Brazilian Portuguese; Details holds the rest, and `downshift report` the full report.
 - **Head-to-head** ([bench-proof](scripts/bench-proof/README.md), 2026-12-04): on 50 offline commands Downshift cut 98.7% of the bytes and kept 46 of 46 failure lines; rtk 1.1.0 cut 6.6% and kept 30. Most of the bytes are one 3 MB log that rtk passes through whole.
 
-[v0.33.9 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.9.md)
+[v0.33.10 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.10.md)
 
 ## New in v0.25.0
 
