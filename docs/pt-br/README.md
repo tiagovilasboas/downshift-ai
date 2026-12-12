@@ -12,7 +12,7 @@ Agentes de programação com IA gastam boa parte do contexto com logs de teste, 
 
 Funciona com harnesses de programação, incluindo Claude Code e Codex CLI; as capacidades de integração e os modelos disponíveis variam por harness e sessão.
 
-[Comece aqui](#comece-aqui) · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md)
+[Comece aqui](#comece-aqui) · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md) · [Site](https://downshift-ai.app/pt-br/)
 
 [English](../../README.md) · [Português (Brasil)](README.md)
 
@@ -338,11 +338,11 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 
 ## Perguntas frequentes
 
-**Como reduzir o consumo de tokens no Claude Code, no Codex ou no Cursor?** Instale o Downshift e rode `downshift setup`. A saída dos comandos suportados é compactada antes de entrar na janela de contexto, e cada subagente roda no modelo escolhido para ele, dentro da sua política. No Claude Code a reescrita é automática; nos outros, o agente roda `downshift compact -- <comando>`. Confira seus números com `downshift session` e `downshift report`.
+**Como reduzir o consumo de tokens no Claude Code, no Codex ou no Cursor?** Instale o Downshift e rode `downshift setup`. A saída dos comandos suportados é compactada antes de entrar na janela de contexto, e cada subagente roda no modelo escolhido para ele, dentro da sua política. No Claude Code a reescrita é automática; nos outros, o agente roda `downshift compact -- <comando>`. Confira seus números com `downshift session` e `downshift report`. [Guia](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/)
 
 **Subagentes do Claude Code gastam meu limite de uso mais rápido?** Podem gastar. Cada subagente começa com um contexto novo e faz as próprias requisições, que contam no mesmo limite da conversa principal, e roda no seu modelo principal, a menos que algo defina outro. Coloque os subagentes de rotina num modelo menor: `downshift policy init` grava um perfil `explore` que manda o Explore para o tier pequeno. [Guia](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/)
 
-**O Downshift economiza meu limite de uso do Claude Code?** Ainda não foi medido. O Downshift mostra os tokens que rodaram abaixo do modelo da sessão e os bytes que a compactação removeu. Como um plano converte tokens nos limites de 5 horas e semanal não é público, então não afirmamos economia de limite.
+**O Downshift economiza meu limite de uso do Claude Code?** Ainda não foi medido. O Downshift mostra os tokens que rodaram abaixo do modelo da sessão e os bytes que a compactação removeu. Como um plano converte tokens nos limites de 5 horas e semanal não é público, então não afirmamos economia de limite. [Guia](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/)
 
 **O roteamento de subagentes quebra o cache de prompt?** Não. A escolha vale para o subagente inteiro, não para turnos da sessão principal, que mantém um único modelo durante toda a conversa.
 
@@ -376,6 +376,8 @@ A estrutura abaixo detalha cada etapa do ciclo de vida da requisição, combinan
 ## Documentação e comunidade
 
 [Início rápido](../guides/quickstart.md) · [Referência de CLI](../reference/cli.md) · [Arquitetura](../design/architecture.md) · [English](../../README.md) · [Artigo: como economizar tokens no Claude Code](https://dev.to/tiagovilasboas/como-economizar-tokens-no-claude-code-conheca-o-downshift-4f0m)
+
+Guias no site: [Limite de uso do Claude Code](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/) · [Limite semanal](https://downshift-ai.app/pt-br/guias/limite-semanal-claude-code/) · [Subagentes e o limite de uso](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/) · [Limite de uso do Codex](https://downshift-ai.app/pt-br/guias/limite-de-uso-codex/) · [Economizar tokens](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/) · [Todos os guias](https://downshift-ai.app/pt-br/guias/)
 
 Encontrou um problema ou quer contribuir? Leia o [guia de contribuição](../../CONTRIBUTING.md) ou [abra uma issue](https://github.com/tiagovilasboas/downshift-ai/issues).
 
