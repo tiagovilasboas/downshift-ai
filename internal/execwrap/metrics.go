@@ -131,8 +131,8 @@ type Event struct {
 	// (Result.NoteBytes, kind EntryAddedCompactorNote). Bytes only, never the
 	// text. NetSavedBytes subtracts it, so it is a cost against the savings.
 	AddedBytes int64 `json:"added_bytes,omitempty"`
-	// Scope is ScopeSpawn on an added row charged per subagent spawn, and
-	// empty everywhere else (a once-per-session or once-per-process row).
+	// Scope is ScopeSpawn on a per-spawn added row, ScopeClear/ScopeCompact on a
+	// fixed-context row charged again for a rebuilt context, else empty.
 	Scope string `json:"scope,omitempty"`
 	// Part is PartListing on the added_fixed_context row of the skill, agent
 	// and command listing; empty on every other row. A label, never text.

@@ -28,6 +28,11 @@ func TestMissingCostUpper(t *testing.T) {
 		ev.Part = execwrap.PartListing
 		return ev
 	}
+	clearListing := func(h, s string) execwrap.Event {
+		ev := fixed(h, s, execwrap.ScopeClear, 300)
+		ev.Part = execwrap.PartListing
+		return ev
+	}
 	sizes := func(spawns map[string]int) FixedSizes {
 		return FixedSizes{
 			Steering:        func(h string) int { return map[string]int{"claude-code": 1000, "codex": 400}[h] },
@@ -85,6 +90,13 @@ func TestMissingCostUpper(t *testing.T) {
 			fixed("claude-code", "a", "", 900), listingRow("claude-code", "a")}, true, full(nil), 0, nil},
 		{"listing row of another session", []execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000),
 			fixed("claude-code", "a", "", 900), listingRow("claude-code", "b")}, true, full(nil), 300, []string{"skill and agent listing"}},
+		{"new id after /clear: its clear rows cover it", []execwrap.Event{hook("claude-code", "b", ts), fixed("claude-code", "b", execwrap.ScopeClear, 1000),
+			fixed("claude-code", "b", execwrap.ScopeClear, 900), clearListing("claude-code", "b")}, true, full(nil), 0, nil},
+		{"rebuild rows on a covered session owe nothing more", []execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000),
+			fixed("claude-code", "a", "", 900), listingRow("claude-code", "a"), fixed("claude-code", "a", execwrap.ScopeCompact, 1000),
+			fixed("claude-code", "a", execwrap.ScopeClear, 1000)}, true, full(nil), 0, nil},
+		{"rebuild rows do not lower the spawn estimate", []execwrap.Event{hook("claude-code", "a", ts), fixed("claude-code", "a", "", 1000),
+			fixed("claude-code", "a", execwrap.ScopeClear, 1900)}, true, sizes(map[string]int{"claude-code": 1}), 1900, []string{"steering", "MCP instructions"}},
 		{"sessions outside the window are not counted",
 			[]execwrap.Event{hook("codex", "a", old)}, true, sizes(nil), 0, nil},
 		{"unknown sizes: nothing estimated", []execwrap.Event{hook("claude-code", "a", ts)}, true,

@@ -31,8 +31,10 @@ const steeringSeenTTL = 30 * 24 * time.Hour
 // execwrap.PartListing) for what the harness lists up front of Downshift's own
 // installed skills, agents and commands, at most once per (harness, session). The SessionStart hook and the shared hook runner both
 // call it, so every harness whose payload carries a session id gets the row
-// on its first event, and a SessionStart that fires again (resume, clear,
-// compact) logs nothing more. No session id (an empty or malformed hash):
+// on its first event, and a SessionStart that fires again (resume, fork)
+// logs nothing more; a rebuild after /clear or a compaction is charged by
+// logFixedContextReload (steering_reload.go), which claims the same marker.
+// No session id (an empty or malformed hash):
 // nothing is logged, because a row that cannot be deduplicated would be
 // counted on every firing. After the first call of a session it costs one
 // stat. It fails open: any error logs nothing and never blocks the hook, and
