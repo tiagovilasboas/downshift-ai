@@ -20,9 +20,11 @@ const (
 type sessionKey struct{ harness, session string }
 
 // sessionFixedRows is what one session logged of its own once-per-session
-// fixed context: main rows (Part and Scope empty: the steering row of the
-// hook and the MCP server's row, which carry the same labels) and whether it
-// has its listing row.
+// fixed context: main rows (Part empty: the steering row of the hook and the
+// MCP server's row, which carry the same labels) and whether it has its
+// listing row. A row charged again after /clear or a compaction (Scope clear
+// or compact) counts too: a session id that is new after /clear gets only
+// those rows, and the marker they claim keeps it from getting any other.
 type sessionFixedRows struct {
 	main    int
 	listing bool
@@ -33,7 +35,7 @@ type sessionFixedRows struct {
 func sessionFixedCoverage(evs []execwrap.Event) map[sessionKey]sessionFixedRows {
 	out := map[sessionKey]sessionFixedRows{}
 	for _, ev := range evs {
-		if ev.Passthrough != execwrap.PassthroughAdded || ev.Entry != execwrap.EntryAddedFixedContext || ev.Scope != "" || ev.Session == "" {
+		if ev.Passthrough != execwrap.PassthroughAdded || ev.Entry != execwrap.EntryAddedFixedContext || !sessionScope(ev.Scope) || ev.Session == "" {
 			continue
 		}
 		k := sessionKey{ev.Harness, ev.Session}
@@ -46,6 +48,13 @@ func sessionFixedCoverage(evs []execwrap.Event) map[sessionKey]sessionFixedRows 
 		out[k] = r
 	}
 	return out
+}
+
+// sessionScope reports whether a fixed-context row of Scope charges the
+// session's own context (once per session, or again for a rebuild), not a
+// subagent's.
+func sessionScope(scope string) bool {
+	return scope == "" || scope == execwrap.ScopeClear || scope == execwrap.ScopeCompact
 }
 
 // sizedPart is one part of the fixed context and its estimated bytes.

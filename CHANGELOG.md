@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Codex, hook text that reaches the model is now netted: `additionalContext` and stderr on a block (read in openai/codex `codex-rs/hooks/src/events/pre_tool_use.rs`). Before, Codex declared no context channel and counted 0. Subagent reloads stay uncharged until verified.
+- On Claude Code, Downshift's own fixed context (steering, skill and agent listing, MCP instructions) is charged again after `/clear` or a compaction, when the harness rebuilds the context: one row each with `scope: clear` or `scope: compact`, written by the SessionStart hook. A new session id after `/clear` is not charged a second time by its first hook, and the missing-cost estimate counts these rows as covering the session.
+
 ## [0.33.6] - 2026-12-11
 
 ### Added

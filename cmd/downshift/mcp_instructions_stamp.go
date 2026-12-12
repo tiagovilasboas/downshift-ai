@@ -128,6 +128,30 @@ func stampSize(path string) int {
 	return n
 }
 
+// newestMCPStamp is the size in the most recently written or read stamp of a
+// harness, 0 when none. It never touches a file.
+func newestMCPStamp(dir, harness string) int {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	best, at := 0, time.Time{}
+	for _, e := range entries {
+		session, ok := strings.CutPrefix(e.Name(), harness+".")
+		if !ok || mcpStampName(harness, session) == "" {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.ModTime().After(at) {
+			continue
+		}
+		if n := stampSize(filepath.Join(dir, e.Name())); n > 0 {
+			best, at = n, info.ModTime()
+		}
+	}
+	return best
+}
+
 // maxMCPStamp is the largest stamped size of a harness over its kept stamps:
 // the MCP size the missing-cost estimate uses. 0 when none. A report reads
 // it, so it refreshes no stamp.

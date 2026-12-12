@@ -39,6 +39,13 @@ type HookContextCaps struct {
 	// server wrote for that session (cmd/downshift/mcp_instructions_stamp.go).
 	// Tool definitions are never charged per spawn. False means not known.
 	SubagentLoadsMCPInstructions bool
+	// ReloadsContextOnClear means the harness fires SessionStart again with
+	// source "clear" or "compact" once it has rebuilt the model's context, so
+	// the steering block, the listing and the MCP server's instructions enter
+	// it again. The SessionStart hook then charges them once more for that
+	// rebuild (cmd/downshift/steering_reload.go). False means not known:
+	// nothing is charged beyond the once-per-session rows.
+	ReloadsContextOnClear bool
 }
 
 var (
@@ -54,13 +61,24 @@ var (
 	// and the Agent tool lists each subagent's description
 	// (code.claude.com/docs/en/sub-agents). A subagent does not inherit the
 	// skills (same page) and has no Agent tool, so the listing is charged per
-	// session, not per spawn.
+	// session, not per spawn. SessionStart fires again with source "clear" or
+	// "compact" after /clear or a compaction (matchers startup|resume|clear|
+	// compact|fork, https://code.claude.com/docs/en/hooks-guide.md), when the
+	// context is rebuilt with the instructions files, the skill listing and the
+	// MCP server instructions.
 	claudeCodeHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true,
-		SubagentLoadsSteering: true, SubagentLoadsMCPInstructions: true, ListsSkillDescriptions: true}
+		SubagentLoadsSteering: true, SubagentLoadsMCPInstructions: true, ListsSkillDescriptions: true,
+		ReloadsContextOnClear: true}
 	// cursorHookContext: agent_message is the message Cursor sends to the agent
 	// (cursor.com/docs/agent/hooks, preToolUse and beforeShellExecution
 	// output); not verified live. Exit 2 is not used by Downshift on Cursor.
 	cursorHookContext = HookContextCaps{HookModelFields: []string{"agent_message"}}
+	// codexHookContext: PreToolUse additionalContext is collected into
+	// additional_contexts_for_model, and a block (JSON reason or non-empty
+	// stderr) becomes block_reason (openai/codex
+	// codex-rs/hooks/src/events/pre_tool_use.rs, read 2026-12-12). Subagent
+	// reloads are unverified, so nothing is charged per spawn.
+	codexHookContext = HookContextCaps{HookModelFields: []string{"additionalContext"}, HookStderrOnBlock: true}
 	// kiroCrewHookContext: the preToolUse contract is exit 0 (allow) or exit 2
 	// (block, stderr relayed to the LLM); stdout carries nothing.
 	kiroCrewHookContext = HookContextCaps{HookStderrOnBlock: true}

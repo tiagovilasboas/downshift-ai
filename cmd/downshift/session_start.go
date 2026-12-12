@@ -36,30 +36,35 @@ func sessionStartInput() io.Reader {
 	return os.Stdin
 }
 
-// sessionStartSessionHash is the hashed session id of a SessionStart payload,
-// or "" when the harness sends none, the payload is not a JSON object or the
-// read fails. Same limits as the other hooks (1 MiB, hookReadTimeout), so a
-// silent stdin never holds the session. A nil in reads nothing.
-func sessionStartSessionHash(in io.Reader) string {
+// sessionStartFields is the hashed session id and the source ("startup",
+// "resume", "clear", "compact", "fork") of a SessionStart payload; either is
+// "" when the harness sends none, the payload is not a JSON object or the read
+// fails. Same limits as the other hooks (1 MiB, hookReadTimeout), so a silent
+// stdin never holds the session. A nil in reads nothing.
+func sessionStartFields(in io.Reader) (session, source string) {
 	if in == nil {
-		return ""
+		return "", ""
 	}
 	const maxPayload = 1 << 20
 	data, err := readHookPayload(in, maxPayload+1)
 	if err != nil || len(data) > maxPayload {
-		return ""
+		return "", ""
 	}
 	var top map[string]json.RawMessage
 	if json.Unmarshal(data, &top) != nil {
-		return ""
+		return "", ""
 	}
 	for _, key := range []string{"session_id", "sessionId", "sessionID"} {
 		var id string
 		if raw, ok := top[key]; ok && json.Unmarshal(raw, &id) == nil && id != "" {
-			return telemetry.HashSessionID(id)
+			session = telemetry.HashSessionID(id)
+			break
 		}
 	}
-	return ""
+	if raw, ok := top["source"]; ok {
+		_ = json.Unmarshal(raw, &source)
+	}
+	return session, source
 }
 
 // runSessionStartFor writes the context line and logs its size as added
@@ -77,10 +82,14 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 		return 0
 	}
 	_, _ = fmt.Fprintln(out, string(b))
-	session := sessionStartSessionHash(in)
+	session, source := sessionStartFields(in)
 	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, session, len(sessionStartContext))
-	// SessionStart fires again on resume, clear and compact: the steering row
-	// is logged once per (harness, session), not once per firing.
+	// After /clear or a compaction the harness rebuilt the context, so the
+	// fixed context is charged again for that rebuild (steering_reload.go); it
+	// also claims the session's marker, so the call below adds nothing more.
+	logFixedContextReload(harness, session, source)
+	// SessionStart fires again on resume and fork too: the steering row is
+	// logged once per (harness, session), not once per firing.
 	logInstalledSteeringOnce(harness, session)
 	// Expired originals leave the disk even when nothing new is stored.
 	sweepStoresIfDue(time.Now())
