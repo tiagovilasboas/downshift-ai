@@ -43,7 +43,8 @@ func runReloadStep(t *testing.T, harness string, s reloadStep) {
 // After /clear or a compaction (SessionStart source clear or compact) the
 // rebuilt context is charged once more, with Scope clear or compact; the
 // next ordinary hook adds nothing, whether the id stayed or changed. Resume
-// and fork add no rebuild row. A harness that does not declare
+// and fork add no rebuild row. A compaction charges MCP bytes only from the
+// session's own stamp. A harness that does not declare
 // ReloadsContextOnClear is charged once per session only.
 func TestFixedContextChargedAgainOnRebuild(t *testing.T) {
 	const mcp = 321
@@ -69,6 +70,10 @@ func TestFixedContextChargedAgainOnRebuild(t *testing.T) {
 			[]reloadStep{{"startup", "a"}, {"compact", "a"}, {"", "a"}, {"compact", "a"}},
 			map[key]int{{"a", "", "", "steer"}: 1, {"a", "", "listing", "listing"}: 1,
 				{"a", "compact", "", "steer"}: 2, {"a", "compact", "", "mcp"}: 2, {"a", "compact", "listing", "listing"}: 2}},
+		{"compact never borrows another session's stamp", "claude-code",
+			[]reloadStep{{"startup", "b"}, {"compact", "b"}, {"", "b"}},
+			map[key]int{{"b", "", "", "steer"}: 1, {"b", "", "listing", "listing"}: 1,
+				{"b", "compact", "", "steer"}: 1, {"b", "compact", "listing", "listing"}: 1}},
 		{"resume and fork rebuild nothing more", "claude-code",
 			[]reloadStep{{"startup", "a"}, {"resume", "a"}, {"", "a"}, {"fork", "c"}, {"", "c"}},
 			map[key]int{{"a", "", "", "steer"}: 1, {"a", "", "listing", "listing"}: 1,
@@ -87,8 +92,9 @@ func TestFixedContextChargedAgainOnRebuild(t *testing.T) {
 			steer := installTestSteering(t, home, tc.harness)
 			installTestSkill(t, home, tc.harness)
 			listing := len("ponytail") + len("smallest change")
-			// The MCP server stamped the first session only: a new id after
-			// /clear falls back to the harness's newest stamp.
+			// The MCP server stamped session "a" only: a new id after /clear
+			// falls back to the harness's newest stamp; a compaction counts
+			// the session's own stamp only.
 			dir, err := paths.Join(mcpStampDirName)
 			if err != nil {
 				t.Fatal(err)
