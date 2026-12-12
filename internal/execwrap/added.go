@@ -36,6 +36,14 @@ const (
 // The once-per-session row of the same entry carries no Scope.
 const ScopeSpawn = "spawn"
 
+// ScopeClear and ScopeCompact are the Scope of an added_fixed_context row
+// charged again because the harness rebuilt the session's context after
+// /clear or a compaction (SessionStart source "clear" or "compact").
+const (
+	ScopeClear   = "clear"
+	ScopeCompact = "compact"
+)
+
 // PartListing is the Part of the added_fixed_context row that charges the
 // name and description the harness lists up front for each skill, agent and
 // command Downshift installed. The steering row of the same session has none.

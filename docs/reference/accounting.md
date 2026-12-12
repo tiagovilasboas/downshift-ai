@@ -328,8 +328,24 @@ Code the agent-trigger block in `~/.claude/CLAUDE.md`, markers included), when i
 there. The steering row is written by one shared function (`logInstalledSteeringOnce`)
 that the SessionStart hook and the shared hook runner both call, so it is logged at most
 once per harness and session: on the first SessionStart or hook event that carries a
-session id. A SessionStart that fires again (resume, clear, compact) adds nothing; rows
-written before this change repeat once per firing. The dedupe is an empty marker per
+session id. A SessionStart that fires again on resume or fork adds nothing: a resume
+continues the same context, whose fixed context is already counted, and a fork carries
+a new session id, which gets its own once-per-session row. Rows written before this
+change repeat once per firing.
+After `/clear` or a compaction the harness rebuilds the model's context, so the steering
+block, the listing and the MCP server's instructions enter it again. On a harness that
+declares `HookContextCaps.ReloadsContextOnClear` (claude-code today: SessionStart fires
+again with source `clear` or `compact`, per the hooks guide), that SessionStart charges
+them once more (`logFixedContextReload`): one `added_fixed_context` row each, with
+`scope: clear` or `scope: compact` (the listing row keeps `part: listing`). The MCP row
+uses the session's own stamp, or the harness's newest stamp when the session has none,
+since the server keeps the session id it started with. Claude Code's docs do not say
+whether `/clear` keeps the session id, so the same call claims the session's
+once-per-session marker: with a new id, its first ordinary hook charges nothing for the
+same rebuild. Other harnesses compute nothing extra and stay once per session. The MCP
+tool definitions are not charged again (the stamp holds the instructions only), and the
+missing-cost estimate counts these rows as covering their session, so a new id after
+`/clear` is not reported as owed. The dedupe is an empty marker per
 (harness, session) under `fixed-context-seen/` in the state directory, named by a digest
 (no id, name or path), pruned after 30 days; a later event costs one stat. An event
 with no session id logs no steering row, since it could not be deduplicated. It covers
