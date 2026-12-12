@@ -60,12 +60,15 @@ func (v execView) Quality(window string) accounting.DataQuality {
 	q := accounting.DataQualityOf(v.Honor, v.Read, window)
 	q.AddedLoggedFrom = accounting.AddedLoggedFrom(v.Events, v.scope, v.now)
 	q.AddedNeverLogged = accounting.AddedNeverLoggedWith(v.Events, v.scope, v.now, steeringInstalled(), mcpCallsEvidence(v.Events, v.scope, v.now))
+	if len(q.AddedNeverLogged) > 0 {
+		q.FixedContextOwedBy = accounting.FixedContextOwedBy(v.Events, v.scope, v.now, steeringInstalled())
+	}
 	wv := accounting.WriterVersionsOf(v.Events, v.now, writerVersion(), compareVersions)
 	q.HookWriters = wv.Newest
 	q.HookWriterNote = wv.Note()
 	if flagged := len(q.AddedNeverLogged) > 0 || wv.Older || wv.Unversioned; flagged {
 		m := accounting.MissingCostUpper(v.Events, v.scope, v.now, flagged, missingCostSizes(v.scope, v.now))
-		q.MissingCostUpperBytes, q.MissingCostParts = m.UpperBytes, m.Parts
+		q.MissingCostUpperBytes, q.MissingCostParts, q.MissingCostOlderBytes = m.UpperBytes, m.Parts, m.OlderBytes
 	}
 	q.Notes = append(q.Notes, q.AddedNotes()...)
 	return q

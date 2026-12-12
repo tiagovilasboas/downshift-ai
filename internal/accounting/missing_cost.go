@@ -42,6 +42,9 @@ type MissingCost struct {
 	// Parts names what the estimate covers ("steering", "skill and agent
 	// listing", "MCP instructions").
 	Parts []string
+	// OlderBytes is the part of UpperBytes owed by sessions an older
+	// Downshift logged (olderSessions): they can never get rows.
+	OlderBytes int64
 }
 
 // MissingCostUpper estimates the fixed context missing from the net once a
@@ -66,6 +69,7 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 		return MissingCost{}
 	}
 	covered := sessionFixedCoverage(evs)
+	older := olderSessions(evs)
 	sessions := map[string]map[string]bool{}
 	spawnLogged := map[string]int64{}
 	for _, ev := range evs {
@@ -98,6 +102,9 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 			for _, p := range sessionOwed(covered[sessionKey{h, s}], steer, mcpSession, listing) {
 				out.UpperBytes += p.bytes
 				parts[p.label] = true
+				if older[sessionKey{h, s}] {
+					out.OlderBytes += p.bytes
+				}
 			}
 		}
 		var per int64
@@ -142,9 +149,16 @@ func MissingCostNote(m MissingCost) string {
 	if m.UpperBytes <= 0 {
 		return ""
 	}
-	return "Estimated: the measured net may be ~" + FormatBytes(m.UpperBytes) +
+	note := "Estimated: the measured net may be ~" + FormatBytes(m.UpperBytes) +
 		" lower once Downshift's own context is logged here (" + strings.Join(m.Parts, ", ") +
 		": not yet logged); an estimate, not subtracted from the measured net."
+	switch {
+	case m.OlderBytes*2 > m.UpperBytes:
+		note += " Most of it is from sessions logged by an older Downshift, which can never get these rows; it shrinks as they leave the window."
+	case m.OlderBytes > 0:
+		note += " Part of it is from sessions logged by an older Downshift, which can never get these rows; it shrinks as they leave the window."
+	}
+	return note
 }
 
 // SpawnsByHarness counts the spawn decisions in scope a child started from,

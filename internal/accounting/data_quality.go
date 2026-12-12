@@ -58,6 +58,9 @@ type DataQuality struct {
 	// AddedNeverLogged lists the added-context kinds with no row in the log
 	// although the log shows the cost exists (AddedNeverLogged).
 	AddedNeverLogged []string `json:"added_never_logged,omitempty"`
+	// FixedContextOwedBy names the harnesses behind a fixed-context entry of
+	// AddedNeverLogged (FixedContextOwedBy); empty when MCP use alone raised it.
+	FixedContextOwedBy []string `json:"fixed_context_owed_by,omitempty"`
 	// HookWriters is, per hook-written entry class, the newest Downshift
 	// version seen on its rows in the last 24 h (WriterVersionsOf).
 	HookWriters map[string]string `json:"hook_writers,omitempty"`
@@ -70,6 +73,9 @@ type DataQuality struct {
 	MissingCostUpperBytes int64 `json:"missing_cost_upper_bytes,omitempty"`
 	// MissingCostParts names what that bound covers.
 	MissingCostParts []string `json:"missing_cost_parts,omitempty"`
+	// MissingCostOlderBytes is the part of that estimate owed by sessions an
+	// older Downshift logged: they can never get rows.
+	MissingCostOlderBytes int64 `json:"missing_cost_older_bytes,omitempty"`
 	// Notes are the lines a surface prints, the same words everywhere.
 	Notes []string `json:"notes,omitempty"`
 }
