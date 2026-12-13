@@ -17,13 +17,17 @@ type MCPCaps struct {
 	// environment it gives an MCP server process. Declared only where observed;
 	// empty means the server cannot know the session, and its rows carry none.
 	MCPSessionEnv string
+	// MCPDefersToolSchemas means the harness loads only an MCP server's
+	// instructions and tool names at start (schemas arrive on demand), so the
+	// fixed-context charge covers those, not the full tool definitions.
+	MCPDefersToolSchemas bool
 }
 
 var (
 	// claudeCodeMCP: the client sends clientInfo.name "claude-code" (Claude
 	// Code 2.1.328 binary) and the server process gets CLAUDE_CODE_SESSION_ID,
 	// the id its hooks send as session_id (live MCP server env, 2026-12-10).
-	claudeCodeMCP = MCPCaps{MCPClientNames: []string{"claude-code"}, MCPSessionEnv: "CLAUDE_CODE_SESSION_ID"}
+	claudeCodeMCP = MCPCaps{MCPClientNames: []string{"claude-code"}, MCPSessionEnv: "CLAUDE_CODE_SESSION_ID", MCPDefersToolSchemas: true}
 	// codexMCP: clientInfo.name "codex-mcp-client" (codex-cli 0.163.0 binary,
 	// rmcp client); no session variable for MCP servers is known.
 	codexMCP = MCPCaps{MCPClientNames: []string{"codex-mcp-client"}}
