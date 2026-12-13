@@ -77,6 +77,9 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if harness != "" && harness != "unknown" {
 		opts.Harness = harness
 	}
+	if opts.Harness != "" {
+		logSteeringForExec(opts.Harness, session, os.Getenv)
+	}
 	opts.Keep, opts.KeepFailed = ccrKeep()
 	loadBalanced().apply(&opts)
 	argv := execwrap.SplitSingleWord(args[1:])
