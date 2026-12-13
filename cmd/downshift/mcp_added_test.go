@@ -163,7 +163,8 @@ func TestRecordMCPFixedSkipsUnattributable(t *testing.T) {
 		rows              int
 	}{
 		{"known with session", "claude-code", sid, 1},
-		{"known, no session", "claude-code", "", 0},
+		{"known, no session", "claude-code", "", 1},
+		{"codex, no session env", "codex-mcp-client", "", 1},
 		{"unknown client", "other", sid, 0},
 		{"empty client", "", sid, 0},
 	}

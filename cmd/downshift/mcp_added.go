@@ -69,13 +69,14 @@ func mcpDefersSchemas(client string) bool {
 // recordMCPFixed logs the fixed context the server sent a client at its
 // initialization (instructions and tool definitions) as added context, once
 // per session, with the same harness and session the server can know. A row
-// the server cannot attribute to a harness and session is skipped.
+// the server cannot attribute to a harness is skipped; a known harness that
+// exposes no session id (Codex) still pays, sessionless.
 func recordMCPFixed(client string, n int) {
 	if isDoctorProbeClient(client) {
 		return
 	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
-	if harness == "unknown" || session == "" {
+	if harness == "unknown" {
 		return
 	}
 	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
