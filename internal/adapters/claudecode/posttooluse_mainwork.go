@@ -38,38 +38,15 @@ func observeMainWork(payload map[string]any, r core.Resolver) string {
 			r,
 		)
 	}
+	text, image := mainwork.ResultSizes(payload["tool_response"])
 	return mainwork.ObserveAndNudge(mainwork.Call{
 		Harness:      harnessID,
 		Tool:         tool,
 		Session:      telemetry.HashSessionID(session),
 		SessionModel: sessionModel,
-		ResultBytes:  toolResultBytes(payload),
+		ResultBytes:  text,
+		ImageBytes:   image,
 	}, core.ClaudeCodeCaps)
-}
-
-// toolResultBytes is the total length of the string values in tool_response,
-// the text Claude Code hands the model; keys and numbers are not counted. 0
-// means the response is absent or holds no text. Read's response shape is not
-// documented, so any nesting is walked. Only the length leaves this function.
-func toolResultBytes(payload map[string]any) int {
-	return stringBytes(payload["tool_response"])
-}
-
-func stringBytes(v any) int {
-	n := 0
-	switch t := v.(type) {
-	case string:
-		return len(t)
-	case []any:
-		for _, e := range t {
-			n += stringBytes(e)
-		}
-	case map[string]any:
-		for _, e := range t {
-			n += stringBytes(e)
-		}
-	}
-	return n
 }
 
 // isSubagentCall: Claude Code adds a top-level agent_id (and agent_type) to the
