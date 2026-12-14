@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.14] - 2026-12-14
+
 ### Fixed
 
 - The post-run honor check also reads the transcripts under `CLAUDE_CONFIG_DIR`, so a Claude Code instance with its own config directory (a second account) no longer leaves its cuts "unverified, no transcript" and subtracted from the net. On one day of real data the net went from -128k to +289k tokens, with 98% of post-run cuts verified instead of 28%.

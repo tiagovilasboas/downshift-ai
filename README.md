@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.13
+## New in v0.33.14
 
+- **Honest net for a second Claude Code account, no double steering in Codex children (`#473`, `#474`, `#475`)**: the transcript check and `discover` also read the transcripts under `CLAUDE_CONFIG_DIR`, and a later "honored" verdict replaces a cached "not found"; on one day of real data the net went from -128k to +289k tokens, with 98% of cuts verified instead of 28%. Codex steering is keyed on `CODEX_SESSION_ID`, so a child agent no longer charges it a second time.
 - **Error searches compacted, honest plugin check (`#470`, `#471`)**: a `grep` for `error`, `fail` or `panic` is grouped by file like any other search, every row kept whole (it passed uncut before); `doctor` no longer says the plugin lags when it already holds the binary's release.
 - **Measured `providers` results, Codex steering by thread (`#468`)**: each `providers` result is logged with its real size and only unmeasured calls are estimated (measured ones were counted twice before); Codex is charged its steering once per thread through `CODEX_THREAD_ID`, with no `--session` needed; Codex code-mode `exec` is documented as a limit no hook can rewrite.
 - **Five accounting fixes from a measured review (`#460`)**: Claude Code's MCP setup is charged by what it actually loads (instructions and tool names, not full schemas); rows with no known harness are no longer written; steering is charged once per session on harnesses without hooks; the missing-cost estimate includes `providers` results; base64 images leave the read-result size classes and get their own line.
@@ -130,9 +131,8 @@ downshift update
 - **The orchestrator is back in the agents pane (`#344`)**: the main session is the root of the agents tree again, the band shows blocked tasks and the Compact figure, the footer says when Downshift was last read, and a narrow terminal drops whole band segments instead of cutting a figure.
 - **Large searches fold (`#341`)**: a `grep -rn`, `rg -n` or `git grep -n` result over 2 KiB prints the totals and the largest directories once CCR stores it; 906 matches go from 15,354 bytes to about 1.6 KB, and `downshift retrieve` returns every match.
 - **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
-- **Secrets stay out (`#327`, `#333`, `#335`)**: `curl`, `wget`, `env` and `ps` output is never stored, a response kept raw is still redacted, and more credentials are recognised (connection strings, private keys, JWTs, JSON members such as `"access_token"`).
 
-[v0.33.13 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.13.md)
+[v0.33.14 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.14.md)
 
 <details>
 <summary>Earlier releases</summary>
