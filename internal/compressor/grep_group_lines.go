@@ -19,7 +19,10 @@ const (
 // paths; a Windows drive prefix (C:\x\y.go) is part of the path.
 var reGrepLine = lazyre.New(`^((?:[A-Za-z]:)?[^:\s]+):(?:(\d+):)?(.*)$`)
 
-type grepEntry struct{ num, text string }
+type grepEntry struct {
+	num, text string
+	whole     bool // a danger-word match: its text is never cut
+}
 
 type grepParsed struct {
 	path string
@@ -32,10 +35,15 @@ type grepParsed struct {
 // lines are `path:line:text` or `path:text`, each path that repeats is written
 // once as `path:` followed by indented `line:text` entries (`:text` when the
 // line has no number). Every number and text is kept, in order within a path;
-// paths appear where first seen. A line with a danger word, a line that does
-// not match and a path seen once stay verbatim. A line over 400 bytes is cut in
+// paths appear where first seen. A line that does not match and a path seen once
+// stay verbatim. A line over 400 bytes is cut in
 // the middle like the balanced cut does (the raw output is in CCR). It reports
 // false when the shape does not match or the gain is under 15%.
+//
+// A search for "error", "fail" or "panic" matches lines that all carry a danger
+// word. Those rows are the search result, not a failure report, so they are
+// grouped under their path like any other; their text is kept whole, never
+// cut. Only a line that is not grep-shaped stays verbatim where it stood.
 func GroupGrepLines(data []byte) ([]byte, bool) {
 	if len(data) == 0 || len(data) > MaxProcessableBytes {
 		return data, false
@@ -67,7 +75,11 @@ func GroupGrepLines(data []byte) ([]byte, bool) {
 			done[p.path] = true
 			b.WriteString(p.path + ":")
 			for _, e := range groups[p.path] {
-				b.WriteString("\n  " + e.num + ":" + midCut(e.text))
+				text := e.text
+				if !e.whole {
+					text = midCut(text)
+				}
+				b.WriteString("\n  " + e.num + ":" + text)
 			}
 		}
 		if i < len(lines)-1 {
@@ -92,14 +104,11 @@ func parseGrepLines(lines []string) ([]grepParsed, map[string]int, bool) {
 			continue
 		}
 		nonEmpty++
-		if reKeepLine.MatchString(l) {
-			continue
-		}
 		m := reGrepLine.FindStringSubmatch(l)
 		if m == nil || !strings.ContainsAny(m[1], `./\`) {
 			continue
 		}
-		ps[i] = grepParsed{path: m[1], e: grepEntry{m[2], m[3]}, ok: true}
+		ps[i] = grepParsed{path: m[1], e: grepEntry{num: m[2], text: m[3], whole: reKeepLine.MatchString(l)}, ok: true}
 		counts[m[1]]++
 		shaped++
 	}
