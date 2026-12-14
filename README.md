@@ -8,6 +8,8 @@
 
 ### Cut the token waste in Claude Code, Codex and other coding agents.
 
+[![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
+
 AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window. Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark. It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
 
 Works with coding harnesses including Claude Code and Codex CLI; integration capabilities and available models vary by harness and session.
@@ -20,6 +22,22 @@ Works with coding harnesses including Claude Code and Codex CLI; integration cap
 </div>
 
 ![Downshift agents working together on a dark background](docs/brand/readme-media/hero.png)
+
+## See it on one command
+
+`go test -v` on one package of this repository, as the agent would read it, raw and through Downshift:
+
+```text
+$ go test -v ./internal/docscheck/                          # 1,655 bytes
+$ downshift compact -- go test -v ./internal/docscheck/     # 163 bytes
+Go test -v: PASS (19 passed, 0 failed, 0 skipped) in (cached)
+Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
+[downshift retrieve 8d11f1554dcf]
+```
+
+A failing test keeps its failure details and exit code, and `downshift retrieve <id>` returns the raw output.
+
+If Downshift saves you tokens, **star the repository** (the ★ Star button at the top of this page) so other Claude Code and Codex users can find it.
 
 ## Get started
 
@@ -116,6 +134,9 @@ downshift update
 
 [v0.33.10 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.10.md)
 
+<details>
+<summary>Earlier releases</summary>
+
 ## New in v0.25.0
 
 - **Higher bash & `Read` compaction (`#245`, `#246`, `#247`)**: compacts multi-line outputs without trailing EOF `\n`, runs `--harness=<name>` invocations non-interactively even under agent PTYs, lowers `Read` threshold to `8 KiB` for read-only files (the lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` by exact name, not every `*.lock`, and files ending in `.jsonl`, `.log`, `.min.js`, `.min.css` or `.map`) with line-hash-verified sub-range dedup, and expands safe read-only pre-run rules (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
@@ -161,6 +182,8 @@ downshift update
 - **Prompt-cache safety & positioning docs (`#214`)**: added [Prompt-cache safety](docs/features/prompt-cache-safety.md), [Reproducing benchmarks](docs/guides/reproduce-benchmark.md), and native `/compact` coexistence notes.
 
 [v0.21.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.21.0.md)
+
+</details>
 
 ## Token optimization for AI coding agents
 
