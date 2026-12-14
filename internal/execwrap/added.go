@@ -49,6 +49,11 @@ const (
 // command Downshift installed. The steering row of the same session has none.
 const PartListing = "listing"
 
+// PartProviders is the Part of the added_mcp row of one `providers` tool
+// result: byte count only, so the missing-cost estimate can tell how many
+// providers calls were measured. It is still an added_mcp row in the totals.
+const PartProviders = "providers"
+
 // AddedEvent is the row of text Downshift added to the model's context: its
 // byte count and labels, never the text.
 func AddedEvent(entry, harness, session string, n int, now time.Time) Event {
