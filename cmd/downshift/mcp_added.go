@@ -32,14 +32,53 @@ func recordMCPAdded(_, client string, n int) {
 	_ = appendAddedRow(execwrap.EntryAddedMCP, harness, session, n)
 }
 
+// mcpToolNameOverhead is the per-tool bytes a deferred listing costs beyond
+// the name itself (separator and list framing).
+const mcpToolNameOverhead = 4
+
+// mcpFixedCharge is the bytes of MCP-init context to charge a client. A
+// harness that defers tool schemas loads only the instructions and the tool
+// names; any other client, known or not, is charged the full size.
+func mcpFixedCharge(client string, full, instructions int, toolNames []string) int {
+	if !mcpDefersSchemas(client) {
+		return full
+	}
+	n := instructions
+	for _, name := range toolNames {
+		n += len(name) + mcpToolNameOverhead
+	}
+	if n > full {
+		return full
+	}
+	return n
+}
+
+// mcpDefersSchemas reads MCPDefersToolSchemas of the harness the client names.
+func mcpDefersSchemas(client string) bool {
+	client = strings.TrimSpace(client)
+	for _, h := range core.AllHarnessCaps() {
+		for _, name := range h.Caps.MCPClientNames {
+			if client != "" && strings.EqualFold(name, client) {
+				return h.Caps.MCPDefersToolSchemas
+			}
+		}
+	}
+	return false
+}
+
 // recordMCPFixed logs the fixed context the server sent a client at its
 // initialization (instructions and tool definitions) as added context, once
-// per session, with the same harness and session the server can know.
+// per session, with the same harness and session the server can know. A row
+// the server cannot attribute to a harness is skipped; a known harness that
+// exposes no session id (Codex) still pays, sessionless.
 func recordMCPFixed(client string, n int) {
 	if isDoctorProbeClient(client) {
 		return
 	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
+	if harness == "unknown" {
+		return
+	}
 	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
 }
 

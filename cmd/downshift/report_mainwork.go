@@ -42,6 +42,9 @@ func readBucketsText(r mainwork.HarnessRow) string {
 		total += n
 	}
 	if total == 0 {
+		if r.ImageBytes > 0 {
+			return fmt.Sprintf("read results: images (not compressible, left out of size classes) %d bytes", r.ImageBytes)
+		}
 		return ""
 	}
 	var bytes int64
@@ -55,6 +58,9 @@ func readBucketsText(r mainwork.HarnessRow) string {
 			bp = r.ReadBytes[b] * 100 / bytes
 		}
 		out += fmt.Sprintf(" %s %d/%d", b, r.ReadBuckets[b]*100/total, bp)
+	}
+	if r.ImageBytes > 0 {
+		out += fmt.Sprintf("; images (not compressible, left out above) %d bytes", r.ImageBytes)
 	}
 	return out
 }

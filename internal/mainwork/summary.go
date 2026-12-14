@@ -23,6 +23,8 @@ type HarnessRow struct {
 	ReadBuckets map[string]int64 `json:"read_result_buckets,omitempty"`
 	// ReadBytes sums the bytes of those results per size class.
 	ReadBytes map[string]int64 `json:"read_result_bytes,omitempty"`
+	// ImageBytes sums image payload bytes kept out of ReadBytes.
+	ImageBytes int64 `json:"read_image_bytes,omitempty"`
 }
 
 // Summarize builds one row per harness in core.AllHarnessCaps, over the
@@ -53,6 +55,7 @@ func summarize(recs []Record, days int, now time.Time, frontierOf func(recs []Re
 					row.ByCategory = map[string]int64{}
 				}
 				row.ByCategory[rec.Category]++
+				row.ImageBytes += int64(rec.ImageBytes)
 				if rec.ResultBytesBucket != "" {
 					if row.ReadBuckets == nil {
 						row.ReadBuckets = map[string]int64{}
