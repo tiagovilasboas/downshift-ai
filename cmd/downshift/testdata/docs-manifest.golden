@@ -1002,7 +1002,7 @@
       "SessionFromCatalog": false,
       "CanShowChildLine": false,
       "CanReturnNote": false,
-      "SessionEnv": "CODEX_THREAD_ID",
+      "SessionEnv": "CODEX_SESSION_ID",
       "ShellEnv": "CODEX_THREAD_ID",
       "MCPClientNames": [
         "codex-mcp-client"
