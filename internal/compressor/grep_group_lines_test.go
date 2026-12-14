@@ -4,6 +4,7 @@
 package compressor
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -41,8 +42,15 @@ func TestGroupGrepLines(t *testing.T) {
 			wantOK: true,
 		},
 		{
-			name:   "danger line stays verbatim and is not grouped",
+			name:   "danger match is grouped with its text whole",
 			in:     []string{p + ":1:a", p + ":2:an error here", p + ":3:c", p + ":4:d", p + ":5:e", p + ":6:f"},
+			want:   []string{p + ":", "  1:a", "  2:an error here", "  3:c", "  4:d", "  5:e", "  6:f"},
+			wantOK: true,
+		},
+		{
+			name:   "a search for error: every row carries the word and is grouped",
+			in:     []string{p + ":10:\treturn fmt.Errorf(\"x\")", p + ":20:\tlog.Fatal(\"failed\")", p + ":30:\tpanic(\"bad\")", "b/other/pkg/file.go:4:\t// error path", "b/other/pkg/file.go:9:\t// fatal path"},
+			want:   []string{p + ":", "  10:\treturn fmt.Errorf(\"x\")", "  20:\tlog.Fatal(\"failed\")", "  30:\tpanic(\"bad\")", "b/other/pkg/file.go:", "  4:\t// error path", "  9:\t// fatal path"},
 			wantOK: true,
 		},
 		{
@@ -82,10 +90,6 @@ func TestGroupGrepLines(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			in := strings.Join(c.in, "\n") + "\n"
 			got, ok := GroupGrepLines([]byte(in))
-			if c.name == "danger line stays verbatim and is not grouped" {
-				checkDangerCase(t, in, got, ok)
-				return
-			}
 			if ok != c.wantOK {
 				t.Fatalf("ok = %v, want %v\n%s", ok, c.wantOK, got)
 			}
@@ -100,23 +104,6 @@ func TestGroupGrepLines(t *testing.T) {
 			}
 		})
 	}
-}
-
-// checkDangerCase asserts the danger line survives byte for byte and the
-// other lines of its file are still grouped.
-func checkDangerCase(t *testing.T, in string, got []byte, ok bool) {
-	t.Helper()
-	if !ok {
-		t.Fatalf("want grouping applied around the danger line\n%s", got)
-	}
-	const danger = "internal/very/long/package/path/handler.go:2:an error here"
-	if !strings.Contains(string(got), danger+"\n") {
-		t.Errorf("danger line altered:\n%s", got)
-	}
-	if !strings.Contains(string(got), "  3:c\n  4:d") {
-		t.Errorf("safe lines not grouped:\n%s", got)
-	}
-	_ = in
 }
 
 // TestGroupGrepLinesLossless expands the grouped text back and compares it to
@@ -157,5 +144,19 @@ func TestGroupGrepLinesCutsMinifiedLine(t *testing.T) {
 	}
 	if len(got) > 600 || !strings.Contains(string(got), "bytes cut") {
 		t.Errorf("long line not cut (%d bytes)", len(got))
+	}
+}
+
+// A danger-word match longer than the cut limit keeps its whole text.
+func TestGroupGrepLinesKeepsLongDangerMatchWhole(t *testing.T) {
+	const p = "dist/bundle/app.min.js"
+	long := "error " + strings.Repeat("x", 900)
+	raw := p + ":1:" + long + "\n"
+	for i := 2; i < 30; i++ {
+		raw += fmt.Sprintf("%s:%d:short row\n", p, i)
+	}
+	got, ok := GroupGrepLines([]byte(raw))
+	if !ok || !strings.Contains(string(got), "  1:"+long+"\n") {
+		t.Fatalf("ok=%v: danger match cut or not grouped (%d bytes)", ok, len(got))
 	}
 }

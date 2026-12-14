@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A search whose matches hold `error`, `fail`, `panic`, `warning`, `exception` or `fatal` (a `grep -rn error` pipeline) is now grouped by file like any other search, every row kept whole; before, it passed uncut as "no compressor".
+
 ## [0.33.11] - 2026-12-14
 
 ### Fixed
