@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Codex steering is keyed on `CODEX_SESSION_ID`, the root session id the hook payload carries, not `CODEX_THREAD_ID`: in Codex's child agents the thread id differs, so a `downshift compact` run there charged installed steering a second time.
+
 ## [0.33.13] - 2026-12-14
 
 ### Fixed
