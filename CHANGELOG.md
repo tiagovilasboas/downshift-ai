@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.13] - 2026-12-14
+
 ### Fixed
 
 - `doctor`'s `plugin hooks` row no longer warns that the plugin lags behind the binary when the plugin already holds the binary's release (its CHANGELOG's newest release is at or above the binary version): the marketplace installs the newest commit, often ahead of the last tag.
