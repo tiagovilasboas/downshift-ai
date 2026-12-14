@@ -33,13 +33,16 @@ const (
 
 // Options say what to scan. Home is injected so tests never touch a real one.
 type Options struct {
-	Home    string
-	Harness string        // HarnessClaudeCode, HarnessCodex or HarnessAll
-	Since   time.Duration // window ending now
-	Label   string        // the window as the user wrote it, echoed in the report
-	Top     int
-	Dedup   bool // deduplicate tool_use and tool_result records by tool_use_id
-	Now     time.Time
+	Home string
+	// ClaudeConfigDir is CLAUDE_CONFIG_DIR: a Claude Code instance with its
+	// own config directory keeps its transcripts under it, read beside ~/.claude.
+	ClaudeConfigDir string
+	Harness         string        // HarnessClaudeCode, HarnessCodex or HarnessAll
+	Since           time.Duration // window ending now
+	Label           string        // the window as the user wrote it, echoed in the report
+	Top             int
+	Dedup           bool // deduplicate tool_use and tool_result records by tool_use_id
+	Now             time.Time
 }
 
 type dedupState struct {
@@ -50,15 +53,15 @@ type dedupState struct {
 
 type source struct {
 	harness string
-	root    string
+	roots   []string
 	parse   parser
 }
 
 // sources lists the transcript roots for the harness choice.
-func sources(home, harness string) ([]source, error) {
+func sources(home, claudeConfigDir, harness string) ([]source, error) {
 	all := []source{
-		{HarnessClaudeCode, filepath.Join(home, ".claude", "projects"), parseClaude},
-		{HarnessCodex, filepath.Join(home, ".codex", "sessions"), parseCodex},
+		{HarnessClaudeCode, claudeRoots(home, claudeConfigDir), parseClaude},
+		{HarnessCodex, []string{filepath.Join(home, ".codex", "sessions")}, parseCodex},
 	}
 	if harness == "" || harness == HarnessAll {
 		return all, nil
@@ -90,7 +93,7 @@ func ParseSince(s string) (time.Duration, error) {
 // Scan streams every transcript in the window and returns the aggregate.
 // A missing root is not an error: that harness simply has nothing to read.
 func Scan(o Options) (Report, error) {
-	srcs, err := sources(o.Home, o.Harness)
+	srcs, err := sources(o.Home, o.ClaudeConfigDir, o.Harness)
 	if err != nil {
 		return Report{}, err
 	}
@@ -109,17 +112,19 @@ func Scan(o Options) (Report, error) {
 			dd.seenCalls = map[string]struct{}{}
 			dd.seenResults = map[string]struct{}{}
 		}
-		_ = filepath.WalkDir(s.root, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
+		for _, root := range s.roots {
+			_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+				if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
+					return nil
+				}
+				if info, err := d.Info(); err != nil || info.ModTime().Before(cutoff) {
+					return nil
+				}
+				files++
+				scanFile(p, s.parse, cutoff, t, dd)
 				return nil
-			}
-			if info, err := d.Info(); err != nil || info.ModTime().Before(cutoff) {
-				return nil
-			}
-			files++
-			scanFile(p, s.parse, cutoff, t, dd)
-			return nil
-		})
+			})
+		}
 	}
 	return merge(o.Label, files, o.Dedup, tallies, o.Top), nil
 }
