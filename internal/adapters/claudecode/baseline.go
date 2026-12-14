@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 // currentModel is the model the subagent would run on without a rewrite: the
@@ -52,13 +52,13 @@ type baseline struct {
 // for an inheriting spawn with no per-call model: env override, ParentModel (a
 // fact from the mod), transcript, then settings. ParentModel is never inferred.
 func (ev Event) resolveBaseline(ti map[string]any, res core.Resolver) baseline {
-	if model := hookutil.StringField(ti, "model"); model != "" {
+	if model := hookpayload.StringField(ti, "model"); model != "" {
 		return baseline{Model: model, Named: true}
 	}
 	if ev.Model != "" {
 		return baseline{Model: ev.Model, Named: true}
 	}
-	typ := hookutil.StringField(ti, "subagent_type")
+	typ := hookpayload.StringField(ti, "subagent_type")
 	if !inheritingAgentTypes[typ] {
 		def := lookupAgentDefinition(ev.Cwd, typ)
 		switch {

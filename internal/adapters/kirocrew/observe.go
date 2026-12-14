@@ -5,7 +5,7 @@ package kirocrew
 
 import (
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 // observedSpawnTools are spawn tools whose call names no model, so there is
@@ -19,7 +19,7 @@ var observedSpawnTools = map[string]bool{
 // observeSpawn records the routing decision of a spawn KiroCrew cannot act on.
 // It never blocks and returns no note, so the runner records an allow.
 func observeSpawn(ev Event, ti map[string]any, res core.Resolver) (Output, string, core.Decision) {
-	task := hookutil.TaskText(ti, "prompt", "task", "description", "explanation")
+	task := hookpayload.TaskText(ti, "prompt", "task", "description", "explanation")
 	if task == "" {
 		return allow(), "", core.Decision{}
 	}
@@ -27,11 +27,11 @@ func observeSpawn(ev Event, ti map[string]any, res core.Resolver) (Output, strin
 	if ev.ModelMetadata != nil {
 		session.Metadata = ev.ModelMetadata
 	}
-	model := hookutil.StringField(ti, "model")
+	model := hookpayload.StringField(ti, "model")
 	decision := core.ObserveSpawn(core.Request{
 		Prompt:         task,
 		Harness:        harnessID,
-		AgentType:      hookutil.StringField(ti, "subAgentName"),
+		AgentType:      hookpayload.StringField(ti, "subAgentName"),
 		ModelInherited: model == "",
 		CurrentModelID: model,
 	}, core.KiroCrewCaps, session, res)

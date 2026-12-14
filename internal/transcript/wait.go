@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package hookutil
+package transcript
 
 import (
 	"os"
@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// TranscriptWaitTotal and TranscriptWaitStep bound how long a hook waits for a
+// WaitTotal and WaitStep bound how long a hook waits for a
 // harness to flush the parent's assistant message to the transcript (variables
 // so tests can shorten them).
 //
@@ -21,14 +21,14 @@ import (
 // baseline holds the rewrite, so those spawns were never routed. 400 ms was
 // enough in every measurement and is small next to a hook's own deadline.
 var (
-	TranscriptWaitTotal = 400 * time.Millisecond
-	TranscriptWaitStep  = 40 * time.Millisecond
+	WaitTotal = 400 * time.Millisecond
+	WaitStep  = 40 * time.Millisecond
 )
 
-// TranscriptWait remembers the last key whose bounded wait found nothing. One
+// Wait remembers the last key whose bounded wait found nothing. One
 // hook call reads the transcript twice (telemetry and the decision); the second
 // read is still made, but the wait is not paid twice. The zero value is ready.
-type TranscriptWait struct {
+type Wait struct {
 	mu  sync.Mutex
 	key string
 }
@@ -38,7 +38,7 @@ type TranscriptWait struct {
 // run without persistence never writes one, and waiting would only delay every
 // spawn. A key that already waited in vain returns "" at once. Fail open: the
 // empty result is the unknown answer.
-func (w *TranscriptWait) Poll(path, key string, read func() string) string {
+func (w *Wait) Poll(path, key string, read func() string) string {
 	if path == "" {
 		return ""
 	}
@@ -51,8 +51,8 @@ func (w *TranscriptWait) Poll(path, key string, read func() string) string {
 	if again {
 		return ""
 	}
-	for waited := time.Duration(0); waited < TranscriptWaitTotal; waited += TranscriptWaitStep {
-		time.Sleep(TranscriptWaitStep)
+	for waited := time.Duration(0); waited < WaitTotal; waited += WaitStep {
+		time.Sleep(WaitStep)
 		if v := read(); v != "" {
 			return v
 		}

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 func writeTranscript(t *testing.T, body string) string {
@@ -52,7 +52,7 @@ func TestSessionModelFromTranscript(t *testing.T) {
 // Only the tail is read; the partial first line after the seek is skipped.
 func TestSessionModelFromTranscript_ReadsTailOfLargeFile(t *testing.T) {
 	filler := `{"type":"assistant","message":{"model":"m-head","content":"` + strings.Repeat("x", 4096) + `"}}` + "\n"
-	body := strings.Repeat(filler, (hookutil.TranscriptTailBytes/len(filler))+64) + `{"type":"assistant","message":{"model":"m-tail"}}` + "\n"
+	body := strings.Repeat(filler, (transcript.TailBytes/len(filler))+64) + `{"type":"assistant","message":{"model":"m-tail"}}` + "\n"
 	if got := sessionModelFromTranscript(writeTranscript(t, body)); got != "m-tail" {
 		t.Errorf("got %q, want m-tail", got)
 	}
@@ -225,9 +225,9 @@ func TestSessionModelFromTranscript_NoWaitWithoutAFile(t *testing.T) {
 
 func withTranscriptWait(t *testing.T, total, step time.Duration) {
 	t.Helper()
-	oldTotal, oldStep := hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep
-	hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep = total, step
-	t.Cleanup(func() { hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep = oldTotal, oldStep })
+	oldTotal, oldStep := transcript.WaitTotal, transcript.WaitStep
+	transcript.WaitTotal, transcript.WaitStep = total, step
+	t.Cleanup(func() { transcript.WaitTotal, transcript.WaitStep = oldTotal, oldStep })
 }
 
 // One hook call reads the transcript twice; the bounded wait is paid once.

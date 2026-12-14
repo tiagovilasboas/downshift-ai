@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 )
 
@@ -56,7 +56,7 @@ func (ev Event) RequestedReasoningEffort() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.StringField(ti, "reasoning_effort")
+	return hookpayload.StringField(ti, "reasoning_effort")
 }
 
 // RequestedModel returns the original model field, never a routing
@@ -73,7 +73,7 @@ func (ev Event) RequestedModel() string {
 // currentModel is the model the child would run on without a rewrite: the
 // spawn "model", the payload "model", then the parent session model.
 func (ev Event) currentModel(ti map[string]any) string {
-	if model := hookutil.StringField(ti, "model"); model != "" {
+	if model := hookpayload.StringField(ti, "model"); model != "" {
 		return model
 	}
 	if ev.Model != "" {
@@ -103,11 +103,11 @@ func (ev Event) TaskText() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	message := hookutil.StringField(ti, "message")
+	message := hookpayload.StringField(ti, "message")
 	if isOpaqueToken(message) {
 		return "" // encrypted instruction, no features
 	}
-	if taskName := hookutil.StringField(ti, "task_name"); taskName != "" {
+	if taskName := hookpayload.StringField(ti, "task_name"); taskName != "" {
 		message = strings.TrimSpace(message + " " + taskName)
 	}
 	return message

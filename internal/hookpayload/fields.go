@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package hookutil provides small utilities shared across harness adapters.
-package hookutil
+// Package hookpayload reads fields from a decoded hook payload, shared across harness adapters.
+package hookpayload
 
 import "strings"
 

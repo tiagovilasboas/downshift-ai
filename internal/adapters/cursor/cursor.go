@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 )
 
@@ -83,7 +83,7 @@ func (ev Event) RequestedReasoningEffort() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.StringField(ti, "reasoning_effort")
+	return hookpayload.StringField(ti, "reasoning_effort")
 }
 
 // RequestedModel returns the model received before Downshift emitted a rewrite.
@@ -116,7 +116,7 @@ func (ev Event) TaskText() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.TaskText(ti, "task", "prompt", "description")
+	return hookpayload.TaskText(ti, "task", "prompt", "description")
 }
 
 // Output is the JSON we print on stdout to steer Cursor's preToolUse.
@@ -139,12 +139,12 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 
 	// Structural detection: a subagent spawn carries task text in tool_input.
 	// Tool name is deliberately not checked.
-	subPrompt := hookutil.TaskText(ti, "task", "prompt", "description")
+	subPrompt := hookpayload.TaskText(ti, "task", "prompt", "description")
 	if subPrompt == "" {
 		return allow(), "", core.Decision{}
 	}
 
-	tiModel := hookutil.StringField(ti, "model")
+	tiModel := hookpayload.StringField(ti, "model")
 	// fromParent: baseline from inherit, empty tool_input.model, model_id, or transcript.
 	fromParent := tiModel == "" || tiModel == "inherit"
 	currentModel := baselineCurrentModel(ev, ti)
@@ -161,7 +161,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	}
 	res = core.ResolveSessionModels(harnessID, session, res)
 	decision := core.RouteSpawn(core.Request{
-		Prompt: subPrompt, Harness: harnessID, AgentType: hookutil.StringField(ti, "subagent_type"),
+		Prompt: subPrompt, Harness: harnessID, AgentType: hookpayload.StringField(ti, "subagent_type"),
 		ModelInherited: fromParent, CurrentModelID: currentModel,
 	}, res)
 	decision.Baseline.RequestedID = currentModel

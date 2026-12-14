@@ -22,7 +22,7 @@ import (
 	"encoding/json"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 const harnessID = "kiro"
@@ -51,7 +51,7 @@ func (ev Event) RequestedModel() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ev.Model
 	}
-	if m := hookutil.StringField(ti, "model"); m != "" {
+	if m := hookpayload.StringField(ti, "model"); m != "" {
 		return m
 	}
 	return ev.Model
@@ -63,7 +63,7 @@ func (ev Event) TaskText() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.TaskText(ti, "prompt", "task", "description", "explanation")
+	return hookpayload.TaskText(ti, "prompt", "task", "description", "explanation")
 }
 
 // Output is the JSON printed to stdout.
@@ -100,13 +100,13 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	if err := json.Unmarshal(ev.ToolInput, &ti); err != nil {
 		return allow(), "", core.Decision{}
 	}
-	taskText := hookutil.TaskText(ti, "prompt", "task", "description", "explanation")
+	taskText := hookpayload.TaskText(ti, "prompt", "task", "description", "explanation")
 	if taskText == "" {
 		return allow(), "", core.Decision{}
 	}
 
 	// Read the requested model (usually empty in Kiro IDE).
-	currentModel := hookutil.StringField(ti, "model")
+	currentModel := hookpayload.StringField(ti, "model")
 	if currentModel == "" {
 		currentModel = ev.Model
 	}
@@ -122,8 +122,8 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	decision := core.ObserveSpawn(core.Request{
 		Prompt:         taskText,
 		Harness:        harnessID,
-		AgentType:      hookutil.StringField(ti, "name"),
-		ModelInherited: hookutil.StringField(ti, "model") == "",
+		AgentType:      hookpayload.StringField(ti, "name"),
+		ModelInherited: hookpayload.StringField(ti, "model") == "",
 		CurrentModelID: currentModel,
 	}, core.KiroCaps, session, res)
 

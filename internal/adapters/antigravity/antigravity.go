@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 )
 
@@ -78,7 +78,7 @@ func decidedSubagent(ti map[string]any) map[string]any {
 	subagents, _ := ti["Subagents"].([]any)
 	var decided map[string]any
 	for _, raw := range subagents {
-		if subagent, ok := raw.(map[string]any); ok && hookutil.StringField(subagent, "Prompt") != "" {
+		if subagent, ok := raw.(map[string]any); ok && hookpayload.StringField(subagent, "Prompt") != "" {
 			decided = subagent
 		}
 	}
@@ -91,9 +91,9 @@ func (ev Event) TaskText() string {
 		return ""
 	}
 	if subagent := decidedSubagent(ti); subagent != nil {
-		return hookutil.TaskText(subagent, "Prompt", "prompt", "task", "Task")
+		return hookpayload.TaskText(subagent, "Prompt", "prompt", "task", "Task")
 	}
-	return hookutil.TaskText(ti, "Prompt", "prompt", "task", "Task")
+	return hookpayload.TaskText(ti, "Prompt", "prompt", "task", "Task")
 }
 
 // RequestedModel returns the Model of the subagent whose decision Handle
@@ -105,7 +105,7 @@ func (ev Event) RequestedModel() string {
 		return ""
 	}
 	if subagent := decidedSubagent(ti); subagent != nil {
-		return hookutil.StringField(subagent, "Model")
+		return hookpayload.StringField(subagent, "Model")
 	}
 	return ""
 }
@@ -147,12 +147,12 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 			continue
 		}
 
-		prompt := hookutil.StringField(subagent, "Prompt")
+		prompt := hookpayload.StringField(subagent, "Prompt")
 		if prompt == "" {
 			continue
 		}
 
-		currentModel := hookutil.StringField(subagent, "Model")
+		currentModel := hookpayload.StringField(subagent, "Model")
 		decision := core.Route(prompt, harnessID, currentModel, res)
 		decision.Baseline.RequestedID = currentModel
 		// Gate the rewrite on the session plan: unknown session, empty

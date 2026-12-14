@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package hookutil
+package transcript
 
 import (
 	"os"
@@ -26,7 +26,7 @@ func TestLastInTranscriptTail(t *testing.T) {
 		}
 		return ""
 	}
-	big := strings.Repeat("m=head\n"+strings.Repeat("x", 4096)+"\n", TranscriptTailBytes/4096+8) + "m=tail\nnoise\n"
+	big := strings.Repeat("m=head\n"+strings.Repeat("x", 4096)+"\n", TailBytes/4096+8) + "m=tail\nnoise\n"
 	cases := []struct{ name, path, want string }{
 		{"last value wins", write("a.jsonl", "m=one\nnoise\nm=two\n"), "two"},
 		{"no match", write("b.jsonl", "noise\n"), ""},
@@ -37,14 +37,14 @@ func TestLastInTranscriptTail(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := LastInTranscriptTail(c.path, pick); got != c.want {
+			if got := LastInTail(c.path, pick); got != c.want {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
 	}
 }
 
-// TranscriptModel is the one line-pick both transcript readers share; the
+// Model is the one line-pick both transcript readers share; the
 // line type and the container of "model" are the only harness facts.
 func TestTranscriptModel(t *testing.T) {
 	dir := t.TempDir()
@@ -80,7 +80,7 @@ func TestTranscriptModel(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := TranscriptModel(c.path, c.lineType, c.container); got != c.want {
+			if got := Model(c.path, c.lineType, c.container); got != c.want {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})

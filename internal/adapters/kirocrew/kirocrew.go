@@ -34,7 +34,7 @@ import (
 	"fmt"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 const harnessID = "kirocrew"
@@ -176,7 +176,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	if !isSubagentSpawn(ev.ToolName, ti) {
 		return allow(), "", core.Decision{}
 	}
-	rt := routeSpawn(ev, res, hookutil.TaskText(ti, "task", "prompt", "description"), hookutil.StringField(ti, "model"))
+	rt := routeSpawn(ev, res, hookpayload.TaskText(ti, "task", "prompt", "description"), hookpayload.StringField(ti, "model"))
 	if !rt.block {
 		return allow(), "", rt.decision
 	}

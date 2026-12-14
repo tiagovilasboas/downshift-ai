@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -55,16 +55,16 @@ func ParseChildEnd(raw []byte) (hookport.ChildEnd, bool) {
 	// Read model from tool_input (the requested model for the spawn).
 	var input map[string]any
 	_ = json.Unmarshal(p.ToolInput, &input)
-	requestedModel := hookutil.StringField(input, "model")
+	requestedModel := hookpayload.StringField(input, "model")
 
 	// Read status and usage from tool_response.
 	var resp map[string]any
 	_ = json.Unmarshal(p.ToolResponse, &resp)
 
-	status := telemetry.ChildStatusFromText(hookutil.StringField(resp, "status"), telemetry.ChildLaunched)
+	status := telemetry.ChildStatusFromText(hookpayload.StringField(resp, "status"), telemetry.ChildLaunched)
 	// Also check for outcome field (alternative name used by some tools).
 	if status == telemetry.ChildLaunched {
-		status = telemetry.ChildStatusFromText(hookutil.StringField(resp, "outcome"), telemetry.ChildLaunched)
+		status = telemetry.ChildStatusFromText(hookpayload.StringField(resp, "outcome"), telemetry.ChildLaunched)
 	}
 
 	// ResolvedModel stays empty: no Kiro payload field names the model that

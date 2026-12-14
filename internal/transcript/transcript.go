@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package hookutil
+package transcript
 
 import (
 	"bufio"
@@ -13,16 +13,16 @@ import (
 	"strings"
 )
 
-// TranscriptTailBytes bounds how much of a session transcript is read.
+// TailBytes bounds how much of a session transcript is read.
 // The latest session state sits at the end, and transcripts grow without bound.
-const TranscriptTailBytes = 1 << 20
+const TailBytes = 1 << 20
 
-// LastInTranscriptTail scans the tail of a JSONL transcript and returns the
+// LastInTail scans the tail of a JSONL transcript and returns the
 // last non-empty value pick extracts from a line. pick sees one line at a
 // time and must return only an identifier (a model id), never content. The
 // first line after a mid-file seek is partial; pick must tolerate bad JSON.
 // Any problem returns "" (fail open).
-func LastInTranscriptTail(path string, pick func(line []byte) string) string {
+func LastInTail(path string, pick func(line []byte) string) string {
 	if path == "" || filepath.Ext(path) != ".jsonl" {
 		return ""
 	}
@@ -40,14 +40,14 @@ func LastInTranscriptTail(path string, pick func(line []byte) string) string {
 	if err != nil || !fi.Mode().IsRegular() {
 		return ""
 	}
-	if off := fi.Size() - TranscriptTailBytes; off > 0 {
+	if off := fi.Size() - TailBytes; off > 0 {
 		if _, err := f.Seek(off, io.SeekStart); err != nil {
 			return ""
 		}
 	}
 	var last string
 	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 64<<10), TranscriptTailBytes)
+	sc.Buffer(make([]byte, 0, 64<<10), TailBytes)
 	for sc.Scan() {
 		if v := pick(sc.Bytes()); v != "" {
 			last = v
@@ -56,17 +56,17 @@ func LastInTranscriptTail(path string, pick func(line []byte) string) string {
 	return last
 }
 
-// TranscriptModel returns the model id of the last line in the transcript tail
+// Model returns the model id of the last line in the transcript tail
 // whose "type" is lineType, read from <container>.model (Claude Code:
 // assistant/message, Codex: turn_context/payload). An id in angle brackets is
 // a placeholder, not a model (Claude Code writes "<synthetic>" on locally
 // generated messages), and is skipped. Only the id is kept; the line's content
 // is never returned. Any problem returns "" (fail open).
-func TranscriptModel(path, lineType, container string) string {
-	return LastInTranscriptTail(path, modelLinePick(lineType, container))
+func Model(path, lineType, container string) string {
+	return LastInTail(path, modelLinePick(lineType, container))
 }
 
-// modelLinePick builds the pick TranscriptModel scans with. A cheap substring
+// modelLinePick builds the pick Model scans with. A cheap substring
 // check skips lines that cannot match before any JSON is decoded.
 func modelLinePick(lineType, container string) func(line []byte) string {
 	marker := []byte(`"` + lineType + `"`)
@@ -92,19 +92,19 @@ func modelLinePick(lineType, container string) func(line []byte) string {
 	}
 }
 
-// TranscriptModelOfCall returns the model of the last line of type lineType whose
+// ModelOfCall returns the model of the last line of type lineType whose
 // text carries id (a tool-call id), read from <container>.model. For Claude
 // Code it is the model of the assistant message that issued that tool call, the
-// parent's exact model at spawn time, where TranscriptModel would return the
+// parent's exact model at spawn time, where Model would return the
 // last model written, which is stale when the session switched models between
 // turns. Only the id is kept. Any problem, or no such line yet, returns "".
-func TranscriptModelOfCall(path, lineType, container, id string) string {
+func ModelOfCall(path, lineType, container, id string) string {
 	if id == "" {
 		return ""
 	}
 	pick := modelLinePick(lineType, container)
 	needle := []byte(id)
-	return LastInTranscriptTail(path, func(line []byte) string {
+	return LastInTail(path, func(line []byte) string {
 		if !bytes.Contains(line, needle) {
 			return ""
 		}

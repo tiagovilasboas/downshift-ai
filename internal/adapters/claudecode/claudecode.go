@@ -12,7 +12,8 @@ import (
 	"encoding/json"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
+	"github.com/tiagovilasboas/downshift-ai/internal/routing/effort"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -51,7 +52,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	// Structural detection: a subagent spawn has task text in tool_input.
 	// Tool name is deliberately not checked — the hook JSON matcher scopes
 	// which tools reach this handler; the adapter stays harness-agnostic.
-	subPrompt := hookutil.TaskText(ti, "prompt", "description")
+	subPrompt := hookpayload.TaskText(ti, "prompt", "description")
 	if subPrompt == "" {
 		return allow(), "", core.Decision{}
 	}
@@ -107,7 +108,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	} else if targetID == "" {
 		targetID = currentModel
 	}
-	effort := hookutil.ChooseEffort(core.ClaudeCodeCaps, plan, &decision, res, targetID, ev.RequestedReasoningEffort(), modelRewritten)
+	effort := effort.Choose(core.ClaudeCodeCaps, plan, &decision, res, targetID, ev.RequestedReasoningEffort(), modelRewritten)
 	applyEffort := effort.Write
 	if applyEffort {
 		for _, key := range ev.effortKeys() {
