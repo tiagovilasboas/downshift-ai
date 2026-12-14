@@ -6,7 +6,8 @@ package cursor
 import (
 	"os"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 // Cursor preToolUse on Task often omits model_id (live 3.27.12). The parent
@@ -14,10 +15,10 @@ import (
 // model on the assistant line that issued this tool_use_id is the baseline.
 
 // emptyWait and callWait share the bounded transcript wait with Claude Code.
-var emptyWait, callWait hookutil.TranscriptWait
+var emptyWait, callWait transcript.Wait
 
 func baselineCurrentModel(ev Event, ti map[string]any) string {
-	if model := hookutil.StringField(ti, "model"); model != "" && model != "inherit" {
+	if model := hookpayload.StringField(ti, "model"); model != "" && model != "inherit" {
 		return model
 	}
 	if ev.ModelID != "" {
@@ -36,14 +37,14 @@ func parentModelAtSpawn(path, toolUseID string) string {
 	if toolUseID == "" || path == "" {
 		return sessionModelFromTranscript(path)
 	}
-	if m := hookutil.TranscriptModelOfCall(path, "assistant", "message", toolUseID); m != "" {
+	if m := transcript.ModelOfCall(path, "assistant", "message", toolUseID); m != "" {
 		return m
 	}
 	if _, err := os.Stat(path); err != nil {
 		return sessionModelFromTranscript(path)
 	}
 	if m := callWait.Poll(path, path+"\x00"+toolUseID, func() string {
-		return hookutil.TranscriptModelOfCall(path, "assistant", "message", toolUseID)
+		return transcript.ModelOfCall(path, "assistant", "message", toolUseID)
 	}); m != "" {
 		return m
 	}
@@ -51,10 +52,10 @@ func parentModelAtSpawn(path, toolUseID string) string {
 }
 
 func sessionModelFromTranscript(path string) string {
-	if m := hookutil.TranscriptModel(path, "assistant", "message"); m != "" {
+	if m := transcript.Model(path, "assistant", "message"); m != "" {
 		return m
 	}
 	return emptyWait.Poll(path, path, func() string {
-		return hookutil.TranscriptModel(path, "assistant", "message")
+		return transcript.Model(path, "assistant", "message")
 	})
 }

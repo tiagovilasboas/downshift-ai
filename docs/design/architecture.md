@@ -216,7 +216,8 @@ points down or sideways to an inner package, and `core` never points back out.
  ┌─────────────────────────────────────────────────────────────────────┐
  │ internal/adapters/{claudecode cursor codex opencode kirocrew         │
  │   antigravity}: parse, HarnessCapabilities, wire response. No policy │
- │   imports: core hookutil quota · hookport childend telemetry         │
+ │   imports: core routing/effort hookpayload transcript quota          │
+ │   · hookport childend telemetry                                      │
  │   (claudecode also contextopt sensor shellwrap)                      │
  └──────┬───────────────────────────────────────────────────────────────┘
         ▼
@@ -252,7 +253,7 @@ Edges worth knowing, all read from the code:
   `models` → `catalog`, `core`, `paths`.
 - `policyfile` → `routing/policy` (floor file lookup for `downshift policy`).
   `routing/decide` → `core`, `routing/*`; `cmd` installs it with `core.SetDecider`. `quota` → `core`, `paths`, `quotamodel`.
-- `hookutil` → `core` (shared payload helpers; it is not a leaf).
+- `routing/effort` → `core` (the effort a hook writes; it is not a leaf). `hookpayload` and `transcript` are leaves.
 - Removed on 2026-10-19 because no production package imported them:
   `internal/routecache`, `internal/orchestration`, `internal/routingv2/router`
   and `internal/routingv2/matcher`.
@@ -434,7 +435,7 @@ Downshift's codebase and documentation are structured strictly according to Clea
 | `internal/discovery`, `internal/models` | Session model discovery (sources, order, `discovered.json` cache; run by `setup` and `models discover`) and `models list/check/pull`. Both import `catalog` and `core` |
 | `internal/adapters/*` | Harness-specific I/O only. Adapters do not choose the tier; they call `core.Route`, then apply the plan core returns |
 | `internal/policyfile` | Thin wrapper over the floor file lookup in `routing/policy` (`Find`, `Load`), used by `downshift policy`. The floor itself is applied by `routing/decide` |
-| `internal/quota`, `internal/hookctx`, `internal/hookutil` | Offline budget evidence (file I/O); per-hook deadline and project dir; shared field helpers. `quota` keeps `Load`, `Store`, `ParseNative` and native registration, aliases the `quotamodel` types so adapters can keep saying `quota.Snapshot`, and registers `LoadQuotaHook` and the native quota hooks. Core production sources do not import `quota` |
+| `internal/quota`, `internal/hookctx`, `internal/hookpayload`, `internal/transcript` | Offline budget evidence (file I/O); per-hook deadline and project dir; hook payload fields; bounded transcript tail reads. `quota` keeps `Load`, `Store`, `ParseNative` and native registration, aliases the `quotamodel` types so adapters can keep saying `quota.Snapshot`, and registers `LoadQuotaHook` and the native quota hooks. Core production sources do not import `quota` |
 | `internal/hookport`, `internal/childend` | Honor, usage and child-end contract; one shared recorder for every harness |
 | `internal/telemetry` | Append-only local JSONL (no per-spawn fsync); prompt-free events; `Summarize` (single savings definition), stats, report, session tree. Imports `paths` only; router values (tiers) arrive through `telemetry/fromcore`, the one subtree package that imports `core` |
 | `internal/contextopt`, `internal/compressor`, `internal/sensor` | Context optimization registry, native compressor (observe/safe), tool-output sensor |

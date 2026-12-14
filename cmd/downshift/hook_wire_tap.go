@@ -9,7 +9,7 @@ import (
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 // wireTap sees what one run of the shared hook runner writes to the harness:
@@ -80,7 +80,7 @@ func wireStderr() io.Writer {
 // with no declared channel counts 0.
 func (t *wireTap) modelBytes(harness string, exitCode int) int {
 	caps := hookContextCaps(harness)
-	n := hookutil.ModelFieldBytes(t.out.Bytes(), caps.HookModelFields)
+	n := hookpayload.ModelFieldBytes(t.out.Bytes(), caps.HookModelFields)
 	if exitCode == 2 && caps.HookStderrOnBlock {
 		n += t.errBytes
 	}

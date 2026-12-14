@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -31,30 +31,30 @@ func ParseChildEnd(raw []byte) (hookport.ChildEnd, bool) {
 	if json.Unmarshal(raw, &p) != nil {
 		return hookport.ChildEnd{}, false
 	}
-	if ev := hookutil.StringField(p, "hook_event_name"); ev != "" && !strings.EqualFold(ev, "subagentStop") {
+	if ev := hookpayload.StringField(p, "hook_event_name"); ev != "" && !strings.EqualFold(ev, "subagentStop") {
 		return hookport.ChildEnd{}, false
 	}
-	call := hookutil.StringField(p, "tool_use_id")
+	call := hookpayload.StringField(p, "tool_use_id")
 	if call == "" {
-		call = hookutil.StringField(p, "tool_call_id")
+		call = hookpayload.StringField(p, "tool_call_id")
 	}
 	// Cursor 3.27 subagentStop carries subagent_id only; it matches the Task
 	// tool_use_id from preToolUse on the same spawn (probe 2026-10-24).
 	if call == "" {
-		call = hookutil.StringField(p, "subagent_id")
+		call = hookpayload.StringField(p, "subagent_id")
 	}
-	agent := hookutil.StringField(p, "subagent_id")
+	agent := hookpayload.StringField(p, "subagent_id")
 	if agent == "" {
 		agent = call
 	}
-	sid := hookutil.StringField(p, "session_id")
-	TouchFromStop(sid, hookutil.StringField(p, "model_id"), hookutil.StringField(p, "model"))
+	sid := hookpayload.StringField(p, "session_id")
+	TouchFromStop(sid, hookpayload.StringField(p, "model_id"), hookpayload.StringField(p, "model"))
 	return hookport.ChildEnd{
 		Harness:   harnessID,
 		AgentKey:  agent,
 		ToolUseID: call,
 		SessionID: sid,
-		Status:    telemetry.ChildStatusFromText(hookutil.StringField(p, "status"), telemetry.ChildStopped),
+		Status:    telemetry.ChildStatusFromText(hookpayload.StringField(p, "status"), telemetry.ChildStopped),
 		Source:    hookport.SourcePayload,
 		IsChild:   true,
 	}, true

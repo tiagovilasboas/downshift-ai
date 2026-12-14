@@ -87,7 +87,7 @@ to start an agent, its model not yet resolved. `next(e)` resolves to `{ model }`
 `{ deny: reason }`." and "A guard that fails is skipped and the subagent starts".
 
 So the event **does** carry the task text (`prompt` and `description`, the two fields the Claude Code
-adapter already reads through `hookutil.TaskText`), the requested model (`model`, exactly as the call
+adapter already reads through `hookpayload.TaskText`), the requested model (`model`, exactly as the call
 gave it, absent when it inherits) and the subagent type (resolved, not as typed). Signals the
 classifier uses come from the task text and are all available; nothing in `RawSignals` depends on a
 field the event lacks. What the event does **not** carry, compared with the PreToolUse payload the

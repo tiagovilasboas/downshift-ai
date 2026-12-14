@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -21,13 +21,13 @@ func (ev Event) RequestedReasoningEffort() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	if e := hookutil.StringField(ti, "effort"); e != "" {
+	if e := hookpayload.StringField(ti, "effort"); e != "" {
 		return e
 	}
-	if e := hookutil.StringField(ti, "reasoning_effort"); e != "" {
+	if e := hookpayload.StringField(ti, "reasoning_effort"); e != "" {
 		return e
 	}
-	if def := lookupAgentDefinition(ev.Cwd, hookutil.StringField(ti, "subagent_type")); def.Effort != "" {
+	if def := lookupAgentDefinition(ev.Cwd, hookpayload.StringField(ti, "subagent_type")); def.Effort != "" {
 		return def.Effort
 	}
 	return telemetry.EffortInherit
@@ -67,7 +67,7 @@ func (ev Event) TaskText() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.TaskText(ti, "prompt", "description")
+	return hookpayload.TaskText(ti, "prompt", "description")
 }
 
 // effortKeys names the Agent input fields that carry the child's effort. The

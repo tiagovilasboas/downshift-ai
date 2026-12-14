@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package hookutil_test
+package hookpayload_test
 
 import (
 	"testing"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 )
 
 func TestStringField(t *testing.T) {
@@ -80,7 +80,7 @@ func TestStringField(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := hookutil.StringField(tt.m, tt.key)
+			got := hookpayload.StringField(tt.m, tt.key)
 			if got != tt.want {
 				t.Errorf("StringField(%v, %q) = %q, want %q", tt.m, tt.key, got, tt.want)
 			}
@@ -153,7 +153,7 @@ func TestTaskText(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := hookutil.TaskText(tt.m, tt.keys...)
+			got := hookpayload.TaskText(tt.m, tt.keys...)
 			if got != tt.want {
 				t.Errorf("TaskText(%v, %v) = %q, want %q", tt.m, tt.keys, got, tt.want)
 			}

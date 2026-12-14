@@ -23,7 +23,7 @@ not been observed yet (session-models.md, "Main session policy").
 ## 2. How the reference (baseline) model is found
 
 Code: `internal/adapters/claudecode/claudecode.go` (`resolveModel`), `sessionmodel.go`,
-`configuredmodel.go`; shared reader `internal/hookutil/transcript.go` (`TranscriptModel`).
+`configuredmodel.go`; shared reader `internal/transcript/transcript.go` (`Model`).
 
 The PreToolUse payload carries `transcript_path`, `cwd`, `permission_mode` and `tool_use_id`, but no
 session model (observed 2026-10-12). For a call without `tool_input.model`, the adapter resolves the

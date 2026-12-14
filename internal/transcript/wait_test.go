@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-package hookutil
+package transcript
 
 import (
 	"os"
@@ -12,9 +12,9 @@ import (
 
 func shortTranscriptWait(t *testing.T) {
 	t.Helper()
-	total, step := TranscriptWaitTotal, TranscriptWaitStep
-	TranscriptWaitTotal, TranscriptWaitStep = 60*time.Millisecond, 10*time.Millisecond
-	t.Cleanup(func() { TranscriptWaitTotal, TranscriptWaitStep = total, step })
+	total, step := WaitTotal, WaitStep
+	WaitTotal, WaitStep = 60*time.Millisecond, 10*time.Millisecond
+	t.Cleanup(func() { WaitTotal, WaitStep = total, step })
 }
 
 func TestTranscriptWaitPoll_ReturnsOnceTheValueAppears(t *testing.T) {
@@ -24,7 +24,7 @@ func TestTranscriptWaitPoll_ReturnsOnceTheValueAppears(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	var w TranscriptWait
+	var w Wait
 	got := w.Poll(path, "k", func() string {
 		calls++
 		if calls < 3 {
@@ -39,7 +39,7 @@ func TestTranscriptWaitPoll_ReturnsOnceTheValueAppears(t *testing.T) {
 
 func TestTranscriptWaitPoll_NoWaitWithoutFileAndOncePerKey(t *testing.T) {
 	shortTranscriptWait(t)
-	var w TranscriptWait
+	var w Wait
 	never := func() string { t.Fatal("must not read"); return "" }
 	if got := w.Poll("", "k", never); got != "" {
 		t.Fatalf("empty path: %q", got)

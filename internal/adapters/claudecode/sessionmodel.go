@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 // inheritingAgentTypes run on the parent session's model when the Task call
@@ -53,8 +53,8 @@ func subagentModelFromEnv(subagentType string) string {
 }
 
 // emptyWait and callWait keep the shared bounded transcript wait
-// (hookutil.TranscriptWait) from being paid twice by one hook call.
-var emptyWait, callWait hookutil.TranscriptWait
+// (transcript.Wait) from being paid twice by one hook call.
+var emptyWait, callWait transcript.Wait
 
 // sessionModelFromTranscript returns the model of the last assistant message in
 // the parent session transcript (message.model of the last "assistant" line;
@@ -86,14 +86,14 @@ func parentModelAtSpawn(path, toolUseID string) string {
 	if toolUseID == "" || path == "" {
 		return sessionModelFromTranscript(path)
 	}
-	if m := hookutil.TranscriptModelOfCall(path, "assistant", "message", toolUseID); m != "" {
+	if m := transcript.ModelOfCall(path, "assistant", "message", toolUseID); m != "" {
 		return m
 	}
 	if _, err := os.Stat(path); err != nil {
 		return sessionModelFromTranscript(path)
 	}
 	if m := callWait.Poll(path, path+"\x00"+toolUseID, func() string {
-		return hookutil.TranscriptModelOfCall(path, "assistant", "message", toolUseID)
+		return transcript.ModelOfCall(path, "assistant", "message", toolUseID)
 	}); m != "" {
 		return m
 	}
@@ -103,7 +103,7 @@ func parentModelAtSpawn(path, toolUseID string) string {
 // assistantModel is one read of the transcript tail: message.model of the last
 // assistant line.
 func assistantModel(path string) string {
-	return hookutil.TranscriptModel(path, "assistant", "message")
+	return transcript.Model(path, "assistant", "message")
 }
 
 // envFlagOn reads a boolean environment flag: unset, empty, "0" and "false" are off.

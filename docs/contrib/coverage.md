@@ -66,7 +66,9 @@ file or from `AGENTS.md`.
 | `internal/gateway` | Routing | Gateway companion abstractions and adapter for 9router |
 | `internal/hookctx` | Adapters | Hook deadline context |
 | `internal/hookport` | Telemetry | Honor and usage ports |
-| `internal/hookutil` | Adapters | Field helpers for hook payloads |
+| `internal/hookpayload` | Adapters | Field helpers for hook payloads |
+| `internal/transcript` | Adapters | Bounded transcript tail reads (session model) |
+| `internal/routing/effort` | Adapters | Effort a hook writes for a spawn |
 | `internal/clispec` | CLI | Command registry as data (names, summaries, flags, hidden, deprecated, experimental) and the `DOWNSHIFT_*` variables the code reads; read by help, `docs-manifest` and the docs guards |
 | `internal/installer` | Setup | Tests for the root `install.sh` (offline, with fake curl and gh); no production code |
 | `internal/selfupdate` | Setup | `downshift update`: release tag from the releases page, archive download (https only), sha256 against `checksums.txt`, binary extraction and in-place swap (Windows moves the running `.exe` aside); never writes harness files |

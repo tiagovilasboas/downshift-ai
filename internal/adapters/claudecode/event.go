@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 )
 
@@ -93,5 +93,5 @@ func (ev Event) AgentTypeIdentifier() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.StringField(ti, "subagent_type")
+	return hookpayload.StringField(ti, "subagent_type")
 }

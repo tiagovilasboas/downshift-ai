@@ -20,8 +20,9 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
+	"github.com/tiagovilasboas/downshift-ai/internal/routing/effort"
 )
 
 const harnessID = "codex"
@@ -52,7 +53,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 
 	// Structural detection: a Codex subagent spawn carries "message" and/or
 	// "task_name" in tool_input. Tool name is deliberately not checked.
-	subPrompt := hookutil.StringField(ti, "message")
+	subPrompt := hookpayload.StringField(ti, "message")
 
 	// If the message looks like a Fernet-encrypted token, it is opaque: we
 	// cannot read or classify the task, so we leave the spawn unchanged and
@@ -67,7 +68,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 		return allow(), "", d
 	}
 
-	if tn := hookutil.StringField(ti, "task_name"); tn != "" {
+	if tn := hookpayload.StringField(ti, "task_name"); tn != "" {
 		subPrompt = strings.TrimSpace(subPrompt + " " + tn)
 	}
 	if subPrompt == "" {
@@ -96,8 +97,8 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	}
 	res = core.ResolveSessionModels(harnessID, session, res)
 	decision := core.RouteSpawn(core.Request{
-		Prompt: subPrompt, Harness: harnessID, AgentType: hookutil.StringField(ti, "agent_type"),
-		ModelInherited: hookutil.StringField(ti, "model") == "", CurrentModelID: currentModel,
+		Prompt: subPrompt, Harness: harnessID, AgentType: hookpayload.StringField(ti, "agent_type"),
+		ModelInherited: hookpayload.StringField(ti, "model") == "", CurrentModelID: currentModel,
 	}, res)
 	decision.Baseline.RequestedID = currentModel
 
@@ -108,8 +109,8 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	if plan.RewriteModel && !core.CanWriteSessionID(harnessID, plan.Model.ID, plan.Session, res) {
 		return allow(), "", decision
 	}
-	requestedEffort := hookutil.StringField(ti, "reasoning_effort")
-	effort := hookutil.ChooseEffort(core.CodexCaps, plan, &decision, res, plan.Model.ID, requestedEffort, plan.RewriteModel)
+	requestedEffort := hookpayload.StringField(ti, "reasoning_effort")
+	effort := effort.Choose(core.CodexCaps, plan, &decision, res, plan.Model.ID, requestedEffort, plan.RewriteModel)
 	applyEffort, effortValue := effort.Write, effort.Value
 	if !plan.RewriteModel && !applyEffort {
 		return allow(), "", decision
