@@ -6,11 +6,9 @@ package main
 import (
 	"fmt"
 	"io"
-	"math"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
-	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
@@ -20,47 +18,7 @@ import (
 // harness that exposes none, whose post-run rows then stay unverified. It is
 // the one place the honor check reaches an adapter.
 func portReaderFor(harness string) hookport.ReadToolResultsFunc {
-	return hashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{HashID: telemetry.HashToolUseID}))
-}
-
-// hashSessions hashes the session ids a read covered the way exec rows store
-// them, so the honor check can match a row to a transcript it read.
-func hashSessions(read hookport.ReadToolResultsFunc) hookport.ReadToolResultsFunc {
-	if read == nil {
-		return nil
-	}
-	return func(ids []string) hookport.ToolResults {
-		res := read(ids)
-		hashed := res.Sessions[:0:0]
-		for _, s := range res.Sessions {
-			if h := telemetry.HashSessionID(s); h != "" {
-				hashed = append(hashed, h)
-			}
-		}
-		res.Sessions = hashed
-		return res
-	}
-}
-
-// reportReadTimeout is the deadline of the transcript read behind `report`: a
-// report is run by hand, so it can wait where a hook cannot.
-const reportReadTimeout = 30 * time.Second
-
-// reportReadOptions are the limits of the report's transcript read: no file,
-// size or total cap, only the files modified inside the report window (days <= 0
-// is all time) and a generous deadline. The adapter only applies them.
-func reportReadOptions(days int, now time.Time) hookport.ReadOptions {
-	opts := hookport.ReadOptions{
-		MaxFiles:      math.MaxInt,
-		MaxFileBytes:  math.MaxInt64,
-		MaxTotalBytes: math.MaxInt64,
-		Timeout:       reportReadTimeout,
-		HashID:        telemetry.HashToolUseID,
-	}
-	if days > 0 {
-		opts.ModifiedSince = now.Add(-time.Duration(days) * 24 * time.Hour)
-	}
-	return opts
+	return postrun.HashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{HashID: telemetry.HashToolUseID}))
 }
 
 // honorReadNote collects how many transcript files the report's reads left
@@ -75,9 +33,9 @@ type honorReadNote struct {
 // reportReaderFor is portReaderFor with the report's limits; every read feeds
 // note.
 func reportReaderFor(days int, now time.Time, note *honorReadNote) func(string) hookport.ReadToolResultsFunc {
-	opts := reportReadOptions(days, now)
+	opts := postrun.ReportReadOptions(days, now)
 	return func(harness string) hookport.ReadToolResultsFunc {
-		read := hashSessions(portFor(harness).ReadToolResults.Bind(opts))
+		read := postrun.HashSessions(portFor(harness).ReadToolResults.Bind(opts))
 		if read == nil {
 			return nil
 		}
@@ -121,40 +79,4 @@ func (n honorReadNote) print(w io.Writer) {
 // transcripts_unread and one note line each).
 func (n honorReadNote) applyTo(q *accounting.DataQuality) {
 	q.AddTranscriptsUnread(n.unread)
-}
-
-// honorRowsOf is the join key of each post-run exec row (kept id, emitted
-// bytes, when it was logged), the input of postrun.ClassifyHonor.
-func honorRowsOf(rows []execwrap.Event) []postrun.HonorRow {
-	out := make([]postrun.HonorRow, 0, len(rows))
-	for _, ev := range rows {
-		at, _ := time.Parse(time.RFC3339, ev.TS) // zero when unparsable: unverified
-		out = append(out, postrun.HonorRow{KeptID: ev.Kept, ToolUse: ev.ToolUse, EmittedBytes: ev.EmittedBytes, RawBytes: ev.RawBytes, BaselineBytes: ev.BaselineBytes(), Session: ev.Session, At: at})
-	}
-	return out
-}
-
-// postRunHonorClassifier is the accounting port backed by the harness
-// transcripts: one read per harness (the reader is bounded and scans each
-// transcript file once), whatever the number of rows. When the read saw no
-// transcript at all (missing or unreadable directory, no file), it answers
-// nil: the rows stay unchecked, never judged against an empty read.
-func postRunHonorClassifier(readerFor func(string) hookport.ReadToolResultsFunc) accounting.HonorClassifier {
-	return func(harness string, rows []execwrap.Event) []string {
-		read := readerFor(harness)
-		unread := false
-		if read != nil {
-			inner := read
-			read = func(ids []string) hookport.ToolResults {
-				res := inner(ids)
-				unread = !res.Readable
-				return res
-			}
-		}
-		verdicts := postrun.HonorVerdicts(honorRowsOf(rows), read)
-		if unread {
-			return nil
-		}
-		return verdicts
-	}
 }
