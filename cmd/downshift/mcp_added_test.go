@@ -133,3 +133,49 @@ func TestMCPAddedRowCarriesHarnessFromCallContext(t *testing.T) {
 		t.Fatalf("rows = %+v", evs)
 	}
 }
+
+func TestMCPFixedCharge(t *testing.T) {
+	names := []string{"providers", "apply"}
+	deferred := 100 + (len("providers") + mcpToolNameOverhead) + (len("apply") + mcpToolNameOverhead)
+	cases := []struct {
+		name, client string
+		full, instr  int
+		want         int
+	}{
+		{"deferring harness", "claude-code", 15157, 100, deferred},
+		{"deferring harness, case", "Claude-Code", 15157, 100, deferred},
+		{"never above full", "claude-code", 50, 100, 50},
+		{"non-deferring harness", "codex-mcp-client", 15157, 100, 15157},
+		{"unknown client", "other", 15157, 100, 15157},
+		{"empty client", "", 15157, 100, 15157},
+	}
+	for _, c := range cases {
+		if got := mcpFixedCharge(c.client, c.full, c.instr, names); got != c.want {
+			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestRecordMCPFixedSkipsUnattributable(t *testing.T) {
+	const sid = "1a2b3c4d-0000-4000-8000-123456789abc"
+	cases := []struct {
+		name, client, sid string
+		rows              int
+	}{
+		{"known with session", "claude-code", sid, 1},
+		{"known, no session", "claude-code", "", 1},
+		{"codex, no session env", "codex-mcp-client", "", 1},
+		{"unknown client", "other", sid, 0},
+		{"empty client", "", sid, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv(paths.EnvStateDir, t.TempDir())
+			t.Setenv("CLAUDE_CODE_SESSION_ID", c.sid)
+			recordMCPFixed(c.client, 1000)
+			if got := len(readRows(t)); got != c.rows {
+				t.Errorf("rows = %d, want %d", got, c.rows)
+			}
+		})
+	}
+}

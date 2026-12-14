@@ -40,6 +40,9 @@ type Record struct {
 	ResultBytesBucket string `json:"result_bytes_bucket,omitempty"`
 	// ResultBytes is the exact byte length behind the bucket (a number, never content).
 	ResultBytes int `json:"result_bytes,omitempty"`
+	// ImageBytes is the base64 image payload of a read result, kept out of the
+	// text buckets because no text compressor can cut it (a number only).
+	ImageBytes int `json:"image_bytes,omitempty"`
 }
 
 // Call is what an adapter parsed from a tool-event payload. Subagent is true
@@ -53,6 +56,8 @@ type Call struct {
 	// ResultBytes is the byte length of the tool's result as the adapter
 	// measured it; 0 means unknown. Only the length crosses, never the text.
 	ResultBytes int
+	// ImageBytes is the image (base64) part of the result, not in ResultBytes.
+	ImageBytes int
 }
 
 // Path is main-work.jsonl in the state directory.
@@ -75,6 +80,7 @@ func Build(c Call, caps core.HarnessCapabilities, now time.Time) (Record, bool) 
 		if rec.ResultBytesBucket != "" {
 			rec.ResultBytes = c.ResultBytes
 		}
+		rec.ImageBytes = c.ImageBytes
 	}
 	return rec, true
 }

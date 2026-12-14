@@ -129,7 +129,11 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 	// The fixed-context row, plus the stamp a spawn hook reads to charge
 	// these instructions once per subagent (mcp_instructions_stamp.go).
 	onFixed := func(client string, n int) {
-		recordMCPFixed(client, n)
+		names := make([]string, len(all))
+		for i, t := range all {
+			names[i] = t.Name
+		}
+		recordMCPFixed(client, mcpFixedCharge(client, n, len(instructions), names))
 		stampMCPInstructions(client, len(instructions))
 	}
 	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: instructions, OnFixedContext: onFixed}, all, log)

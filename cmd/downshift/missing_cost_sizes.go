@@ -28,6 +28,7 @@ func missingCostSizes(scope accounting.Scope, now time.Time) accounting.FixedSiz
 		sz.Steering = func(h string) int { return setup.InstalledSteeringBytes(home, h) }
 		sz.Listing = func(h string) int { return installedListingBytes(home, h) }
 	}
+	sz.ProvidersResult = providersResultBytes
 	if dir, err := paths.Join(mcpStampDirName); err == nil {
 		sz.MCPInstructions = func(h string) int { return maxMCPStamp(dir, h) }
 		sz.MCPSession = func(h string) int { return mcpSessionBytes(dir, h) }

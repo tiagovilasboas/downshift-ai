@@ -29,6 +29,11 @@ type FixedSizes struct {
 	// MCPInstructions is the largest instructions size Downshift's MCP server
 	// stamped for a harness.
 	MCPInstructions func(harness string) int
+	// ProvidersResult is the estimated bytes of one `providers` tool result
+	// for a harness (the MCP server logs none); 0 when unknown. It is charged
+	// once per spawn, since the server's instructions ask for a call before
+	// every spawn.
+	ProvidersResult func(harness string) int
 	// ReloadsPerSpawn says what a subagent of the harness loads again.
 	ReloadsPerSpawn func(harness string) (steering, mcp bool)
 	// Spawns is the count of spawns let through in scope, per harness.
@@ -133,6 +138,12 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 			parts[partMCP] = parts[partMCP] || (reM && mcp > 0)
 		}
 	}
+	for h := range harnesses {
+		if n, ok := providersOwed(sz, h); ok {
+			out.UpperBytes += n
+			parts[partProviders] = true
+		}
+	}
 	if sized, calls, owed := mcpResultsOwed(evs, scope, now, sz.MCPCalls); owed {
 		out.UpperBytes += sized
 		parts[partMCPResults] = true
@@ -140,7 +151,7 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 			out.Unsized = append(out.Unsized, unsizedMCPResults(calls))
 		}
 	}
-	for _, p := range []string{partSteering, partListing, partMCP, partMCPResults} {
+	for _, p := range []string{partSteering, partListing, partMCP, partMCPResults, partProviders} {
 		if parts[p] {
 			out.Parts = append(out.Parts, p)
 		}

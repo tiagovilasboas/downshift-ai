@@ -74,11 +74,13 @@ func observeMainWork(payload map[string]any, toolName, sessionHash string) {
 	if firstString(payload, "agent_id", "agentId") != "" {
 		return
 	}
+	text, image := mainwork.ResultSizes(payload["tool_response"])
 	mainwork.Observe(mainwork.Call{
 		Harness:     harnessID,
 		Tool:        toolName,
 		Session:     sessionHash,
-		ResultBytes: stringBytes(payload["tool_response"]),
+		ResultBytes: text,
+		ImageBytes:  image,
 	}, core.KiroCaps)
 }
 
@@ -129,23 +131,6 @@ func extractToolOutput(rawResp any) ([]byte, int, bool) {
 		return nil, exitCode, isError
 	}
 	return nil, -1, false
-}
-
-func stringBytes(v any) int {
-	n := 0
-	switch t := v.(type) {
-	case string:
-		return len(t)
-	case []any:
-		for _, e := range t {
-			n += stringBytes(e)
-		}
-	case map[string]any:
-		for _, e := range t {
-			n += stringBytes(e)
-		}
-	}
-	return n
 }
 
 func exitCodeFrom(resp map[string]any) (int, bool) {
