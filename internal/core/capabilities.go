@@ -210,10 +210,10 @@ var (
 	// CodexCaps — PreToolUse hook accepts updatedInput.model + reasoning_effort.
 	// Child usage stays UsageNone until transcript_path is proven the child's
 	// rollout, not the parent's (2026-10-13); the end status is still recorded.
-	// ShellEnv: CODEX_THREAD_ID is injected into every shell command the agent
-	// runs (openai/codex codex-rs/core/src/exec_env.rs `create_env`, constant
-	// in codex-rs/protocol/src/shell_environment.rs; checked 2026-11-03); also SessionEnv.
-	CodexCaps = HarnessCapabilities{HookContextCaps: codexHookContext, SessionEnv: "CODEX_THREAD_ID", ShellEnv: "CODEX_THREAD_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
+	// ShellEnv CODEX_THREAD_ID is in every agent shell (codex-rs exec_env.rs);
+	// SessionEnv CODEX_SESSION_ID equals the hook session_id, shared by child
+	// agents (`inject_session_env`, Codex >= 0.155; checked 2026-12-14).
+	CodexCaps = HarnessCapabilities{HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:

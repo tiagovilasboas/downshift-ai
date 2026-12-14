@@ -487,7 +487,7 @@ whether a harness gives it a session id. `HarnessCapabilities.SessionEnv` names
 the variable a harness exports to commands run from it: Claude Code
 `CLAUDE_CODE_SESSION_ID` (seen set in a Bash tool call on Claude Code 2.1.289)
 and KiroCrew `KIRO_SESSION_ID` (set by the KiroCrew gateway for every agent
-process, PR #559, 2026-10-25); Codex `CODEX_THREAD_ID` (the thread id, also its ShellEnv); Cursor and Antigravity declare none and
+process, PR #559, 2026-10-25); Codex `CODEX_SESSION_ID` (the root session id the hook payload also carries, Codex 0.155 and later; its ShellEnv stays `CODEX_THREAD_ID`, which differs in Codex's child agents); Cursor and Antigravity declare none and
 the command uses the latest session in the log. The hook payload carries a verified session id for Claude Code, Codex, and OpenCode, and `SessionIdentifier()` is also implemented on `cursor`, `kiro`, `kirocrew`, and `antigravity` (`conversationId`/`sessionId`/`session_id`, added in `v0.18.1`) so decisions group and pause when a payload supplies one (live multi-event session correlation outside Claude Code, Codex, and OpenCode remains unverified). KiroCrew's `SessionEnv` does let a
 command run from the harness (the `downshift compactor`/`exec` shell wrap)
 attribute its exec event to `kirocrew` instead of `unknown`, through
@@ -543,7 +543,7 @@ when a source confirms them.
 | Harness | Variable that keeps its agent shell plain | Gap |
 |---|---|---|
 | claude-code | `CLAUDE_CODE_SESSION_ID` | none known |
-| codex | `CODEX_THREAD_ID` | none known |
+| codex | `CODEX_THREAD_ID`, `CODEX_SESSION_ID` | none known |
 | kirocrew | `KIRO_SESSION_ID` | none known |
 | opencode | `OPENCODE_SESSION_ID`, `OPENCODE` | none known |
 | cursor | none verified | if its agent terminal is a pseudo-terminal, a read-only command opens the console |
