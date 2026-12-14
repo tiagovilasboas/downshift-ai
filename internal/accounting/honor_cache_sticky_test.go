@@ -19,7 +19,8 @@ func TestSaveHonorCacheKeepsFinalVerdicts(t *testing.T) {
 	h, n, u, nt := execwrap.HonorHonored, execwrap.HonorNotFound, execwrap.HonorUnverified, execwrap.HonorNoTranscript
 	cases := []struct{ cached, fresh, want string }{
 		{h, nt, "h"}, {h, u, "h"}, {n, nt, "n"}, {n, u, "n"},
-		{h, n, "h"}, {n, h, "n"}, // first final verdict wins
+		{h, n, "h"}, // first final verdict wins...
+		{n, h, "h"}, // ...except honored, which is direct proof
 		{u, h, "h"}, {u, n, "n"}, {nt, h, "h"}, {nt, n, "n"}, {u, nt, "t"}, {nt, u, "u"},
 		{"", h, "h"}, {"", nt, "t"},
 	}
@@ -54,7 +55,8 @@ func TestKeepFinalVerdicts(t *testing.T) {
 	cache := HonorVerdictsOf([]execwrap.Event{a, b}, time.Time{}, now)
 	a.Honor, b.Honor, c.Honor = execwrap.HonorNoTranscript, execwrap.HonorHonored, execwrap.HonorUnverified
 	got := KeepFinalVerdicts([]execwrap.Event{a, b, c}, cache)
-	if got[0].Honor != execwrap.HonorHonored || got[1].Honor != execwrap.HonorNotFound || got[2].Honor != execwrap.HonorUnverified {
+	// b: a fresh honored replaces a cached not found (mergeVerdict).
+	if got[0].Honor != execwrap.HonorHonored || got[1].Honor != execwrap.HonorHonored || got[2].Honor != execwrap.HonorUnverified {
 		t.Fatalf("verdicts = %q %q %q", got[0].Honor, got[1].Honor, got[2].Honor)
 	}
 	if a.Honor != execwrap.HonorNoTranscript {
