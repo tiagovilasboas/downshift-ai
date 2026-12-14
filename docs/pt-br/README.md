@@ -8,6 +8,8 @@
 
 ### Corte o desperdício de tokens no Claude Code, no Codex e em outros agentes de programação.
 
+[![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
+
 Agentes de programação com IA gastam boa parte do contexto com logs de teste, saída de build e status, e cada subagente roda no seu modelo principal, a menos que algo defina outro. Isso queima tokens e enche a janela de contexto. Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures. Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
 
 Funciona com harnesses de programação, incluindo Claude Code e Codex CLI; as capacidades de integração e os modelos disponíveis variam por harness e sessão.
@@ -20,6 +22,22 @@ Funciona com harnesses de programação, incluindo Claude Code e Codex CLI; as c
 </div>
 
 ![Agentes do Downshift trabalhando juntos sobre um fundo escuro](../brand/readme-media/hero.png)
+
+## Veja em um comando
+
+`go test -v` em um pacote deste repositório, do jeito que o agente leria, puro e pelo Downshift:
+
+```text
+$ go test -v ./internal/docscheck/                          # 1.655 bytes
+$ downshift compact -- go test -v ./internal/docscheck/     # 163 bytes
+Go test -v: PASS (19 passed, 0 failed, 0 skipped) in (cached)
+Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
+[downshift retrieve 8d11f1554dcf]
+```
+
+Um teste que falha mantém os detalhes da falha e o código de saída, e `downshift retrieve <id>` devolve a saída original.
+
+Se o Downshift economiza tokens para você, **dê uma estrela no repositório** (o botão ★ Star no topo da página) para que outros usuários de Claude Code e Codex o encontrem.
 
 ## Comece aqui
 
@@ -116,6 +134,9 @@ downshift update
 
 [Notas da v0.33.10](../releases/v0.33.10.md)
 
+<details>
+<summary>Versões anteriores</summary>
+
 ## Novo na v0.25.0
 
 - **Mais compactação em bash e `Read` (`#245`, `#246`, `#247`)**: compacta saídas multilinha sem `\n` final, trata `--harness=<nome>` como não-interativo mesmo sob PTY de agentes, reduz o piso do `Read` para `8 KiB` em arquivos somente-leitura (os lockfiles `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `Cargo.lock`, `composer.lock`, `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `flake.lock`, `bun.lock`, `bun.lockb` pelo nome exato, não qualquer `*.lock`, e os arquivos terminados em `.jsonl`, `.log`, `.min.js`, `.min.css` ou `.map`) com dedup de sub-faixas verificado por hash de linha, e expande regras `read-only` seguras (`git -C`, `git tag -l`, `git config --list`, `git grep`, `docker ps`/`images`/`logs`).
@@ -161,6 +182,8 @@ downshift update
 - **Documentação de segurança de cache e posicionamento neutro (`#214`)**: adicionados [Segurança de cache de prompt](../features/prompt-cache-safety.md), [Reproduzindo benchmarks](../guides/reproduce-benchmark.md) e notas de coexistência com `/compact`.
 
 [Notas da v0.21.0](../releases/v0.21.0.md)
+
+</details>
 
 ## Otimização de tokens para agentes de programação
 
