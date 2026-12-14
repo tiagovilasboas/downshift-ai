@@ -37,11 +37,11 @@ type installedPlugin struct {
 // installed is reported. Without the plugin nothing is reported, the hooks live
 // in the settings file and the "hooks wired" row covers them.
 func checkInstalledPluginHooks(add func(id, status, detail, fix string), home, harness string, enabled bool) {
-	_, binCommit := currentBuild()
-	checkInstalledPluginHooksAt(add, home, harness, enabled, binCommit)
+	binVersion, binCommit := currentBuild()
+	checkInstalledPluginHooksAt(add, home, harness, enabled, binVersion, binCommit)
 }
 
-func checkInstalledPluginHooksAt(add func(id, status, detail, fix string), home, harness string, enabled bool, binCommit string) {
+func checkInstalledPluginHooksAt(add func(id, status, detail, fix string), home, harness string, enabled bool, binVersion, binCommit string) {
 	t, ok := pluginTarget(harness)
 	if !ok {
 		return
@@ -67,7 +67,7 @@ func checkInstalledPluginHooksAt(add func(id, status, detail, fix string), home,
 		case err != nil:
 			add("plugin hooks", doctorWarn, fmt.Sprintf("installed plugin at %s: %v", commit, err), updateFix)
 		case diff.empty():
-			if shortBin, lags := pluginCommitLags(in.GitCommitSha, binCommit); lags {
+			if shortBin, lags := pluginCommitLags(in.GitCommitSha, binCommit); lags && !pluginReleaseCovers(in.InstallPath, binVersion) {
 				add("plugin hooks", doctorWarn,
 					fmt.Sprintf("installed plugin at %s carries the %d hooks, but lags behind binary commit %s (bundled mod/skills may be older)",
 						shortCommit(in.GitCommitSha), len(t.Hooks), shortBin), updateFix)

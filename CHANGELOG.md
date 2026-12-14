@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `doctor`'s `plugin hooks` row no longer warns that the plugin lags behind the binary when the plugin already holds the binary's release (its CHANGELOG's newest release is at or above the binary version): the marketplace installs the newest commit, often ahead of the last tag.
 - A search whose matches hold `error`, `fail`, `panic`, `warning`, `exception` or `fatal` (a `grep -rn error` pipeline) is now grouped by file like any other search, every row kept whole; before, it passed uncut as "no compressor".
 
 ## [0.33.12] - 2026-12-14

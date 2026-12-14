@@ -270,12 +270,42 @@ func TestPluginHooksCommitLagCheck(t *testing.T) {
 			var rows []mcpRow
 			checkInstalledPluginHooksAt(func(id, status, detail, fix string) {
 				rows = append(rows, mcpRow{status, detail, fix})
-			}, home, "claude-code", true, tc.binCommit)
+			}, home, "claude-code", true, "", tc.binCommit)
 			row := wantOneRow(t, rows)
 			if row.status != tc.wantSt || row.fix != tc.wantFix {
 				t.Fatalf("row = %+v, want status=%q fix=%q", row, tc.wantSt, tc.wantFix)
 			}
 			wantAll(t, row.detail, tc.wantParts...)
+		})
+	}
+}
+
+func TestPluginHooksAheadOfReleaseIsOK(t *testing.T) {
+	const lagging = "22cd65901234567890abcdef1234567890abcdef"
+	cases := []struct {
+		name, changelog, binVersion, wantSt string
+	}{
+		{"plugin holds the binary release", "## [Unreleased]\n\n## [0.33.12] - 2026-12-14\n", "0.33.12", doctorOK},
+		{"plugin holds a newer release", "## [0.33.13] - 2026-12-15\n## [0.33.12] - 2026-12-14\n", "0.33.12", doctorOK},
+		{"plugin holds an older release", "## [0.33.11] - 2026-12-14\n", "0.33.12", doctorWarn},
+		{"dev binary keeps the warning", "## [0.33.12] - 2026-12-14\n", "dev", doctorWarn},
+		{"no changelog keeps the warning", "", "0.33.12", doctorWarn},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			path := filepath.Join(home, "plugin")
+			if tc.changelog != "" {
+				writeFile(t, filepath.Join(path, "CHANGELOG.md"), tc.changelog)
+			}
+			registerPluginInstall(t, home, map[string]any{"scope": "user", "gitCommitSha": lagging, "installPath": path}, shippedPluginHooks(t))
+			var rows []mcpRow
+			checkInstalledPluginHooksAt(func(id, status, detail, fix string) {
+				rows = append(rows, mcpRow{status, detail, fix})
+			}, home, "claude-code", true, tc.binVersion, "af35fbc4")
+			if row := wantOneRow(t, rows); row.status != tc.wantSt {
+				t.Fatalf("row = %+v, want status %q", row, tc.wantSt)
+			}
 		})
 	}
 }
