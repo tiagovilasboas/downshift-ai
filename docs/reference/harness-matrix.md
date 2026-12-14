@@ -179,7 +179,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `SessionFromCatalog` | yes | no | no | no | no | no | no | Unknown session built from catalog `session_candidates`. |
 | `CanShowChildLine` | yes | no | no | no | no | no | no | The hook protocol can show the child-end line. |
 | `CanReturnNote` | yes | no | no | no | no | no | no | The PreToolUse answer can carry a note the model reads. |
-| `SessionEnv` | yes | no | no | no | yes | no | no | Env var holding the current session id. |
+| `SessionEnv` | yes | no | yes | no | yes | no | no | Env var holding the current session id. |
 | `ShellEnv` | yes | no | yes | no | no | no | yes | Env var the harness sets in agent shells. |
 | `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows. |
 | `HookContextCaps` | yes (`additionalContext`; stderr on exit 2) | yes (`agent_message`, documented, unverified live) | yes (`additionalContext`; stderr on block; openai/codex source, 2026-12-12) | no | yes (stderr on exit 2) | no | no | Which parts of a spawn-time hook answer reach the model: stdout JSON keys (`HookModelFields`) and stderr on a block (`HookStderrOnBlock`). The shared runner logs those bytes as added context. A subagent reloading the steering (`SubagentLoadsSteering`) and Downshift's MCP instructions (`SubagentLoadsMCPInstructions`): claude-code only, charged per spawn. Source traces (2026-12-12): a Codex child thread renders AGENTS.md, and an OpenCode child session loads AGENTS.md and each MCP server's instructions; both may already be charged as their own session (an OpenCode spawn names the child session), so neither is charged per spawn, and OpenCode's MCP instructions stay unsized (no MCP session variable known); `ListsSkillDescriptions` (claude-code only: the name and description of every installed skill, agent and command are in context every session, and Downshift's own are charged once per session as `part: listing`); `ReloadsContextOnClear` (claude-code only: SessionStart fires again with source `clear` or `compact` after the context is rebuilt, so the steering, listing and MCP instructions are charged once more; other harnesses compute it as false and stay once per session). See [accounting.md](accounting.md#what-hook-answers-put-in-the-models-context). |
@@ -487,7 +487,7 @@ whether a harness gives it a session id. `HarnessCapabilities.SessionEnv` names
 the variable a harness exports to commands run from it: Claude Code
 `CLAUDE_CODE_SESSION_ID` (seen set in a Bash tool call on Claude Code 2.1.289)
 and KiroCrew `KIRO_SESSION_ID` (set by the KiroCrew gateway for every agent
-process, PR #559, 2026-10-25); Cursor, Codex and Antigravity declare none and
+process, PR #559, 2026-10-25); Codex `CODEX_THREAD_ID` (the thread id, also its ShellEnv); Cursor and Antigravity declare none and
 the command uses the latest session in the log. The hook payload carries a verified session id for Claude Code, Codex, and OpenCode, and `SessionIdentifier()` is also implemented on `cursor`, `kiro`, `kirocrew`, and `antigravity` (`conversationId`/`sessionId`/`session_id`, added in `v0.18.1`) so decisions group and pause when a payload supplies one (live multi-event session correlation outside Claude Code, Codex, and OpenCode remains unverified). KiroCrew's `SessionEnv` does let a
 command run from the harness (the `downshift compactor`/`exec` shell wrap)
 attribute its exec event to `kirocrew` instead of `unknown`, through
