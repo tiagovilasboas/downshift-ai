@@ -57,7 +57,7 @@ func ReadToolResults(ids []string, opts hookport.ReadOptions) hookport.ToolResul
 	if err != nil || home == "" {
 		return hookport.ToolResults{}
 	}
-	return readToolResults(filepath.Join(home, ".claude", "projects"), ids, limitsOf(opts))
+	return readToolResultsIn(transcriptRoots(home, os.Getenv), ids, limitsOf(opts))
 }
 
 // limitsOf lays the caller's options over the hook-time defaults.
@@ -134,11 +134,11 @@ type transcriptFile struct {
 	mtime time.Time
 }
 
-// readToolResults scans the transcripts under root, newest first. Coverage:
+// readToolResultsIn scans the transcripts under every root, newest first. Coverage:
 // Since is the later of the oldest line read and the newest moment a skipped
 // or cut-off part may hold (a skipped file's mtime, a tail-cut file's first
 // line read). A row before Since is outside what the read saw.
-func readToolResults(root string, ids []string, lim readLimits) hookport.ToolResults {
+func readToolResultsIn(roots []string, ids []string, lim readLimits) hookport.ToolResults {
 	if len(ids) == 0 {
 		return hookport.ToolResults{}
 	}
@@ -147,7 +147,7 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 		now = time.Now
 	}
 	deadline := now().Add(lim.timeout)
-	files, listReason := listTranscripts(root)
+	files, listReason := listAllTranscripts(roots)
 	if !lim.modifiedSince.IsZero() {
 		kept := files[:0]
 		for _, f := range files { // newest first, so the rest is older
