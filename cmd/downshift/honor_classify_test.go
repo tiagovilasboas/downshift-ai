@@ -40,7 +40,7 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 			return hookport.ToolResults{Readable: true, Samples: []hookport.ToolResultSample{{ID: "idhonored", Bytes: 100}}}
 		}
 	}
-	out := accounting.ApplyHonor(evs, postRunHonorClassifier(readerFor))
+	out := accounting.ApplyHonor(evs, postrun.HonorClassifier(readerFor))
 	if reads != 1 {
 		t.Errorf("transcript reads = %d, want 1 for the harness, not one per row", reads)
 	}
@@ -66,22 +66,6 @@ func TestReportNetsPostRunCutsTheHarnessDidNotHonor(t *testing.T) {
 	}
 }
 
-// The report reads wider than a hook: no size or file cap, the window's files
-// only, a long deadline; hooks and doctor keep the adapter's defaults.
-func TestReportReadOptionsAreWiderThanTheHookDefaults(t *testing.T) {
-	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
-	o := reportReadOptions(30, now)
-	if o.MaxFileBytes < 1<<40 || o.MaxTotalBytes < 1<<40 || o.MaxFiles < 1<<20 || o.Timeout != 30*time.Second {
-		t.Errorf("limits not widened: %+v", o)
-	}
-	if want := now.Add(-30 * 24 * time.Hour); !o.ModifiedSince.Equal(want) {
-		t.Errorf("modified since = %v, want %v", o.ModifiedSince, want)
-	}
-	if !reportReadOptions(0, now).ModifiedSince.IsZero() {
-		t.Error("all-time report must not filter by modification time")
-	}
-}
-
 func TestHonorReadNoteSaysHowManyFilesWereLeftUnread(t *testing.T) {
 	var note honorReadNote
 	var sb strings.Builder
@@ -93,16 +77,5 @@ func TestHonorReadNoteSaysHowManyFilesWereLeftUnread(t *testing.T) {
 	note.print(&sb)
 	if got := sb.String(); !strings.Contains(got, "3 transcript file(s) left unread (deadline)") {
 		t.Errorf("note = %q", got)
-	}
-}
-
-// The honor rows carry the harness-capped size, so a capped post-run row's
-// uncut result (about the cap, far below raw) cannot pass as a decorated cut.
-func TestHonorRowsCarryTheCappedSize(t *testing.T) {
-	ev := execwrap.Event{Entry: postrun.Entry, Compacted: true, Family: execwrap.FamilyGoTest, Kept: "0123456789ab",
-		RawBytes: 60000, EmittedBytes: 29500, Limit: execwrap.OutputLimit{InlineBytes: 30000}}
-	rows := honorRowsOf([]execwrap.Event{ev})
-	if rows[0].BaselineBytes != 30000 || rows[0].RawBytes != 60000 {
-		t.Fatalf("row = %+v, want baseline 30000 and raw 60000", rows[0])
 	}
 }
