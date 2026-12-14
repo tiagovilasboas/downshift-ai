@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A search whose matches hold `error`, `fail`, `panic`, `warning`, `exception` or `fatal` (a `grep -rn error` pipeline) is now grouped by file like any other search, every row kept whole; before, it passed uncut as "no compressor".
 
+## [0.33.12] - 2026-12-14
+
+### Fixed
+
+- Each `providers` MCP result is logged as an `added_mcp` row with `Part: providers` (byte count only); the missing-cost part estimates only spawns with no measured call, labelled `providers results (estimated, unsized)`. Before, measured results were also estimated, counting them twice.
+- Codex declares `SessionEnv: CODEX_THREAD_ID`, so a `downshift compact` run on Codex charges installed steering once per thread without `--session`.
+
+### Changed
+
+- `harness-matrix.md` documents that Codex code-mode `exec` carries the shell command inside JavaScript, so no hook can rewrite it; a test pins that `exec` is not treated as shell.
+
 ## [0.33.11] - 2026-12-14
 
 ### Fixed
