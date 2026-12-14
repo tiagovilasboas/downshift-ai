@@ -70,7 +70,7 @@ func runDiscover(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "discover: cannot resolve the home directory: %v\n", err)
 		return 1
 	}
-	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, Harness: *harness, Since: window, Label: label, Top: *top, Dedup: *dedup})
+	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, ClaudeConfigDir: os.Getenv("CLAUDE_CONFIG_DIR"), Harness: *harness, Since: window, Label: label, Top: *top, Dedup: *dedup})
 	if err != nil {
 		fmt.Fprintf(stderr, "discover: %v\n", err)
 		return 2
