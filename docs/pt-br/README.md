@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.10
+## Novo na v0.33.11
 
+- **Cinco correções de contabilidade vindas de uma revisão medida (`#460`)**: o MCP do Claude Code é cobrado pelo que ele de fato carrega (instruções e nomes das ferramentas, não os esquemas completos); linhas sem harness conhecido deixam de ser gravadas; o steering é cobrado uma vez por sessão nos harnesses sem hook; a estimativa de custo próprio inclui os resultados do `providers`; imagens em base64 saem das faixas de tamanho dos resultados lidos e ganham linha própria.
 - **Mesma data de conferência em toda parte, cobrança mais segura na compactação (`#458`)**: o `report` data a conferência no transcript pelos veredictos que manteve, igual a `stats`, `session` e `export`; após uma compactação, as instruções do MCP são cobradas de novo só pelo carimbo da própria sessão, nunca pelo de outra.
 - **Listagem 40% menor (`#456`)**: as descrições das skills, agentes e comandos do Downshift, que o Claude Code lista em toda sessão e de novo após `/clear`, caíram de 5.268 para 3.134 bytes, com todas as frases de gatilho mantidas.
 - **`doctor` aponta servidores MCP antigos (`#456`)**: um servidor ainda em uso iniciado por um Downshift antigo não registra seus resultados; o `doctor` o nomeia e pede para reiniciar as sessões. A estimativa de custo faltante agora inclui os resultados do MCP.
@@ -130,9 +131,8 @@ downshift update
 - **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
 - **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
 - **Pane de agentes enxuto e bilíngue (`#337`)**: cerca de 20 linhas em vez de cerca de 100, em inglês ou português do Brasil; Detalhes mostra o resto, e `downshift report` o relatório completo.
-- **Comparativo** ([bench-proof](../../scripts/bench-proof/README.md), 04/12/2026): em 50 comandos offline o Downshift cortou 98,7% dos bytes e manteve 46 de 46 linhas de falha; o rtk 1.1.0 cortou 6,6% e manteve 30. A maior parte dos bytes é um log de 3 MB que o rtk deixa passar inteiro.
 
-[Notas da v0.33.10](../releases/v0.33.10.md)
+[Notas da v0.33.11](../releases/v0.33.11.md)
 
 <details>
 <summary>Versões anteriores</summary>
