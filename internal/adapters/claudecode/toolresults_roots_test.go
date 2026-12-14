@@ -23,7 +23,7 @@ func TestTranscriptRoots(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			got := transcriptRoots(home, func(string) string { return tc.env })
+			got := TranscriptRoots(home, func(string) string { return tc.env })
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("roots = %v, want %v", got, tc.want)
 			}

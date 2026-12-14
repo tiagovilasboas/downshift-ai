@@ -34,15 +34,15 @@ const (
 // Options say what to scan. Home is injected so tests never touch a real one.
 type Options struct {
 	Home string
-	// ClaudeConfigDir is CLAUDE_CONFIG_DIR: a Claude Code instance with its
-	// own config directory keeps its transcripts under it, read beside ~/.claude.
-	ClaudeConfigDir string
-	Harness         string        // HarnessClaudeCode, HarnessCodex or HarnessAll
-	Since           time.Duration // window ending now
-	Label           string        // the window as the user wrote it, echoed in the report
-	Top             int
-	Dedup           bool // deduplicate tool_use and tool_result records by tool_use_id
-	Now             time.Time
+	// ClaudeRoots are the Claude Code transcript directories, from the
+	// adapter's TranscriptRoots; empty means ~/.claude/projects.
+	ClaudeRoots []string
+	Harness     string        // HarnessClaudeCode, HarnessCodex or HarnessAll
+	Since       time.Duration // window ending now
+	Label       string        // the window as the user wrote it, echoed in the report
+	Top         int
+	Dedup       bool // deduplicate tool_use and tool_result records by tool_use_id
+	Now         time.Time
 }
 
 type dedupState struct {
@@ -58,9 +58,12 @@ type source struct {
 }
 
 // sources lists the transcript roots for the harness choice.
-func sources(home, claudeConfigDir, harness string) ([]source, error) {
+func sources(home string, claudeRoots []string, harness string) ([]source, error) {
+	if len(claudeRoots) == 0 {
+		claudeRoots = []string{filepath.Join(home, ".claude", "projects")}
+	}
 	all := []source{
-		{HarnessClaudeCode, claudeRoots(home, claudeConfigDir), parseClaude},
+		{HarnessClaudeCode, claudeRoots, parseClaude},
 		{HarnessCodex, []string{filepath.Join(home, ".codex", "sessions")}, parseCodex},
 	}
 	if harness == "" || harness == HarnessAll {
@@ -93,7 +96,7 @@ func ParseSince(s string) (time.Duration, error) {
 // Scan streams every transcript in the window and returns the aggregate.
 // A missing root is not an error: that harness simply has nothing to read.
 func Scan(o Options) (Report, error) {
-	srcs, err := sources(o.Home, o.ClaudeConfigDir, o.Harness)
+	srcs, err := sources(o.Home, o.ClaudeRoots, o.Harness)
 	if err != nil {
 		return Report{}, err
 	}

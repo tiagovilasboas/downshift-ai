@@ -57,7 +57,7 @@ func ReadToolResults(ids []string, opts hookport.ReadOptions) hookport.ToolResul
 	if err != nil || home == "" {
 		return hookport.ToolResults{}
 	}
-	return readToolResultsIn(transcriptRoots(home, os.Getenv), ids, limitsOf(opts))
+	return readToolResultsIn(TranscriptRoots(home, os.Getenv), ids, limitsOf(opts))
 }
 
 // limitsOf lays the caller's options over the hook-time defaults.
