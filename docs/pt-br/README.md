@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.12
+## Novo na v0.33.13
 
+- **Buscas por erro compactadas, checagem do plugin honesta (`#470`, `#471`)**: um `grep` por `error`, `fail` ou `panic` é agrupado por arquivo como qualquer busca, com cada linha inteira (antes passava sem corte); o `doctor` não diz mais que o plugin está atrás quando ele já tem a release do binário.
 - **Resultados do `providers` medidos, steering do Codex por thread (`#468`)**: cada resultado do `providers` é registrado com o tamanho real e só as chamadas sem medida são estimadas (antes as medidas eram contadas duas vezes); o Codex paga o steering uma vez por thread via `CODEX_THREAD_ID`, sem precisar de `--session`; o `exec` do modo de código do Codex fica documentado como limite que nenhum hook reescreve.
 - **Cinco correções de contabilidade vindas de uma revisão medida (`#460`)**: o MCP do Claude Code é cobrado pelo que ele de fato carrega (instruções e nomes das ferramentas, não os esquemas completos); linhas sem harness conhecido deixam de ser gravadas; o steering é cobrado uma vez por sessão nos harnesses sem hook; a estimativa de custo próprio inclui os resultados do `providers`; imagens em base64 saem das faixas de tamanho dos resultados lidos e ganham linha própria.
 - **Mesma data de conferência em toda parte, cobrança mais segura na compactação (`#458`)**: o `report` data a conferência no transcript pelos veredictos que manteve, igual a `stats`, `session` e `export`; após uma compactação, as instruções do MCP são cobradas de novo só pelo carimbo da própria sessão, nunca pelo de outra.
@@ -130,9 +131,8 @@ downshift update
 - **Buscas grandes viram resumo (`#341`)**: um resultado de `grep -rn`, `rg -n` ou `git grep -n` acima de 2 KiB imprime os totais e os maiores diretórios quando o CCR o guarda; 906 ocorrências vão de 15.354 bytes para cerca de 1,6 KB, e `downshift retrieve` devolve todas.
 - **O pane de agentes recupera o detalhe (`#342`)**: continua abrindo enxuto; Detalhes expande as tarefas, os modelos, ferramentas e tokens de cada agente e os cards de Compactador, Roteamento e Eficiência, e os botões Todos os agentes e Ocultar faixa voltaram.
 - **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
-- **Mais compactação (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` e um `make` sem erro viram um resumo quando o CCR guarda o original; `composer install`, `bundle install`, `pnpm outdated` e `pnpm audit` são compactados.
 
-[Notas da v0.33.12](../releases/v0.33.12.md)
+[Notas da v0.33.13](../releases/v0.33.13.md)
 
 <details>
 <summary>Versões anteriores</summary>

@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.12
+## New in v0.33.13
 
+- **Error searches compacted, honest plugin check (`#470`, `#471`)**: a `grep` for `error`, `fail` or `panic` is grouped by file like any other search, every row kept whole (it passed uncut before); `doctor` no longer says the plugin lags when it already holds the binary's release.
 - **Measured `providers` results, Codex steering by thread (`#468`)**: each `providers` result is logged with its real size and only unmeasured calls are estimated (measured ones were counted twice before); Codex is charged its steering once per thread through `CODEX_THREAD_ID`, with no `--session` needed; Codex code-mode `exec` is documented as a limit no hook can rewrite.
 - **Five accounting fixes from a measured review (`#460`)**: Claude Code's MCP setup is charged by what it actually loads (instructions and tool names, not full schemas); rows with no known harness are no longer written; steering is charged once per session on harnesses without hooks; the missing-cost estimate includes `providers` results; base64 images leave the read-result size classes and get their own line.
 - **Same check date everywhere, safer compaction charge (`#458`)**: `report` dates the transcript check from the verdicts it kept, so it matches `stats`, `session` and `export`; after a compaction, MCP instructions are charged again only from the session's own stamp, never another session's.
@@ -130,9 +131,8 @@ downshift update
 - **Large searches fold (`#341`)**: a `grep -rn`, `rg -n` or `git grep -n` result over 2 KiB prints the totals and the largest directories once CCR stores it; 906 matches go from 15,354 bytes to about 1.6 KB, and `downshift retrieve` returns every match.
 - **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
 - **Secrets stay out (`#327`, `#333`, `#335`)**: `curl`, `wget`, `env` and `ps` output is never stored, a response kept raw is still redacted, and more credentials are recognised (connection strings, private keys, JWTs, JSON members such as `"access_token"`).
-- **More compaction (`#328`-`#334`)**: `git log -p`, `git diff --stat`, `docker ps`, `kubectl get pods` and a green `make` fold to a digest once CCR stores the original; `composer install`, `bundle install`, `pnpm outdated` and `pnpm audit` are compacted.
 
-[v0.33.12 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.12.md)
+[v0.33.13 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.13.md)
 
 <details>
 <summary>Earlier releases</summary>
