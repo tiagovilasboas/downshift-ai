@@ -14,8 +14,8 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 // runClaudeCodeSpawn is runClaudeCodeHook that also returns what the hook wrote
@@ -68,9 +68,9 @@ func TestHookE2E_ClaudeCodeNestedSpawn(t *testing.T) {
 	t.Setenv("DOWNSHIFT_EVENT_LOG", eventLog)
 
 	// A call id the main transcript does not hold waits for it; keep that short.
-	total, step := hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep
-	hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep = 30*time.Millisecond, 10*time.Millisecond
-	t.Cleanup(func() { hookutil.TranscriptWaitTotal, hookutil.TranscriptWaitStep = total, step })
+	total, step := transcript.WaitTotal, transcript.WaitStep
+	transcript.WaitTotal, transcript.WaitStep = 30*time.Millisecond, 10*time.Millisecond
+	t.Cleanup(func() { transcript.WaitTotal, transcript.WaitStep = total, step })
 
 	smallID := cmdCat.ModelFor("claude-code", core.TierSmall).ID
 	midID := cmdCat.ModelFor("claude-code", core.TierMid).ID

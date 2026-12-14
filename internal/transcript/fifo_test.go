@@ -3,7 +3,7 @@
 
 //go:build unix
 
-package hookutil
+package transcript
 
 import (
 	"path/filepath"
@@ -19,13 +19,13 @@ func TestLastInTranscriptTail_FIFODoesNotBlock(t *testing.T) {
 		t.Skip("mkfifo:", err)
 	}
 	done := make(chan string, 1)
-	go func() { done <- LastInTranscriptTail(p, func([]byte) string { return "x" }) }()
+	go func() { done <- LastInTail(p, func([]byte) string { return "x" }) }()
 	select {
 	case got := <-done:
 		if got != "" {
 			t.Fatalf("got %q, want empty", got)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("LastInTranscriptTail blocked on a FIFO")
+		t.Fatal("LastInTail blocked on a FIFO")
 	}
 }

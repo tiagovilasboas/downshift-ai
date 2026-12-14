@@ -9,9 +9,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 // ParseChildEnd is Codex's side of the shared child-end contract. It reads the
@@ -53,8 +54,8 @@ func ParseChildEnd(raw []byte) (hookport.ChildEnd, bool) {
 		AgentKey:      p.ToolUseID,
 		ToolUseID:     p.ToolUseID,
 		SessionID:     p.SessionID,
-		ResolvedModel: hookutil.StringField(resp, "model"),
-		Status:        telemetry.ChildStatusFromText(hookutil.StringField(resp, "status"), telemetry.ChildLaunched),
+		ResolvedModel: hookpayload.StringField(resp, "model"),
+		Status:        telemetry.ChildStatusFromText(hookpayload.StringField(resp, "status"), telemetry.ChildLaunched),
 		Source:        hookport.SourcePayload,
 		IsChild:       true,
 	}
@@ -72,7 +73,7 @@ func ParseChildEnd(raw []byte) (hookport.ChildEnd, bool) {
 // input_tokens including cached_input_tokens, while the shared TokenUsage keeps
 // them apart, so the cached part is subtracted from the input.
 func rolloutUsage(path string) (telemetry.TokenUsage, bool) {
-	s := hookutil.LastInTranscriptTail(path, tokenCountLine)
+	s := transcript.LastInTail(path, tokenCountLine)
 	if s == "" {
 		return telemetry.TokenUsage{}, false
 	}

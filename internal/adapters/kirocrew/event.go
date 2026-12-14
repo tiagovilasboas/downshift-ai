@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/hookutil"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -57,7 +57,7 @@ func (ev Event) RequestedModel() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.StringField(ti, "model")
+	return hookpayload.StringField(ti, "model")
 }
 
 // TaskText returns the subagent task content used for prompt-free feature
@@ -68,7 +68,7 @@ func (ev Event) TaskText() string {
 	if json.Unmarshal(ev.ToolInput, &ti) != nil {
 		return ""
 	}
-	return hookutil.TaskText(ti, "task", "prompt", "description")
+	return hookpayload.TaskText(ti, "task", "prompt", "description")
 }
 
 // UsedSkills extracts privacy-safe skill labels when the tool call invokes a
@@ -102,10 +102,10 @@ func isSubagentSpawn(toolName string, ti map[string]any) bool {
 	if !spawnToolNames[toolName] {
 		return false
 	}
-	model := hookutil.StringField(ti, "model")
+	model := hookpayload.StringField(ti, "model")
 	if model == "" {
 		return false
 	}
-	task := hookutil.TaskText(ti, "task", "prompt", "description")
+	task := hookpayload.TaskText(ti, "task", "prompt", "description")
 	return task != ""
 }
