@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.11] - 2026-12-14
+
+### Fixed
+
+- The MCP fixed-context row on a harness that defers tool schemas (Claude Code, new `MCPDefersToolSchemas` capability) charges the instructions and tool names, not the full init payload; other harnesses keep the full charge.
+- The MCP server no longer writes a fixed-context row it cannot attribute to a known harness; a known harness with no session id (Codex) still pays.
+- Harnesses without hooks are charged their installed steering once per session, from the first `downshift compact` run that carries a session (`--session` or the harness's declared session variable), sharing the hook paths' per-session marker.
+- The missing-cost estimate includes the `providers` tool results (spawns x model list plus envelope) where Downshift's MCP server ran; still an estimate, never subtracted.
+- Read results split image (base64) bytes from text: the size classes count text only and images get their own report line (`image_bytes`, `read_image_bytes`). Older records are unchanged.
+
 ## [0.33.10] - 2026-12-12
 
 ### Fixed
