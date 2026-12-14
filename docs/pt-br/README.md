@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.13
+## Novo na v0.33.14
 
+- **Saldo honesto para uma segunda conta do Claude Code, sem steering em dobro nos filhos do Codex (`#473`, `#474`, `#475`)**: a conferência no transcript e o `discover` também leem as transcrições em `CLAUDE_CONFIG_DIR`, e um veredicto "honored" posterior substitui um "not found" guardado; num dia de dados reais o saldo foi de -128k para +289k tokens, com 98% dos cortes verificados em vez de 28%. O steering do Codex passa a usar `CODEX_SESSION_ID`, e um agente filho não o cobra uma segunda vez.
 - **Buscas por erro compactadas, checagem do plugin honesta (`#470`, `#471`)**: um `grep` por `error`, `fail` ou `panic` é agrupado por arquivo como qualquer busca, com cada linha inteira (antes passava sem corte); o `doctor` não diz mais que o plugin está atrás quando ele já tem a release do binário.
 - **Resultados do `providers` medidos, steering do Codex por thread (`#468`)**: cada resultado do `providers` é registrado com o tamanho real e só as chamadas sem medida são estimadas (antes as medidas eram contadas duas vezes); o Codex paga o steering uma vez por thread via `CODEX_THREAD_ID`, sem precisar de `--session`; o `exec` do modo de código do Codex fica documentado como limite que nenhum hook reescreve.
 - **Cinco correções de contabilidade vindas de uma revisão medida (`#460`)**: o MCP do Claude Code é cobrado pelo que ele de fato carrega (instruções e nomes das ferramentas, não os esquemas completos); linhas sem harness conhecido deixam de ser gravadas; o steering é cobrado uma vez por sessão nos harnesses sem hook; a estimativa de custo próprio inclui os resultados do `providers`; imagens em base64 saem das faixas de tamanho dos resultados lidos e ganham linha própria.
@@ -130,9 +131,8 @@ downshift update
 - **O orquestrador volta ao pane de agentes (`#344`)**: a sessão principal volta a ser a raiz da árvore de agentes, a faixa mostra as tarefas bloqueadas e o número do Compact, o rodapé diz quando o Downshift foi lido e um terminal estreito tira segmentos inteiros da faixa em vez de cortar um número.
 - **Buscas grandes viram resumo (`#341`)**: um resultado de `grep -rn`, `rg -n` ou `git grep -n` acima de 2 KiB imprime os totais e os maiores diretórios quando o CCR o guarda; 906 ocorrências vão de 15.354 bytes para cerca de 1,6 KB, e `downshift retrieve` devolve todas.
 - **O pane de agentes recupera o detalhe (`#342`)**: continua abrindo enxuto; Detalhes expande as tarefas, os modelos, ferramentas e tokens de cada agente e os cards de Compactador, Roteamento e Eficiência, e os botões Todos os agentes e Ocultar faixa voltaram.
-- **Segredos ficam de fora (`#327`, `#333`, `#335`)**: a saída de `curl`, `wget`, `env` e `ps` nunca é guardada, uma resposta mantida inteira ainda passa pela redação, e mais credenciais são reconhecidas (strings de conexão, chaves privadas, JWTs, campos JSON como `"access_token"`).
 
-[Notas da v0.33.13](../releases/v0.33.13.md)
+[Notas da v0.33.14](../releases/v0.33.14.md)
 
 <details>
 <summary>Versões anteriores</summary>
