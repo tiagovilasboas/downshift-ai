@@ -50,7 +50,7 @@ func checkPostRunReplacement(rep *doctorReport, events []execwrap.Event, readerF
 	}
 	byHarness := map[string][]postrun.HonorRow{}
 	for _, ev := range rows {
-		byHarness[ev.Harness] = append(byHarness[ev.Harness], honorRowsOf([]execwrap.Event{ev})...)
+		byHarness[ev.Harness] = append(byHarness[ev.Harness], postrun.HonorRowsOf([]execwrap.Event{ev})...)
 	}
 	harnesses := make([]string, 0, len(byHarness))
 	for h := range byHarness {
