@@ -30,9 +30,9 @@ type FixedSizes struct {
 	// stamped for a harness.
 	MCPInstructions func(harness string) int
 	// ProvidersResult is the estimated bytes of one `providers` tool result
-	// for a harness (the MCP server logs none); 0 when unknown. It is charged
-	// once per spawn, since the server's instructions ask for a call before
-	// every spawn.
+	// for a harness; 0 when unknown. Used only for the spawns with no measured
+	// providers row (added_mcp, Part providers): the server's instructions ask
+	// for a call before every spawn.
 	ProvidersResult func(harness string) int
 	// ReloadsPerSpawn says what a subagent of the harness loads again.
 	ReloadsPerSpawn func(harness string) (steering, mcp bool)
@@ -139,7 +139,7 @@ func MissingCostUpper(evs []execwrap.Event, scope Scope, now time.Time, flagged 
 		}
 	}
 	for h := range harnesses {
-		if n, ok := providersOwed(sz, h); ok {
+		if n, ok := providersOwed(evs, scope, now, sz, h); ok {
 			out.UpperBytes += n
 			parts[partProviders] = true
 		}

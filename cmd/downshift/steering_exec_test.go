@@ -34,7 +34,8 @@ func TestLogSteeringForExec(t *testing.T) {
 		{"session hash, two runs", "codex", []string{hash, hash}, nil, false, 1},
 		{"SessionEnv fallback", "claude-code", []string{"", ""}, map[string]string{cc.SessionEnv: "s1"}, false, 1},
 		{"no session, no env: nothing", "codex", []string{"", ""}, nil, false, 0},
-		{"harness without SessionEnv: nothing", "codex", []string{""}, map[string]string{cc.SessionEnv: "s1"}, false, 0},
+		{"codex thread id", "codex", []string{"", ""}, map[string]string{"CODEX_THREAD_ID": "t1"}, false, 1},
+		{"other harness env ignored", "codex", []string{""}, map[string]string{cc.SessionEnv: "s1"}, false, 0},
 		{"hook row already there", "claude-code", []string{hash}, nil, true, 1},
 	}
 	for _, tc := range cases {
