@@ -15,13 +15,14 @@ func readToolResults(root string, ids []string, lim readLimits) hookport.ToolRes
 	return readToolResultsIn([]string{root}, ids, lim)
 }
 
-// transcriptRoots are the projects directories the honor check reads: the
+// TranscriptRoots are the projects directories Claude Code transcripts live
+// in, read by the honor check and by `downshift discover`: the
 // one under CLAUDE_CONFIG_DIR when Claude Code runs with its own config
 // directory (a second account, for example), then the default one under
 // ~/.claude. Both are read because every instance writes to the same
 // Downshift state, so a report run from one instance must still find the
 // sessions of the other when its process carries that instance's variable.
-func transcriptRoots(home string, getenv func(string) string) []string {
+func TranscriptRoots(home string, getenv func(string) string) []string {
 	def := filepath.Join(home, ".claude", "projects")
 	if dir := getenv("CLAUDE_CONFIG_DIR"); dir != "" {
 		if own := filepath.Join(dir, "projects"); filepath.Clean(own) != filepath.Clean(def) {
