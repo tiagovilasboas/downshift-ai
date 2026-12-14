@@ -26,7 +26,7 @@ func TestReportHonorCheckWithNoTranscriptsIsNotChecked(t *testing.T) {
 		Compacted: true, ExitClass: execwrap.ExitClassZero, Entry: postrun.Entry, Harness: "claude-code", Kept: "0123456789ab", Session: "s"}}
 
 	var note honorReadNote
-	out := accounting.ApplyHonor(evs, postRunHonorClassifier(reportReaderFor(30, now, &note)))
+	out := accounting.ApplyHonor(evs, postrun.HonorClassifier(reportReaderFor(30, now, &note)))
 	if out[0].Honor != "" {
 		t.Fatalf("honor = %q, want no verdict (unchecked)", out[0].Honor)
 	}
