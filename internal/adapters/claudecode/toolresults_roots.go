@@ -1,0 +1,53 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package claudecode
+
+import (
+	"path/filepath"
+	"sort"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
+)
+
+// readToolResults reads the transcripts under one root.
+func readToolResults(root string, ids []string, lim readLimits) hookport.ToolResults {
+	return readToolResultsIn([]string{root}, ids, lim)
+}
+
+// transcriptRoots are the projects directories the honor check reads: the
+// one under CLAUDE_CONFIG_DIR when Claude Code runs with its own config
+// directory (a second account, for example), then the default one under
+// ~/.claude. Both are read because every instance writes to the same
+// Downshift state, so a report run from one instance must still find the
+// sessions of the other when its process carries that instance's variable.
+func transcriptRoots(home string, getenv func(string) string) []string {
+	def := filepath.Join(home, ".claude", "projects")
+	if dir := getenv("CLAUDE_CONFIG_DIR"); dir != "" {
+		if own := filepath.Join(dir, "projects"); filepath.Clean(own) != filepath.Clean(def) {
+			return []string{own, def}
+		}
+	}
+	return []string{def}
+}
+
+// listAllTranscripts lists the transcripts under every root, newest first.
+// The reason is "" when any root was walked, else the first root's reason.
+func listAllTranscripts(roots []string) ([]transcriptFile, string) {
+	var all []transcriptFile
+	reason, walked := "", false
+	for _, root := range roots {
+		files, why := listTranscripts(root)
+		all = append(all, files...)
+		if why == "" {
+			walked = true
+		} else if reason == "" {
+			reason = why
+		}
+	}
+	if walked {
+		reason = ""
+	}
+	sort.Slice(all, func(i, j int) bool { return all[i].mtime.After(all[j].mtime) })
+	return all, reason
+}

@@ -53,14 +53,19 @@ func loadHonorCacheAt(path string) HonorVerdictCache {
 }
 
 // mergeVerdict keeps a final verdict: once a row was found honored or not
-// found in its transcript, a later check never replaces it. A later read that
-// cannot see the transcript (no transcript root, a rotated or compacted log,
-// a key outside the read) proves nothing about the row, and a final verdict
-// does not change either: the transcript the first read saw is append-only, so
-// a different later answer comes from a partial read, not from the row. A
-// cached unverified or no-transcript verdict (or none) takes the fresh one.
+// found in its transcript, a later check that cannot see the transcript (no
+// transcript root, a rotated or compacted log, a key outside the read) proves
+// nothing about the row and never replaces it. Honored is the one exception
+// to "first final verdict wins": finding the emitted text is direct proof,
+// while not found can come from a read that missed where the session went on
+// (another transcript, another Claude config directory). A cached unverified
+// or no-transcript verdict (or none) takes the fresh one.
 func mergeVerdict(cached, fresh CachedVerdict) CachedVerdict {
-	if cached.V == verdictCodes[execwrap.HonorHonored] || cached.V == verdictCodes[execwrap.HonorNotFound] {
+	honored, notFound := verdictCodes[execwrap.HonorHonored], verdictCodes[execwrap.HonorNotFound]
+	if cached.V == notFound && fresh.V == honored {
+		return fresh
+	}
+	if cached.V == honored || cached.V == notFound {
 		return cached
 	}
 	return fresh
@@ -69,7 +74,7 @@ func mergeVerdict(cached, fresh CachedVerdict) CachedVerdict {
 // KeepFinalVerdicts returns evs with the cached final verdict (honored, not
 // found) on every post-run row that has one, so a check that could not read a
 // transcript this time reports what an earlier read proved, and the report
-// and the cache agree (mergeVerdict's rule: the first final verdict wins). evs is not changed; a nil cache changes
+// and the cache agree (mergeVerdict's rule: the first final verdict wins, except that honored replaces not found). evs is not changed; a nil cache changes
 // nothing.
 func KeepFinalVerdicts(evs []execwrap.Event, cache HonorVerdictCache) []execwrap.Event {
 	if len(cache) == 0 {

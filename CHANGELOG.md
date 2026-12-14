@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The post-run honor check also reads the transcripts under `CLAUDE_CONFIG_DIR`, so a Claude Code instance with its own config directory (a second account) no longer leaves its cuts "unverified, no transcript" and subtracted from the net. On one day of real data the net went from -128k to +289k tokens, with 98% of post-run cuts verified instead of 28%.
+- A cached "not found" verdict now yields to a later "honored" one. Finding the emitted text is direct proof; "not found" can come from a read that missed where the session went on.
 - Codex steering is keyed on `CODEX_SESSION_ID`, the root session id the hook payload carries, not `CODEX_THREAD_ID`: in Codex's child agents the thread id differs, so a `downshift compact` run there charged installed steering a second time.
 
 ## [0.33.13] - 2026-12-14
