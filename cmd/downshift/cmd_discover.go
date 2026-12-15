@@ -132,8 +132,8 @@ func renderTurns(w io.Writer, r missedsavings.Report) {
 	}
 	for _, h := range r.Harnesses {
 		u := h.Turns
-		fmt.Fprintf(w, "  %-12s %d of %d turns: %d verified (%.1f%%), %d failed, %d unchecked, %d unknown\n",
-			h.Harness, u.Edit, u.Total, u.Verified, u.VerifiedPct, u.Failed, u.Unchecked, u.Unknown)
+		fmt.Fprintf(w, "  %-12s %d of %d turns: %d verified (%.1f%%), %d failed, %d unchecked, %d unknown; lines added per turn p50 %d, p90 %d\n",
+			h.Harness, u.Edit, u.Total, u.Verified, u.VerifiedPct, u.Failed, u.Unchecked, u.Unknown, u.LinesP50, u.LinesP90)
 	}
 }
 

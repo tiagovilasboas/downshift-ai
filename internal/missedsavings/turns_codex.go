@@ -19,6 +19,9 @@ var (
 	codexPatchCall = lazyre.New(`tools\.apply_patch\(`)
 	// codexPatchFile is a file header of an apply_patch patch.
 	codexPatchFile = lazyre.New(`\*\*\* (?:Add|Update|Delete) File: ([^\n\\"']+)`)
+	// codexPatchPlus is an added line of a patch, after a real newline or a
+	// \n escape of the string that holds the patch.
+	codexPatchPlus = lazyre.New(`(?:\n|\\n)\+`)
 	// codexExitCode reads an exit code from a call's output, in the forms the
 	// shell tools and the exec tool's JSON results print.
 	codexExitCode = lazyre.New(`(?:exit_code[\\"]*\s*:\s*|Process exited with code |Exit code: )(\d+)`)
@@ -71,8 +74,10 @@ func execTurnItems(id, src string) []turnItem {
 		it  turnItem
 	}
 	var found []at
-	if loc := codexPatchCall.FindStringIndex(src); loc != nil && patchTouchesCode(src) {
-		found = append(found, at{loc[0], turnItem{kind: itemEdit}})
+	if loc := codexPatchCall.FindStringIndex(src); loc != nil {
+		if code, n := patchCode(src); code {
+			found = append(found, at{loc[0], turnItem{kind: itemEdit, lines: n}})
+		}
 	}
 	cmds := jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1)
 	for _, m := range cmds {
@@ -89,24 +94,31 @@ func execTurnItems(id, src string) []turnItem {
 }
 
 func patchEdit(src string) []turnItem {
-	if patchTouchesCode(src) {
-		return []turnItem{{kind: itemEdit}}
+	if code, n := patchCode(src); code {
+		return []turnItem{{kind: itemEdit, lines: n}}
 	}
 	return nil
 }
 
-// patchTouchesCode reports whether a patch names a code file, or names none.
-func patchTouchesCode(src string) bool {
-	files := codexPatchFile.FindAllStringSubmatch(src, -1)
-	if len(files) == 0 {
-		return true
+// patchCode reads an apply_patch patch: whether it touches a code file (or
+// names no file at all) and how many lines it adds to code files.
+func patchCode(src string) (code bool, added int) {
+	heads := codexPatchFile.Get().FindAllStringSubmatchIndex(src, -1)
+	if len(heads) == 0 {
+		return true, len(codexPatchPlus.FindAllString(src, -1))
 	}
-	for _, f := range files {
-		if isCodePath(f[1]) {
-			return true
+	for i, h := range heads {
+		if !isCodePath(src[h[2]:h[3]]) {
+			continue
 		}
+		end := len(src)
+		if i+1 < len(heads) {
+			end = heads[i+1][0]
+		}
+		code = true
+		added += len(codexPatchPlus.FindAllString(src[h[1]:end], -1))
 	}
-	return false
+	return code, added
 }
 
 // exitStatus reads the exit codes a call's output shows: failed when any is

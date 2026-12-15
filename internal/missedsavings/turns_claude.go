@@ -24,17 +24,38 @@ type claudeTurnLine struct {
 }
 
 type claudeTurnBlock struct {
-	Type      string `json:"type"`
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	ToolUseID string `json:"tool_use_id"`
-	IsError   bool   `json:"is_error"`
-	Input     struct {
-		Command         string `json:"command"`
-		RunInBackground bool   `json:"run_in_background"`
-		FilePath        string `json:"file_path"`
-		NotebookPath    string `json:"notebook_path"`
-	} `json:"input"`
+	Type      string          `json:"type"`
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	ToolUseID string          `json:"tool_use_id"`
+	IsError   bool            `json:"is_error"`
+	Input     claudeToolInput `json:"input"`
+}
+
+// claudeReplace is one replacement of an Edit or MultiEdit.
+type claudeReplace struct {
+	OldString string `json:"old_string"`
+	NewString string `json:"new_string"`
+}
+
+type claudeToolInput struct {
+	Command         string `json:"command"`
+	RunInBackground bool   `json:"run_in_background"`
+	FilePath        string `json:"file_path"`
+	NotebookPath    string `json:"notebook_path"`
+	claudeReplace
+	Content   string          `json:"content"`    // Write
+	NewSource string          `json:"new_source"` // NotebookEdit
+	Edits     []claudeReplace `json:"edits"`      // MultiEdit
+}
+
+// added counts the lines an edit tool call adds.
+func (in claudeToolInput) added() int {
+	n := addedLines(in.OldString, in.NewString) + addedLines("", in.Content) + addedLines("", in.NewSource)
+	for _, e := range in.Edits {
+		n += addedLines(e.OldString, e.NewString)
+	}
+	return n
 }
 
 var claudeUserType = []byte(`"user"`)
@@ -76,7 +97,7 @@ func claudeTurns(line []byte) []turnItem {
 			out = append(out, turnItem{kind: itemResult, id: b.ToolUseID, status: st})
 		case b.Type == "tool_use" && claudeEditTools[b.Name]:
 			if isCodePath(b.Input.FilePath + b.Input.NotebookPath) {
-				out = append(out, turnItem{kind: itemEdit})
+				out = append(out, turnItem{kind: itemEdit, lines: b.Input.added()})
 			}
 		case b.Type == "tool_use" && b.Name == "Bash" && checkcmd.IsCheck(b.Input.Command):
 			// A background run's result only says it started.
