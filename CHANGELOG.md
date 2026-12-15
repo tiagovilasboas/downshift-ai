@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Hooks now record the transcript directory of their session (`transcript-roots.json` in the state directory: directories only), and the honor check and `downshift discover` read every recorded root. Sessions run by Claude Desktop under their own `CLAUDE_CONFIG_DIR` no longer leave their cuts "unverified, no transcript" when `report` runs from another environment.
+
 ## [0.33.14] - 2026-12-14
 
 ### Fixed

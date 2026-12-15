@@ -59,6 +59,9 @@ type ReadOptions struct {
 	// that is asked for tool-call ids (rows with no kept id) matches each
 	// transcript result's call id through it. Nil: such ids are not matched.
 	HashID func(string) string
+	// Roots are transcript directories to read besides the adapter's own: the
+	// ones earlier hooks recorded for sessions run with another config directory.
+	Roots []string
 }
 
 // ReadToolResultsWithFunc is a harness's transcript reader taking its limits as
