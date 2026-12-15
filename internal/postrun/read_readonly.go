@@ -70,7 +70,7 @@ func isReadOnlyPath(path string) bool {
 
 // readCutLimits returns the middle-cut threshold and head/tail budgets for a
 // Read tool call. Normal source files and calls without a matching path keep
-// ReadThreshold (64 KiB) so verbatim Edit matches are unaffected.
+// ReadThreshold (32 KiB) so verbatim Edit matches are unaffected.
 func readCutLimits(toolInput json.RawMessage) (threshold, headBudget, tailBudget int) {
 	if path, _, _, ok := parseReadInput(toolInput); ok && isReadOnlyPath(path) {
 		return ReadOnlyFileThreshold, readOnlyHeadBudget, readOnlyTailBudget
