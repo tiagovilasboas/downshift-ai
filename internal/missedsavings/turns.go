@@ -22,6 +22,11 @@ type Turns struct {
 	Unchecked   int     `json:"unchecked"`
 	Unknown     int     `json:"unknown"`
 	VerifiedPct float64 `json:"verified_pct"`
+	// LinesP50 and LinesP90 are percentiles of the lines added to code files
+	// per edit turn (turns_lines.go).
+	LinesP50 int `json:"lines_added_p50"`
+	LinesP90 int `json:"lines_added_p90"`
+	lines    []int
 }
 
 func (t *Turns) addAll(o Turns) {
@@ -31,6 +36,7 @@ func (t *Turns) addAll(o Turns) {
 	t.Failed += o.Failed
 	t.Unchecked += o.Unchecked
 	t.Unknown += o.Unknown
+	t.lines = append(t.lines, o.lines...)
 }
 
 type itemKind int
@@ -59,6 +65,7 @@ type turnItem struct {
 	// ended: it shares the call with other commands, or it ran in the background.
 	ambiguous bool
 	status    checkStatus
+	lines     int // lines an edit added
 }
 
 // turnParser turns one transcript line into turn items, in the order they
@@ -71,6 +78,7 @@ type turnTracker struct {
 	open    bool
 	at      time.Time
 	edited  bool
+	added   int    // lines the turn's edits added
 	lastID  string // the last check called after the last edit
 	checks  map[string]bool
 	results map[string]checkStatus
@@ -116,6 +124,7 @@ func (tt *turnTracker) add(it turnItem) {
 	switch it.kind {
 	case itemEdit:
 		tt.edited, tt.lastID = true, ""
+		tt.added += it.lines
 	case itemCheck:
 		if it.id != "" && len(tt.checks) < maxPending {
 			tt.checks[it.id] = it.ambiguous
@@ -137,6 +146,7 @@ func (tt *turnTracker) close() {
 		tt.out.Total++
 		if tt.edited {
 			tt.out.Edit++
+			tt.out.lines = append(tt.out.lines, tt.added)
 			switch tt.verdict() {
 			case statusPassed:
 				tt.out.Verified++
@@ -151,7 +161,7 @@ func (tt *turnTracker) close() {
 			}
 		}
 	}
-	tt.open, tt.edited, tt.lastID, tt.at = false, false, "", time.Time{}
+	tt.open, tt.edited, tt.added, tt.lastID, tt.at = false, false, 0, "", time.Time{}
 	clear(tt.checks)
 	clear(tt.results)
 }
