@@ -68,7 +68,7 @@ func rawSizedBalance(family Family, argv []string, raw []byte, cfg balanceConfig
 func cutBody(family Family, argv []string, exitCode int, raw, body []byte, lim compressor.BalanceLimits) ([]byte, bool) {
 	cut, applied := compressor.BalanceWith(balanceKindOf(family, argv), body, lim)
 	switch {
-	case family == FamilyFileRead:
+	case family == FamilyFileRead || printsObject(family, argv, body):
 		// Source text has no failure lines worth keeping apart: head, tail and
 		// a counted gap, the rest is stored.
 		cut, applied = compressor.BalanceBytesScaled(body)

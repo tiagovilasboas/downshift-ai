@@ -122,6 +122,7 @@ func recordPostRun(harness, session, toolUse string, res postrun.Result) {
 		ev.ToolUse = telemetry.HashToolUseID(toolUse)
 		ev.Head, ev.LineBucket, ev.Prog = res.Head, res.LineBucket, res.Prog
 		ev.Program = execwrap.ProgramName(res.Output.Command)
+		ev.GhJSON = execwrap.GhJSONUse(res.Output.Command)
 	})
 }
 

@@ -15,6 +15,12 @@ var fileReaders = map[string]bool{"cat": true, "sed": true, "head": true, "tail"
 // readsFile reports whether the command's output is most likely a file read.
 func readsFile(command string) bool { return fileReaders[ProducerProgram(command)] }
 
+// ShellFileRead reports whether the row is a file read through the shell: the
+// file-read family, or an unclassified command whose producer prints a file.
+func (e Event) ShellFileRead() bool {
+	return e.Family == FamilyFileRead || (e.Family == "other" && fileReaders[e.Prog])
+}
+
 // rewriteStored is rewrite plus the lossy passes. The lossy ones run only when
 // keep can store the original and the agent set no head or tail limit: they
 // store it and end the text with the marker that names the id, so what they

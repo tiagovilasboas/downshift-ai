@@ -25,6 +25,9 @@ const (
 	DetailUnknownShape = "unknown_shape"
 	// DetailNoCompressor: the family has no compressor at all.
 	DetailNoCompressor = "no_compressor"
+	// DetailTable: the output is a delimited table shown whole, because each row
+	// is a record the agent asked for.
+	DetailTable = "table"
 	// DetailCompressorPanic: the compressor panicked; the raw output was kept.
 	DetailCompressorPanic = "compressor_panic"
 )
@@ -32,7 +35,7 @@ const (
 // PassthroughDetails lists every detail code, for tests and the docs.
 var PassthroughDetails = []string{
 	DetailDangerWord, DetailANSI, DetailCR, DetailNoFinalNewline,
-	DetailUnknownShape, DetailNoCompressor, DetailCompressorPanic,
+	DetailUnknownShape, DetailNoCompressor, DetailTable, DetailCompressorPanic,
 }
 
 // detailFromReason maps a compressor Result.Reason to a detail code. The

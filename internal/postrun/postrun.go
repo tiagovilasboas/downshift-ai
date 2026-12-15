@@ -207,7 +207,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 			shapes = execwrap.ShapesFor(in.Command, []byte(in.Stdout))
 		}
 		out = compactShellStream(argv, family, in.Stdout, exit, o, balanced, threshold, shapes)
-		if !out.Compacted && family == execwrap.FamilyNone && exit == 0 && o.Balanced {
+		if !out.Compacted && out.Detail != execwrap.DetailTable && family == execwrap.FamilyNone && exit == 0 && o.Balanced {
 			if sliceOut, ok := compactCompoundSlice(in.Command, in.Stdout, o); ok {
 				out = sliceOut
 			}
