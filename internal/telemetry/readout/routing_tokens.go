@@ -46,6 +46,11 @@ type RoutingRow struct {
 	// CacheRead so reports can show prompt-cache hit rate per harness.
 	CacheWrite int64 `json:"cache_write,omitempty"`
 	Input      int64 `json:"input,omitempty"`
+	// AdvisorCalls and AdvisorBillable are the spawns' calls to an advisor
+	// model (routing_advisor.go). AdvisorBillable is inside Billable (or
+	// FallbackBillable), never inside a below figure.
+	AdvisorCalls    int64 `json:"advisor_calls,omitempty"`
+	AdvisorBillable int64 `json:"advisor_billable,omitempty"`
 }
 
 // Observed reports whether any spawn was placed against the session model.
@@ -76,6 +81,8 @@ func (r *RoutingRow) Add(o RoutingRow) {
 	r.CacheRead += o.CacheRead
 	r.CacheWrite += o.CacheWrite
 	r.Input += o.Input
+	r.AdvisorCalls += o.AdvisorCalls
+	r.AdvisorBillable += o.AdvisorBillable
 }
 
 // RoutingView is RoutingRow folded per harness and per agent type. It has no
@@ -114,10 +121,11 @@ type spawnPlacement struct {
 	// records that ran below each baseline: a resumed child counts as below
 	// once, but only its below records count as below tokens.
 	belowBillable, belowRequestedBillable int64
+	advisorCalls, advisorBillable         int64
 }
 
 func (p *spawnPlacement) tokens() RoutingRow {
-	t := RoutingRow{CacheRead: p.cacheRead, CacheWrite: p.cacheWrite, Input: p.input}
+	t := RoutingRow{CacheRead: p.cacheRead, CacheWrite: p.cacheWrite, Input: p.input, AdvisorCalls: p.advisorCalls, AdvisorBillable: p.advisorBillable}
 	origin := telemetry.OriginOf(p.onSession, p.belowSession, p.rewritten)
 	switch {
 	case origin != telemetry.OriginUnattributed:
@@ -148,13 +156,10 @@ func RoutingTokens(events []telemetry.Event) RoutingView {
 }
 
 func accumulateRoutingSpawn(ev telemetry.Event, decisions map[telemetry.LinkKey]telemetry.Event, refuted map[telemetry.LinkKey]string, spawns map[string]*spawnPlacement) {
-	if ev.Outcome != telemetry.OutcomeUsage || !ev.HasTokenUsage() {
+	if ev.Outcome != telemetry.OutcomeUsage || !ev.HasTokenUsage() && len(ev.Advisor) == 0 {
 		return
 	}
 	c := telemetry.ClassesOf(ev.TokenUsageOrZero())
-	if c.Total == 0 {
-		return
-	}
 	key := telemetry.LinkKey{Harness: ev.Harness, Key: ev.LinkedDecision}
 	decision, found := decisions[key]
 	_, isRefuted := refuted[key]
@@ -170,6 +175,10 @@ func accumulateRoutingSpawn(ev telemetry.Event, decisions map[telemetry.LinkKey]
 		}
 		sp.rewritten = found && telemetry.IsAppliedShift(decision) && !isRefuted
 		spawns[id] = sp
+	}
+	sp.addAdvisor(ev, decision, found)
+	if c.Total == 0 {
+		return
 	}
 	sp.billable += c.Billable()
 	sp.cacheRead += c.CacheRead

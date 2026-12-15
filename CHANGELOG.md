@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `downshift stats` says how many file reads went through the shell instead of the harness's read tool, and how many `gh --json` results were printed without a filter (`--jq`, `--template`, a pipe into a program or a file). Reads come from rows already logged; the `gh` count starts with rows written by this version, as a fixed code in `exec-events.jsonl`, never command text.
 - `downshift discover` counts Claude Code's advisor calls (`/advisor`): calls and tokens per advisor model, read from `usage.iterations[]` where the provider reports them apart from the message totals. On a real Sonnet session with an Opus advisor, two calls re-read 131k input tokens uncached at Opus's rate, none of them in the message totals.
 - A Claude Code subagent's usage record carries its advisor calls (`advisor`: model, calls, tokens), apart from its own token fields, and the child-end line names them. A real subagent's one Opus advisor call re-read 58k input tokens uncached; the child's cost used to leave it out. Reports do not add these tokens yet.
+- The routing view (`report`, `stats`) adds a subagent's advisor calls to its billable tokens, never as tokens below the session model, and weighs them at the advisor's tier on both sides of the quota estimate, so they raise the spend without moving the estimated saving. The report notes the calls under the routing table (`advisor_calls`, `advisor_billable` in JSON).
 
 ### Fixed
 
