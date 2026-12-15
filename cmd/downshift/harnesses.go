@@ -51,6 +51,13 @@ var harnessRegistry = map[string]harnessEntry{
 				func(e antigravity.Event) string { return e.TaskText() },
 			)
 		},
+		ParseShellEvent: func(b []byte) any {
+			var e antigravity.Event
+			if json.Unmarshal(b, &e) != nil {
+				return nil
+			}
+			return e
+		},
 		Caps: core.AntigravityCaps,
 	},
 	"claude-code": {

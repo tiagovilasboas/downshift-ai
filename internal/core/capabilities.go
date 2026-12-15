@@ -243,7 +243,7 @@ var (
 	// the alias and writes it only when the session plan allows a rewrite.
 	// No effort field. Shell rewrite (run_command) is documented, not live-verified.
 	// No ShellEnv: none is documented (same for Cursor).
-	AntigravityCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true}
+	AntigravityCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, ContextLogDir: ".gemini/antigravity/brain", ContextLogFormat: "antigravity-jsonl"}
 
 	// OpenCodeCaps — the OpenCode plugin forwards subagent_spawn_intent to
 	// `downshift opencode` and applies a {action:"route", model:{providerID,
