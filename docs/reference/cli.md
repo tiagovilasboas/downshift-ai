@@ -761,7 +761,9 @@ downshift models available --harness <id> [--json]
 
 Lists the detected models for one harness: id, tier (`small`, `mid`, `frontier` or `unknown`), efforts when known and
 source (`payload`, `discovery`, `file`, `catalog-fallback`). A model with no tier evidence is marked untiered: it is
-never the target of a hint or a rule, though the orchestrator may name it. The text output starts with when the
+never the target of a hint or a rule, though the orchestrator may name it. A model the catalog lacks that took the tier
+of a model it succeeds (see [session models](session-models.md#models-newer-than-the-catalog)) is marked `[tier of
+<id>: successor|line, not in the catalog]`; in `--json`, `inherited_from` and `inherited_via`. The text output starts with when the
 discovery cache was written. With no list it prints `no detected list for <id>; run downshift models discover
 --harness <id>` and exits 0. `--json` prints `harness`, `models[]`, `fallback` (true when only the catalog stand-in
 exists) and `cache_written_at` when known. An unknown harness exits 2 and names the valid ids. It reads local files

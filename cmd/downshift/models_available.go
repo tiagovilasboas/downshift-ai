@@ -78,6 +78,9 @@ func writeAvailableText(w io.Writer, l models.Listing) {
 		if len(m.Efforts) > 0 {
 			line += "  efforts=" + strings.Join(m.Efforts, ",")
 		}
+		if m.InheritedFrom != "" {
+			line += fmt.Sprintf("  [tier of %s: %s, not in the catalog]", m.InheritedFrom, m.InheritedVia)
+		}
 		if m.Untiered {
 			line += "  [untiered: never a hint or rule target]"
 		}
