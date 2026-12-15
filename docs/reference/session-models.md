@@ -235,6 +235,17 @@ Claude Code `claude-fable-5-1` is **not** `explicit_only`. List that id in the s
 
 For example, a list `["session-small", "session-mid", "session-frontier"]` makes those three positions available to all routing decisions without requiring any of the IDs in Downshift's catalog. If the session list is missing, the active model stays.
 
+## Models newer than the catalog
+
+A harness offers new models before the embedded catalog lists them. `models discover` gives such a model the tier of a catalog row it succeeds, in every harness (`internal/discovery/inherit.go`):
+
+- **Successor**: the harness says the model replaces another. Codex's `models_cache.json` puts `"upgrade": {"model": "gpt-6.2-sol"}` on the retiring `gpt-5.6-sol`, so `gpt-6.2-sol` takes the tier of `gpt-5.6-sol`.
+- **Line**: the id equals a catalog id of the same harness except for its version numbers, and it is newer than the newest such row: `gpt-6.2-sol` after `gpt-6.1-sol`. An older version never inherits.
+
+The tier still comes from a catalog row. An `explicit_only`, shadow or untiered row passes nothing on, so `gpt-6.3-astra` stays unranked while `gpt-6-astra` is `explicit_only`. A model with neither link stays unranked, never a target. The inherited tier is written into the cache's `model_metadata`, so hooks read it like a provider-reported tier.
+
+Within a line, only the newest version is routed; the older ones are listed as superseded. `models discover` names each inherited model and the row it took the tier from.
+
 ## Reported by the MCP server
 
 The orchestrator may report the model ids it can see through the MCP `providers` tool. Downshift stores them in `discovered.json` as an entry with `"source": "mcp"`, ranked by the catalog like any other entry (the catalog never adds an id). This data is a hint for `providers` only. Routing never reads it (the hook ignores `mcp` entries), it ranks below `session-models.json`, and it never overrides a real detection:
