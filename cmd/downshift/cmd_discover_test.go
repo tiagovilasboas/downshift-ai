@@ -54,6 +54,24 @@ func TestRenderDiscoverCoverageAndDedup(t *testing.T) {
 			t.Errorf("renderDiscover output missing %q:\n%s", want, text)
 		}
 	}
+	if !strings.Contains(text, "no turn edited code (0 turns read)") {
+		t.Errorf("renderDiscover output missing the empty turns line:\n%s", text)
+	}
+}
+
+func TestRenderDiscoverTurns(t *testing.T) {
+	turns := missedsavings.Turns{Total: 10, Edit: 4, Verified: 1, Failed: 1, Unchecked: 1, Unknown: 1, VerifiedPct: 25}
+	rep := missedsavings.Report{
+		Since:     "7d",
+		Total:     missedsavings.Stat{Turns: turns},
+		Harnesses: []missedsavings.Stat{{Harness: "claude-code", Turns: turns}},
+	}
+	var out bytes.Buffer
+	renderDiscover(&out, rep)
+	want := "claude-code  4 of 10 turns: 1 verified (25.0%), 1 failed, 1 unchecked, 1 unknown"
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("renderDiscover output missing %q:\n%s", want, out.String())
+	}
 }
 
 func TestRunDiscoverDedupFlag(t *testing.T) {

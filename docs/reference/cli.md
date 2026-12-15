@@ -469,6 +469,13 @@ accepted `2>&1`, `/dev/null` discards and a final `|| true` are not a refusal. N
 arguments or paths. A Codex `exec` call that runs several commands splits its output size between them; a command
 whose text is built from a variable cannot be read and is not counted.
 
+It also reports, per harness, how the main session's turns that edited code ended (`turns` in `--json`). A turn
+runs from one user prompt to the next (a Codex `task_started`); an edit is a Claude Code `Edit`, `Write`,
+`MultiEdit` or `NotebookEdit`, or a Codex `apply_patch`, to a file that is not documentation or an image. The last
+recognised check after the last edit (the [verification](../guides/verification.md) allowlist) gives the verdict:
+`verified` when it passed, `failed` when it failed, `unchecked` when none ran after the last edit, `unknown` when the
+transcript does not show its result. `verified_pct` is verified over edit turns. Subagent transcripts are left out.
+
 ### `downshift enable`
 
 Print a POSIX sh script that defines shell functions for common tools (go,

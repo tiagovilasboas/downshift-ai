@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package missedsavings scans a harness's own transcripts for shell commands the
-// compactor would have changed but that ran bare. Transcripts hold task text,
+// compactor would have changed but that ran bare, and for main-session turns
+// that edited code without a passing check after the last edit (turns.go).
+// Transcripts hold task text,
 // so everything is read line by line in memory and only fixed codes, command
 // families, binary names and counts leave the package: never argv, paths or
 // arguments.
