@@ -113,6 +113,9 @@ func runStats(args []string) int {
 	}
 	view.printNotes(os.Stdout, nums.Scope.Label())
 	fmt.Fprintln(os.Stdout, accounting.AdoptionLine(accounting.BuildAdoption(events, accounting.Scope{Kind: accounting.ScopeDays, Days: opts.Days})))
+	if line := accounting.ToolHabitsLine(accounting.BuildToolHabits(execEvents, statsScope, time.Now())); line != "" {
+		fmt.Fprintln(os.Stdout, line)
+	}
 	if len(events) > 0 {
 		readout.PrintStats(events, opts, os.Stdout)
 		if n := telemetry.RotatedBackupCount(); n > 0 {

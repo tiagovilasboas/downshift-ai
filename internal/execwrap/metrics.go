@@ -156,6 +156,11 @@ type Event struct {
 	// and on rows written before it existed.
 	Program string `json:"p,omitempty"`
 
+	// GhJSON is GhJSONUse of the command (GhJSONRaw, GhJSONFiltered): whether a
+	// `gh ... --json` result reached the model whole. Empty for any other
+	// command and on rows written before it. A code, never text.
+	GhJSON string `json:"gh_json,omitempty"`
+
 	// Writer is the Downshift version that wrote the row (release builds
 	// only; empty for a dev build). A report compares it with its own version
 	// to tell when the hooks run an older binary.
@@ -226,36 +231,6 @@ func EventFrom(r Result, now time.Time) Event {
 
 		PassthroughDetail: r.PassthroughDetail,
 	}
-}
-
-func uniqueIDs(ids []string, exclude string) []string {
-	if len(ids) == 0 {
-		return nil
-	}
-	seen := map[string]bool{exclude: true}
-	var out []string
-	for _, id := range ids {
-		if id != "" && !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
-// eventKeptIDs returns every unique non-empty CCR id on ev (Kept followed by KeptIDs).
-func eventKeptIDs(ev Event) []string {
-	if len(ev.KeptIDs) == 0 {
-		if ev.Kept == "" {
-			return nil
-		}
-		return []string{ev.Kept}
-	}
-	out := make([]string, 0, 1+len(ev.KeptIDs))
-	if ev.Kept != "" {
-		out = append(out, ev.Kept)
-	}
-	return append(out, uniqueIDs(ev.KeptIDs, ev.Kept)...)
 }
 
 // EventsPath is exec-events.jsonl in the state directory.

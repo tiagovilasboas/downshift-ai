@@ -176,6 +176,11 @@ downshift stats [flags]
 - `--export` — Print a pasteable JSON summary without prompts
 - `--recalibrate` — Measure bytes per token on your recent session logs now and cache it (see `token ratio` under `downshift doctor`), then print the stats
 
+The `File reads` line counts reads through the shell (`cat`, `sed`, `head`, `tail`, `bat`) against the
+harness's own read tool, for harnesses whose read tool is logged. It also counts the GitHub CLI calls whose
+JSON result was printed whole: no jq or template option, no pipe into a program, no file. Direct runs are not
+counted, and a `gh` named through a shell variable is not seen.
+
 ### `downshift accept`
 
 Record whether the developer kept the code that subagents delivered.
