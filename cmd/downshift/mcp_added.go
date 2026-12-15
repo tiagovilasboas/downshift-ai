@@ -9,6 +9,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -80,10 +81,27 @@ func recordMCPFixed(client string, n int) {
 		return
 	}
 	harness, session := mcpAddedOwner(client, os.Getenv)
-	if harness == "unknown" {
+	if harness == "unknown" || n <= 0 {
 		return
 	}
-	_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
+	// The transport deduplicates tools/list per connection. Reconnecting
+	// the same session must not charge the fixed context a second time.
+	// A sessionless client can only be counted per connection.
+	if session == "" {
+		_ = appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n)
+		return
+	}
+	dir, err := paths.Join(steeringSeenDir)
+	if err != nil {
+		return
+	}
+	marker := steeringMarker(dir, "mcp:"+harness, session)
+	if !claimSteeringMarker(dir, marker) {
+		return
+	}
+	if appendAddedRow(execwrap.EntryAddedFixedContext, harness, session, n) != nil {
+		_ = os.Remove(marker)
+	}
 }
 
 // mcpAddedOwner names the harness and hashed session of an MCP result from

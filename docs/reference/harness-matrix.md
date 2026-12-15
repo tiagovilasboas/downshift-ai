@@ -144,7 +144,7 @@ row is measured against its whole raw output. Read 2026-12-10.
 
 The shell limit applies to the rows a harness's shell tool would have
 delivered: a pre-run rewrite (`entry: hook`), a direct run (`entry: direct`; a
-legacy row with no entry is one or the other) and a post-run shell row. A row whose harness declares no limits at all (not named, or named with none sourced: Cursor, Kiro, KiroCrew, Antigravity) gets the strictest limit any harness declares for the same kind of output (shell, Read, search, MCP), the smallest saving it could have made: a harness with no sourced limit is never credited more than the most conservative known one would have shown. A harness that declares some limits keeps them, and a kind it leaves out stays unadjusted. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Post-run Read,
+legacy row with no entry is one or the other) and a post-run shell row. A row whose harness declares no limits at all (not named, or named with none sourced: Cursor, Kiro, KiroCrew, Antigravity) gets the strictest limit any harness declares for the same kind of output (shell, Read, search, MCP), the smallest saving it could have made: a harness with no sourced limit is never credited more than the most conservative known one would have shown. A harness that declares some limits keeps them, and a kind it leaves out stays unadjusted. Direct runs with the same harness, session and hashed shell call ID (Codex exports `CODEX_TOOL_CALL_ID`) form a burst. Without an ID the logged second is a heuristic. The harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Post-run Read,
 search and MCP rows get their harness's limit for that kind where one is
 declared (Codex MCP, OpenCode). `context_compress`, Downshift's own MCP cuts,
 added context and retrieve rows are not adjusted. What Downshift
@@ -202,7 +202,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `WorkerReadOnlyVerified` | yes | no | no | no | no | no | no | A read-only worker was verified unable to write. |
 | `SessionWideTranscript` | yes (nested spawn, 2026-11-06, Claude Code 2.1.319: transcript_path verified, nested spawn payload unverified) | no | no | no | no | no | no | A hook fired inside a subagent still gets the main session's `transcript_path`, so a nested spawn (a subagent spawning a subagent) cannot read its parent's model from it. With `agent_id` set the baseline is unknown and the spawn is held; no parent model is recorded. Other harnesses: nesting not assessed. See the note below. |
 | `ReplacesToolOutput` | yes (shell, search, read and other: Bash, Grep/Glob, Read >64 KiB, WebFetch and mcp__*) | no | no | no | no | no | no | A hook answer can replace a tool's result after the tool ran, before the model reads it. The shared post-run compaction (`internal/postrun`) runs only where this is declared. See [Replace tool output after the run](#replace-tool-output-after-the-run-2026-11-10). |
-| `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | no | no | no | no | no | The session-log reader behind the doctor row `fixed context`. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
+| `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | yes (`codex-jsonl`, token calibration only) | no | no | no | no | The session-log reader for token calibration or fixed context. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
 | `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the doctor row `unused-tools` and `downshift tools deny-unused`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyLocalFile` | yes (`.claude/settings.local.json`, below the project) | no | no | no | no | no | no | The file `downshift tools deny-unused` (scope `local`) appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyUserFile` | yes (`.claude/settings.json`, below home) | no | no | no | no | no | no | The file `downshift tools deny-unused --scope user` appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
@@ -556,6 +556,16 @@ environment, or pass `--plain`, to force plain text.
 ## Mods
 
 Downshift bundles no Claude Code mods: the vendored ones were removed on 2026-10-29. A mod is code Claude Code runs in its own process, so it exists only where mods load; the other harnesses have no mod system.
+
+### Agents band and pane outside Claude Code (`downshift panel`, 2026-12-15)
+
+Owner decision: Codex only. The figures, rules and copy are the `downshift-agents` mod's, in `internal/agentpanel`; a harness needs a reader for its own subagent and plan logs.
+
+| Harness | Band and pane |
+| --- | --- |
+| Claude Code | the `downshift-agents` mod, inside Claude Code |
+| Codex | `downshift panel` (terminal, any OS) and `mods/codex-monitor` (menu bar and floating pane beside Codex, macOS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
+| Cursor, Kiro, KiroCrew, OpenCode, Antigravity | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
 
 ## Agent triggers in always-loaded instructions (`setup`, 2026-11-04)
 

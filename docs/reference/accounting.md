@@ -33,7 +33,7 @@ read back charged = max(read back − (raw cut − cut), 0)   # raw cut = max(ra
   and sources per harness: [harness-matrix.md](harness-matrix.md#default-output-limits).
   It applies to rows a harness's shell tool would have delivered: pre-run
   rewrite and post-run shell rows, and direct runs (`downshift compact` typed
-  inside a harness's shell tool). A row whose harness declares no limits at all (not named, or named with none sourced: Cursor, Kiro, KiroCrew, Antigravity) gets the strictest limit any harness declares for the same kind of output (shell, Read, search, MCP), the smallest saving it could have made: a harness with no sourced limit is never credited more than the most conservative known one would have shown. A harness that declares some limits keeps them, and a kind it leaves out stays unadjusted. Direct runs of one harness logged in the same second (a loop, a script or a chain of runs in one shell call) are a burst: the harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). A direct row carries no session (a row with one is a hook row), so two unrelated direct runs of one harness in the same second are grouped too: a known limit. Post-run Read, search and MCP
+  inside a harness's shell tool). A row whose harness declares no limits at all (not named, or named with none sourced: Cursor, Kiro, KiroCrew, Antigravity) gets the strictest limit any harness declares for the same kind of output (shell, Read, search, MCP), the smallest saving it could have made: a harness with no sourced limit is never credited more than the most conservative known one would have shown. A harness that declares some limits keeps them, and a kind it leaves out stays unadjusted. Direct runs with the same harness, session and hashed shell call ID (Codex exports `CODEX_TOOL_CALL_ID`) form a burst. Without an ID the logged second is a heuristic. The harness caps the call's whole output once, so the burst is measured as one output under the strictest limit among its rows, and each row gets its share of that baseline and of what the model saw, in proportion to its own raw and emitted bytes (`execwrap.BurstShare`). Without call IDs, separate shell calls in the same second can still be grouped when they share a session tag or both lack one. Post-run Read, search and MCP
   rows get their harness's limit for that kind where one is declared; on
   Claude Code none is, because its post-run hook gets those results after
   Claude Code's own limits. Added context and retrieve rows are measured
@@ -225,8 +225,8 @@ cat (8.0 MiB), python3 (4.2 MiB)"; rows with no `p` count as "unknown program".
 | `hook` | the pre-run hook wrapped the command (`--session=` set by the adapter) |
 | `direct` | `downshift compact` run by the agent or the user, outside any hook |
 | `post_tool_use` | the post-run hook (`postrun.Entry`): the command ran unwrapped and its output was compacted afterwards. The row also carries `inner`/`kind` (compound commands) or `head`/`line_bucket` (no family), codes only |
-| `context_compress` | `downshift context compress safe` cut its stdin to stdout. It has no session, so it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
-| `mcp_tool` | a cut one of Downshift's own MCP tools made: `collect` (16,000-byte report cap, plus the bytes the 64,000-byte output tail dropped when the report is the raw tail), `status` (240-byte summary), `diff` (48,000-byte cap) and the information tools (halved to fit 64 KiB). Family `mcp-server`, sizes only, no tool arguments or text, no kept id. The server does not know the session, so the row has none: it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
+| `context_compress` | `downshift context compress safe` cut its stdin to stdout. Its stderr summary counts as added bytes. It has no session, so it counts as a direct run (in the headline, and in its direct "of which") and files under `no_harness_env` |
+| `mcp_tool` | A successful `collect` or `diff` cut of external worker text. Includes dropped tail bytes when reported by the worker. The client supplies the harness and, when available, the session. Internal information-tool trimming and rejected envelopes receive no credit. |
 | absent | written before the field existed |
 
 Text Downshift adds is a cost against the savings. Each source writes one exec row with
@@ -313,14 +313,18 @@ its session, so their rows carry none, and a session scope leaves them out. Beca
 its entry is not an exec cut, it lands on the headline side (never in the direct bucket)
 and is subtracted from the all-time, window and harness totals, and from a session scope
 when the row carries the session.
-`retrieve` is not wrapped: its read-back is already netted by the retrieval log
-(`RecordRetrievalMeta`). The report names the kinds: `Added context: N bytes (added_advice
+A successful `retrieve` goes through the retrieval log alone
+(`RecordRetrievalMeta`). Its error messages still cost added context.
+For a worker cut, `added_mcp` charges only the part of the final envelope outside
+the emitted bytes already counted in `mcp_tool`, including JSON escaping.
+For example, a 20,000-byte report cut to 16,045 bytes and sent in a 16,271-byte
+envelope costs 226 additional bytes, for a net saving of 3,729 bytes. The report names the kinds: `Added context: N bytes (added_advice
 A, added_mcp B)` and `added_by_kind` in the JSON Compactor figures.
 
 `added_fixed_context` is the fixed context Downshift puts in a session, counted once per
 session, the same unit as a cut (bytes that entered the context once, not once per turn
 the harness re-read them from its cache). Two sources write it: Downshift's MCP server,
-at its first successful `tools/list` (one stdio client is one session), with the bytes of
+at its first successful `tools/list`, with the bytes of
 its instructions plus the JSON of every tool definition it sent
 (`transport.FixedBytes`); and the hooks, with the bytes of the steering block setup
 installed in the harness's instructions file (`setup.InstalledSteeringBytes`: for Claude
@@ -357,7 +361,9 @@ codex, kiro, antigravity and kirocrew; for opencode a spawn names the child sess
 so each child session gets its own row. Cursor installs no steering. The two sources
 do not overlap: the MCP row is the server's own instructions and tool schemas, the
 steering row is the block in the instructions file. Rows carry the harness and session
-the writer can know, like `added_mcp`.
+the writer can know, like `added_mcp`. A reconnect with the same known harness
+and session reuses a separate MCP marker in `fixed-context-seen/`. A client
+without a session identifier is charged once per connection.
 A subagent starts with a fresh context that loads the instructions file again, but on
 Claude Code it shares the parent's session id, so the once-per-session row never covers
 it. The shared hook runner therefore charges one more `added_fixed_context` row per

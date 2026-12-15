@@ -76,15 +76,21 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	if err := tokencalib.Save(cachePath, cal); err != nil {
 		t.Fatal(err)
 	}
+	// The legacy cache came from Claude Code logs, so it applies only to Claude
+	// Code rows; the unattributed row above stays at 4 bytes/token.
+	ev.Harness = "claude-code"
+	if err := execwrap.Append(path, ev); err != nil {
+		t.Fatal(err)
+	}
 	out = captureStdout(func() { rc = runStats([]string{"--days=7"}) })
-	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 2.0k cut by the compactor, all harnesses and direct runs (calibrated: 2.0 bytes/token on 40 of your steps, measured today)" {
+	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 3.0k cut by the compactor, all harnesses and direct runs (estimate by harness and model (see by_model))" {
 		t.Fatalf("calibrated headline = %q", first)
 	}
 	out = captureStdout(func() { rc = runStats([]string{"--days=7", "--export"}) })
 	if err := json.Unmarshal([]byte(out), &exp); err != nil {
 		t.Fatal(err)
 	}
-	if r := exp.Ledger.Ratio; exp.Ledger.CompactorSaved != 2000 || !r.Calibrated || r.BytesPerToken != 2 || r.Steps != 40 || r.Source != "claude-jsonl" {
+	if r := exp.Ledger.Ratio; exp.Ledger.CompactorSaved != 3000 || r.Calibrated || r.Source != "mixed" {
 		t.Errorf("calibrated --export = %s", out)
 	}
 }

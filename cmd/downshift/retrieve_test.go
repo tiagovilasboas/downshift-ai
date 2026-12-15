@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -109,5 +110,29 @@ func TestRetrieveExitCodes(t *testing.T) {
 func TestRetrieveHelpTopicExists(t *testing.T) {
 	if !strings.Contains(helpTopics["retrieve"], "downshift retrieve <id>") {
 		t.Error("retrieve has no help entry")
+	}
+}
+
+type partialRetrievalWriter struct{ n int }
+
+func (w partialRetrievalWriter) Write([]byte) (int, error) {
+	return w.n, io.ErrClosedPipe
+}
+
+func TestRetrieveChargesOnlyWrittenBytes(t *testing.T) {
+	id := keepForTest(t, "one\ntwo\n")
+	for _, n := range []int{0, 4} {
+		var stderr bytes.Buffer
+		code := runRetrieve([]string{id}, partialRetrievalWriter{n}, &stderr)
+		if code != 1 || stderr.Len() == 0 {
+			t.Errorf("write of %d bytes: code=%d stderr=%q", n, code, stderr.String())
+		}
+		path, err := execwrap.EventsPath()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := execwrap.ReadRetrievals(path)[id]; got != int64(n) {
+			t.Fatalf("charged %d bytes after writing %d", got, n)
+		}
 	}
 }

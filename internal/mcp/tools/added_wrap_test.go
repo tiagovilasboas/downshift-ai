@@ -50,3 +50,43 @@ func TestWithAddedNilRecordIsIdentity(t *testing.T) {
 		t.Fatal("a nil record must return the tools unchanged")
 	}
 }
+
+func TestWorkerCutAndAddedChargeOneEnvelope(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		fail       bool
+	}{
+		{"plain", strings.Repeat("a", 20000), false},
+		{"escaped", strings.Repeat("\n", 20000), false},
+		{"rejected", strings.Repeat("<", 20000), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d, cuts := cutDeps(t, textProc{report: tc.body})
+			added := 0
+			tool := WithAdded([]Tool{{Name: "collect", Handler: d.collect}}, func(_, _ string, n int) { added += n })[0]
+			result, err := tool.Handler(context.Background(), json.RawMessage(`{}`))
+			if tc.fail {
+				if err == nil || len(*cuts) != 0 || added != len(err.Error()) {
+					t.Fatalf("rejected result: cuts=%v added=%d err=%v", *cuts, added, err)
+				}
+				return
+			}
+			if err != nil || len(*cuts) != 1 {
+				t.Fatalf("cuts=%v err=%v", *cuts, err)
+			}
+			cut := (*cuts)[0]
+			if cut.emitted+added != len(result.Text) || added <= 0 {
+				t.Fatalf("cut emitted=%d added=%d result=%d", cut.emitted, added, len(result.Text))
+			}
+		})
+	}
+}
+
+func TestRetrieveErrorIsAddedContext(t *testing.T) {
+	n := 0
+	tool := WithAdded([]Tool{retrieveTool()}, func(_, _ string, size int) { n += size })[0]
+	result, err := tool.Handler(context.Background(), json.RawMessage(`{"id":"invalid"}`))
+	if err != nil || !result.IsError || n != len(result.Text) {
+		t.Fatalf("error=%v result=%+v added=%d", err, result, n)
+	}
+}

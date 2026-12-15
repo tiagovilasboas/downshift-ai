@@ -255,8 +255,12 @@ func TestRetrievalWithoutSessionStaysPerID(t *testing.T) {
 	RecordRetrieval(idA, "not-hex", 500, time.Now()) // a malformed session is no session
 	got1, _ := SummarizeSession(events, hashS1)
 	got2, _ := SummarizeSession(events, hashS2)
-	if got1.RetrievedBytes != 1500 || got2.RetrievedBytes != 1500 {
-		t.Fatalf("s1 retrieved=%d s2 retrieved=%d, want 1500 each", got1.RetrievedBytes, got2.RetrievedBytes)
+	all, err := Summarize(events)
+	if err != nil || got1.RetrievedBytes+got2.RetrievedBytes != all.RetrievedBytes {
+		t.Fatalf("session read-backs do not reconcile with total %d: %v", all.RetrievedBytes, err)
+	}
+	if got1.RetrievedBytes != 1000 || got2.RetrievedBytes != 500 {
+		t.Fatalf("s1 retrieved=%d s2 retrieved=%d, want 1000 and 500", got1.RetrievedBytes, got2.RetrievedBytes)
 	}
 }
 

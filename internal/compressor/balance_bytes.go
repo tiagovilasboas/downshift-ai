@@ -52,6 +52,7 @@ func BalanceBytesScaled(text []byte) ([]byte, bool) {
 
 func balanceBytes(text []byte, budgetHead, budgetTail, budgetKeep int) ([]byte, bool) {
 	lines := strings.Split(strings.TrimSuffix(string(text), "\n"), "\n")
+	failure := balanceFailureLines(lines)
 	for i, l := range lines {
 		lines[i] = midCut(l)
 	}
@@ -66,17 +67,9 @@ func balanceBytes(text []byte, budgetHead, budgetTail, budgetKeep int) ([]byte, 
 		tail--
 	}
 	out := append([]string{}, lines[:head]...)
-	gap, keep, after := 0, 0, 0
-	goLoc := goFailLocations(lines[head:tail])
+	gap, keep := 0, 0
 	for i, l := range lines[head:tail] {
-		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l) || goLoc[i]
-		if failure {
-			after = balanceLogAfter
-		} else if after > 0 {
-			after-- // its assertion, its location
-			failure = true
-		}
-		if failure && keep+len(l)+1 <= budgetKeep {
+		if failure[head+i] && keep+len(l)+1 <= budgetKeep {
 			if gap > 0 {
 				out = append(out, fmt.Sprintf("… %d lines cut (downshift retrieve)", gap))
 				gap = 0

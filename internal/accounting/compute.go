@@ -91,11 +91,12 @@ type Numbers struct {
 // Compactor totals the exec log over one scope. Bytes are measured; Tokens is
 // SavedBytes / Scope.Calibration's bytes per token and is an estimate.
 type Compactor struct {
-	Commands   int64 `json:"commands"`
-	Compacted  int64 `json:"compacted"`
-	RawBytes   int64 `json:"raw_bytes"`
-	SavedBytes int64 `json:"saved_bytes"`
-	Tokens     int64 `json:"tokens"`
+	ByModel    []ModelNet `json:"by_model,omitempty"`
+	Commands   int64      `json:"commands"`
+	Compacted  int64      `json:"compacted"`
+	RawBytes   int64      `json:"raw_bytes"`
+	SavedBytes int64      `json:"saved_bytes"`
+	Tokens     int64      `json:"tokens"`
 	// RetrievedBytes is what `downshift retrieve` pulled back into context from
 	// the runs counted here. SavedBytes and Tokens are net of it but the part
 	// the harness's cap hid anyway (RetrievedPastCapBytes).
@@ -168,8 +169,7 @@ func ComputeWithRetrievals(events []telemetry.Event, execEvents []execwrap.Event
 }
 
 func computeAt(events []telemetry.Event, execEvents []execwrap.Event, retrievals []execwrap.Retrieval, scope Scope, now time.Time) Numbers {
-	scopedExec := scopeExec(execEvents, scope, now)
-	return computeApplied(events, applyWindowedRetrievals(scopedExec, retrievals, scope, now), scope)
+	return computeApplied(events, scopedRunsWithReads(execEvents, retrievals, scope, now), scope)
 }
 
 // computeApplied is Compute over exec events already scoped and already

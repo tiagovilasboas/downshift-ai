@@ -56,7 +56,8 @@ type HarnessTokens struct {
 
 // TokensByHarness returns one HarnessTokens per harness that has a decision or
 // an exec event in scope, sorted by name. quota maps a harness to its native
-// snapshot reading; a harness missing there is QuotaUnknown. Pure.
+// snapshot reading; a harness missing there is QuotaUnknown. Day windows
+// consult the retrieval log just as Compute does.
 func TokensByHarness(events []telemetry.Event, execEvents []execwrap.Event, scope Scope, quota map[string]QuotaUsed) []HarnessTokens {
 	scoped := scopeTelemetry(events, scope)
 	rows := map[string]*HarnessTokens{}
@@ -92,15 +93,18 @@ func TokensByHarness(events []telemetry.Event, execEvents []execwrap.Event, scop
 			r.QuotaEstimate = &q
 		}
 	}
-	saved := map[string]int64{}
-	for _, ev := range scopeExec(execEvents, scope, time.Now()) {
+	saved := map[string]modelBytes{}
+	for _, ev := range scopedRunsWithReads(execEvents, nil, scope, time.Now()) {
 		h := execHarness(ev) // direct runs stay in their own bucket
 		row(h)
-		saved[h] += ev.NetSavedBytes()
+		if saved[h] == nil {
+			saved[h] = modelBytes{}
+		}
+		saved[h][modelKeyOf(ev)] += ev.NetSavedBytes()
 	}
 	out := make([]HarnessTokens, 0, len(rows))
 	for h, r := range rows {
-		r.CompactorAvoided = scope.Calibration.Tokens(saved[h])
+		r.CompactorAvoided = saved[h].tokens(scope.Calibration)
 		out = append(out, *r)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Harness < out[j].Harness })

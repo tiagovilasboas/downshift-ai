@@ -143,7 +143,7 @@ func Build(events []telemetry.Event, execEvents []execwrap.Event, days int, now 
 			CompactorAvoided:       nums.Compactor.Tokens,
 			CompactorAvoidedDirect: nums.Direct.Tokens,
 		},
-		TokenRatio: tokenRatioOf(cal),
+		TokenRatio: tokenRatioOf(nums.Ledger.TokenRatio),
 		Harnesses:  rows,
 		Quality:    Quality{Window: nums.Scope.Label(), HonorState: accounting.HonorStateNone},
 		Note:       Note,

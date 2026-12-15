@@ -69,11 +69,11 @@ type HarnessCapabilities struct {
 	// ShellEnv names an environment variable the harness sets in every shell
 	// it spawns for the agent, used only to attribute compactor exec rows to
 	// the harness (`envHarness`). Declared only when the harness's own source
-	// or documentation shows it; empty means unverified, and the row stays
-	// "unknown". Unlike SessionEnv it is never read as a session id.
-	ShellEnv        string
-	MCPCaps         // what Downshift's MCP server can know of its client (capabilities_mcp.go)
-	HookContextCaps // which parts of a hook answer reach the model (capabilities_context.go)
+	// or documentation shows it; empty means unverified ("unknown"). Never a
+	// session id. ShellCallEnv: id shared by programs of one shell tool call.
+	ShellEnv, ShellCallEnv string
+	MCPCaps                // what Downshift's MCP server can know of its client (capabilities_mcp.go)
+	HookContextCaps        // which parts of a hook answer reach the model (capabilities_context.go)
 	// AgentEnv lists environment variables the harness sets in the shell it
 	// spawns for the agent, whose presence means an agent (not a person) is
 	// running the command. Used by the console surface decision to stay plain.
@@ -213,7 +213,7 @@ var (
 	// ShellEnv CODEX_THREAD_ID is in every agent shell (codex-rs exec_env.rs);
 	// SessionEnv CODEX_SESSION_ID equals the hook session_id, shared by child
 	// agents (`inject_session_env`, Codex >= 0.155; checked 2026-12-14).
-	CodexCaps = HarnessCapabilities{HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
+	CodexCaps = HarnessCapabilities{ContextLogFormat: "codex-jsonl", ContextLogDir: ".codex/sessions", HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", ShellCallEnv: "CODEX_TOOL_CALL_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:
