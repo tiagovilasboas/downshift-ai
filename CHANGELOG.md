@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP tool cuts no longer claim savings for the info tools (status, providers, ...): trimming their own envelope is not a saving, so only cuts of worker output (`collect`, `diff`) count. A cut row now carries the caller's harness and session, like the added rows, and counts for that session.
+- The all-time report window shows the same added-context coverage note and missing-cost estimate as 7d and 30d, so an all-time net is no longer overstated silently.
+
 ## [0.33.14] - 2026-12-14
 
 ### Fixed

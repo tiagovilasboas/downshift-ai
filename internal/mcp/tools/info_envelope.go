@@ -49,7 +49,7 @@ func (d Deps) envelope(ctx context.Context, out outcome) (Result, error) {
 			raw = len(b)
 		}
 		if len(b) <= maxResultBytes {
-			d.reportCut(out.tool, raw, len(b))
+			d.reportCut(ctx, out.tool, raw, len(b))
 			return Result{Text: string(b)}, nil
 		}
 		if out.shrink == nil {

@@ -144,8 +144,10 @@ type Deps struct {
 	// OnCall records one plan or delegate call for adoption; nil records nothing.
 	OnCall func(tool, code string, c CallCounts)
 	// Cut reports one tool result that was shortened: raw and emitted bytes,
-	// sizes only, never text. Called only when emitted < raw; nil reports nothing.
-	Cut     func(tool string, raw, emitted int)
+	// sizes only, never text, plus the calling client's name (clientInfo.name,
+	// "" when unknown). Called only when emitted < raw and only for the cuts of
+	// external worker content (see countedCuts); nil reports nothing.
+	Cut     func(tool, client string, raw, emitted int)
 	Version string
 }
 

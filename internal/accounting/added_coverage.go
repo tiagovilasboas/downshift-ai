@@ -28,13 +28,17 @@ var addedKindsTracked = []string{
 // first row in the log when that date is inside the day window and the log
 // holds runs from before it: the start of the window ran without that cost
 // being logged. A kind with no row at all is left out (it may simply not have
-// happened), as is one logged from before the window. Nil for a session or
-// whole-log scope, whose start is the log's own.
+// happened), as is one logged from before the window. The all-time window
+// (Days <= 0) starts at the log's first run. Nil for a session or whole-log
+// scope, whose start is the log's own.
 func AddedLoggedFrom(evs []execwrap.Event, scope Scope, now time.Time) map[string]string {
-	if scope.Kind != ScopeDays || scope.Days <= 0 {
+	if scope.Kind != ScopeDays {
 		return nil
 	}
-	start := now.Add(-time.Duration(scope.Days) * 24 * time.Hour)
+	var start time.Time // all time (Days <= 0): the window starts with the log
+	if scope.Days > 0 {
+		start = now.Add(-time.Duration(scope.Days) * 24 * time.Hour)
+	}
 	first := map[string]time.Time{}
 	var firstRun time.Time
 	for _, ev := range evs {
