@@ -46,6 +46,11 @@ type Available struct {
 	// Untiered is true when no evidence ranks the id. Such a model is listed,
 	// never the target of a hint or a rule; the orchestrator may name it.
 	Untiered bool `json:"untiered"`
+	// InheritedFrom is the catalog model whose tier this one took, because the
+	// catalog has no row for it (discovery: "successor" or "line" in
+	// InheritedVia). Empty when the tier is the model's own.
+	InheritedFrom string `json:"inherited_from,omitempty"`
+	InheritedVia  string `json:"inherited_via,omitempty"`
 }
 
 // Listing is the answer for one harness.
@@ -92,7 +97,11 @@ func Resolve(harness string, md Metadata, opt Options) (Listing, error) {
 	}
 	out.CacheWrittenAt = src.writtenAt
 	for _, id := range src.ids {
-		out.Models = append(out.Models, describe(harness, id, src.source, src.meta[id], md))
+		a := describe(harness, id, src.source, src.meta[id], md)
+		if n, ok := src.inherited[id]; ok && !a.Untiered {
+			a.InheritedFrom, a.InheritedVia = n.From, n.Via
+		}
+		out.Models = append(out.Models, a)
 	}
 	for _, id := range src.unranked {
 		out.Models = append(out.Models, Available{ID: id, Tier: TierUnknown, Source: src.source, Untiered: true})
