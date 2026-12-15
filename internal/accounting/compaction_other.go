@@ -38,6 +38,7 @@ type OtherRow struct {
 	RawTokens   int64            `json:"raw_tokens"`
 	NetSavedPct float64          `json:"net_saved_pct"`
 	LineBuckets map[string]int64 `json:"line_buckets,omitempty"`
+	models      modelBytes
 	savedBytes  int64
 	baseBytes   int64
 }
@@ -67,6 +68,10 @@ func (o otherAcc) add(ev execwrap.Event) {
 		r = &OtherRow{Label: l}
 		o[l] = r
 	}
+	if r.models == nil {
+		r.models = modelBytes{}
+	}
+	r.models[modelKeyOf(ev)] += ev.RawBytes
 	r.Runs++
 	r.RawBytes += ev.RawBytes
 	r.savedBytes += ev.NetSavedBytes()
@@ -102,6 +107,12 @@ func (o otherAcc) breakdown(cal tokencalib.Calibration) *OtherBreakdown {
 	if len(rows) > OtherTop {
 		rest := OtherRow{Label: OtherRest, LineBuckets: map[string]int64{}}
 		for _, r := range rows[OtherTop:] {
+			if rest.models == nil {
+				rest.models = modelBytes{}
+			}
+			for key, b := range r.models {
+				rest.models[key] += b
+			}
 			rest.Runs += r.Runs
 			rest.RawBytes += r.RawBytes
 			rest.savedBytes += r.savedBytes
@@ -111,13 +122,15 @@ func (o otherAcc) breakdown(cal tokencalib.Calibration) *OtherBreakdown {
 			}
 		}
 		rest.NetSavedPct = savedPct(rest.savedBytes, rest.baseBytes)
-		rest.RawTokens = cal.Tokens(rest.RawBytes)
+		rest.RawTokens = rest.models.tokens(cal)
+		rest.models = nil
 		out.Rest = &rest
 		rows = rows[:OtherTop]
 	}
 	for i := range rows {
 		rows[i].NetSavedPct = savedPct(rows[i].savedBytes, rows[i].baseBytes)
-		rows[i].RawTokens = cal.Tokens(rows[i].RawBytes)
+		rows[i].RawTokens = rows[i].models.tokens(cal)
+		rows[i].models = nil
 	}
 	out.Top = rows
 	return out

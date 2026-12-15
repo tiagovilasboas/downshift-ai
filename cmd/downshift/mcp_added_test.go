@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -177,5 +178,33 @@ func TestRecordMCPFixedSkipsUnattributable(t *testing.T) {
 				t.Errorf("rows = %d, want %d", got, c.rows)
 			}
 		})
+	}
+}
+
+func TestMCPFixedReconnectPerSession(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	for _, sid := range []string{"session-a", "session-b", "", ""} {
+		t.Setenv("CLAUDE_CODE_SESSION_ID", sid)
+		recordMCPFixed("claude-code", 1000)
+		if sid != "" {
+			recordMCPFixed("Claude-Code", 1000)
+		}
+	}
+	if rows := readRows(t); len(rows) != 4 {
+		t.Fatalf("got %d charges, want 2 unique sessions and 2 unscoped clients", len(rows))
+	}
+}
+
+func TestMCPFixedConcurrentReconnect(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "shared-session")
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() { recordMCPFixed("claude-code", 1000) })
+	}
+	wg.Wait()
+	rows := readRows(t)
+	if len(rows) != 1 || rows[0].AddedBytes != 1000 || rows[0].Session != telemetry.HashSessionID("shared-session") {
+		t.Fatalf("concurrent reconnects charged %+v", rows)
 	}
 }

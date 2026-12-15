@@ -265,13 +265,13 @@ What is session-scoped and what is per id:
 |------|------------|
 | `downshift retrieve --session=<ref> <id>` (copied from a marker) | the runs of that session that kept `<id>` |
 | `downshift retrieve <id>` without the flag | every run that kept `<id>`, in log order |
-| MCP tool `retrieve` (it records no session) | every run that kept `<id>`, in log order |
+| MCP tool `retrieve` with a bare id | every run that kept `<id>`, in log order |
 | Rows written before the `session` field | every run that kept `<id>`, in log order |
 
 The post-run hook that cuts a large tool result carries the session in its hint the
 same way, when the harness gave it a valid one. The MCP `retrieve` tool takes the id
-as the last token of the hint (a pasted `--session=<ref> <id>` works) and records no
-session, so a read through it is per id. A marker that would end up as long as the
+as the last token of the hint. Paste `--session=<ref> <id>` to preserve the session.
+A bare id shares the read across matching runs in log order before session filtering. A marker that would end up as long as the
 raw output is not written: the run keeps the raw text.
 
 - `report`, `session`, the panel, the context summary and `stats` show the net saving.
@@ -279,7 +279,8 @@ raw output is not written: the run keeps the raw text.
 - A session counts only the retrievals of its own runs (a read without a session
   is matched by id, see above).
 - Two runs with the same output share one id, so one read is shared out between
-  them in log order, each up to what it saved.
+  them in log order, each up to what it saved. The last run takes any excess.
+  A failed CLI write counts only the bytes written and returns exit code 1.
 - Logs written before this change have no ids and no retrievals, and their totals
   do not move.
 - A small run can end at zero: the marker that names the id costs bytes, and a

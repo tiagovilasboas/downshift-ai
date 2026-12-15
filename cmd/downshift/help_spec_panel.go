@@ -1,0 +1,31 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+// panelHelp is `downshift panel`, the band and pane for a harness without a mod API.
+var panelHelp = map[string]string{
+	"panel": `downshift panel — The agents band and pane for Codex, which has no mod API
+(the same rules and copy as the Claude Code downshift-agents mod)
+
+Usage:
+  downshift panel [--harness=codex] [--session=ID] [--bar|--json|--stream] [--all] [--details] [--once]
+
+Flags:
+  --harness=H      Whose conversation (default codex)
+  --session=ID     Conversation id (default: CODEX_THREAD_ID, else the latest)
+  --bar            The band only
+  --json           The whole view as JSON, once
+  --stream         One JSON view per line read on stdin (the macOS app)
+  --all            Every agent, not only the active ones
+  --details        The task list, each agent's models and the Compactor
+  --once           Print once and exit
+  --interval=D     Redraw interval (default 3s)
+
+Examples:
+  downshift panel
+  downshift panel --bar --once
+
+Next: mods/codex-monitor, the menu bar band and pane on macOS
+`,
+}

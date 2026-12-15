@@ -1,0 +1,157 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package agentpanel
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestSweepStaleAndGone(t *testing.T) {
+	got := Sweep([]Agent{agent(Running, 60*time.Second), agent(Running, 121*time.Second),
+		agent(Running, 601*time.Second), agent("interrupted", 0), agent("closed", 0), agent("weird", 0)}, now)
+	wantStatus := []string{Running, Stale, Stale, Cancelled, Cancelled, Pending}
+	wantLive := []bool{true, true, false, false, false, false}
+	for i, a := range got {
+		if a.Status != wantStatus[i] || a.live != wantLive[i] {
+			t.Errorf("agent %d = %s live=%v, want %s live=%v", i, a.Status, a.live, wantStatus[i], wantLive[i])
+		}
+	}
+}
+
+func TestRowsLiveAndFailedFirstCapped(t *testing.T) {
+	list := []Agent{agent(Completed, 0)}
+	list[0].Role = "old"
+	for _, r := range []string{"r0", "r1", "r2", "r3", "r4", "r5"} {
+		a := agent(Running, 0)
+		a.Role = r
+		list = append(list, a)
+	}
+	bad := agent(Failed, 0)
+	bad.Role = "bad"
+	shown, hidden := rows(Sweep(append(list, bad), now))
+	if roles(shown) != "r0,r1,r2,r3,r4" || hidden != 2 {
+		t.Errorf("rows = %s hidden %d", roles(shown), hidden)
+	}
+	a, b := agent(Completed, 0), agent(Running, 0)
+	a.Role, b.Role = "a", "b"
+	if shown, _ := rows(Sweep([]Agent{a, b}, now)); roles(shown) != "b,a" {
+		t.Errorf("fill = %s", roles(shown))
+	}
+	if shown, hidden := rows(Sweep([]Agent{agent(Completed, 0)}, now)); len(shown) != 0 || hidden != 0 {
+		t.Error("nothing live: no rows")
+	}
+}
+
+func roles(list []Agent) string {
+	out := make([]string, len(list))
+	for i, a := range list {
+		out[i] = a.Role
+	}
+	return strings.Join(out, ",")
+}
+
+func TestRoundIsJavaScripts(t *testing.T) {
+	for x, want := range map[float64]int{0.5: 1, 1.5: 2, 2.5: 3, -0.5: 0} {
+		if Round(x) != want {
+			t.Errorf("Round(%v) = %d", x, Round(x))
+		}
+	}
+}
+
+func TestUnobservedIsLeftOutNeverZero(t *testing.T) {
+	if Savings(en, nil, "codex") != nil || Savings(en, snap(t, ""), "codex") != nil {
+		t.Error("nothing observed: no savings card")
+	}
+	v := Build(Input{Harness: "codex", Snap: snap(t, ""), Now: now, Lang: "en"})
+	var values []string
+	for _, tile := range v.Tiles {
+		values = append(values, tile.Value)
+	}
+	if strings.Join(values, "|") != "0 / 0|—|—" || v.Efficiency != nil {
+		t.Errorf("tiles = %v, efficiency = %v", values, v.Efficiency)
+	}
+	raw, _ := json.Marshal(v)
+	if strings.Contains(string(raw), "987") {
+		t.Error("the 30-day total across sessions must not show")
+	}
+}
+
+func TestSavingsAreThisHarnessOnly(t *testing.T) {
+	s := snap(t, `,"compactor":{"commands":4,"compacted":2,"estimated_tokens_saved":1500},`+
+		`"below_session_by_harness":[{"harness":"claude-code","observed":true,"billable":10,"below_billable":10},`+
+		`{"harness":"codex","observed":true,"billable":200,"below_billable":50,"quota_estimate":{"session":100,"ran":56}}],`+
+		`"efficiency":{"harnesses":[{"harness":"codex","ended":4,"reworked":1,"rework_ratio":0.25}]}`)
+	got := Savings(en, s, "codex")
+	if got.Title != "Savings · this session" {
+		t.Errorf("title = %q", got.Title)
+	}
+	var pairs []string
+	for _, r := range got.Rows {
+		pairs = append(pairs, r.Key+"="+r.Value)
+	}
+	if strings.Join(pairs, " ") != "tokens=~1.5k* lighter=25% quota=44% lower rework=25% (1 of 4)" {
+		t.Errorf("rows = %v", pairs)
+	}
+	if got.Rows[3].Label != "Rework · 30 days" {
+		t.Errorf("rework label = %q", got.Rows[3].Label)
+	}
+	eff := Build(Input{Harness: "codex", Snap: s, Now: now, Lang: "en"}).Efficiency
+	if eff == nil || eff.Rows[0].Label != "Quota estimate" || eff.Rows[1].Label != "Rework · 30 days" {
+		t.Errorf("efficiency = %+v", eff)
+	}
+	alone := snap(t, `,"efficiency":{"harnesses":[{"harness":"codex","ended":2,"reworked":0,"rework_ratio":0}]}`)
+	if Savings(en, alone, "codex").Title != "Savings · last 30 days" {
+		t.Error("rework alone names its 30-day window")
+	}
+}
+
+func TestPillFollowsTheReadNotTheWork(t *testing.T) {
+	if p := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en"}).Pill; p != "LIVE" {
+		t.Errorf("pill = %q", p)
+	}
+	down := Build(Input{Reason: "the downshift binary is gone", Now: now, Lang: "en"})
+	if down.Pill != "N/A" || down.Notice == nil || !strings.Contains(*down.Notice, "the downshift binary is gone") {
+		t.Errorf("down = %q %v", down.Pill, down.Notice)
+	}
+}
+
+func TestNoControlText(t *testing.T) {
+	a := agent(Running, 0)
+	a.Role, a.Task = "w\x1b]0;x\x07", "PRIV\x00ATE"
+	v := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{
+		RootModel: "m\x1b[2J", Agents: []Agent{a}, Tasks: []Task{{"step\x1b[31m", Running}}}})
+	raw, _ := json.Marshal(v)
+	text := strings.Join(PaneLines(v, true, true), "\n") + string(raw)
+	for _, bad := range []string{"\x1b", "\x07", "\x00", `\u001b`, `\u0007`, `\u0000`} {
+		if strings.Contains(text, bad) {
+			t.Errorf("control text %q reached the view", bad)
+		}
+	}
+}
+
+func TestRootAndTree(t *testing.T) {
+	lead := agent(Running, 0)
+	lead.Task = "lead"
+	done := agent(Completed, 0)
+	done.Depth, done.Ended = 2, now.Add(-5*time.Second)
+	v := Build(Input{Snap: snap(t, ""), Now: now, Lang: "pt",
+		Roster: Roster{RootModel: "claude-opus-5-5", Agents: []Agent{lead, done}}})
+	a := v.Agents
+	if a.Summary != "1 ativo · 2 no total" {
+		t.Errorf("summary = %q", a.Summary)
+	}
+	if a.Root != (RootLine{Label: "orquestrador", Model: "opus-5-5", State: "rodando", Active: true}) {
+		t.Errorf("root = %+v", a.Root)
+	}
+	var got []string
+	for _, r := range a.Rows {
+		got = append(got, r.Mark+" "+r.Right)
+	}
+	if strings.Join(got, "|") != "◐ rodando · 30s|✓ feito · 25s" || a.Rows[1].Depth != 2 {
+		t.Errorf("rows = %v", got)
+	}
+}

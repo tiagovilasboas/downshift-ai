@@ -54,8 +54,11 @@ func TestContextCompress_AppliedWritesADirectRow(t *testing.T) {
 		ev.RawBytes != int64(len(in)) || ev.EmittedBytes != int64(len(out)) {
 		t.Fatalf("row = %+v", ev)
 	}
+	if errOut == "" || ev.AddedBytes != int64(len(errOut)) {
+		t.Errorf("added %d, want %d bytes of stderr", ev.AddedBytes, len(errOut))
+	}
 	n := accounting.Compute(nil, evs, accounting.Scope{Kind: accounting.ScopeAll})
-	if n.Compactor.Commands != 1 || n.Direct.Commands != 1 || n.Direct.SavedBytes != int64(len(in)-len(out)) {
+	if n.Compactor.Commands != 1 || n.Direct.Commands != 1 || n.Direct.SavedBytes != int64(len(in)-len(out)-len(errOut)) {
 		t.Fatalf("headline = %+v, direct = %+v", n.Compactor, n.Direct)
 	}
 }
