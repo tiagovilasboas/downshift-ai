@@ -5,6 +5,8 @@ package antigravity
 
 import (
 	"encoding/json"
+	"path/filepath"
+	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
@@ -40,6 +42,9 @@ type Event struct {
 	IncludedModels    *[]string       `json:"included_models,omitempty"`
 	UnavailableModels *[]string       `json:"unavailable_models,omitempty"`
 	UsageQuota        *quota.Snapshot `json:"usage_quota,omitempty"`
+	ModelName         string          `json:"modelName,omitempty"`
+	TranscriptPath    string          `json:"transcriptPath,omitempty"`
+	StepIdx           *int            `json:"stepIdx,omitempty"`
 }
 
 type Output struct {
@@ -70,19 +75,29 @@ func (ev Event) SessionIdentifier() string {
 	return ev.SessionIDSnake
 }
 
-// decidedSubagent returns the child a routing row is about: the last subagent
-// that has a Prompt, the same one Handle ends up returning a decision for. Task
-// text and requested model both read it, so a row never pairs one child's task
-// with another child's model. Nil when no child has a Prompt.
-func decidedSubagent(ti map[string]any) map[string]any {
-	subagents, _ := ti["Subagents"].([]any)
-	var decided map[string]any
-	for _, raw := range subagents {
-		if subagent, ok := raw.(map[string]any); ok && hookpayload.StringField(subagent, "Prompt") != "" {
-			decided = subagent
-		}
+// ParentModelIdentifier returns the parent session model reported in the
+// payload's modelName field, if present.
+func (ev Event) ParentModelIdentifier() (string, string) {
+	if model := strings.TrimSpace(ev.ModelName); model != "" {
+		return model, "payload"
 	}
-	return decided
+	return "", ""
+}
+
+// TranscriptRoot returns the root directory holding this session's transcripts.
+// For Antigravity brain transcripts (<brain>/<conv>/.system_generated/logs/transcript*.jsonl),
+// it returns the brain root directory; otherwise it returns filepath.Dir(p).
+func (ev Event) TranscriptRoot() string {
+	p := strings.TrimSpace(ev.TranscriptPath)
+	if p == "" {
+		return ""
+	}
+	slash := filepath.ToSlash(p)
+	if strings.HasSuffix(slash, "/.system_generated/logs/transcript.jsonl") ||
+		strings.HasSuffix(slash, "/.system_generated/logs/transcript_full.jsonl") {
+		return filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(p))))
+	}
+	return filepath.Dir(p)
 }
 
 func (ev Event) TaskText() string {
@@ -90,22 +105,34 @@ func (ev Event) TaskText() string {
 	if err := json.Unmarshal(ev.ToolCall.Args, &ti); err != nil {
 		return ""
 	}
-	if subagent := decidedSubagent(ti); subagent != nil {
-		return hookpayload.TaskText(subagent, "Prompt", "prompt", "task", "Task")
+	if sub := targetSubagent(ev.ToolCall.Name, ti); sub != nil {
+		return promptOf(sub)
 	}
-	return hookpayload.TaskText(ti, "Prompt", "prompt", "task", "Task")
+	return ""
 }
 
-// RequestedModel returns the Model of the subagent whose decision Handle
-// returns: the last one with a prompt. That keeps the telemetry row's
-// requested model and its decision about the same child.
+// RequestedModel returns the Model of the target subagent before routing,
+// resolving empty or "inherit" against the parent payload's modelName when set.
 func (ev Event) RequestedModel() string {
 	var ti map[string]any
 	if json.Unmarshal(ev.ToolCall.Args, &ti) != nil {
 		return ""
 	}
-	if subagent := decidedSubagent(ti); subagent != nil {
-		return hookpayload.StringField(subagent, "Model")
+	if sub := targetSubagent(ev.ToolCall.Name, ti); sub != nil {
+		return resolveRequestedModel(sub, ev.ModelName)
+	}
+	return ""
+}
+
+// AgentTypeIdentifier returns the subagent TypeName (or typeName / subagent_type)
+// from the decided subagent or flat subagent args, when the tool is a spawn.
+func (ev Event) AgentTypeIdentifier() string {
+	var ti map[string]any
+	if json.Unmarshal(ev.ToolCall.Args, &ti) != nil {
+		return ""
+	}
+	if sub := targetSubagent(ev.ToolCall.Name, ti); sub != nil {
+		return hookpayload.TaskText(sub, "TypeName", "typeName", "subagent_type")
 	}
 	return ""
 }
@@ -116,11 +143,8 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 		return allow(), "", core.Decision{}
 	}
 
-	// Structural detection: Antigravity subagent spawns carry a non-empty
-	// "Subagents" array in the tool args. Tool name is not checked so the
-	// adapter stays agnostic to harness-specific naming.
-	subagentsRaw, ok := ti["Subagents"].([]any)
-	if !ok || len(subagentsRaw) == 0 {
+	targets := subagentTargets(ev.ToolCall.Name, ti)
+	if len(targets) == 0 {
 		return allow(), "", core.Decision{}
 	}
 
@@ -129,7 +153,7 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 		res = r[0]
 	}
 
-	session := core.ResolveSession(harnessID, ev.SessionModels, ev.AvailableModels)
+	session := core.ResolveSessionForID(harnessID, ev.SessionIdentifier(), ev.SessionModels, ev.AvailableModels)
 	session = session.WithHookQuota(ev.IncludedModels, ev.UnavailableModels)
 	session = session.WithUsageQuota(harnessID, ev.UsageQuota)
 	if ev.ModelMetadata != nil {
@@ -141,49 +165,16 @@ func Handle(ev Event, r ...core.Resolver) (Output, string, core.Decision) {
 	var lastDecision core.Decision
 	lastWritten := false
 
-	for _, raw := range subagentsRaw {
-		subagent, ok := raw.(map[string]any)
-		if !ok {
+	for _, subagent := range targets {
+		decision, written, routed := routeSubagent(ev, subagent, session, res)
+		if !routed {
 			continue
 		}
-
-		prompt := hookpayload.StringField(subagent, "Prompt")
-		if prompt == "" {
-			continue
-		}
-
-		currentModel := hookpayload.StringField(subagent, "Model")
-		decision := core.Route(prompt, harnessID, currentModel, res)
-		decision.Baseline.RequestedID = currentModel
-		// Gate the rewrite on the session plan: unknown session, empty
-		// target, explicit-only current model, or a rewrite the plan
-		// forbids all fail open (allow, no write).
-		plan := decision.PlanSession(core.AntigravityCaps, res, session, currentModel)
 		lastDecision = decision
-		lastWritten = false
-		if plan.HoldForeign || plan.PreserveExplicit || !plan.RewriteModel || !session.Contains(plan.Model.ID) {
-			continue
+		lastWritten = written
+		if written {
+			changed = true
 		}
-		// A decision held by a guardrail (self-correction recorded a
-		// violation) must never be applied, even when the plan names a
-		// session target. The embedded catalog carries native flash_lite /
-		// flash / pro entries, so R4 (foreign model) no longer fires for
-		// Antigravity; R1/R2/R5/R6 still hold decisions here.
-		if len(decision.Corrections) > 0 {
-			continue
-		}
-
-		mappedModel := plan.Model.ID
-
-		// The string written must be one of this session's selectable model IDs.
-		if !core.CanWriteSessionID(harnessID, mappedModel, plan.Session, res) {
-			continue
-		}
-
-		subagent["Model"] = plan.WriteName
-		changed = true
-		lastDecision.Model = plan.Model
-		lastWritten = true
 	}
 
 	if !changed {
