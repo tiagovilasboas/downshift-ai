@@ -44,7 +44,7 @@ func cutDeps(t *testing.T, p textProc) (Deps, *[]cutCall) {
 	var got []cutCall
 	d := fullDeps()
 	d.Work, d.Root = q, t.TempDir()
-	d.Cut = func(tool string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }
+	d.Cut = func(tool, _ string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }
 	if _, err := d.delegate(context.Background(), json.RawMessage(`{"tasks":["do it"],"agent":"claude","mode":"read"}`)); err != nil {
 		t.Fatalf("delegate: %v", err)
 	}
@@ -87,50 +87,53 @@ func TestCollectReportsItsCut(t *testing.T) {
 	}
 }
 
-func TestStatusReportsItsCut(t *testing.T) {
-	long := strings.Repeat("word ", 100) // 499 bytes squeezed
-	d, got := cutDeps(t, textProc{report: long})
-	*got = nil
-	if _, err := toolByName(t, d, "status").Handler(context.Background(), json.RawMessage(`{}`)); err != nil {
-		t.Fatal(err)
-	}
-	if len(*got) != 1 || (*got)[0].tool != "status" || (*got)[0].raw != 499 || (*got)[0].emitted != 240+len("…") {
-		t.Fatalf("cut = %+v", *got)
-	}
-	d, got = cutDeps(t, textProc{report: "short"})
-	*got = nil
-	if _, err := toolByName(t, d, "status").Handler(context.Background(), json.RawMessage(`{}`)); err != nil {
-		t.Fatal(err)
-	}
-	if len(*got) != 0 {
-		t.Fatalf("nothing cut, got %+v", *got)
-	}
-}
-
-func TestInfoEnvelopeReportsHalving(t *testing.T) {
-	d := fullDeps()
-	var got []cutCall
-	d.Cut = func(tool string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }
+// The info tools trim their own envelope or summary; that is no saving, so no
+// cut is reported for them, however large the result was.
+func TestInfoToolsReportNoCut(t *testing.T) {
+	d, got := cutDeps(t, textProc{report: strings.Repeat("word ", 100)})
 	big := make([]Model, 2000)
 	for i := range big {
 		big[i] = Model{ID: strings.Repeat("x", 60), Tier: "mid", Source: "catalog"}
 	}
 	d.Models = fakeModels{list: ModelList{Harness: "codex", Models: big}}
-	res, err := toolByName(t, d, "providers").Handler(context.Background(), json.RawMessage(`{"harness":"codex"}`))
-	if err != nil {
-		t.Fatal(err)
+	*got = nil
+	for _, c := range []struct{ tool, args string }{{"providers", `{"harness":"codex"}`}, {"status", `{}`}} {
+		if _, err := toolByName(t, d, c.tool).Handler(context.Background(), json.RawMessage(c.args)); err != nil {
+			t.Fatal(c.tool, err)
+		}
 	}
-	if len(got) != 1 || got[0].tool != "providers" || got[0].emitted != len(res.Text) || got[0].raw <= maxResultBytes {
-		t.Fatalf("cut = %+v, final %d", got, len(res.Text))
+	if len(*got) != 0 {
+		t.Fatalf("info tools reported cuts: %+v", *got)
 	}
-	got = nil
-	d.Models = fakeModels{list: ModelList{Harness: "codex", Models: big[:3]}}
-	if _, err := toolByName(t, d, "providers").Handler(context.Background(), json.RawMessage(`{"harness":"codex"}`)); err != nil || len(got) != 0 {
-		t.Fatalf("a small result must not report a cut: %v %+v", err, got)
+}
+
+// reportCut counts only the cuts of worker output and hands over the client.
+func TestReportCutCountsOnlyWorkerOutput(t *testing.T) {
+	for _, c := range []struct {
+		tool   string
+		client string
+		want   bool
+	}{
+		{"collect", "claude-code", true}, {"diff", "codex", true}, {"diff", "", true},
+		{"providers", "claude-code", false}, {"status", "claude-code", false}, {"plan", "", false},
+	} {
+		t.Run(c.tool+"/"+c.client, func(t *testing.T) {
+			var tool, client string
+			n := 0
+			d := Deps{Cut: func(tl, cl string, raw, emitted int) { tool, client, n = tl, cl, n+1 }}
+			d.reportCut(WithClient(context.Background(), c.client), c.tool, 10, 5)
+			if (n == 1) != c.want || (c.want && (tool != c.tool || client != c.client)) {
+				t.Fatalf("calls %d tool %q client %q, want counted=%v", n, tool, client, c.want)
+			}
+			d.reportCut(context.Background(), c.tool, 5, 5)
+			if n > 1 {
+				t.Fatal("an uncut result must not be reported")
+			}
+		})
 	}
 }
 
 func TestNilCutIsSafe(t *testing.T) {
 	var d Deps
-	d.reportCut("collect", 10, 5)
+	d.reportCut(context.Background(), "collect", 10, 5)
 }

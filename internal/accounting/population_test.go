@@ -152,3 +152,14 @@ func TestUnknownEntryWithoutSessionIsDirect(t *testing.T) {
 		t.Fatal("entry unknown: direct without a session, hook side with one")
 	}
 }
+
+// A direct run that named its harness and took that harness's session belongs
+// to the session: it is not in the direct split, and a session scope sees it.
+func TestDirectRunWithSessionIsNotDirect(t *testing.T) {
+	if isDirectExec(entryExec(execwrap.EntryDirect, "s1", "codex", 100, 10)) {
+		t.Fatal("a direct run with a session must count for its session")
+	}
+	if !isDirectExec(entryExec(execwrap.EntryDirect, "", "codex", 100, 10)) {
+		t.Fatal("a direct run with no session stays direct")
+	}
+}
