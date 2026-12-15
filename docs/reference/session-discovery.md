@@ -91,11 +91,12 @@ Within a catalog family only the newest model is kept: the provider's
 ids, used only to break a tie inside a family. The report lists three groups:
 
 - **tier inherited from its family**: the id is not in the catalog, but its family is.
-  It is usable and ranked like its family.
+  It is usable and ranked like its family. A new version of a listed line counts too:
+  without its version numbers `gpt-6.2-sol` is `gpt-sol`, so it takes the tier of the
+  newest catalog row of that line (`gpt-6.1-sol`) on the same harness.
 - **superseded**: a newer model of the same family exists.
 - **no catalog tier**: reported by the harness, unknown to the catalog (for example a
-  new model line, or a version like `gpt-6.1-sol` that the family prefix of
-  `gpt-6-sol` does not cover). Not a discovery routing target until explicit
+  new model line such as `gpt-6-nova`). Not a discovery routing target until explicit
   capability evidence or fallback metadata gives it a tier. A declared ordered
   session list is a separate capability contract and can contain opaque IDs.
 

@@ -106,6 +106,9 @@ type Catalog struct {
 	byID map[string]map[string]core.Model
 	// byFamily: harness → family prefix → Model (version-agnostic fallback)
 	byFamily map[string][]familyEntry
+	// byBase: harness → native rows keyed by id without version segments
+	// (catalog_version.go); the last fallback for a newer version of a line.
+	byBase map[string][]versionEntry
 	// gateway: harness → gateway row id/alias → Model. Only OpenRouter rows
 	// are here; the "openrouter/<slug>" form resolves through these two
 	// gateway indexes and never through byID or byFamily.
