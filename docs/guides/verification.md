@@ -45,6 +45,10 @@ all of them, and a Claude Code check run in the background returns before it
 ends, so both are `unknown`. The same limits apply: `verified` is a
 check that passed, not a check that covers the change.
 
+The Codex reading was checked against real Codex CLI 0.163 sessions, which
+ended `verified`, `failed` and `unchecked` as expected; their trimmed tool
+calls are the fixture `internal/missedsavings/testdata/codex-rollout-0.163.jsonl`.
+
 Code: `internal/checkcmd`, `internal/missedsavings/turns.go`.
 
 For actual delivery quality, follow the
