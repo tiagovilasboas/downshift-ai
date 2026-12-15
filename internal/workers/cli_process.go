@@ -117,8 +117,8 @@ func (p *cliProcess) Kill() error {
 
 // Report is the final report once the worker has exited, else the output so far.
 func (p *cliProcess) Report() string {
-	if r := p.reportText(); r != "" {
-		return r
+	if r := p.report.Load(); r != nil && *r != "" {
+		return *r
 	}
 	return p.out.String()
 }
@@ -127,18 +127,10 @@ func (p *cliProcess) Report() string {
 // printed. It counts only when Report falls back to the raw tail: a parsed
 // final report is not the tail, so the dropped bytes are not part of it.
 func (p *cliProcess) TailDropped() int {
-	if p.reportText() != "" {
+	if r := p.report.Load(); r != nil && *r != "" {
 		return 0
 	}
 	return p.out.Dropped()
-}
-
-// reportText is the parsed final report, empty before Wait has read it.
-func (p *cliProcess) reportText() string {
-	if r := p.report.Load(); r != nil {
-		return *r
-	}
-	return ""
 }
 
 // Stderr is the tail of the worker's standard error.
