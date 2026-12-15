@@ -28,6 +28,9 @@ func appendExecRow(res execwrap.Result, session, harness, entry string, extra fu
 	if extra != nil {
 		extra(&ev)
 	}
+	if ev.Model == "" {
+		ev.Model = execSessionModel(harness, session)
+	}
 	if err := execwrap.Append(path, ev); err != nil {
 		execwrap.RecordLedgerFailure(now)
 		return err

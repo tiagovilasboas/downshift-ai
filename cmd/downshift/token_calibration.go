@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
@@ -21,6 +22,7 @@ import (
 // reader. Shared code switches on the format, never on a harness name.
 var tokenStepReaders = map[string]func(string) []tokencalib.Step{
 	"claude-jsonl": claudecode.ReadTokenSteps,
+	"codex-jsonl":  codex.ReadTokenSteps,
 }
 
 // The calibration reads at most this many recent sessions (main and subagent
@@ -40,6 +42,17 @@ func loadTokenCalibration() tokencalib.Calibration {
 		return tokencalib.Calibration{}
 	}
 	c := tokencalib.Load(p)
+	// An old cache has no model attribution. Restrict it to its own
+	// log format and never apply it to a different client.
+	if c.Profiles == nil && c.Source != "" {
+		profiles := tokencalib.Profiles{}
+		for _, h := range core.AllHarnessCaps() {
+			if h.Caps.ContextLogFormat == c.Source {
+				profiles[h.Harness] = map[string]tokencalib.Calibration{"": c}
+			}
+		}
+		c.Profiles = &profiles
+	}
 	c.AsOf = time.Now().UTC()
 	return c
 }
@@ -48,10 +61,12 @@ func loadTokenCalibration() tokencalib.Calibration {
 // has a step reader and calibrates over all their steps: the ratio is the
 // model's tokenizer, not the harness's.
 func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration {
+	profiles := tokencalib.Profiles{}
 	var steps []tokencalib.Step
 	sessions := 0
 	sources, roots := map[string]bool{}, map[string]bool{}
 	deadline := now.Add(fixedContextBudget)
+	remaining := len(tokenStepReaders)
 	for _, h := range core.AllHarnessCaps() {
 		read, ok := tokenStepReaders[h.Caps.ContextLogFormat]
 		root := filepath.Join(home, filepath.FromSlash(h.Caps.ContextLogDir))
@@ -59,7 +74,10 @@ func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration 
 			continue
 		}
 		roots[root] = true
-		fixedcontext.Collect(root, now.AddDate(0, 0, -calibDays), calibSessions, deadline, func(p string) (fixedcontext.Session, bool) {
+		start := len(steps)
+		budget := time.Now().Add(time.Until(deadline) / time.Duration(max(1, remaining)))
+		remaining--
+		fixedcontext.Collect(root, now.AddDate(0, 0, -calibDays), calibSessions, budget, func(p string) (fixedcontext.Session, bool) {
 			got := read(p)
 			steps = append(steps, got...)
 			if len(got) > 0 {
@@ -68,6 +86,7 @@ func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration 
 			sources[h.Caps.ContextLogFormat] = sources[h.Caps.ContextLogFormat] || len(got) > 0
 			return fixedcontext.Session{}, len(got) > 0
 		})
+		profiles.Add(h.Harness, h.Caps.ContextLogFormat, steps[start:], now)
 	}
 	var names []string
 	for s, ok := range sources {
@@ -77,6 +96,7 @@ func measureTokenCalibration(home string, now time.Time) tokencalib.Calibration 
 	}
 	sort.Strings(names)
 	c := tokencalib.Calibrate(steps, strings.Join(names, ","), now)
+	c.Profiles = &profiles
 	c.Sessions, c.WindowDays = sessions, calibDays
 	return c
 }

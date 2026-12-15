@@ -86,7 +86,7 @@ func BuildCompactionDetail(execEvents []execwrap.Event, skips []execwrap.SkipEve
 		}
 		return acc[h]
 	}
-	for _, ev := range scopeExec(execEvents, scope, now) {
+	for _, ev := range scopedRunsWithReads(execEvents, nil, scope, now) {
 		if ev.Passthrough == execwrap.PassthroughAdded {
 			continue // added context is netted in the totals, it is not a row of its own
 		}
@@ -143,6 +143,7 @@ type detailAcc struct {
 	details, metachars    map[string]int64
 	unknownWhy            map[string]int64
 	other                 otherAcc
+	rawModels, cutModels  map[string]modelBytes
 }
 
 func (a *detailAcc) addRun(ev execwrap.Event) {
@@ -158,6 +159,16 @@ func (a *detailAcc) addRun(ev execwrap.Event) {
 	if fam == "other" {
 		a.other.add(ev)
 	}
+	if a.rawModels == nil {
+		a.rawModels = map[string]modelBytes{}
+		a.cutModels = map[string]modelBytes{}
+	}
+	if a.rawModels[fam] == nil {
+		a.rawModels[fam] = modelBytes{}
+		a.cutModels[fam] = modelBytes{}
+	}
+	a.rawModels[fam][modelKeyOf(ev)] += ev.RawBytes
+	a.cutModels[fam][modelKeyOf(ev)] += ev.CutBytes()
 	a.commands++
 	f.Commands++
 	a.rawBytes[fam] += ev.RawBytes
@@ -184,8 +195,8 @@ func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction 
 		f.RawBytes = a.rawBytes[name]
 		f.CutBytes = a.cutBytes[name]
 		f.BaselineBytes = a.baseBytes[name]
-		f.RawTokens = cal.Tokens(f.RawBytes)
-		f.AvoidedTokens = cal.Tokens(f.CutBytes)
+		f.RawTokens = a.rawModels[name].tokens(cal)
+		f.AvoidedTokens = a.cutModels[name].tokens(cal)
 		r.Families = append(r.Families, *f)
 	}
 	sort.Slice(r.Families, func(i, j int) bool {

@@ -1,0 +1,30 @@
+{
+  "diff_git_log_p": {
+    "sha256": "bd4bca4781ed7c218897c9eb555555339809767413952c63daf5405201ad7e6c",
+    "raw_tokens": 16939,
+    "emitted_tokens": 414,
+    "read_back_tokens": 16779,
+    "withheld_lines": 9
+  },
+  "diff_git_show": {
+    "sha256": "fc8420d4ee81f154843aeb087c331634afb2c1b80eb3128e2425a492e3ae2e87",
+    "raw_tokens": 11100,
+    "emitted_tokens": 1023,
+    "read_back_tokens": 11100,
+    "withheld_lines": 0
+  },
+  "log_go_test_v": {
+    "sha256": "2af6d385d39af1f9d22e99c745200c26043734032229f8c0dc13024cfe249cc5",
+    "raw_tokens": 41439,
+    "emitted_tokens": 2663,
+    "read_back_tokens": 41439,
+    "withheld_lines": 0
+  },
+  "matches_grep_rn": {
+    "sha256": "45baa08a6164ed3ea85b1a230c54b74804e17936285319f75c237b47f94b48b3",
+    "raw_tokens": 26063,
+    "emitted_tokens": 347,
+    "read_back_tokens": 26063,
+    "withheld_lines": 0
+  }
+}

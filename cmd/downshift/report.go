@@ -147,7 +147,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "%s\n\n", line)
 	}
 	fmt.Fprintf(stdout, "%s\n\n", reportBuildLine(data.Version, data.Commit))
-	printSummaryText(stdout, data.Summary, scope)
+	printSummaryText(stdout, data.Summary, scope, data.Numbers.Ledger.CompactorEstimate)
 	printAddedNotes(stdout, data.DataQuality, "%s\n\n")
 	printNextStepsText(stdout, data)
 

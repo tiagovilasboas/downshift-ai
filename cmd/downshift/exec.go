@@ -94,6 +94,9 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	res := execwrap.Run(argv, opts)
 	if len(args) > 1 {
 		_ = appendExecRow(res, session, harness, entry, func(ev *execwrap.Event) {
+			if caps, ok := core.CapsFor(harness); ok && entry == execwrap.EntryDirect && caps.ShellCallEnv != "" {
+				ev.ToolUse = telemetry.HashToolUseID(os.Getenv(caps.ShellCallEnv))
+			}
 			ev.Model = envModel(harness)
 			ev.Program = execwrap.ProgramFromArgv(argv)
 		})

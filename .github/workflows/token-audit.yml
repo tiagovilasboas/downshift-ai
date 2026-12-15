@@ -1,0 +1,38 @@
+name: Compactor token audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/token-audit.yml'
+      - 'cmd/downshift/**'
+      - 'internal/**'
+      - 'scripts/bench-proof/**'
+      - 'go.mod'
+      - 'go.sum'
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify the gate and replay CLI output with o200k_base
+        run: |
+          python -m pip install --only-binary=:all: tiktoken==0.14.0
+          python scripts/bench-proof/test_token_audit.py
+          go build -o "$RUNNER_TEMP/downshift" ./cmd/downshift
+          python scripts/bench-proof/token_audit.py "$RUNNER_TEMP/downshift"

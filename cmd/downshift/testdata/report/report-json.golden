@@ -320,6 +320,20 @@
       }
     },
     "compactor": {
+      "by_model": [
+        {
+          "harness": "claude-code",
+          "model": "unknown",
+          "saved_bytes": 4000,
+          "added_bytes": 0,
+          "tokens": 1000,
+          "token_ratio": {
+            "bytes_per_token": 4,
+            "calibrated": false,
+            "source": "assumed"
+          }
+        }
+      ],
       "commands": 1,
       "compacted": 1,
       "raw_bytes": 4400,

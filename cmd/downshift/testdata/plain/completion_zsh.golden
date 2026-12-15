@@ -6,7 +6,7 @@ exit: 0
 _downshift() {
   local -a commands
   if (( CURRENT == 2 )); then
-    commands=('accept' 'antigravity' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'opencode' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'tools' 'uninstall' 'update' 'usage' 'version' 'watch')
+    commands=('accept' 'antigravity' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'opencode' 'panel' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'tools' 'uninstall' 'update' 'usage' 'version' 'watch')
     compadd -a commands
     return
   fi
@@ -86,6 +86,8 @@ _downshift() {
       compadd -- 'available' 'check' 'discover' 'list' 'pull' '--help' '--plain' '--version' ;;
     opencode)
       compadd -- '--help' '--plain' '--version' ;;
+    panel)
+      compadd -- '--all' '--bar' '--details' '--harness' '--interval' '--json' '--once' '--session' '--stream' '--help' '--plain' '--version' ;;
     plan)
       compadd -- '--json' '--help' '--plain' '--version' ;;
     playbook)

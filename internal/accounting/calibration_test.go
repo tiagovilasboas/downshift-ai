@@ -47,3 +47,45 @@ func TestCalibrationFeedsEveryTable(t *testing.T) {
 		}
 	}
 }
+
+// A repeated output has one content id. A full-log read charges the oldest
+// run first, but the report window must reassign the read to the recent run.
+func TestWindowedReadBackFeedsEveryNetTable(t *testing.T) {
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	now := time.Now()
+	const id = "aaaaaaaaaaaa"
+	old, recent := exec("old", 10*24*time.Hour, 1000, 200, true), exec("new", time.Hour, 1000, 200, true)
+	old.Kept, recent.Kept = id, id
+	old.Harness, recent.Harness = "a", "b"
+	execwrap.RecordRetrieval(id, "", 200, now)
+	evs := execwrap.ApplyRetrievals([]execwrap.Event{old, recent}, map[string]int64{id: 200})
+	scope := Scope{Kind: ScopeDays, Days: 7}
+	if got := Compute(nil, evs, scope).Compactor.Tokens; got != 150 {
+		t.Fatalf("headline = %d, want 150", got)
+	}
+	if rows := TokensByHarness(nil, evs, scope, nil); len(rows) != 1 || rows[0].CompactorAvoided != 150 {
+		t.Errorf("by harness = %+v, want 150 net tokens", rows)
+	}
+	d := BuildCompactionDetail(evs, nil, scope, now)
+	if got := d.Harnesses[0].Other.Top[0].NetSavedPct; got != 60 {
+		t.Errorf("other net = %v%%, want 60%%", got)
+	}
+	if evs[1].RetrievedBytes != 0 {
+		t.Fatal("the window changed the full log")
+	}
+}
+
+func TestSessionSharesUnscopedReadBack(t *testing.T) {
+	const id = "aaaaaaaaaaaa"
+	first, second := exec("s1", 2*time.Hour, 1200, 200, true), exec("s2", time.Hour, 1200, 200, true)
+	first.Kept, second.Kept = id, id
+	evs := []execwrap.Event{first, second}
+	reads := []execwrap.Retrieval{{Kept: id, Bytes: 1500}}
+	for session, want := range map[string]int64{"s1": 1000, "s2": 500} {
+		scope := Scope{Kind: ScopeSession, SessionHash: session}
+		got := ComputeWithRetrievals(nil, evs, reads, scope).Compactor
+		if got.RetrievedBytes != want || got.SavedBytes != 1000-want {
+			t.Errorf("%s read back %d and saved %d, want %d and %d", session, got.RetrievedBytes, got.SavedBytes, want, 1000-want)
+		}
+	}
+}

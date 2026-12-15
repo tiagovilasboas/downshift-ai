@@ -13,22 +13,25 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
 )
 
-// applyWindowedRetrievals re-computes RetrievedBytes on scopedExec using only
-// retrievals inside scope's time window. When retrievals is nil and scope is
+// scopedRunsWithReads pairs runs and reads inside the same time window.
+// Split sessions only after allocating reads so a shared id is charged once.
+// When retrievals is nil and scope is
 // ScopeDays with Days > 0, it reads exec-retrievals.jsonl from the state dir;
 // if no retrievals exist on disk, scopedExec is returned unchanged (preserving
 // in-memory RetrievedBytes set by tests).
-func applyWindowedRetrievals(scopedExec []execwrap.Event, retrievals []execwrap.Retrieval, scope Scope, now time.Time) []execwrap.Event {
+func scopedRunsWithReads(execEvents []execwrap.Event, retrievals []execwrap.Retrieval, scope Scope, now time.Time) []execwrap.Event {
 	if retrievals == nil && scope.Kind == ScopeDays && scope.Days > 0 {
 		if p, err := execwrap.EventsPath(); err == nil {
 			retrievals = execwrap.ReadRetrievalEntries(p)
 		}
 	}
 	if len(retrievals) == 0 {
-		return scopedExec
+		return scopeExec(execEvents, scope, now)
 	}
+	scopedExec := execEvents
 	var filtered []execwrap.Retrieval
 	if scope.Kind == ScopeDays && scope.Days > 0 {
+		scopedExec = scopeExec(execEvents, scope, now)
 		cutoff := now.Add(-time.Duration(scope.Days) * 24 * time.Hour)
 		for _, r := range retrievals {
 			if t, err := time.Parse(time.RFC3339, r.TS); err == nil && t.After(cutoff) {
@@ -43,23 +46,28 @@ func applyWindowedRetrievals(scopedExec []execwrap.Event, retrievals []execwrap.
 	for i := range out {
 		out[i].RetrievedBytes = 0
 	}
-	return execwrap.ApplyRetrievalEntries(out, filtered)
+	execwrap.ApplyRetrievalEntries(out, filtered)
+	if scope.Kind == ScopeSession {
+		return scopeExec(out, scope, now)
+	}
+	return out
 }
 
 // compactorTotals sums the scoped exec events with execwrap's own aggregation,
 // so the savings arithmetic exists once.
 func compactorTotals(evs []execwrap.Event, cal tokencalib.Calibration) Compactor {
 	sum := execwrap.SummarizeEvents(evs)
-	return Compactor{
+	rows, tokens, added := modelTotals(evs, cal)
+	return Compactor{ByModel: rows,
 		Commands:        sum.Commands,
 		Compacted:       sum.Compacted,
 		RawBytes:        sum.RawBytes,
 		SavedBytes:      sum.SavedBytes,
-		Tokens:          cal.Tokens(sum.SavedBytes),
+		Tokens:          tokens,
 		RetrievedBytes:  sum.RetrievedBytes,
 		RetrievedPct:    sum.RetrievedPct,
 		AddedBytes:      sum.AddedBytes,
-		AddedTokens:     cal.Tokens(sum.AddedBytes),
+		AddedTokens:     added,
 		AddedByKind:     sum.AddedByKind,
 		GrossCutBytes:   sum.GrossCutBytes,
 		Honor:           sum.Honor,

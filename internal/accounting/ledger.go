@@ -36,11 +36,12 @@ type Ledger struct {
 // ledgerOf builds the Ledger from the Numbers Compute already holds, so the
 // ledger and every other figure share one window.
 func ledgerOf(n Numbers) Ledger {
+	label, view := ratioForRows(n.Compactor.ByModel, n.Scope.Calibration)
 	return Ledger{
 		CompactorSaved:    n.Compactor.Tokens,
 		DirectSaved:       n.Direct.Tokens,
-		CompactorEstimate: n.Scope.Calibration.Label(),
-		TokenRatio:        n.Scope.Calibration.View(),
+		CompactorEstimate: label,
+		TokenRatio:        view,
 		Workers:           n.workers,
 	}
 }

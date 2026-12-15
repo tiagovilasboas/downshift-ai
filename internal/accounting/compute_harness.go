@@ -32,7 +32,7 @@ func byHarnessAt(events []telemetry.Event, execEvents []execwrap.Event, retrieva
 		}
 	}
 	exe := map[string][]execwrap.Event{}
-	scoped := applyWindowedRetrievals(scopeExec(execEvents, scope, now), retrievals, scope, now)
+	scoped := scopedRunsWithReads(execEvents, retrievals, scope, now)
 	for _, ev := range scoped {
 		h := execHarness(ev)
 		exe[h] = append(exe[h], ev)

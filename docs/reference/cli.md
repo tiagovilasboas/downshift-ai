@@ -379,6 +379,22 @@ downshift watch
 
 Press `q` to quit.
 
+### `downshift panel`
+
+The band and pane of the Claude Code `downshift-agents` mod for Codex, which
+has no mod API: the same figures, rules and copy. It reads the conversation's
+subagents and plan from Codex's own rollouts (`$CODEX_HOME/sessions`), never
+message text.
+
+```bash
+downshift panel
+```
+
+`--bar` prints the band only, `--all` lists every agent, `--details` expands,
+`--once` prints one frame, `--json` prints the view as JSON and `--stream`
+answers one JSON view per line on stdin. On macOS the menu bar band and the
+floating pane beside Codex are `mods/codex-monitor`.
+
 ---
 
 ## Output Compaction

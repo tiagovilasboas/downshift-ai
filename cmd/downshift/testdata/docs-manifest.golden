@@ -417,6 +417,39 @@
       "summary": "OpenCode subagent_spawn_intent route hook (wire v1)"
     },
     {
+      "name": "panel",
+      "summary": "The agents band and pane for a harness with no mod API (Codex)",
+      "flags": [
+        {
+          "name": "--harness"
+        },
+        {
+          "name": "--session"
+        },
+        {
+          "name": "--bar"
+        },
+        {
+          "name": "--json"
+        },
+        {
+          "name": "--stream"
+        },
+        {
+          "name": "--all"
+        },
+        {
+          "name": "--details"
+        },
+        {
+          "name": "--once"
+        },
+        {
+          "name": "--interval"
+        }
+      ]
+    },
+    {
       "name": "plan",
       "summary": "Validate a delegation plan and print it as a table",
       "flags": [
@@ -847,6 +880,7 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
@@ -901,6 +935,7 @@
       "CanReturnNote": true,
       "SessionEnv": "CLAUDE_CODE_SESSION_ID",
       "ShellEnv": "CLAUDE_CODE_ENTRYPOINT",
+      "ShellCallEnv": "",
       "MCPClientNames": [
         "claude-code"
       ],
@@ -1004,6 +1039,7 @@
       "CanReturnNote": false,
       "SessionEnv": "CODEX_SESSION_ID",
       "ShellEnv": "CODEX_THREAD_ID",
+      "ShellCallEnv": "CODEX_TOOL_CALL_ID",
       "MCPClientNames": [
         "codex-mcp-client"
       ],
@@ -1037,8 +1073,8 @@
       "WorkerReadOnlyVerified": false,
       "SessionWideTranscript": false,
       "ReplacesToolOutput": null,
-      "ContextLogDir": "",
-      "ContextLogFormat": "",
+      "ContextLogDir": ".codex/sessions",
+      "ContextLogFormat": "codex-jsonl",
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
@@ -1083,6 +1119,7 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
@@ -1144,6 +1181,7 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "",
+      "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
@@ -1203,6 +1241,7 @@
       "CanReturnNote": false,
       "SessionEnv": "KIRO_SESSION_ID",
       "ShellEnv": "",
+      "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
@@ -1257,6 +1296,7 @@
       "CanReturnNote": false,
       "SessionEnv": "",
       "ShellEnv": "OPENCODE_SESSION_ID",
+      "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,

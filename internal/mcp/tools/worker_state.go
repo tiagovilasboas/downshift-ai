@@ -47,15 +47,17 @@ var countedCuts = map[string]bool{"collect": true, "diff": true}
 
 // reportCut reports one shortened result when it really got smaller and the
 // tool cut external content. The client comes from ctx, as WithAdded reads it.
-func (d Deps) reportCut(ctx context.Context, tool string, raw, emitted int) {
+func (d Deps) reportCut(ctx context.Context, tool string, raw, emitted int) int {
 	if d.Cut != nil && emitted < raw && countedCuts[tool] {
 		d.Cut(tool, ClientFrom(ctx), raw, emitted)
+		return emitted
 	}
+	return 0
 }
 
 // reportCollectCut reports the report cut of the deliveries a collect call
 // hands out, one callback for the whole call.
-func (d Deps) reportCollectCut(ctx context.Context, items []workers.Delivery) {
+func (d Deps) reportCollectCut(ctx context.Context, items []workers.Delivery) int {
 	raw, emitted := 0, 0
 	for _, dl := range items {
 		if len(dl.Text) < dl.Raw {
@@ -63,5 +65,5 @@ func (d Deps) reportCollectCut(ctx context.Context, items []workers.Delivery) {
 			emitted += len(dl.Text)
 		}
 	}
-	d.reportCut(ctx, "collect", raw, emitted)
+	return d.reportCut(ctx, "collect", raw, emitted)
 }

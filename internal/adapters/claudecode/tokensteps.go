@@ -22,6 +22,7 @@ type tsLine struct {
 	Rendered   json.RawMessage `json:"rendered"`
 	Attachment fcAttachment    `json:"attachment"`
 	Message    struct {
+		Model   string          `json:"model"`
 		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`
 		Usage   struct {
@@ -44,6 +45,7 @@ type tsBlock struct {
 type tsState struct {
 	steps           []tokencalib.Step
 	seen            map[string]bool
+	prevModel       string
 	prevID, last    string
 	prevIn, prevOut int64
 	have            bool
@@ -76,9 +78,12 @@ func (st *tsState) assistant(l *tsLine) {
 	st.seen[id] = true
 	if st.have && st.cur.ToolBytes > 0 {
 		st.cur.OffChain = st.cur.OffChain || l.ParentUUID != st.last
+		st.cur.Model = tokencalib.ModelID(l.Message.Model)
+		st.cur.OffChain = st.cur.OffChain || st.prevModel != st.cur.Model
 		st.cur.Tokens = in - st.prevIn - st.prevOut
 		st.steps = append(st.steps, st.cur)
 	}
+	st.prevModel = tokencalib.ModelID(l.Message.Model)
 	st.have, st.prevID, st.prevIn, st.prevOut = true, id, in, u.Output
 	st.cur = tokencalib.Step{}
 	st.onChain(l.UUID)

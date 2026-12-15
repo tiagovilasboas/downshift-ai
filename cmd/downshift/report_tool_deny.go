@@ -40,7 +40,7 @@ func toolDenyEstimates(home string, days int, now time.Time, calib tokencalib.Ca
 		got := cache.collect(h, home, days, now)
 		est := accounting.EstimateToolDeny(accounting.ToolDenyInput{
 			Harness: h.Harness, Sessions: got.sessions, Denied: sessionDenyList(h.Caps, home, got.sessions),
-			Since: now.AddDate(0, 0, -days), Calibration: calib, Truncated: got.truncated,
+			Since: now.AddDate(0, 0, -days), Calibration: calib.For(h.Harness, ""), Truncated: got.truncated,
 		})
 		if est.Turns > 0 {
 			out = append(out, est)
