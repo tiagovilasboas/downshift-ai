@@ -4,10 +4,16 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"io"
+	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/quota"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -21,7 +27,8 @@ const (
 )
 
 // activeHarnesses returns the set of harnesses with at least one event within
-// inactiveHarnessWindow or a currently active session in live.json.
+// inactiveHarnessWindow (in events.jsonl or exec-events.jsonl) or a currently
+// active session in live.json.
 func activeHarnesses(env doctorEnv, events []telemetry.Event) map[string]bool {
 	active := map[string]bool{}
 	now := env.Now()
@@ -40,7 +47,63 @@ func activeHarnesses(env doctorEnv, events []telemetry.Event) map[string]bool {
 	if live, err := telemetry.ReadLive(); err == nil && live.Active(now) && live.Last.Harness != "" {
 		active[live.Last.Harness] = true
 	}
+	markActiveExecHarnesses(active, now)
 	return active
+}
+
+func markActiveExecHarnesses(active map[string]bool, now time.Time) {
+	path, err := execwrap.EventsPath()
+	if err != nil {
+		return
+	}
+	for _, ev := range readExecEventsTail(path, telemetry.DefaultTailBytes) {
+		if ev.Harness == "" || ev.Harness == execwrap.EntryDirect || ev.Harness == execwrap.HarnessUnknown {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339Nano, ev.TS)
+		if err != nil || now.Sub(t) > inactiveHarnessWindow {
+			continue
+		}
+		active[ev.Harness] = true
+	}
+}
+
+func readExecEventsTail(path string, maxBytes int64) []execwrap.Event {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return nil
+	}
+	var r io.Reader = f
+	if size := fi.Size(); maxBytes > 0 && size > maxBytes {
+		buf := make([]byte, maxBytes)
+		if _, err := f.ReadAt(buf, size-maxBytes); err != nil && err != io.EOF {
+			return nil
+		}
+		i := bytes.IndexByte(buf, '\n')
+		if i < 0 {
+			return nil
+		}
+		r = bytes.NewReader(buf[i+1:])
+	}
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 64<<10), execwrap.MaxLogLine)
+	var out []execwrap.Event
+	for sc.Scan() {
+		line := bytes.TrimSpace(sc.Bytes())
+		if len(line) == 0 {
+			continue
+		}
+		var ev execwrap.Event
+		if json.Unmarshal(line, &ev) == nil {
+			out = append(out, ev)
+		}
+	}
+	return out
 }
 
 // checkLastEvent reports when the hook last logged and what it decided, so a
