@@ -171,6 +171,7 @@ decisions but not usage or ends ([harness-matrix.md](../reference/harness-matrix
 | Cost per run (parent session) | not available from Downshift | hooks see subagents only; the A/B used Claude Code's `total_cost_usd` by hand |
 | Tokens per subagent | observed | `downshift session --tree`, `stats --detail`; transcript tokens, placed by tier |
 | Input / output / cache tokens per child | available | usage event fields `input_tokens`, `output_tokens`, `cached_tokens`, `cache_write_tokens`; `observed_child_tokens` in `stats --export` |
+| Advisor calls per child | available (Claude Code), not yet in reports | usage event field `advisor`: per advisor model, `calls`, `input_tokens`, `output_tokens`, `cached_tokens`; never part of the child's own token fields |
 | Latency, total and per step | not available | no duration field on decision, usage or end events (`latency_ms` exists only on the E5 shadow record); the A/B timed runs externally |
 | Completion rate | available | `child_status` counts in `stats` ("How children ended") and `--export`; `report` `ended` / `completed_tasks` |
 | Failure rate | available, undercounted | `child_status` `error` / `interrupted`; `PostToolUseFailure` payload never captured (GAP-CHILD-FAILURE) |

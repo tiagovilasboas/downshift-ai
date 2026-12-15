@@ -569,7 +569,7 @@ Owner decision: Codex only. The figures, rules and copy are the `downshift-agent
 
 ### Advisor calls (`discover`, 2026-12-15)
 
-Claude Code's `/advisor` lets the main model consult a stronger model; the provider reports each call in `usage.iterations[]` (type `advisor_message`, with its model), outside the message totals. `downshift discover` counts them for Claude Code. Codex has no advisor; the other harnesses' transcripts are not read by `discover`. The child-end cost of a subagent does not include advisor calls yet.
+Claude Code's `/advisor` lets the main model consult a stronger model; the provider reports each call in `usage.iterations[]` (type `advisor_message`, with its model), outside the message totals. `downshift discover` counts them for Claude Code. Codex has no advisor; the other harnesses' transcripts are not read by `discover`. A subagent can call the advisor too (probe, Claude Code 2.1.328: one Opus call re-read 58,468 input tokens uncached). Its SubagentStop usage record carries those calls in `advisor` (model, calls, tokens), apart from the child's own token fields, and the child-end line names them. The reports do not add the advisor's tokens to a child's cost yet.
 
 ## Agent triggers in always-loaded instructions (`setup`, 2026-11-04)
 

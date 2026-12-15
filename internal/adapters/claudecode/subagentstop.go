@@ -26,7 +26,8 @@ type subagentUsage struct {
 	Model        string // model of the last assistant message
 	Effort       string // reasoning effort of the last assistant line that names one
 	Usage        telemetry.TokenUsage
-	Verification string // outcome of the last recognised Bash verification check
+	Advisor      []telemetry.AdvisorUsage // calls to an advisor model, outside Usage
+	Verification string                   // outcome of the last recognised Bash verification check
 }
 
 // readSubagentUsage reads a Claude Code subagent transcript (JSONL). The API
@@ -59,6 +60,7 @@ func readSubagentUsage(path string) (subagentUsage, bool) {
 
 	type usage struct {
 		in, out, cached, cacheWrite int64
+		advisor                     []telemetry.AdvisorUsage
 	}
 	byID := map[string]usage{}
 	var order []string
@@ -85,7 +87,7 @@ func readSubagentUsage(path string) (subagentUsage, bool) {
 					if _, seen := byID[row.Message.ID]; !seen {
 						order = append(order, row.Message.ID)
 					}
-					byID[row.Message.ID] = usage{u.InputTokens, u.OutputTokens, u.CachedTokens, u.CacheWriteTokens}
+					byID[row.Message.ID] = usage{u.InputTokens, u.OutputTokens, u.CachedTokens, u.CacheWriteTokens, telemetry.AdvisorFromUsage(row.Message.Usage)}
 					if row.Message.Model != "" {
 						model = row.Message.Model
 					}
@@ -100,12 +102,14 @@ func readSubagentUsage(path string) (subagentUsage, bool) {
 		}
 	}
 	var total telemetry.TokenUsage
+	var advisor []telemetry.AdvisorUsage
 	for _, id := range order {
 		u := byID[id]
 		total.InputTokens += u.in
 		total.OutputTokens += u.out
 		total.CachedTokens += u.cached
 		total.CacheWriteTokens += u.cacheWrite
+		advisor = telemetry.AddAdvisor(advisor, u.advisor)
 	}
 	if total == (telemetry.TokenUsage{}) {
 		return subagentUsage{}, false
@@ -114,6 +118,7 @@ func readSubagentUsage(path string) (subagentUsage, bool) {
 		Model:        model,
 		Effort:       effort,
 		Usage:        total,
+		Advisor:      advisor,
 		Verification: verify.outcome(),
 	}, true
 }
@@ -236,6 +241,7 @@ func parseSubagentStop(payload map[string]any) (hookport.ChildEnd, bool) {
 		SessionID:    session,
 		Model:        got.Model,
 		Usage:        &usage,
+		Advisor:      got.Advisor,
 		Cumulative:   true,
 		Source:       hookport.SourceTranscript,
 		IsChild:      true,

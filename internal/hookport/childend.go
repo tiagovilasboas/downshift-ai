@@ -55,6 +55,9 @@ type ChildEnd struct {
 	Status telemetry.ChildStatus
 	// Usage is nil when no token count was found.
 	Usage *TokenUsage
+	// Advisor is the child's calls to an advisor model, per model, never part
+	// of Usage. Cumulative like Usage when Cumulative is set.
+	Advisor []telemetry.AdvisorUsage
 	// Cumulative is true when Usage is the child's running total read from its
 	// whole transcript. A child can stop, be sent another message and stop
 	// again, so a later stop of an agent already priced records only the growth
