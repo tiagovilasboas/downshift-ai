@@ -5,6 +5,7 @@ package claudecode
 
 import (
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
@@ -30,6 +31,17 @@ func TranscriptRoots(home string, getenv func(string) string) []string {
 		}
 	}
 	return []string{def}
+}
+
+// WithRoots appends the extra roots that are not already listed.
+func WithRoots(roots, extra []string) []string {
+	out := append([]string(nil), roots...)
+	for _, r := range extra {
+		if r = filepath.Clean(r); !slices.ContainsFunc(out, func(o string) bool { return filepath.Clean(o) == r }) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // listAllTranscripts lists the transcripts under every root, newest first.

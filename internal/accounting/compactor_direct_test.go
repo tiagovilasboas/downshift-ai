@@ -45,9 +45,11 @@ func TestDirectClassifiesEntry(t *testing.T) {
 			want: 1,
 		},
 		{
+			// A direct run that named its harness took that harness's
+			// session: it counts for the session, not the direct split.
 			name: "entry direct with session",
 			ev:   execwrap.Event{TS: ts, Entry: "direct", Session: "s1", Compacted: true, RawBytes: 4000, EmittedBytes: 400},
-			want: 1,
+			want: 0,
 		},
 		{
 			name: "entry post_tool_use without session",

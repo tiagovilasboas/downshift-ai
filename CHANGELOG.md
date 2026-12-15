@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git object progress (`Counting`, `Compressing`, `Writing`, `Receiving objects`, `Resolving deltas`, with or without the `remote: ` prefix and the sideband erase-line) folds to its last frame, so a pushing run over a terminal-style stream compacts. Any other line, a danger word or a nonzero exit keeps the raw output.
 - A patch log (`git log -p`, or a show of several commits) no longer stays raw because a danger word sits in a later commit's message. On 160 real outputs from this repository, 40 were refused for that reason and none now are. A danger word on the commit line, a header or any stray line, and a nonzero exit, still keep the raw output.
 
+### Fixed
+
+- A `downshift compact --harness=<name>` run (the form the steering setup writes for Codex, Cursor, KiroCrew and other harnesses whose hooks cannot rewrite the shell) takes the session that harness exports in its declared session variable. Its savings now count for that harness and session in `report` and `session`, the same session its installed steering is charged to; before, they landed under "direct calls, no session" and `session` showed none of them.
+- MCP tool cuts no longer claim savings for the info tools (status, providers, ...): trimming their own envelope is not a saving, so only cuts of worker output (`collect`, `diff`) count. A cut row now carries the caller's harness and session, like the added rows, and counts for that session.
+- The all-time report window shows the same added-context coverage note and missing-cost estimate as 7d and 30d, so an all-time net is no longer overstated silently.
+- Hooks now record the transcript directory of their session (`transcript-roots.json` in the state directory: directories only), and the honor check and `downshift discover` read every recorded root. Sessions run by Claude Desktop under their own `CLAUDE_CONFIG_DIR` no longer leave their cuts "unverified, no transcript" when `report` runs from another environment.
+
 ## [0.33.14] - 2026-12-14
 
 ### Fixed

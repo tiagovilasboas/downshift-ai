@@ -27,11 +27,12 @@ func splitDirect(evs []execwrap.Event) (hook, direct []execwrap.Event) {
 	return hook, direct
 }
 
-// isDirectExec reports a run that arrived as a direct invocation: entry
-// "direct", or a legacy row with no entry (or entry "unknown") and no session. Hook and
+// isDirectExec reports a run that arrived as a direct invocation with no
+// session: entry "direct" (a direct run that named its harness and took that
+// harness's session belongs to the session), or a legacy row with no entry (or entry "unknown") and no session. Hook and
 // post-tool-use rows are not direct even when their session is empty.
 func isDirectExec(ev execwrap.Event) bool {
-	if ev.Entry == "direct" || (sessionlessEntry(ev.Entry) && ev.Session == "") {
+	if (ev.Entry == execwrap.EntryDirect && ev.Session == "") || (sessionlessEntry(ev.Entry) && ev.Session == "") {
 		return true
 	}
 	return (ev.Entry == "" || ev.Entry == "unknown") && ev.Session == ""

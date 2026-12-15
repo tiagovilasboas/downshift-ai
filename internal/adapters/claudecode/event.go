@@ -6,6 +6,7 @@ package claudecode
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookpayload"
@@ -59,6 +60,19 @@ type Event struct {
 
 // ProjectDir returns the working directory the harness reported, if any.
 func (ev Event) ProjectDir() string { return ev.Cwd }
+
+// TranscriptRoot is the projects directory holding this session's transcript
+// (<config dir>/projects), "" when the payload carries no transcript path
+// under one. It tells shared code where a session run with its own
+// CLAUDE_CONFIG_DIR keeps its transcripts.
+func (ev Event) TranscriptRoot() string {
+	for dir := filepath.Dir(ev.TranscriptPath); ev.TranscriptPath != "" && dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		if filepath.Base(dir) == "projects" {
+			return dir
+		}
+	}
+	return ""
+}
 
 // EntryIdentifier returns the spawn-time entry point named in the payload.
 // Empty means the settings or plugin PreToolUse hook.

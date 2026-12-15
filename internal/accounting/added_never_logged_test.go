@@ -15,7 +15,7 @@ import (
 func TestAddedNeverLogged(t *testing.T) {
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 	ts := func(d time.Duration) string { return now.Add(-d).Format(time.RFC3339) }
-	// As recordMCPCut writes it: no session, harness unknown.
+	// As recordMCPCut writes it for a client the server cannot name.
 	mcp := func(d time.Duration) execwrap.Event {
 		return execwrap.Event{TS: ts(d), Entry: execwrap.EntryMCPTool, Family: execwrap.FamilyMCPServer, Harness: "unknown"}
 	}

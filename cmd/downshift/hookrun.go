@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 	"io"
 	"os"
 	"time"
@@ -149,6 +150,11 @@ func runHookAdapter[E any](
 	}
 	if projectDir == "" {
 		projectDir, _ = os.Getwd()
+	}
+	// Where this session's transcripts live, so the honor check can read a
+	// session run with another config directory (optional TranscriptRoot method).
+	if t, ok := any(ev).(interface{ TranscriptRoot() string }); ok {
+		transcriptroots.Remember(harness, t.TranscriptRoot())
 	}
 	defer hookctx.SetProjectDir(projectDir)()
 	defer hookctx.SetSessionID(sessionHash)()

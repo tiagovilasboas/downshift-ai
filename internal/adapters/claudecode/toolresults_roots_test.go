@@ -46,3 +46,28 @@ func TestReadToolResultsInReadsEveryRoot(t *testing.T) {
 		t.Fatalf("only a missing root read as readable: %+v", res)
 	}
 }
+
+func TestEventTranscriptRoot(t *testing.T) {
+	cfg := filepath.FromSlash("/h/.claude-accounts/work/code")
+	cases := map[string]struct{ path, want string }{
+		"session log":  {filepath.Join(cfg, "projects", "-p", "s.jsonl"), filepath.Join(cfg, "projects")},
+		"subagent log": {filepath.Join(cfg, "projects", "-p", "s", "subagents", "a.jsonl"), filepath.Join(cfg, "projects")},
+		"no projects":  {filepath.FromSlash("/tmp/x/s.jsonl"), ""},
+		"no path":      {"", ""},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := (Event{TranscriptPath: tc.path}).TranscriptRoot(); got != tc.want {
+				t.Fatalf("TranscriptRoot = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestWithRoots(t *testing.T) {
+	a, b := filepath.FromSlash("/a/projects"), filepath.FromSlash("/b/projects")
+	got := WithRoots([]string{a}, []string{b, a + string(filepath.Separator)})
+	if want := []string{a, b}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("WithRoots = %v, want %v", got, want)
+	}
+}

@@ -226,7 +226,7 @@ func TestDiffReportsItsCut(t *testing.T) {
 			t.Cleanup(q.Close)
 			var got []cutCall
 			d := Deps{Strain: fakeStrain{}, Work: q, WriteEnabled: true, Root: gitInit(t),
-				Cut: func(tool string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }}
+				Cut: func(tool, _ string, raw, emitted int) { got = append(got, cutCall{tool, raw, emitted}) }}
 			id := runDiffJob(t, d)
 			res, err := d.diff(context.Background(), json.RawMessage(`{"job_id":"`+id+`"}`))
 			if err != nil {
