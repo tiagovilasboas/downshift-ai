@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 	"io"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 // harness that exposes none, whose post-run rows then stay unverified. It is
 // the one place the honor check reaches an adapter.
 func portReaderFor(harness string) hookport.ReadToolResultsFunc {
-	return postrun.HashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{HashID: telemetry.HashToolUseID}))
+	return postrun.HashSessions(portFor(harness).ReadToolResults.Bind(hookport.ReadOptions{HashID: telemetry.HashToolUseID, Roots: transcriptroots.Known(harness)}))
 }
 
 // honorReadNote collects how many transcript files the report's reads left
@@ -33,8 +34,9 @@ type honorReadNote struct {
 // reportReaderFor is portReaderFor with the report's limits; every read feeds
 // note.
 func reportReaderFor(days int, now time.Time, note *honorReadNote) func(string) hookport.ReadToolResultsFunc {
-	opts := postrun.ReportReadOptions(days, now)
 	return func(harness string) hookport.ReadToolResultsFunc {
+		opts := postrun.ReportReadOptions(days, now)
+		opts.Roots = transcriptroots.Known(harness)
 		read := postrun.HashSessions(portFor(harness).ReadToolResults.Bind(opts))
 		if read == nil {
 			return nil

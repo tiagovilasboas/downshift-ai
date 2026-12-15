@@ -10,6 +10,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 )
 
 // TestHookRunnerRecordsParentModel: the shared runner stamps the parent session
@@ -66,5 +67,27 @@ func TestHookRunnerRecordsParentModel(t *testing.T) {
 				t.Errorf("requested_model must stay the call model, got %v", ev["requested_model"])
 			}
 		})
+	}
+}
+
+// TestHookRunnerRemembersTranscriptRoot: a hook of a session run under its own
+// Claude config directory records where its transcripts live, so `report` run
+// from another environment still reads them (the honor check otherwise marked
+// every cut of that session "no transcript").
+func TestHookRunnerRemembersTranscriptRoot(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
+	eventLog := filepath.Join(t.TempDir(), "events.jsonl")
+	t.Setenv("DOWNSHIFT_EVENT_LOG", eventLog)
+	root := filepath.Join(t.TempDir(), "accounts", "work", "code", "projects")
+	runClaudeCodeHook(t, eventLog, map[string]any{
+		"hook_event_name": "PreToolUse", "tool_name": "Agent", "cwd": t.TempDir(),
+		"transcript_path": filepath.Join(root, "-proj", "s.jsonl"),
+		"tool_input":      map[string]any{"subagent_type": "general-purpose", "prompt": "plain task"},
+	})
+	if got := transcriptroots.Known("claude-code"); len(got) != 1 || got[0] != root {
+		t.Fatalf("Known = %v, want [%s]", got, root)
 	}
 }

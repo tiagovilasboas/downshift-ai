@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 	"io"
 	"os"
 	"sort"
@@ -71,7 +72,7 @@ func runDiscover(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "discover: cannot resolve the home directory: %v\n", err)
 		return 1
 	}
-	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, ClaudeRoots: claudecode.TranscriptRoots(home, os.Getenv), Harness: *harness, Since: window, Label: label, Top: *top, Dedup: *dedup})
+	rep, err := missedsavings.Scan(missedsavings.Options{Home: home, ClaudeRoots: claudecode.WithRoots(claudecode.TranscriptRoots(home, os.Getenv), transcriptroots.Known(missedsavings.HarnessClaudeCode)), Harness: *harness, Since: window, Label: label, Top: *top, Dedup: *dedup})
 	if err != nil {
 		fmt.Fprintf(stderr, "discover: %v\n", err)
 		return 2
