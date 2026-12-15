@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.16] - 2026-12-14
+
 ### Added
 
 - `downshift discover` reports how the main session's turns that edited code ended: the last recognised test, lint or type check after the last edit passed (`verified`), failed, did not run (`unchecked`), or has no result in the transcript (`unknown`), per harness, for Claude Code and Codex. The check allowlist moved to `internal/checkcmd`, so the subagent verification and these verdicts count the same commands.
