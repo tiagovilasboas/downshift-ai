@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.17
+## New in v0.33.18
 
+- **Advisor calls counted, tables kept whole (`#492`-`#495`)**: Claude Code's advisor (`/advisor`) re-reads the conversation on the advisor model, and the message totals leave those tokens out. `downshift discover` now counts the main session's advisor calls and tokens per advisor model, a subagent's usage record carries its own, and `report` and `stats` add them to the subagent's cost without moving the estimated saving. A delimited table no command family covers is no longer cut in the middle, `git show REV:path` is cut like a file read, and `stats` says how many file reads went through the shell.
 - **Agents band and pane for Codex, savings per harness and model (`#490`)**: `downshift panel` shows Codex, which has no mod API, the same band and pane as the Claude Code `downshift-agents` mod (subagent tree, plan, tokens saved, efficiency), in the terminal or, on macOS, in the menu bar with a floating pane beside the Codex app (`mods/codex-monitor`). A Claude token calibration no longer scales Codex rows, and the Compactor's savings are split by harness and model.
 - **Verified turns and change size per turn (`#483`, `#485`)**: `downshift discover` says how the main session's turns that edited code ended (the last test, lint or type check after the last edit passed, failed, did not run, or has no result in the transcript) and gives the median and 90th percentile of lines added per edit turn, for Claude Code and Codex, offline and with counts only.
 - **Accounting coverage closed, more output cut (`#480`, `#481`)**: on one week of real data the net went from 2.0M to 3.1M tokens and verified post-run cuts from 72% to 95%: Claude Desktop sessions are verified, `compact --harness=<name>` counts for its harness and session, Downshift's own MCP info tools no longer count as savings, and the all-time window shows its coverage. Read results are cut from 32 KiB, `git push` progress folds, and patch logs are no longer kept raw for a danger word in a later commit message.
@@ -130,9 +131,8 @@ downshift update
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
 - **The full report is `downshift report` (`#351`)**: `/ds-agents report` and the pane's Full report button are gone; run `downshift report` in a terminal, and use Details in the pane for each agent.
-- **Wider compaction (`#346`, `#347`)**: a repo-wide `find` folds its paths by directory (2,521 to 902 bytes; rtk: 1,028), a plain `diff a b` is compacted instead of refused, a big log fetched with `curl` folds repeated lines and counts levels (1,018 to 397 bytes, failure line kept), and a file named like a failure no longer gets its own `git diff --stat` row.
 
-[v0.33.17 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.17.md)
+[v0.33.18 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.18.md)
 
 <details>
 <summary>Earlier releases</summary>
