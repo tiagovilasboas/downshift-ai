@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.17
+## Novo na v0.33.18
 
+- **Chamadas ao advisor contadas, tabelas inteiras (`#492`-`#495`)**: o advisor do Claude Code (`/advisor`) relê a conversa no modelo do advisor, e os totais da mensagem deixam esses tokens de fora. O `downshift discover` agora conta as chamadas e os tokens do advisor da sessão principal por modelo, o registro de uso de um subagente guarda as dele, e o `report` e o `stats` os somam ao custo do subagente sem mexer na economia estimada. Uma tabela delimitada que nenhuma família de comando cobre não é mais cortada no meio, `git show REV:path` é cortado como leitura de arquivo, e o `stats` diz quantas leituras de arquivo passaram pelo shell.
 - **Band e pane de agentes para o Codex, economia por harness e modelo (`#490`)**: o `downshift panel` dá ao Codex, que não tem API de mods, a mesma band e o mesmo pane do mod `downshift-agents` do Claude Code (árvore de subagentes, plano, tokens poupados, eficiência), no terminal ou, no macOS, na barra de menus com um pane flutuante ao lado do app do Codex (`mods/codex-monitor`). A calibração de tokens do Claude não escala mais as linhas do Codex, e a economia do Compactador sai por harness e modelo.
 - **Turnos verificados e tamanho da mudança por turno (`#483`, `#485`)**: o `downshift discover` diz como terminaram os turnos da sessão principal que editaram código (o último teste, lint ou type check depois da última edição passou, falhou, não rodou ou não tem resultado no transcript) e dá a mediana e o percentil 90 das linhas adicionadas por turno com edição, para Claude Code e Codex, offline e só com contagens.
 - **Cobertura da contabilidade fechada, mais saída cortada (`#480`, `#481`)**: em uma semana de dados reais o líquido foi de 2,0M para 3,1M tokens e os cortes conferidos no transcript de 72% para 95%: sessões do Claude Desktop são conferidas, `compact --harness=<nome>` conta para o seu harness e sessão, as ferramentas de informação do MCP do Downshift deixam de contar como economia e a janela de todo o período mostra sua cobertura. Resultados do Read são cortados a partir de 32 KiB, o progresso do `git push` é dobrado e logs com patch não ficam mais crus por uma palavra de perigo na mensagem de um commit posterior.
@@ -130,9 +131,8 @@ downshift update
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 - **`go test` com falha fica mais curto (`#350`)**: a saída mantém as falhas byte a byte e deixa de contar os testes aprovados; `go test -v ./...` com uma falha vai de 161 para 131 bytes (tokf: 137, rtk: 186).
 - **O relatório completo é o `downshift report` (`#351`)**: o `/ds-agents report` e o botão Relatório completo do painel saíram; rode `downshift report` num terminal e use Detalhes no painel para cada agente.
-- **Mais compactação (`#346`, `#347`)**: um `find` no repo inteiro agrupa os caminhos por diretório (de 2.521 para 902 bytes; rtk: 1.028), um `diff a b` simples é compactado em vez de recusado, um log grande baixado com `curl` junta linhas repetidas e conta os níveis (de 1.018 para 397 bytes, com a linha de falha mantida) e um arquivo com nome de falha não ganha mais linha própria no `git diff --stat`.
 
-[Notas da v0.33.17](../releases/v0.33.17.md)
+[Notas da v0.33.18](../releases/v0.33.18.md)
 
 <details>
 <summary>Versões anteriores</summary>
