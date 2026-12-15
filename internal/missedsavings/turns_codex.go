@@ -1,0 +1,125 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package missedsavings
+
+import (
+	"bytes"
+	"encoding/json"
+	"sort"
+	"strconv"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/checkcmd"
+	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
+)
+
+var (
+	codexTaskStarted = []byte(`"task_started"`)
+	// codexPatchCall is an apply_patch call inside the "exec" tool's JavaScript.
+	codexPatchCall = lazyre.New(`tools\.apply_patch\(`)
+	// codexPatchFile is a file header of an apply_patch patch.
+	codexPatchFile = lazyre.New(`\*\*\* (?:Add|Update|Delete) File: ([^\n\\"']+)`)
+	// codexExitCode reads an exit code from a call's output, in the forms the
+	// shell tools and the exec tool's JSON results print.
+	codexExitCode = lazyre.New(`(?:exit_code[\\"]*\s*:\s*|Process exited with code |Exit code: )(\d+)`)
+)
+
+// codexTurns reads prompts (task_started), edits (apply_patch), check calls
+// and their results from a Codex session.
+func codexTurns(line []byte) []turnItem {
+	if !bytes.Contains(line, codexItem) && !bytes.Contains(line, codexTaskStarted) {
+		return nil
+	}
+	var l codexLine
+	if json.Unmarshal(line, &l) != nil {
+		return nil
+	}
+	p := l.Payload
+	switch {
+	case l.Type == "event_msg" && p.Type == "task_started":
+		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp)}}
+	case l.Type != "response_item" || p.CallID == "":
+		return nil
+	}
+	switch p.Type {
+	case "custom_tool_call":
+		if p.Name == "exec" {
+			return execTurnItems(p.CallID, p.Input)
+		}
+		if p.Name == "apply_patch" {
+			return patchEdit(p.Input)
+		}
+	case "function_call":
+		if p.Name == "apply_patch" {
+			return patchEdit(p.Arguments)
+		}
+		if codexShellTools[p.Name] && checkcmd.IsCheck(argsCommand(p.Arguments)) {
+			return []turnItem{{kind: itemCheck, id: p.CallID}}
+		}
+	case "custom_tool_call_output", "function_call_output":
+		return []turnItem{{kind: itemResult, id: p.CallID, status: exitStatus(p.Output)}}
+	}
+	return nil
+}
+
+// execTurnItems lists the edits and checks of one exec call in source order.
+// A check that shares the call with other commands is ambiguous: the call has
+// one output for all of them.
+func execTurnItems(id, src string) []turnItem {
+	type at struct {
+		pos int
+		it  turnItem
+	}
+	var found []at
+	if loc := codexPatchCall.FindStringIndex(src); loc != nil && patchTouchesCode(src) {
+		found = append(found, at{loc[0], turnItem{kind: itemEdit}})
+	}
+	cmds := jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1)
+	for _, m := range cmds {
+		if checkcmd.IsCheck(jsString(src[m[2]:m[3]])) {
+			found = append(found, at{m[0], turnItem{kind: itemCheck, id: id, ambiguous: len(cmds) > 1}})
+		}
+	}
+	sort.SliceStable(found, func(i, j int) bool { return found[i].pos < found[j].pos })
+	out := make([]turnItem, len(found))
+	for i, f := range found {
+		out[i] = f.it
+	}
+	return out
+}
+
+func patchEdit(src string) []turnItem {
+	if patchTouchesCode(src) {
+		return []turnItem{{kind: itemEdit}}
+	}
+	return nil
+}
+
+// patchTouchesCode reports whether a patch names a code file, or names none.
+func patchTouchesCode(src string) bool {
+	files := codexPatchFile.FindAllStringSubmatch(src, -1)
+	if len(files) == 0 {
+		return true
+	}
+	for _, f := range files {
+		if isCodePath(f[1]) {
+			return true
+		}
+	}
+	return false
+}
+
+// exitStatus reads the exit codes a call's output shows: failed when any is
+// non-zero, passed when all are zero, unknown when it shows none.
+func exitStatus(raw json.RawMessage) checkStatus {
+	st := statusUnknown
+	for _, m := range codexExitCode.FindAllSubmatch(raw, -1) {
+		if n, err := strconv.Atoi(string(m[1])); err == nil {
+			if n != 0 {
+				return statusFailed
+			}
+			st = statusPassed
+		}
+	}
+	return st
+}

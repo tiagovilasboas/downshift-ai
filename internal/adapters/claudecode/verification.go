@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
+	"github.com/tiagovilasboas/downshift-ai/internal/checkcmd"
 )
 
 // Verification values recorded on a usage event.
@@ -16,11 +16,6 @@ const (
 	verificationFailed = "failed"
 	verificationNone   = "none"
 )
-
-// verifyCommand matches the shell commands that count as a subagent checking
-// its own work: test runners, linters and type checkers. It is deliberately a
-// short allowlist; an unrecognised command counts as no verification.
-var verifyCommand = lazyre.New(`(?:^|[\s;&|(])(?:go\s+(?:test|vet)|pytest|python3?\s+-m\s+(?:pytest|unittest)|npm\s+(?:run\s+)?(?:test|lint)|pnpm\s+(?:run\s+)?(?:test|lint)|yarn\s+(?:test|lint)|vitest|jest|cargo\s+(?:test|clippy)|tsc|eslint|ruff|golangci-lint|make\s+(?:test|lint|check))(?:\s|$)`)
 
 // verificationTracker tracks whether a subagent verified its own work across
 // transcript lines. It pairs each recognised check command (a Bash tool_use)
@@ -60,7 +55,7 @@ func (v *verificationTracker) observe(content json.RawMessage) {
 	for _, b := range blocks {
 		switch b.Type {
 		case "tool_use":
-			if b.Name == "Bash" && b.ID != "" && verifyCommand.MatchString(b.Input.Command) {
+			if b.Name == "Bash" && b.ID != "" && checkcmd.IsCheck(b.Input.Command) {
 				v.pending[b.ID] = true
 			}
 		case "tool_result":
