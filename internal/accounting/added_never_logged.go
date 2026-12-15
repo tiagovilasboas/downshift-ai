@@ -114,7 +114,10 @@ func inScopeRow(ev execwrap.Event, scope Scope, now time.Time) bool {
 		return ev.Session == scope.SessionHash
 	case ScopeDays:
 		t, err := time.Parse(time.RFC3339, ev.TS)
-		return err == nil && scope.Days > 0 && t.After(now.Add(-time.Duration(scope.Days)*24*time.Hour))
+		if scope.Days <= 0 {
+			return true // all time: every row is in scope
+		}
+		return err == nil && t.After(now.Add(-time.Duration(scope.Days)*24*time.Hour))
 	}
 	return true
 }
