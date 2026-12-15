@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.14
+## New in v0.33.15
 
+- **Accounting coverage closed, more output cut (`#480`, `#481`)**: on one week of real data the net went from 2.0M to 3.1M tokens and verified post-run cuts from 72% to 95%: Claude Desktop sessions are verified, `compact --harness=<name>` counts for its harness and session, Downshift's own MCP info tools no longer count as savings, and the all-time window shows its coverage. Read results are cut from 32 KiB, `git push` progress folds, and patch logs are no longer kept raw for a danger word in a later commit message.
 - **Honest net for a second Claude Code account, no double steering in Codex children (`#473`, `#474`, `#475`)**: the transcript check and `discover` also read the transcripts under `CLAUDE_CONFIG_DIR`, and a later "honored" verdict replaces a cached "not found"; on one day of real data the net went from -128k to +289k tokens, with 98% of cuts verified instead of 28%. Codex steering is keyed on `CODEX_SESSION_ID`, so a child agent no longer charges it a second time.
 - **Error searches compacted, honest plugin check (`#470`, `#471`)**: a `grep` for `error`, `fail` or `panic` is grouped by file like any other search, every row kept whole (it passed uncut before); `doctor` no longer says the plugin lags when it already holds the binary's release.
 - **Measured `providers` results, Codex steering by thread (`#468`)**: each `providers` result is logged with its real size and only unmeasured calls are estimated (measured ones were counted twice before); Codex is charged its steering once per thread through `CODEX_THREAD_ID`, with no `--session` needed; Codex code-mode `exec` is documented as a limit no hook can rewrite.
@@ -130,9 +131,8 @@ downshift update
 - **Wider compaction (`#346`, `#347`)**: a repo-wide `find` folds its paths by directory (2,521 to 902 bytes; rtk: 1,028), a plain `diff a b` is compacted instead of refused, a big log fetched with `curl` folds repeated lines and counts levels (1,018 to 397 bytes, failure line kept), and a file named like a failure no longer gets its own `git diff --stat` row.
 - **The orchestrator is back in the agents pane (`#344`)**: the main session is the root of the agents tree again, the band shows blocked tasks and the Compact figure, the footer says when Downshift was last read, and a narrow terminal drops whole band segments instead of cutting a figure.
 - **Large searches fold (`#341`)**: a `grep -rn`, `rg -n` or `git grep -n` result over 2 KiB prints the totals and the largest directories once CCR stores it; 906 matches go from 15,354 bytes to about 1.6 KB, and `downshift retrieve` returns every match.
-- **The agents pane gets its detail back (`#342`)**: it still opens lean; Details expands the tasks, each agent's models, tools and tokens, and the Compactor, Routing and Efficiency cards, and the All agents and Hide band buttons are back.
 
-[v0.33.14 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.14.md)
+[v0.33.15 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.15.md)
 
 <details>
 <summary>Earlier releases</summary>
