@@ -83,6 +83,36 @@ func TestRunExec_EntryAndHarness(t *testing.T) {
 			wantEntry:   "hook",
 			wantHarness: "kirocrew",
 		},
+		{
+			// The steering form names the harness: the run takes the session
+			// that harness exports, so its savings land in the session the
+			// steering is charged to. The entry stays direct.
+			name:        "named harness takes its own session env",
+			env:         "codex-session-1",
+			envVar:      "CODEX_SESSION_ID",
+			args:        []string{"--harness=codex", "--"},
+			wantSession: telemetry.HashSessionID("codex-session-1"),
+			wantEntry:   "direct",
+			wantHarness: "codex",
+		},
+		{
+			name:        "named harness without its session env stays sessionless",
+			env:         "",
+			envVar:      "CODEX_SESSION_ID",
+			args:        []string{"--harness=codex", "--"},
+			wantSession: "",
+			wantEntry:   "direct",
+			wantHarness: "codex",
+		},
+		{
+			name:        "named harness ignores another harness's session env",
+			env:         "70156318-1c75-44f0-ab31-e6adb7ebe0f5",
+			envVar:      "KIRO_SESSION_ID",
+			args:        []string{"--harness=codex", "--"},
+			wantSession: "",
+			wantEntry:   "direct",
+			wantHarness: "codex",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

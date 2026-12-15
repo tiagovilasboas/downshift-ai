@@ -40,7 +40,10 @@ const allowlistedFlag = "--allowlisted"
 // run (--session given) falls back to the harness environment for its
 // harness; a direct run without --harness is "unknown", because a script
 // started from a harness shell inherits that shell's variables and is not
-// that harness's traffic.
+// that harness's traffic. A direct run that names its harness takes the
+// session that harness exports (harnessEnvSession), so the steering form
+// `--harness=<name>` credits its savings to the session it charges steering
+// to; the entry stays "direct".
 func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	session, harness, entry := "", "", execwrap.EntryDirect
 	for len(args) > 0 {
@@ -78,6 +81,10 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		opts.Harness = harness
 	}
 	if opts.Harness != "" {
+		if session == "" {
+			session = harnessEnvSession(opts.Harness, os.Getenv)
+			opts.Session = session
+		}
 		logSteeringForExec(opts.Harness, session, os.Getenv)
 	}
 	opts.Keep, opts.KeepFailed = ccrKeep()

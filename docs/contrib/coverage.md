@@ -68,6 +68,7 @@ file or from `AGENTS.md`.
 | `internal/hookport` | Telemetry | Honor and usage ports |
 | `internal/hookpayload` | Adapters | Field helpers for hook payloads |
 | `internal/transcript` | Adapters | Bounded transcript tail reads (session model) |
+| `internal/transcriptroots` | Adapters | Transcript directories hooks saw per harness (`Remember`, `Known`; directories only), so the honor check reads sessions run under another config directory |
 | `internal/routing/effort` | Adapters | Effort a hook writes for a spawn |
 | `internal/clispec` | CLI | Command registry as data (names, summaries, flags, hidden, deprecated, experimental) and the `DOWNSHIFT_*` variables the code reads; read by help, `docs-manifest` and the docs guards |
 | `internal/installer` | Setup | Tests for the root `install.sh` (offline, with fake curl and gh); no production code |

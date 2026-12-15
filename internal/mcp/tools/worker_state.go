@@ -4,6 +4,8 @@
 package tools
 
 import (
+	"context"
+
 	"github.com/tiagovilasboas/downshift-ai/internal/plan"
 	"github.com/tiagovilasboas/downshift-ai/internal/workers"
 )
@@ -37,16 +39,23 @@ func (d Deps) recordCall(tool, code string, c CallCounts) {
 	}
 }
 
-// reportCut reports one shortened result when it really got smaller.
-func (d Deps) reportCut(tool string, raw, emitted int) {
-	if d.Cut != nil && emitted < raw {
-		d.Cut(tool, raw, emitted)
+// countedCuts names the tools whose cut is real external content (worker
+// output) that never reached the model in full. The info envelopes (status,
+// providers, ...) trim their own small JSON; that is never a saving, so a cut
+// of any other tool is not reported.
+var countedCuts = map[string]bool{"collect": true, "diff": true}
+
+// reportCut reports one shortened result when it really got smaller and the
+// tool cut external content. The client comes from ctx, as WithAdded reads it.
+func (d Deps) reportCut(ctx context.Context, tool string, raw, emitted int) {
+	if d.Cut != nil && emitted < raw && countedCuts[tool] {
+		d.Cut(tool, ClientFrom(ctx), raw, emitted)
 	}
 }
 
 // reportCollectCut reports the report cut of the deliveries a collect call
 // hands out, one callback for the whole call.
-func (d Deps) reportCollectCut(items []workers.Delivery) {
+func (d Deps) reportCollectCut(ctx context.Context, items []workers.Delivery) {
 	raw, emitted := 0, 0
 	for _, dl := range items {
 		if len(dl.Text) < dl.Raw {
@@ -54,5 +63,5 @@ func (d Deps) reportCollectCut(items []workers.Delivery) {
 			emitted += len(dl.Text)
 		}
 	}
-	d.reportCut("collect", raw, emitted)
+	d.reportCut(ctx, "collect", raw, emitted)
 }
