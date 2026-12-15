@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A Read result is cut from 32 KiB, not 64 KiB. The raw text is stored in CCR first, the 8 KiB head and tail stay verbatim, and a read-back is netted as before.
+- Git object progress (`Counting`, `Compressing`, `Writing`, `Receiving objects`, `Resolving deltas`, with or without the `remote: ` prefix and the sideband erase-line) folds to its last frame, so a pushing run over a terminal-style stream compacts. Any other line, a danger word or a nonzero exit keeps the raw output. The `go_test` bench baseline moves because one pre-publish fixture now compacts.
+
 ## [0.33.14] - 2026-12-14
 
 ### Fixed
