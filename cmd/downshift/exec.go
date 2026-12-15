@@ -99,6 +99,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			}
 			ev.Model = envModel(harness)
 			ev.Program = execwrap.ProgramFromArgv(argv)
+			ev.GhJSON = execwrap.GhJSONOfArgv(argv)
 		})
 		if res.ExitCode != 0 {
 			cascade.RecordFailure(session, strings.Join(args[1:], " "), envModel(harness), fmt.Sprintf("command exited with code %d", res.ExitCode))
