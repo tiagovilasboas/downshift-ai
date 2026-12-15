@@ -567,6 +567,10 @@ Owner decision: Codex only. The figures, rules and copy are the `downshift-agent
 | Codex | `downshift panel` (terminal, any OS) and `mods/codex-monitor` (menu bar and floating pane beside Codex, macOS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
 | Cursor, Kiro, KiroCrew, OpenCode, Antigravity | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
 
+### Advisor calls (`discover`, 2026-12-15)
+
+Claude Code's `/advisor` lets the main model consult a stronger model; the provider reports each call in `usage.iterations[]` (type `advisor_message`, with its model), outside the message totals. `downshift discover` counts them for Claude Code. Codex has no advisor; the other harnesses' transcripts are not read by `discover`. The child-end cost of a subagent does not include advisor calls yet.
+
 ## Agent triggers in always-loaded instructions (`setup`, 2026-11-04)
 
 `downshift setup` writes the agent triggers (`downshift full power`, `downshift shift <squad>`) into the instructions each harness loads every session, so the phrase works without the `downshift-orchestrator` skill being opened. Details: [install.md](../guides/install.md#agent-triggers-every-harness-with-an-instructions-file).

@@ -40,6 +40,8 @@ type Stat struct {
 	SkipStage map[string]int `json:"skipped_by_stage"`
 	// Turns says how the main session's turns that edited code ended.
 	Turns Turns `json:"turns"`
+	// Advisor counts the main model's calls to an advisor model (advisor.go).
+	Advisor Advisor `json:"advisor"`
 }
 
 // Missed is one group of bare, compactible commands: a family plus the first
@@ -65,14 +67,17 @@ type missKey struct{ family, binary string }
 
 // tally accumulates one harness while its files stream by.
 type tally struct {
-	stat Stat
-	miss map[missKey]*Missed
+	stat        Stat
+	miss        map[missKey]*Missed
+	advisor     advisorParser
+	advisorSeen map[string]bool
 }
 
 func newTally(harness string) *tally {
 	return &tally{
-		stat: Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{}},
-		miss: map[missKey]*Missed{},
+		stat:    Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{}},
+		miss:    map[missKey]*Missed{},
+		advisor: advisorParsers[harness], advisorSeen: map[string]bool{},
 	}
 }
 
@@ -137,6 +142,8 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		finalizeCoverage(&s.Coverage)
 		r.Total.Turns.addAll(s.Turns)
 		s.Turns.finish()
+		r.Total.Advisor.addAll(s.Advisor)
+		s.Advisor.finish()
 		r.Harnesses = append(r.Harnesses, s)
 		r.Total.Commands += s.Commands
 		r.Total.Wrapped += s.Wrapped
@@ -169,6 +176,7 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 	}
 	finalizeCoverage(&r.Total.Coverage)
 	r.Total.Turns.finish()
+	r.Total.Advisor.finish()
 	for _, m := range all {
 		r.Top = append(r.Top, *m)
 	}
