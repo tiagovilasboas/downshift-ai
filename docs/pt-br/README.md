@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.15
+## Novo na v0.33.16
 
+- **Turnos verificados e tamanho da mudança por turno (`#483`, `#485`)**: o `downshift discover` diz como terminaram os turnos da sessão principal que editaram código (o último teste, lint ou type check depois da última edição passou, falhou, não rodou ou não tem resultado no transcript) e dá a mediana e o percentil 90 das linhas adicionadas por turno com edição, para Claude Code e Codex, offline e só com contagens.
 - **Cobertura da contabilidade fechada, mais saída cortada (`#480`, `#481`)**: em uma semana de dados reais o líquido foi de 2,0M para 3,1M tokens e os cortes conferidos no transcript de 72% para 95%: sessões do Claude Desktop são conferidas, `compact --harness=<nome>` conta para o seu harness e sessão, as ferramentas de informação do MCP do Downshift deixam de contar como economia e a janela de todo o período mostra sua cobertura. Resultados do Read são cortados a partir de 32 KiB, o progresso do `git push` é dobrado e logs com patch não ficam mais crus por uma palavra de perigo na mensagem de um commit posterior.
 - **Saldo honesto para uma segunda conta do Claude Code, sem steering em dobro nos filhos do Codex (`#473`, `#474`, `#475`)**: a conferência no transcript e o `discover` também leem as transcrições em `CLAUDE_CONFIG_DIR`, e um veredicto "honored" posterior substitui um "not found" guardado; num dia de dados reais o saldo foi de -128k para +289k tokens, com 98% dos cortes verificados em vez de 28%. O steering do Codex passa a usar `CODEX_SESSION_ID`, e um agente filho não o cobra uma segunda vez.
 - **Buscas por erro compactadas, checagem do plugin honesta (`#470`, `#471`)**: um `grep` por `error`, `fail` ou `panic` é agrupado por arquivo como qualquer busca, com cada linha inteira (antes passava sem corte); o `doctor` não diz mais que o plugin está atrás quando ele já tem a release do binário.
@@ -130,9 +131,8 @@ downshift update
 - **O relatório completo é o `downshift report` (`#351`)**: o `/ds-agents report` e o botão Relatório completo do painel saíram; rode `downshift report` num terminal e use Detalhes no painel para cada agente.
 - **Mais compactação (`#346`, `#347`)**: um `find` no repo inteiro agrupa os caminhos por diretório (de 2.521 para 902 bytes; rtk: 1.028), um `diff a b` simples é compactado em vez de recusado, um log grande baixado com `curl` junta linhas repetidas e conta os níveis (de 1.018 para 397 bytes, com a linha de falha mantida) e um arquivo com nome de falha não ganha mais linha própria no `git diff --stat`.
 - **O orquestrador volta ao pane de agentes (`#344`)**: a sessão principal volta a ser a raiz da árvore de agentes, a faixa mostra as tarefas bloqueadas e o número do Compact, o rodapé diz quando o Downshift foi lido e um terminal estreito tira segmentos inteiros da faixa em vez de cortar um número.
-- **Buscas grandes viram resumo (`#341`)**: um resultado de `grep -rn`, `rg -n` ou `git grep -n` acima de 2 KiB imprime os totais e os maiores diretórios quando o CCR o guarda; 906 ocorrências vão de 15.354 bytes para cerca de 1,6 KB, e `downshift retrieve` devolve todas.
 
-[Notas da v0.33.15](../releases/v0.33.15.md)
+[Notas da v0.33.16](../releases/v0.33.16.md)
 
 <details>
 <summary>Versões anteriores</summary>
