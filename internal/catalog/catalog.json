@@ -410,8 +410,9 @@
 
     {
       "id": "flash_lite",
-      "aliases": ["gemini-3.8-flash-lite", "gemini-flash-lite"],
+      "aliases": ["gemini-3.8-flash-lite", "gemini-flash-lite", "gemini-3.5-flash-lite"],
       "family": "gemini-lite",
+      "native_name": "flash_lite",
       "provider": "google",
       "harness": "antigravity",
       "tier": "small",
@@ -422,6 +423,7 @@
       "id": "flash",
       "aliases": ["gemini-3.8-flash", "gemini-flash"],
       "family": "gemini-mid",
+      "native_name": "flash",
       "provider": "google",
       "harness": "antigravity",
       "tier": "mid",
@@ -432,6 +434,7 @@
       "id": "pro",
       "aliases": ["gemini-3.8-pro", "gemini-pro"],
       "family": "gemini-premium",
+      "native_name": "pro",
       "provider": "google",
       "harness": "antigravity",
       "tier": "frontier",
@@ -471,7 +474,56 @@
       "tier": "frontier",
       "routing": "explicit_only",
       "effort_scale": "reasoning_effort",
+      "effort_map": { "low": "low", "medium": "medium", "high": "high" },
+      "efforts": ["low", "medium", "high"]
+    },
+    {
+      "id": "gemini-4-neon",
+      "aliases": [],
+      "family": "gemini-4-neon",
+      "native_name": "pro",
+      "provider": "google",
+      "harness": "antigravity",
+      "tier": "frontier",
+      "effort_scale": "reasoning_effort",
+      "effort_map": { "low": "low", "medium": "medium", "high": "high" },
+      "efforts": ["low", "medium", "high", "xhigh"]
+    },
+    {
+      "id": "gemini-pro-orchestrator",
+      "aliases": [],
+      "family": "gemini-pro-orchestrator",
+      "native_name": "pro",
+      "provider": "google",
+      "harness": "antigravity",
+      "tier": "frontier",
+      "routing": "explicit_only",
+      "effort_scale": "reasoning_effort",
       "effort_map": { "low": "low", "medium": "medium", "high": "high" }
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "aliases": [],
+      "family": "claude-sonnet-5-5",
+      "native_name": "flash",
+      "provider": "anthropic",
+      "harness": "antigravity",
+      "tier": "mid",
+      "effort_scale": "thinking_budget",
+      "effort_map": { "low": "0", "medium": "8000", "high": "16000" },
+      "efforts": ["low", "medium", "high"]
+    },
+    {
+      "id": "claude-opus-5-5",
+      "aliases": [],
+      "family": "claude-opus-5-5",
+      "native_name": "pro",
+      "provider": "anthropic",
+      "harness": "antigravity",
+      "tier": "frontier",
+      "effort_scale": "thinking_budget",
+      "effort_map": { "low": "0", "medium": "10000", "high": "20000" },
+      "efforts": ["low", "medium", "high"]
     },
 
     { "_section": "kiro — Kiro IDE native Anthropic models (invoke_sub_agent tool). Same families as Claude Code; model field accepts exact id or family alias." },

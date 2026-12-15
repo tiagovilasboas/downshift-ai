@@ -34,7 +34,7 @@ func runQuota(args []string, in io.Reader, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("quota "+args[0], flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	h := fs.String("harness", "", "harness whose quota is observed")
-	source := fs.String("source", "", "codex-usage, claude-statusline, cursor-usage, normalized")
+	source := fs.String("source", "", "codex-usage, claude-statusline, cursor-usage, antigravity-usage, normalized")
 	ttl := fs.Duration("ttl", 5*time.Minute, "observation lifetime (maximum 15m)")
 	transcript := fs.String("transcript", "", "local Codex transcript path (defaults to latest rollout-*.jsonl)")
 	model := fs.String("model", "", "exact model to inspect (status)")
