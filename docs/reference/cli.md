@@ -500,6 +500,13 @@ The same line gives the median and 90th percentile of lines added to code files 
 `lines_added_p90`): an `Edit` counts the lines of its new text that its old text did not have, a `Write` or
 `NotebookEdit` all of its lines, a Codex patch its `+` lines.
 
+With Claude Code's [advisor](https://code.claude.com/docs/en/advisor.md) on, it also counts the main model's calls
+to the advisor model (`advisor` in `--json`: calls, input, cached and output tokens, and the split by advisor model).
+The provider reports these calls apart from the message's own usage (in `usage.iterations[]`, type
+`advisor_message`), so the message totals leave them out; each call re-reads the conversation at the advisor
+model's rate. A response is counted once even when its lines repeat or a resumed session copies it, and
+subagent transcripts are included. Codex has no advisor. The section is printed only when a call was found.
+
 ### `downshift enable`
 
 Print a POSIX sh script that defines shell functions for common tools (go,
