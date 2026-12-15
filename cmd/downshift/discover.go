@@ -129,6 +129,13 @@ func printDiscovered(w io.Writer, harness, source string, found []discovery.Mode
 		}
 		fmt.Fprintf(w, "  not in the catalog by id, tier inherited from its family: %s\n", strings.Join(parts, ", "))
 	}
+	if len(r.Inherited) > 0 {
+		var parts []string
+		for _, n := range r.Inherited {
+			parts = append(parts, fmt.Sprintf("%s (tier of %s, %s)", n.ID, n.From, n.Via))
+		}
+		fmt.Fprintf(w, "  not in the catalog, tier inherited from the model it succeeds: %s\n", strings.Join(parts, ", "))
+	}
 	if len(r.Superseded) > 0 {
 		sort.Strings(r.Superseded)
 		fmt.Fprintf(w, "  superseded by a newer model of the same family: %s\n", strings.Join(r.Superseded, ", "))
