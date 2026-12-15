@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A `downshift compact --harness=<name>` run (the form the steering setup writes for Codex, Cursor, KiroCrew and other harnesses whose hooks cannot rewrite the shell) takes the session that harness exports in its declared session variable. Its savings now count for that harness and session in `report` and `session`, the same session its installed steering is charged to; before, they landed under "direct calls, no session" and `session` showed none of them.
+
 ## [0.33.14] - 2026-12-14
 
 ### Fixed
