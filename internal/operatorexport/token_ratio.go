@@ -27,8 +27,7 @@ type TokenRatio struct {
 }
 
 // tokenRatioOf maps a calibration onto the export block.
-func tokenRatioOf(c tokencalib.Calibration) TokenRatio {
-	v := c.View()
+func tokenRatioOf(v tokencalib.View) TokenRatio {
 	r := TokenRatio{BytesPerToken: v.BytesPerToken, Calibrated: v.Calibrated, Steps: v.Steps, Sessions: v.Sessions,
 		WindowDays: v.WindowDays, Source: v.Source, MeasuredAt: v.MeasuredAt, Freshness: v.Freshness}
 	if v.AgeDays != nil {

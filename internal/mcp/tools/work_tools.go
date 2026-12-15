@@ -157,7 +157,6 @@ func (d Deps) collect(ctx context.Context, raw json.RawMessage) (Result, error) 
 		timeout = maxCollectSeconds * time.Second
 	}
 	c := d.Work.Collect(ctx, a.Ack, a.Wait, timeout)
-	d.reportCollectCut(ctx, c.Deliveries)
 	data := map[string]any{"deliveries": c.Deliveries, "active": c.Active}
 	if c.Ack != 0 {
 		data["ack"] = c.Ack
@@ -168,7 +167,11 @@ func (d Deps) collect(ctx context.Context, raw json.RawMessage) (Result, error) 
 	if c.Active > 0 {
 		data["note"] = "workers are still running: call collect again with this ack"
 	}
-	return d.envelope(ctx, outcome{data: data, harnesses: workers.WorkerHarnesses()})
+	result, err := d.envelope(ctx, outcome{data: data, harnesses: workers.WorkerHarnesses()})
+	if err == nil {
+		result.cutBytes = d.reportCollectCut(ctx, c.Deliveries)
+	}
+	return result, err
 }
 
 type cancelArgs struct {
@@ -209,7 +212,6 @@ func (d Deps) diff(ctx context.Context, raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	d.reportCut(ctx, "diff", res.Raw, len(res.Text))
 	data := map[string]any{
 		"job":       res.Job,
 		"state":     string(res.State),
@@ -219,7 +221,11 @@ func (d Deps) diff(ctx context.Context, raw json.RawMessage) (Result, error) {
 	if res.DroppedBytes > 0 {
 		data["dropped_bytes"] = res.DroppedBytes
 	}
-	return d.envelope(ctx, outcome{data: data, harnesses: workers.WorkerHarnesses()})
+	result, err := d.envelope(ctx, outcome{data: data, harnesses: workers.WorkerHarnesses()})
+	if err == nil {
+		result.cutBytes = d.reportCut(ctx, "diff", res.Raw, len(res.Text))
+	}
+	return result, err
 }
 
 // broadFix names the reason and the two ways out, shared by the write refusals.

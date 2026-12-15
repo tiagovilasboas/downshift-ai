@@ -28,6 +28,7 @@ var gridSkipped = map[string]string{
 	"MainToolCategories": "qualifies MainToolEvent (tool name to category); no independent capability",
 	"ToolDenyProtected":  "qualifies ToolDenyKey (tools never offered for the deny); no independent capability",
 	"ContextLogDir":      "qualifies ContextLogFormat (where that log lives below home); no independent capability",
+	"ShellCallEnv":       "qualifies ShellEnv (groups exec rows of one shell tool call); no independent capability",
 }
 
 // gridVocabulary is the fixed cell vocabulary.

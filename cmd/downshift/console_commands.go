@@ -30,6 +30,7 @@ var consoleCommands = []command.Spec{
 	{Args: []string{"session", "--pause"}, Group: "session", Summary: "Pause routing for this session", Writes: true},
 	{Args: []string{"session", "--resume"}, Group: "session", Summary: "Resume routing for this session", Writes: true},
 	{Args: []string{"watch"}, Group: "session", Summary: "Live session tree (Ctrl-C returns here)", Terminal: true},
+	{Args: []string{"panel"}, Group: "session", Summary: "Codex agents band and pane (Ctrl-C returns here)", Terminal: true},
 	{Args: []string{"accept", "--used"}, Group: "session", Summary: "Record that the delivered code was used", Writes: true},
 	{Args: []string{"accept", "--discarded"}, Group: "session", Summary: "Record that the delivered code was discarded", Writes: true},
 	{Args: []string{"report"}, Group: "savings", Summary: "Routed tokens per completed task, rework per verdict"},

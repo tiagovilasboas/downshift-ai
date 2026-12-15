@@ -112,8 +112,8 @@ type Event struct {
 	// KeptIDs holds any secondary CCR ids stored by the same run.
 	Kept    string   `json:"kept,omitempty"`
 	KeptIDs []string `json:"kept_ids,omitempty"`
-	// ToolUse is the hashed harness tool-call id of a post-run row, the join key
-	// of a row that kept no CCR id. An opaque id, never content.
+	// ToolUse is the hashed tool-call id for direct shell grouping and
+	// for matching post-run rows without CCR ids. An opaque id, never content.
 	ToolUse string `json:"tool_use,omitempty"`
 	// RetrievedBytes is filled when the log is read, never written: the bytes
 	// that retrievals of Kept pulled back into context, matched to this run.

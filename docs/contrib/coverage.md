@@ -49,6 +49,7 @@ file or from `AGENTS.md`.
 | `internal/cascade` | Routing | Episodic failure tracking (dead-ends) for the loop runner and `exec`. The decider no longer reads it: the automatic upgrade was removed (O8) |
 | `internal/catalog` | Routing | Embedded `catalog.json`, user override, Resolver, `TierView` (the tier lookup telemetry reads through `fromcore`) |
 | `internal/checkcmd` | Quality | `IsCheck`: the one allowlist of test, lint and type-check commands, read by the SubagentStop verification and the turn verdicts of `downshift discover` |
+| `internal/agentpanel` | Readout | Band and pane for a harness with no mod API (Codex): the Claude Code mod's rules and copy, as data |
 | `internal/childend` | Telemetry | Child-end recorder |
 | `internal/classify` | Routing | Regex signals, language guard, risk categories (telemetry and declared floors; no built-in floor since O8) |
 | `internal/compressor` | Shell | Output compressor (families, corpus, mutation-closure tests) |

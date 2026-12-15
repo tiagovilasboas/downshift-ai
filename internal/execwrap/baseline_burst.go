@@ -3,9 +3,9 @@
 
 package execwrap
 
-// BurstShare is one row's part of a burst: direct runs of the same harness
-// logged in the same second, read as one shell call (a loop, a script or a
-// chain of `downshift compact` runs). The harness applies its limit once to
+// BurstShare is one row's part of a burst: direct runs of the same harness and session
+// in one tool call (same second without an id). A loop, a script or a
+// chain can produce several rows. The harness applies its limit once to
 // the call's whole output, so the burst is measured as one output and each
 // row gets the part of its baseline and seen bytes in proportion to its own
 // raw and emitted bytes.
@@ -14,11 +14,11 @@ type BurstShare struct {
 	Runs           int // rows in the burst
 }
 
-// burstKey groups direct shell runs by harness and logged second.
-type burstKey struct{ harness, ts string }
+// burstKey groups direct shell runs by harness, session and tool call.
+type burstKey struct{ harness, session, call, ts string }
 
 // applyBurstShares sets Burst on every direct shell run that shares its
-// harness and second with another one. A run alone keeps its own limit.
+// burst key with another one. A run alone keeps its own limit.
 // evs is modified in place and returned.
 func applyBurstShares(evs []Event) []Event {
 	groups := map[burstKey][]int{}
@@ -27,7 +27,10 @@ func applyBurstShares(evs []Event) []Event {
 		if ev.DeliveredBy() != DeliveryShell || !ev.directShellRun() || ev.Limit.InlineBytes <= 0 {
 			continue
 		}
-		k := burstKey{ev.Harness, ev.TS}
+		k := burstKey{harness: ev.Harness, session: ev.Session, call: ev.ToolUse}
+		if k.call == "" {
+			k.ts = ev.TS
+		}
 		groups[k] = append(groups[k], i)
 	}
 	for _, idx := range groups {
@@ -52,12 +55,18 @@ func shareBurst(evs []Event, idx []int) {
 		}
 	}
 	baseline, seen := shownOf(raw, limit), shownOf(emitted, limit)
+	// Split cumulative totals so integer division never drops a byte.
+	var rawSoFar, emittedSoFar, assignedBaseline, assignedSeen int64
 	for _, i := range idx {
+		rawSoFar += evs[i].RawBytes
+		emittedSoFar += evs[i].EmittedBytes
+		b, s := part(baseline, rawSoFar, raw), part(seen, emittedSoFar, emitted)
 		evs[i].Burst = &BurstShare{
-			Baseline: part(baseline, evs[i].RawBytes, raw),
-			Seen:     part(seen, evs[i].EmittedBytes, emitted),
+			Baseline: b - assignedBaseline,
+			Seen:     s - assignedSeen,
 			Runs:     len(idx),
 		}
+		assignedBaseline, assignedSeen = b, s
 	}
 }
 

@@ -101,7 +101,7 @@ func ownContextEstimates(home string, days int, now time.Time, calib tokencalib.
 		got := cache.collect(h, home, days, now)
 		est := accounting.EstimateOwnContext(accounting.OwnContextInput{
 			Harness: h.Harness, Sessions: got.sessions, Since: now.AddDate(0, 0, -days),
-			Calibration: calib, Truncated: got.truncated,
+			Calibration: calib.For(h.Harness, ""), Truncated: got.truncated,
 		})
 		if est.Turns > 0 {
 			out = append(out, est)

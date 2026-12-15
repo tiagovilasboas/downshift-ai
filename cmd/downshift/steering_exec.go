@@ -34,6 +34,9 @@ func harnessEnvSession(harness string, getenv func(string) string) string {
 		return ""
 	}
 	id := getenv(caps.SessionEnv)
+	if id == "" && execModelReaders[caps.ContextLogFormat] != nil && caps.ShellEnv != "" {
+		id = getenv(caps.ShellEnv)
+	}
 	if id == "" {
 		return ""
 	}
