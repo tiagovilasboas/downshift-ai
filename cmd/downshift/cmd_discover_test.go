@@ -60,7 +60,7 @@ func TestRenderDiscoverCoverageAndDedup(t *testing.T) {
 }
 
 func TestRenderDiscoverTurns(t *testing.T) {
-	turns := missedsavings.Turns{Total: 10, Edit: 4, Verified: 1, Failed: 1, Unchecked: 1, Unknown: 1, VerifiedPct: 25}
+	turns := missedsavings.Turns{Total: 10, Edit: 4, Verified: 1, Failed: 1, Unchecked: 1, Unknown: 1, VerifiedPct: 25, LinesP50: 12, LinesP90: 140}
 	rep := missedsavings.Report{
 		Since:     "7d",
 		Total:     missedsavings.Stat{Turns: turns},
@@ -68,7 +68,7 @@ func TestRenderDiscoverTurns(t *testing.T) {
 	}
 	var out bytes.Buffer
 	renderDiscover(&out, rep)
-	want := "claude-code  4 of 10 turns: 1 verified (25.0%), 1 failed, 1 unchecked, 1 unknown"
+	want := "claude-code  4 of 10 turns: 1 verified (25.0%), 1 failed, 1 unchecked, 1 unknown; lines added per turn p50 12, p90 140"
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("renderDiscover output missing %q:\n%s", want, out.String())
 	}

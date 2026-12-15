@@ -475,6 +475,9 @@ runs from one user prompt to the next (a Codex `task_started`); an edit is a Cla
 recognised check after the last edit (the [verification](../guides/verification.md) allowlist) gives the verdict:
 `verified` when it passed, `failed` when it failed, `unchecked` when none ran after the last edit, `unknown` when the
 transcript does not show its result. `verified_pct` is verified over edit turns. Subagent transcripts are left out.
+The same line gives the median and 90th percentile of lines added to code files per edit turn (`lines_added_p50`,
+`lines_added_p90`): an `Edit` counts the lines of its new text that its old text did not have, a `Write` or
+`NotebookEdit` all of its lines, a Codex patch its `+` lines.
 
 ### `downshift enable`
 
