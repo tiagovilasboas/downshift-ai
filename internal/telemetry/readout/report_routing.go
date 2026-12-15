@@ -74,6 +74,13 @@ func (r RoutingRow) routingNotes() []string {
 	if r.UnobservedSpawns > 0 {
 		out = append(out, fmt.Sprintf("%s unobserved (no model could be ranked)", agentsText(r.UnobservedSpawns)))
 	}
+	if r.AdvisorCalls > 0 {
+		calls := fmt.Sprintf("%d advisor calls", r.AdvisorCalls)
+		if r.AdvisorCalls == 1 {
+			calls = "1 advisor call"
+		}
+		out = append(out, fmt.Sprintf("%s by these agents: %s tokens on the advisor model, inside the tokens above and never below the session model", calls, ShortTokens(r.AdvisorBillable)))
+	}
 	if line := r.cacheReadText(true); line != "" {
 		out = append(out, line)
 	}
