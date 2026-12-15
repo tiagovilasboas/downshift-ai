@@ -185,19 +185,6 @@ func diffLines(input []byte, visit func(line, role string)) {
 	}
 }
 
-// diffStrayDanger reports whether a danger word sits on a stray line, or on a
-// preamble line of a bare diff (a git show preamble is its commit block).
-func diffStrayDanger(input []byte) bool {
-	show := isGitShow(input)
-	found := false
-	diffLines(input, func(line, role string) {
-		if role == "stray" || (role == "preamble" && !show) {
-			found = found || reDangerWord.MatchString(line)
-		}
-	})
-	return found
-}
-
 // reGitDiffSecretValue is a context line that holds a secret, not one that
 // only names the idea: a secret-named key given a value (`token = x`,
 // `"api_key": "x"`), a private key block, an AWS secret or a bearer token.
