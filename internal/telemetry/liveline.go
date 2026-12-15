@@ -60,6 +60,9 @@ func ChildEndLine(ev Event) string {
 		c := ClassesOf(ev.TokenUsageOrZero())
 		parts = append(parts, fmt.Sprintf("%s tokens (work %s, cache %s)", FormatTokens(c.Total), FormatTokens(c.Input+c.Output), FormatTokens(c.Cache())))
 	}
+	for _, a := range ev.Advisor {
+		parts = append(parts, fmt.Sprintf("advisor %s: %s, %s tokens", ShortModel(a.Model), plural(int(a.Calls), "call"), FormatTokens(a.InputTokens+a.OutputTokens+a.CachedTokens)))
+	}
 	if want := ev.FromModel; want != "" && want != "unknown" && ShortModel(want) != ran && ev.HasTokenUsage() {
 		guess := ""
 		if ev.BaselineSource == BaselineInferred {
