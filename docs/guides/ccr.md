@@ -63,6 +63,12 @@ steps, after the run on a harness that replaces tool output:
    250 and last 100 bytes. A command whose output may carry credentials (`curl`, `wget` or
    `glab` anywhere in it) is never stored, so this step never runs for it.
 
+A delimited table is the exception: when at least eight in ten lines are rows of `a|b|c` or
+tab-separated cells (three or more), the run exited 0 and the command is not led by a search,
+no row is cut from the middle. Up to 16 KiB the table is shown whole (`report`: `table`); a
+larger one, once stored, keeps its first 8 KiB of rows and a count of the rest. A missing row
+reads as a missing record, so the agent used to run the command again.
+
 After the run, the size above which a shell output is cut depends on what the command
 prints, read from the command line (`execwrap.OutputKindOf`):
 

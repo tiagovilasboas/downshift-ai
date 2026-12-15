@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `git show REV:path` over the balanced threshold is cut like any other file read. It was cut as a diff, which has no hunk to shorten, so the whole file reached the model. The original stays in CCR.
+- A delimited table (`a|b|c` or tab-separated rows) printed by a command no family covers no longer loses rows from its middle. Up to 16 KiB it is shown whole; a larger one keeps its first rows, a count of the rest and the `downshift retrieve` id. CI logs (`gh run view --log`) are still cut as logs.
 
 ## [0.33.16] - 2026-12-14
 
