@@ -36,6 +36,9 @@ what is acted on first, and the marker names the id to read the rest back:
 | `grep`, `rg`, `git grep` | the first 20 matches of each file, at most 250, then a count per file of the rest |
 | a command led by `grep`, `rg` or `git grep` that no family covers (`grep -rn x . \| sort`), and plain `rg` under 16 KB, at any size | rows grouped by file, the first 25 of each file and 200 in all, each kept row cut at 80 bytes once a row is dropped, a count per file of the rest. Only when nine lines in ten are search rows, never past an explicit `head -n N` / `tail -n N` the output fits |
 
+`git show REV:path` prints a file, not a patch, so it is cut as a file read: head, tail and a
+count of what is between. A text that also holds a patch keeps the diff cut.
+
 A line longer than 300 bytes is cut; a line the log cut keeps for a failure word keeps
 its first 300 and its last 200 bytes, since an assertion often ends the line. File
 reads and agent-desktop reads are never cut this way. The cut is made only when it saves at least a quarter of the text, and

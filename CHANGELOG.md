@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `git show REV:path` over the balanced threshold is cut like any other file read. It was cut as a diff, which has no hunk to shorten, so the whole file reached the model. The original stays in CCR.
+
 ## [0.33.16] - 2026-12-14
 
 ### Added
