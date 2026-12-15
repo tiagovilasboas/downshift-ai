@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -59,7 +60,7 @@ func TestClaudeTurnVerdicts(t *testing.T) {
 	)
 	got := scan(t, home, HarnessClaudeCode, 24*h).Total.Turns
 	want := Turns{Total: 6, Edit: 5, Verified: 1, Failed: 1, Unchecked: 1, Unknown: 2, VerifiedPct: 20}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("turns = %+v, want %+v", got, want)
 	}
 }
@@ -114,8 +115,8 @@ func TestCodexTurnVerdicts(t *testing.T) {
 		exec("c6", `await tools.apply_patch("*** Begin Patch\n*** Add File: docs/x.md\n+y\n*** End Patch")`),
 	)
 	got := scan(t, home, HarnessCodex, 24*time.Hour).Total.Turns
-	want := Turns{Total: 4, Edit: 3, Verified: 1, Failed: 1, Unknown: 1, VerifiedPct: 33.3}
-	if got != want {
+	want := Turns{Total: 4, Edit: 3, Verified: 1, Failed: 1, Unknown: 1, VerifiedPct: 33.3, LinesP50: 1, LinesP90: 1}
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("turns = %+v, want %+v", got, want)
 	}
 }
