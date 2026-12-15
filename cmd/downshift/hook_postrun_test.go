@@ -259,15 +259,14 @@ func TestPostRun_GrepAndGlobKeepShape(t *testing.T) {
 }
 
 // Only the fields a result carries are written: a Glob result has no
-// content, so none is added; a Read result under 64 KiB stays untouched, and
-// one over 64 KiB cuts only middle ranges while preserving sibling fields.
+// content, so none is added; a Read result under 32 KiB stays untouched, and// one over 32 KiB cuts only middle ranges while preserving sibling fields.
 func TestPostRun_NoFieldAddedAndReadThreshold(t *testing.T) {
 	postRunEnv(t, true)
-	small := strings.Repeat("line of a normal file that the agent read\n", 1000)
+	small := strings.Repeat("line of a normal file that the agent read\n", 700)
 	smallRead := postPayload(t, "Read", map[string]any{"file_path": "/p/small.txt"},
 		map[string]any{"type": "text", "file": map[string]any{"filePath": "/p/small.txt", "content": small, "numLines": 1000}})
 	if answer, got := honorAnswer(t, portFor("claude-code"), smallRead); got != nil {
-		t.Errorf("a Read result <= 64 KiB was replaced: %q", answer[:80])
+		t.Errorf("a Read result <= 32 KiB was replaced: %q", answer[:80])
 	}
 
 	big := strings.Repeat("line of a large file that the agent read\n", 2000)

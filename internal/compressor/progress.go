@@ -17,6 +17,23 @@ const FormatProgress Format = "progress"
 // collapseProgressText is collapseProgress over the text screenText would
 // read: SGR colour is removed first, any other escape keeps the bytes raw.
 func collapseProgressText(input []byte) ([]byte, bool) {
+	if folded, ok := foldGitProgress(input); ok {
+		if genericHasDanger(string(folded)) {
+			return nil, false
+		}
+		if bytes.IndexByte(folded, '\r') == -1 && bytes.IndexByte(folded, 0x1b) == -1 {
+			return folded, true
+		}
+		if out, ok := collapseProgressText(folded); ok {
+			return out, true
+		}
+		if bytes.IndexByte(folded, '\r') == -1 {
+			if plain, ok := stripColour(folded); ok {
+				return plain, true
+			}
+		}
+		return nil, false
+	}
 	if bytes.IndexByte(input, 0x1b) != -1 {
 		plain, ok := stripColour(input)
 		if !ok {
