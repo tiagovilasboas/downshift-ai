@@ -23,7 +23,7 @@ dotnet_build	1	468	360
 dotnet_test	1	333	111
 du_sizes	3	5425	1750
 ecs	1	277	85
-env_list	1	1249	947
+env_list	1	1249	954
 eslint	5	19763	15205
 file_read	1	11594	2422
 flutter_test	5	6624	558
@@ -43,13 +43,13 @@ git_stash	1	192	184
 git_status	8	1945	832
 glab	2	1673	1574
 go_build	2	632	515
-go_test	14	14580	7053
+go_test	13	13425	6079
 golangci_lint	5	6758	6157
 gradle	4	1875	840
 grep_counts	1	226	123
 grep_rows	1	1920	1307
 gt_log	1	438	430
-http_fetch	3	43931	3357
+http_fetch	3	43931	3526
 jest	2	459	226
 json_prune	1	17034	6078
 karma	1	905	155
@@ -93,6 +93,6 @@ unified_diff	2	951	949
 vite_build	1	3910	758
 vitest	4	3624	967
 wget_download	3	6084	825
-@lossless	132	237005	101263
-@lossy	71	216479	91407
-@total	203	453484	192670
+@lossless	131	235850	100289
+@lossy	71	216479	91583
+@total	202	452329	191872

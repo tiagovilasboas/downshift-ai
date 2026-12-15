@@ -23,3 +23,4 @@ Enumerating objects: 9, done.
 Writing objects:  50% (2/4)Writing objects: 100% (4/4), 1.21 KiB | 1.21 MiB/s, done.
 To github.com:acme/widget.git
    1a2b3c4..5d6e7f8  feature/cache -> feature/cache
+remote: error: GH006: Protected branch update failed for refs/heads/feature/cache.
