@@ -85,3 +85,39 @@ func TestGitDiffAndShow_NoGainPassesThroughRaw(t *testing.T) {
 		})
 	}
 }
+
+func TestGitPatchLogCommitMessageDanger(t *testing.T) {
+	hunk := "diff --git a/a.go b/a.go\nindex 111..222 100644\n--- a/a.go\n+++ b/a.go\n@@ -1,10 +1,11 @@ func handleError()\n" +
+		strings.Repeat(" context line\n", 8) +
+		"+\treturn fmt.Errorf(\"failed: %w\", err)\n-\tpanic(\"boom\")\n context\n context\n"
+	commit := func(sha, msg string) string {
+		return "commit " + sha + "\nAuthor: A <a@b.c>\nDate:   Mon Dec 14 10:00:00 2026 +0000\n\n" + msg + "\n\n"
+	}
+	one, two := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	cases := []struct {
+		name    string
+		in      string
+		exit    int
+		applied bool
+	}{
+		{"danger in later commit message", commit(one, "    add feature") + hunk + commit(two, "    fix failing test\n    handle error paths") + hunk, 0, true},
+		{"danger in hunk content only", commit(one, "    add feature") + hunk + commit(two, "    other") + hunk, 0, true},
+		{"nonzero exit stays raw", commit(one, "    add feature") + hunk + commit(two, "    fix failing test") + hunk, 1, false},
+		{"danger on stray line stays raw", commit(one, "    add feature") + hunk + commit(two, "    other") + hunk + "fatal: bad object\n", 0, false},
+		{"danger on commit line stays raw", commit(one, "    add feature") + hunk + "commit " + two + " (HEAD -> failing)\nAuthor: A <a@b.c>\nDate:   Mon Dec 14 10:00:00 2026 +0000\n\n    other\n\n" + hunk, 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r := compressor.CompressExit([]byte(tc.in), compressor.ModeSafe, tc.exit)
+			if r.Applied != tc.applied {
+				t.Fatalf("applied=%v reason=%s", r.Applied, r.Reason)
+			}
+			if tc.applied && !strings.Contains(string(r.Output), "fix failing test") && strings.Contains(tc.in, "fix failing test") {
+				t.Fatalf("commit message dropped: %q", r.Output)
+			}
+			if !tc.applied && string(r.Output) != tc.in {
+				t.Fatal("raw changed")
+			}
+		})
+	}
+}

@@ -11,9 +11,9 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 )
 
-// ReadThreshold is the minimum Read result size (64 KiB) before middle-range
+// ReadThreshold is the minimum Read result size (32 KiB) before middle-range
 // compaction triggers. Smaller reads stay whole.
-const ReadThreshold = 64 << 10
+const ReadThreshold = 32 << 10
 
 // readHeadBudget and readTailBudget bound the verbatim head and tail slices
 // kept from a large Read result (~16 KiB total).

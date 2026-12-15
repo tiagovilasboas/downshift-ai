@@ -74,11 +74,11 @@ func CompressExitExpected(input []byte, mode Mode, exitCode int, expected ...For
 	// always the original bytes.
 	text, reason := screenText(input)
 	collapsed := false
-	if reason == "carriage_return_preserved" {
+	if reason == "carriage_return_preserved" || reason == "terminal_escape_preserved" {
 		// Progress frames collapse only when a terminal would show the same
 		// text (progress.go); otherwise the bytes stay raw.
-		if text, collapsed = collapseProgressText(input); collapsed {
-			reason = ""
+		if folded, ok := collapseProgressText(input); ok {
+			text, collapsed, reason = folded, true, ""
 		}
 	}
 	if reason != "" {

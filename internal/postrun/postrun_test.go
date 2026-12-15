@@ -81,9 +81,9 @@ func TestCompact_HintCarriesSession(t *testing.T) {
 }
 
 func TestCompact_ReadThreshold(t *testing.T) {
-	small := hookport.ToolOutput{Category: core.CategoryRead, Content: bigLog(), HasContent: true}
+	small := hookport.ToolOutput{Category: core.CategoryRead, Content: strings.Repeat("line of exact content\n", 1000), HasContent: true}
 	if res := Compact(allCaps, small, Options{Keep: keepOK, Balanced: true}); !res.Considered || res.Replaced || res.Output.Content != small.Content {
-		t.Errorf("Read under 64 KiB was modified: considered=%v replaced=%v", res.Considered, res.Replaced)
+		t.Errorf("Read under 32 KiB was modified: considered=%v replaced=%v", res.Considered, res.Replaced)
 	}
 
 	var b strings.Builder

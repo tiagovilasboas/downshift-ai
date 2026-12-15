@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A Read result is cut from 32 KiB, not 64 KiB. The raw text is stored in CCR first, the 8 KiB head and tail stay verbatim, and a read-back is netted as before.
+- Git object progress (`Counting`, `Compressing`, `Writing`, `Receiving objects`, `Resolving deltas`, with or without the `remote: ` prefix and the sideband erase-line) folds to its last frame, so a pushing run over a terminal-style stream compacts. Any other line, a danger word or a nonzero exit keeps the raw output.
+- A patch log (`git log -p`, or a show of several commits) no longer stays raw because a danger word sits in a later commit's message. On 160 real outputs from this repository, 40 were refused for that reason and none now are. A danger word on the commit line, a header or any stray line, and a nonzero exit, still keep the raw output.
+
 ### Fixed
 
 - A `downshift compact --harness=<name>` run (the form the steering setup writes for Codex, Cursor, KiroCrew and other harnesses whose hooks cannot rewrite the shell) takes the session that harness exports in its declared session variable. Its savings now count for that harness and session in `report` and `session`, the same session its installed steering is charged to; before, they landed under "direct calls, no session" and `session` showed none of them.
