@@ -88,6 +88,9 @@ func appendLabeledRow(entry, scope, part, harness, session string, n int) error 
 	ev := execwrap.AddedEvent(entry, harness, session, n, now)
 	ev.Scope, ev.Part = scope, part
 	ev.Client = envClient()
+	if session != "" {
+		ev.Model = execSessionModel(harness, session)
+	}
 	ev.Writer = writerVersion()
 	if err := execwrap.Append(path, ev); err != nil {
 		execwrap.RecordLedgerFailure(now)

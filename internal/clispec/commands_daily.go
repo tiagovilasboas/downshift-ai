@@ -19,6 +19,7 @@ var dailyCommands = []Command{
 	{Name: "export", Summary: "Counts and token totals an outside operator can share", Flags: f("--days")},
 	{Name: "session", Summary: "This session's subagents as a tree (every harness)", Flags: f("--tree", "--why", "--pause", "--resume", "--session", "--json", "--panel", "--no-report", "--brief")},
 	{Name: "watch", Summary: "Live session tree, redrawn every interval", Flags: f("--session", "--interval", "--once")},
+	{Name: "panel", Summary: "The agents band and pane for a harness with no mod API (Codex)", Flags: f("--harness", "--session", "--bar", "--json", "--stream", "--all", "--details", "--once", "--interval")},
 	{Name: "tools", Summary: "Deny the built-in tools no recent session called, after a yes (diff, backup)", Flags: f("--scope", "--harness", "--dry-run", "--yes|-y", "--json")},
 	{Name: "config", Summary: "Every effective setting with its value and source", Flags: f("--json")},
 	{Name: "enable", Summary: "Print shell aliases for transparent compaction"},

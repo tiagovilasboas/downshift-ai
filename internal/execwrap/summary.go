@@ -3,9 +3,7 @@
 
 package execwrap
 
-import (
-	"encoding/json"
-)
+import "slices"
 
 // Summary totals the exec log. SavedBytes is measured; EstimatedTokensSaved
 // is SavedBytes / BytesPerToken and is an estimate.
@@ -214,22 +212,14 @@ func Summarize(path string) (Summary, error) { return SummarizeSession(path, "")
 
 // SummarizeSession totals only the records of one hashed session; an empty
 // session totals the whole log. Records written before the session field
-// existed belong to no session. Retrievals are matched to the runs in scope by
-// CCR id, and a read that carries a session only to that session's runs, so a
-// session counts only what was read back from its own runs.
+// existed belong to no session. Match read-backs before filtering so
+// sessions sharing one id cannot each claim the entire unscoped read.
 func SummarizeSession(path, session string) (Summary, error) {
-	var evs []Event
-	err := scanLog(path, func(line []byte) {
-		var ev Event
-		if json.Unmarshal(line, &ev) != nil {
-			return
-		}
-		if session != "" && ev.Session != session {
-			return
-		}
-		evs = append(evs, ev)
-	})
-	return SummarizeEvents(applyLogged(evs, path)), err
+	evs, err := ReadEvents(path)
+	if session != "" {
+		evs = slices.DeleteFunc(evs, func(ev Event) bool { return ev.Session != session })
+	}
+	return SummarizeEvents(evs), err
 }
 
 // SummarizeEvents totals already-read records. It is the one place the

@@ -112,8 +112,8 @@ type Event struct {
 	// KeptIDs holds any secondary CCR ids stored by the same run.
 	Kept    string   `json:"kept,omitempty"`
 	KeptIDs []string `json:"kept_ids,omitempty"`
-	// ToolUse is the hashed harness tool-call id of a post-run row, the join key
-	// of a row that kept no CCR id. An opaque id, never content.
+	// ToolUse is the hashed tool-call id for direct shell grouping and
+	// for matching post-run rows without CCR ids. An opaque id, never content.
 	ToolUse string `json:"tool_use,omitempty"`
 	// RetrievedBytes is filled when the log is read, never written: the bytes
 	// that retrievals of Kept pulled back into context, matched to this run.
@@ -155,6 +155,11 @@ type Event struct {
 	// an argument, path or environment assignment. Empty on rows of other tools
 	// and on rows written before it existed.
 	Program string `json:"p,omitempty"`
+
+	// GhJSON is GhJSONUse of the command (GhJSONRaw, GhJSONFiltered): whether a
+	// `gh ... --json` result reached the model whole. Empty for any other
+	// command and on rows written before it. A code, never text.
+	GhJSON string `json:"gh_json,omitempty"`
 
 	// Writer is the Downshift version that wrote the row (release builds
 	// only; empty for a dev build). A report compares it with its own version
@@ -226,36 +231,6 @@ func EventFrom(r Result, now time.Time) Event {
 
 		PassthroughDetail: r.PassthroughDetail,
 	}
-}
-
-func uniqueIDs(ids []string, exclude string) []string {
-	if len(ids) == 0 {
-		return nil
-	}
-	seen := map[string]bool{exclude: true}
-	var out []string
-	for _, id := range ids {
-		if id != "" && !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
-// eventKeptIDs returns every unique non-empty CCR id on ev (Kept followed by KeptIDs).
-func eventKeptIDs(ev Event) []string {
-	if len(ev.KeptIDs) == 0 {
-		if ev.Kept == "" {
-			return nil
-		}
-		return []string{ev.Kept}
-	}
-	out := make([]string, 0, 1+len(ev.KeptIDs))
-	if ev.Kept != "" {
-		out = append(out, ev.Kept)
-	}
-	return append(out, uniqueIDs(ev.KeptIDs, ev.Kept)...)
 }
 
 // EventsPath is exec-events.jsonl in the state directory.

@@ -29,6 +29,9 @@ type Handler func(ctx context.Context, args json.RawMessage) (Result, error)
 type Result struct {
 	Text    string
 	IsError bool
+	// cutBytes is the delivered worker text already counted by the cut row.
+	// It stays local to the handler and WithAdded.
+	cutBytes int
 }
 
 // Tool is one callable offered to the orchestrator.

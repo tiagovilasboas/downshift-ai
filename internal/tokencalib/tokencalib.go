@@ -34,6 +34,7 @@ const (
 // mark anything else that reached the model in between; such a step is not
 // clean and never votes.
 type Step struct {
+	Model      string
 	ToolBytes  int64
 	Tokens     int64
 	UserText   bool
@@ -58,6 +59,7 @@ func (s Step) Usable() bool {
 // reads the cache at (set when it is loaded, never stored): with it, Label
 // and View carry the ratio's age and whether it is stale.
 type Calibration struct {
+	Profiles      *Profiles `json:"profiles,omitempty"`
 	BytesPerToken float64   `json:"bytes_per_token"`
 	Steps         int       `json:"steps"`
 	Sessions      int       `json:"sessions,omitempty"`
@@ -131,6 +133,9 @@ func (c Calibration) Tokens(n int64) int64 {
 // bytes/token on 412 of your steps" or "estimate: saved bytes / 4, not
 // calibrated".
 func (c Calibration) Label() string {
+	if c.Profiles != nil {
+		return "estimate by harness and model; fallback 4 bytes/token"
+	}
 	if c.Calibrated() {
 		return fmt.Sprintf("calibrated: %.1f bytes/token on %d of your steps%s", c.BytesPerToken, c.Steps, c.agePhrase())
 	}

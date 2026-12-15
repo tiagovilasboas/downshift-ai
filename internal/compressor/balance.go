@@ -92,7 +92,10 @@ func balanceCut(l string) string {
 	for n > 0 && !utf8.RuneStart(l[n]) {
 		n-- // never split a multi-byte character
 	}
-	if len(l) > balanceLineCells+balanceLineTail && reKeepLine.MatchString(l) {
+	if reKeepLine.MatchString(l) {
+		if len(l) <= balanceLineCells+balanceLineTail {
+			return l
+		}
 		m := len(l) - balanceLineTail
 		for m < len(l) && !utf8.RuneStart(l[m]) {
 			m++
@@ -205,17 +208,10 @@ func balanceLog(lines []string, lim BalanceLimits) []string {
 		out = append(out, balanceCut(l))
 	}
 	mid := lines[lim.LogHead : len(lines)-lim.LogTail]
-	kept, gap, after := 0, 0, 0
-	goLoc := goFailLocations(mid)
+	kept, gap := 0, 0
+	keep := balanceFailureLines(lines)[lim.LogHead:]
 	for i, l := range mid {
-		failure := reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l) || goLoc[i]
-		if failure {
-			after = balanceLogAfter
-		} else if after > 0 {
-			after-- // the lines right after a failure: its assertion, its location
-			failure = true
-		}
-		if kept < balanceLogKeep && failure {
+		if kept < balanceLogKeep && keep[i] {
 			if gap > 0 {
 				out = append(out, fmt.Sprintf("… %d lines cut (downshift retrieve)", gap))
 				gap = 0
@@ -233,4 +229,22 @@ func balanceLog(lines []string, lim BalanceLimits) []string {
 		out = append(out, balanceCut(l))
 	}
 	return out
+}
+
+// balanceFailureLines classifies the whole log before slicing it. A failure
+// at the end of the head can have its assertion in the middle, and a Go
+// failure in the tail can have its location immediately above it.
+func balanceFailureLines(lines []string) []bool {
+	keep := goFailLocations(lines)
+	after := 0
+	for i, l := range lines {
+		if keep[i] || reKeepLine.MatchString(l) && !reBalanceScaffold.MatchString(l) {
+			after = balanceLogAfter
+			keep[i] = true
+		} else if after > 0 {
+			after--
+			keep[i] = true
+		}
+	}
+	return keep
 }

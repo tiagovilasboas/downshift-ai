@@ -48,6 +48,7 @@ var detailLabel = map[string]string{
 	"no_final_newline": "output has no final newline",
 	"unknown_shape":    "no known line shape",
 	"no_compressor":    "family has no compressor",
+	"table":            "table shown whole",
 	"compressor_panic": "compressor failed, output kept",
 	"anti_loop_bypass": "repeated failure in session; raw output kept to break loop",
 }

@@ -136,6 +136,9 @@ func compactCaptured(argv []string, family Family, data []byte, exitCode int, ke
 	work, lossless := data, false
 	if family == FamilyNone {
 		work, lossless = compressor.LosslessText(data)
+		if exitCode == 0 && balanced && !shapes.SearchLed && compressor.IsDelimitedTable(work) {
+			return capturedTable(data, work, lossless, captureKept(keep, &kept, session), &kept)
+		}
 		if grouped, ok := shapes.rewriteStored(work, balanced, captureKept(keep, &kept, session)); ok {
 			work, lossless = grouped, true
 			if shapes.Limited {

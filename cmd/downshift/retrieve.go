@@ -82,8 +82,12 @@ func retrieveRun(id, session string, q ccr.Query, stdout, stderr io.Writer) int 
 	if err != nil {
 		return retrieveUsage(stderr, err.Error())
 	}
-	_, _ = stdout.Write(out)
-	execwrap.RecordRetrievalMeta(id, session, len(out), execwrap.RetrievalMeta{Tool: "cli"}, time.Now())
+	n, err := stdout.Write(out)
+	execwrap.RecordRetrievalMeta(id, session, n, execwrap.RetrievalMeta{Tool: "cli"}, time.Now())
+	if err != nil || n != len(out) {
+		fmt.Fprintln(stderr, "downshift retrieve: could not write the complete output")
+		return 1
+	}
 	return 0
 }
 

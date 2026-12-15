@@ -42,6 +42,9 @@ type Ranked struct {
 	// catalog does not list the id (or an alias) itself, so the tier is
 	// inherited. The harness may offer a newer or an older version.
 	FamilyOnly []FamilyMatch `json:"family_only,omitempty"`
+	// Inherited had no catalog row and took the tier of a model they succeed
+	// (see inherit.go). Their metadata carries that tier for the hooks.
+	Inherited []Inheritance `json:"inherited,omitempty"`
 }
 
 // FamilyMatch records a discovered id that inherited its tier from a catalog family.
@@ -59,16 +62,25 @@ type candidate struct {
 }
 
 // Order ranks discovered models with catalog metadata. It never parses a
-// model name to decide capability: tier comes from the catalog, and "newest"
-// comes from the provider's created_at, falling back to comparing the numbers
-// inside the ids only to break a tie within one family.
+// model name to decide capability: tier comes from a catalog row (the
+// model's own, or the one it succeeds, see inherit.go), and "newest" comes
+// from the provider's created_at, falling back to comparing the numbers
+// inside the ids only to break a tie within one line.
 func Order(harness string, models []Model, cat Catalog) Ranked {
 	var r Ranked
 	groups := map[string][]candidate{}
 	var groupOrder []string
 	for _, m := range models {
-		r.Metadata = append(r.Metadata, core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness})
+		meta := core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness}
 		e, ok := rankEntry(harness, m, cat)
+		if !ok {
+			var inh Inheritance
+			if e, inh, ok = inheritEntry(harness, m, cat); ok {
+				r.Inherited = append(r.Inherited, inh)
+				meta.Tier = strings.ToLower(e.Tier)
+			}
+		}
+		r.Metadata = append(r.Metadata, meta)
 		if !ok {
 			r.Unranked = append(r.Unranked, m.ID)
 			continue
@@ -77,13 +89,10 @@ func Order(harness string, models []Model, cat Catalog) Ranked {
 			r.Unranked = append(r.Unranked, m.ID)
 			continue
 		}
-		if m.Tier == "" && !m.Gateway && cat != nil && !cat.IsExactID(harness, m.ID) {
+		if m.Tier == "" && meta.Tier == "" && !m.Gateway && cat != nil && !cat.IsExactID(harness, m.ID) {
 			r.FamilyOnly = append(r.FamilyOnly, FamilyMatch{ID: m.ID, CatalogID: e.ID})
 		}
-		key := strings.ToLower(e.Family) + "|" + strings.ToLower(e.Effort)
-		if e.Family == "" {
-			key = "id:" + e.ID
-		}
+		key := groupKey(m, e)
 		if _, seen := groups[key]; !seen {
 			groupOrder = append(groupOrder, key)
 		}

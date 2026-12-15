@@ -70,7 +70,7 @@ func TestReportUsesCalibratedRatio(t *testing.T) {
 // session's Compactor block with it.
 func TestPanelTokenRatio(t *testing.T) {
 	endEnv(t)
-	ev := execwrap.Event{TS: time.Now().UTC().Format(time.RFC3339), Session: "h1", Entry: "hook", RawBytes: 4100, EmittedBytes: 100, Compacted: true}
+	ev := execwrap.Event{TS: time.Now().UTC().Format(time.RFC3339), Session: "h1", Harness: "claude-code", Entry: "hook", RawBytes: 4100, EmittedBytes: 100, Compacted: true}
 	out := panelWithReport(readout.PanelView{}, "h1", nil, []execwrap.Event{ev})
 	if out.TokenRatio.Calibrated || out.TokenRatio.BytesPerToken != 4 || out.Compactor == nil ||
 		out.Compactor.TokenEstimate != "estimate: saved bytes / 4, not calibrated" || out.TokensSavedEstimate != 1000 {

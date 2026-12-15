@@ -176,6 +176,11 @@ downshift stats [flags]
 - `--export` — Print a pasteable JSON summary without prompts
 - `--recalibrate` — Measure bytes per token on your recent session logs now and cache it (see `token ratio` under `downshift doctor`), then print the stats
 
+The `File reads` line counts reads through the shell (`cat`, `sed`, `head`, `tail`, `bat`) against the
+harness's own read tool, for harnesses whose read tool is logged. It also counts the GitHub CLI calls whose
+JSON result was printed whole: no jq or template option, no pipe into a program, no file. Direct runs are not
+counted, and a `gh` named through a shell variable is not seen.
+
 ### `downshift accept`
 
 Record whether the developer kept the code that subagents delivered.
@@ -379,6 +384,22 @@ downshift watch
 
 Press `q` to quit.
 
+### `downshift panel`
+
+The band and pane of the Claude Code `downshift-agents` mod for Codex, which
+has no mod API: the same figures, rules and copy. It reads the conversation's
+subagents and plan from Codex's own rollouts (`$CODEX_HOME/sessions`), never
+message text.
+
+```bash
+downshift panel
+```
+
+`--bar` prints the band only, `--all` lists every agent, `--details` expands,
+`--once` prints one frame, `--json` prints the view as JSON and `--stream`
+answers one JSON view per line on stdin. On macOS the menu bar band and the
+floating pane beside Codex are `mods/codex-monitor`.
+
 ---
 
 ## Output Compaction
@@ -478,6 +499,13 @@ transcript does not show its result. `verified_pct` is verified over edit turns.
 The same line gives the median and 90th percentile of lines added to code files per edit turn (`lines_added_p50`,
 `lines_added_p90`): an `Edit` counts the lines of its new text that its old text did not have, a `Write` or
 `NotebookEdit` all of its lines, a Codex patch its `+` lines.
+
+With Claude Code's [advisor](https://code.claude.com/docs/en/advisor.md) on, it also counts the main model's calls
+to the advisor model (`advisor` in `--json`: calls, input, cached and output tokens, and the split by advisor model).
+The provider reports these calls apart from the message's own usage (in `usage.iterations[]`, type
+`advisor_message`), so the message totals leave them out; each call re-reads the conversation at the advisor
+model's rate. A response is counted once even when its lines repeat or a resumed session copies it, and
+subagent transcripts are included. Codex has no advisor. The section is printed only when a call was found.
 
 ### `downshift enable`
 

@@ -1,0 +1,183 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package codex
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"io"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
+)
+
+// scanned is what the panel needs from one rollout: the last turn's model and
+// effort, its lifecycle, and the latest plan. Message and tool text is never kept.
+type scanned struct {
+	model, effort string
+	status        string
+	start, finish time.Time
+	touched       time.Time
+	plan          []agentpanel.Task
+}
+
+// scanCache lets a long-lived reader (`downshift panel --stream`) read only
+// what a rollout gained since the last refresh.
+var (
+	scanMu    sync.Mutex
+	scanCache = map[string]scanEntry{}
+)
+
+type scanEntry struct {
+	offset int64
+	state  scanned
+}
+
+// scan reads path from where the cache left it. A file that shrank or was
+// replaced is read again from the start.
+func scan(path string) scanned {
+	st, err := os.Stat(path)
+	if err != nil {
+		return scanned{}
+	}
+	scanMu.Lock()
+	entry, ok := scanCache[path]
+	scanMu.Unlock()
+	if !ok || st.Size() < entry.offset {
+		entry = scanEntry{}
+	}
+	if st.Size() > entry.offset {
+		entry = readFrom(path, entry)
+		scanMu.Lock()
+		scanCache[path] = entry
+		scanMu.Unlock()
+	}
+	entry.state.touched = st.ModTime()
+	return entry.state
+}
+
+var lifecycleMarks = [][]byte{
+	[]byte(`"turn_context"`), []byte(`"task_started"`), []byte(`"task_complete"`),
+	[]byte(`"turn_aborted"`), []byte(`"task_failed"`), []byte(`"update_plan"`),
+}
+
+func readFrom(path string, entry scanEntry) scanEntry {
+	f, err := os.Open(path)
+	if err != nil {
+		return entry
+	}
+	defer f.Close()
+	if _, err := f.Seek(entry.offset, io.SeekStart); err != nil {
+		return entry
+	}
+	r := bufio.NewReaderSize(f, 64<<10)
+	for {
+		line, n, err := readLine(r)
+		if err != nil {
+			return entry // an unfinished last line is read again next time
+		}
+		entry.offset += int64(n)
+		if line == nil || !hasAny(line, lifecycleMarks) {
+			continue
+		}
+		apply(&entry.state, line)
+	}
+}
+
+// readLine returns one whole line and its length with the newline. A line
+// over maxLineScan is consumed and counted but not held: line is nil.
+func readLine(r *bufio.Reader) ([]byte, int, error) {
+	var buf []byte
+	n := 0
+	for {
+		chunk, err := r.ReadSlice('\n')
+		if err != nil && err != bufio.ErrBufferFull {
+			return nil, 0, err
+		}
+		n += len(chunk)
+		if n <= maxLineScan {
+			buf = append(buf, chunk...)
+		} else {
+			buf = nil
+		}
+		if err == nil {
+			return buf, n, nil
+		}
+	}
+}
+
+func hasAny(line []byte, marks [][]byte) bool {
+	for _, m := range marks {
+		if bytes.Contains(line, m) {
+			return true
+		}
+	}
+	return false
+}
+
+func apply(s *scanned, line []byte) {
+	var rec struct {
+		Timestamp string `json:"timestamp"`
+		Type      string `json:"type"`
+		Payload   struct {
+			Type      string `json:"type"`
+			Name      string `json:"name"`
+			Arguments string `json:"arguments"`
+			Model     string `json:"model"`
+			Effort    string `json:"effort"`
+		} `json:"payload"`
+	}
+	if json.Unmarshal(line, &rec) != nil {
+		return
+	}
+	at, _ := time.Parse(time.RFC3339Nano, rec.Timestamp)
+	p := rec.Payload
+	switch {
+	case rec.Type == "turn_context":
+		if p.Model != "" {
+			s.model = p.Model
+		}
+		if p.Effort != "" {
+			s.effort = p.Effort
+		}
+	case rec.Type == "event_msg" && lifecycle[p.Type] != "":
+		s.status = lifecycle[p.Type]
+		if s.status == agentpanel.Running {
+			s.start, s.finish = at, time.Time{}
+		} else {
+			s.finish = at
+		}
+	case p.Type == "function_call" && p.Name == "update_plan":
+		if plan, ok := planOf(p.Arguments); ok {
+			s.plan = plan
+		}
+	}
+}
+
+// planOf reads update_plan's arguments: steps with a known status only,
+// printable text cut to 80 characters.
+func planOf(args string) ([]agentpanel.Task, bool) {
+	var a struct {
+		Plan []struct {
+			Step   string `json:"step"`
+			Status string `json:"status"`
+		} `json:"plan"`
+	}
+	if json.Unmarshal([]byte(args), &a) != nil {
+		return nil, false
+	}
+	out := make([]agentpanel.Task, 0, len(a.Plan))
+	for _, st := range a.Plan {
+		status, ok := planStatus[st.Status]
+		label := agentpanel.Clean(st.Step, 80)
+		if !ok || label == "" {
+			continue
+		}
+		out = append(out, agentpanel.Task{Label: label, Status: status})
+	}
+	return out, true
+}

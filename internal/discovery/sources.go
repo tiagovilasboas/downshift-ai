@@ -17,7 +17,8 @@ const maxOutput = 4 << 20
 
 // CodexCache reads the model list Codex keeps for the signed-in account
 // (~/.codex/models_cache.json). Only entries Codex itself shows in its picker
-// (visibility "list") are reported.
+// (visibility "list") are reported; a hidden entry's "upgrade" still tells
+// which listed model replaces it.
 type CodexCache struct{ Path string }
 
 func (CodexCache) Harness() string { return "codex" }
@@ -49,17 +50,28 @@ func parseCodexCache(data []byte) ([]Model, error) {
 			Efforts    []struct {
 				Effort string `json:"effort"`
 			} `json:"supported_reasoning_levels"`
+			Upgrade *struct {
+				Model string `json:"model"`
+			} `json:"upgrade"`
 		} `json:"models"`
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, fmt.Errorf("codex cache: %w", err)
+	}
+	// A hidden model still names its successor ("upgrade"), so read it from
+	// every entry before keeping only the listed ones.
+	replaces := map[string][]string{}
+	for _, m := range f.Models {
+		if m.Upgrade != nil && m.Slug != "" && m.Upgrade.Model != "" && m.Upgrade.Model != m.Slug {
+			replaces[m.Upgrade.Model] = append(replaces[m.Upgrade.Model], m.Slug)
+		}
 	}
 	var out []Model
 	for _, m := range f.Models {
 		if m.Slug == "" || m.Visibility != "list" {
 			continue
 		}
-		model := Model{ID: m.Slug, Display: m.Display, Tier: m.Tier}
+		model := Model{ID: m.Slug, Display: m.Display, Tier: m.Tier, Replaces: replaces[m.Slug]}
 		for _, level := range m.Efforts {
 			if level.Effort != "" {
 				model.Efforts = append(model.Efforts, level.Effort)

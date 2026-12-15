@@ -172,6 +172,7 @@ func scanFile(path string, parse parser, turns turnParser, cutoff time.Time, t *
 		buf = line[:0]
 		if !over && len(line) > 0 {
 			tt.feed(turns, line)
+			t.feedAdvisor(line, cutoff)
 			ev, ok := parse(line)
 			ts := ev.at
 			if !ok {

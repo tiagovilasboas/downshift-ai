@@ -191,7 +191,7 @@ func paneNames(rows []paneRow) map[string]bool {
 	return have
 }
 
-func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
+func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope, estimate string) {
 	fmt.Fprintf(w, "COMPACTION SAVINGS PER HARNESS (%s; tokens kept out of the context, one row per harness; the COMPACTOR line below adds every row, direct runs included)\n", scope.Label())
 	if len(rows) == 0 {
 		fmt.Fprintln(w, "   No compaction events in this window.")
@@ -217,7 +217,7 @@ func printSummaryText(w io.Writer, rows []paneRow, scope accounting.Scope) {
 			fmt.Fprintf(w, "      %s\n", s.Baseline)
 		}
 	}
-	fmt.Fprintf(w, "   %s\n", summaryNote(scope.Calibration.Label()))
+	fmt.Fprintf(w, "   %s\n", summaryNote(estimate))
 	if rest := harnessesWithoutEvents(paneNames(rows)); len(rest) > 0 {
 		fmt.Fprintf(w, "   no hook events: %s\n", strings.Join(rest, ", "))
 	}

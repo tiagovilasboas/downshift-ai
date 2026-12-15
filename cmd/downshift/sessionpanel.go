@@ -116,13 +116,17 @@ type panelNoReport struct {
 // id), since the pane sits beside one session. `downshift report` keeps every
 // session and harness.
 type compactorPanel struct {
-	Scope                string `json:"scope"`
-	Commands             int64  `json:"commands"`
-	Compacted            int64  `json:"compacted"`
-	RawBytes             int64  `json:"raw_bytes"`
-	SavedBytes           int64  `json:"saved_bytes"`
-	EstimatedTokensSaved int64  `json:"estimated_tokens_saved"`
-	TokenEstimate        string `json:"token_estimate"`
+	ByModel              []accounting.ModelNet `json:"by_model,omitempty"`
+	AddedBytes           int64                 `json:"added_bytes"`
+	RetrievedBytes       int64                 `json:"retrieved_bytes"`
+	GrossCutBytes        int64                 `json:"gross_cut_bytes"`
+	Scope                string                `json:"scope"`
+	Commands             int64                 `json:"commands"`
+	Compacted            int64                 `json:"compacted"`
+	RawBytes             int64                 `json:"raw_bytes"`
+	SavedBytes           int64                 `json:"saved_bytes"`
+	EstimatedTokensSaved int64                 `json:"estimated_tokens_saved"`
+	TokenEstimate        string                `json:"token_estimate"`
 	// SavedBytes is measured against what the harness shows by default;
 	// UncappedSavedBytes is the same net against the whole raw output, and
 	// Baseline the phrase that names the limit ("" when none is known).
@@ -220,12 +224,13 @@ func panelWithReport(v readout.PanelView, hash string, events []telemetry.Event,
 	}
 	c := sessionNums.Compactor
 	direct := nums.Direct
-	if c.Commands == 0 && direct.Commands == 0 {
+	out.TokenRatio = sessionNums.Ledger.TokenRatio
+	if c.Commands == 0 && direct.Commands == 0 && c.AddedBytes == 0 {
 		return out
 	}
-	out.Compactor = &compactorPanel{
+	out.Compactor = &compactorPanel{ByModel: c.ByModel, AddedBytes: c.AddedBytes, RetrievedBytes: c.RetrievedBytes, GrossCutBytes: c.GrossCutBytes,
 		Scope: session.Label(), Commands: c.Commands, Compacted: c.Compacted, RawBytes: c.RawBytes,
-		SavedBytes: c.SavedBytes, EstimatedTokensSaved: c.Tokens, TokenEstimate: cal.Label(),
+		SavedBytes: c.SavedBytes, EstimatedTokensSaved: c.Tokens, TokenEstimate: sessionNums.Ledger.CompactorEstimate,
 		UncappedSavedBytes: c.UncappedSavedBytes, Baseline: accounting.BaselineText(c),
 		Families: sessionFamilies(execEvents, session),
 	}

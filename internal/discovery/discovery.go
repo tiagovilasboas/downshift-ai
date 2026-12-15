@@ -34,6 +34,10 @@ type Model struct {
 	// harness id). It is ranked only through an allowlist row, never by
 	// stripping the vendor prefix.
 	Gateway bool `json:"gateway,omitempty"`
+	// Replaces lists ids the harness says this model succeeds (Codex's
+	// "upgrade" field on the older model). A model with no catalog row takes
+	// the tier of the first one the catalog ranks (inherit.go).
+	Replaces []string `json:"replaces,omitempty"`
 }
 
 // Source reports the models one harness offers to the current account.

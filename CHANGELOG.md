@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `models discover` routes models the harness offers before the catalog lists them. A model with no catalog row takes the tier of the model it succeeds: the one the harness says it replaces (Codex's `upgrade`), or an older version of the same id (`gpt-6.2-sol` after `gpt-6.1-sol`). Only the newest version of a line is routed. On a real Codex account the frontier target went from `gpt-6.1-sol` to `gpt-6.2-sol` and the mid tier gained `gpt-6.1-terra`; `explicit_only` rows pass nothing on, so the `astra` line stays out.
+
+## [0.33.18] - 2026-12-15
+
+### Added
+
+- `downshift stats` says how many file reads went through the shell instead of the harness's read tool, and how many `gh --json` results were printed without a filter (`--jq`, `--template`, a pipe into a program or a file). Reads come from rows already logged; the `gh` count starts with rows written by this version, as a fixed code in `exec-events.jsonl`, never command text.
+- `downshift discover` counts Claude Code's advisor calls (`/advisor`): calls and tokens per advisor model, read from `usage.iterations[]` where the provider reports them apart from the message totals. On a real Sonnet session with an Opus advisor, two calls re-read 131k input tokens uncached at Opus's rate, none of them in the message totals.
+- A Claude Code subagent's usage record carries its advisor calls (`advisor`: model, calls, tokens), apart from its own token fields, and the child-end line names them. A real subagent's one Opus advisor call re-read 58k input tokens uncached; the child's cost used to leave it out.
+- The routing view (`report`, `stats`) adds a subagent's advisor calls to its billable tokens, never as tokens below the session model, and weighs them at the advisor's tier on both sides of the quota estimate, so they raise the spend without moving the estimated saving. The report notes the calls under the routing table (`advisor_calls`, `advisor_billable` in JSON).
+
+### Fixed
+
+- `git show REV:path` over the balanced threshold is cut like any other file read. It was cut as a diff, which has no hunk to shorten, so the whole file reached the model. The original stays in CCR.
+- A delimited table (`a|b|c` or tab-separated rows) printed by a command no family covers no longer loses rows from its middle. Up to 16 KiB it is shown whole; a larger one keeps its first rows, a count of the rest and the `downshift retrieve` id. CI logs (`gh run view --log`) are still cut as logs.
+
+## [0.33.17] - 2026-12-15
+
+### Added
+
+- `downshift panel`: the band and pane of the Claude Code `downshift-agents` mod for Codex, which has no mod API, with the same rules and copy (`internal/agentpanel`). The Codex adapter reads the conversation's subagents (parent, depth, role, task name), their start and end, and the latest `update_plan` from Codex's own rollouts, never message text. `--bar`, `--json`, `--stream`, `--all`, `--details`, `--once`. Codex only; the other harnesses are listed in the harness matrix.
+- `mods/codex-monitor`: a macOS app with the band in the menu bar and a floating pane beside the Codex app, drawing `downshift panel --stream`.
+- The Compactor's savings are split by harness and model (`by_model`), and Codex exec rows carry the session model.
+- An o200k token audit gate in CI (`scripts/bench-proof/token_audit.py`, `token-audit.yml`).
+
+### Fixed
+
+- A token calibration applies only to the harness and model it was measured on: a legacy Claude Code calibration no longer scales Codex rows.
+
 ## [0.33.16] - 2026-12-14
 
 ### Added

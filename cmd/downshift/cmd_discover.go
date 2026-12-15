@@ -15,6 +15,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/missedsavings"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 )
 
 // runDiscover scans harness transcripts for commands the compactor would have
@@ -109,6 +110,7 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "non-bash", humanBytes(c.NonBashCompactedBytes), humanBytes(c.NonBashTotalBytes), c.NonBashCoveragePct)
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "total", humanBytes(c.TotalCompactedBytes), humanBytes(c.TotalOutputBytes), c.TotalCoveragePct)
 	renderTurns(w, r)
+	renderAdvisor(w, r)
 	renderCounts(w, "Skipped by reason:", t.SkipReason)
 	renderCounts(w, "Metachar skips by kind:", t.MetacharKind)
 	renderCounts(w, "Skipped by refusal stage:", t.SkipStage)
@@ -134,6 +136,27 @@ func renderTurns(w io.Writer, r missedsavings.Report) {
 		u := h.Turns
 		fmt.Fprintf(w, "  %-12s %d of %d turns: %d verified (%.1f%%), %d failed, %d unchecked, %d unknown; lines added per turn p50 %d, p90 %d\n",
 			h.Harness, u.Edit, u.Total, u.Verified, u.VerifiedPct, u.Failed, u.Unchecked, u.Unknown, u.LinesP50, u.LinesP90)
+	}
+}
+
+// renderAdvisor prints the main model's calls to an advisor model (Claude
+// Code's /advisor): the provider reports them apart from the message's own
+// usage, and each one re-reads the conversation at the advisor's rate.
+func renderAdvisor(w io.Writer, r missedsavings.Report) {
+	if r.Total.Advisor.Calls == 0 {
+		return
+	}
+	fmt.Fprintf(w, "\nAdvisor calls (each re-reads the conversation, billed at the advisor model's rate):\n")
+	for _, h := range r.Harnesses {
+		a := h.Advisor
+		if a.Calls == 0 {
+			continue
+		}
+		fmt.Fprintf(w, "  %-12s %s: %s input (%s cached), %s output tokens\n", h.Harness, plural(a.Calls, "call"),
+			readout.ShortTokens(a.InputTokens+a.CachedTokens), readout.ShortTokens(a.CachedTokens), readout.ShortTokens(a.OutputTokens))
+		for _, m := range a.ByModel {
+			fmt.Fprintf(w, "    %-24s %s, %s input, %s output\n", m.Model, plural(m.Calls, "call"), readout.ShortTokens(m.InputTokens), readout.ShortTokens(m.OutputTokens))
+		}
 	}
 }
 

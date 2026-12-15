@@ -71,6 +71,10 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	agentHash := telemetry.HashSessionID(ce.AgentKey)
 	now := time.Now().UTC()
 	usage := billableUsage(ce)
+	advisor := ce.Advisor
+	if usage == (telemetry.TokenUsage{}) {
+		advisor = nil // advisor calls are priced only beside a billable child
+	}
 	if !needsPrior(ce, usage, sessionHash, callHash, agentHash) {
 		return res // nothing to link or price: do not read the log
 	}
@@ -99,6 +103,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 		}
 		var firstUsage *telemetry.Event
 		var recorded telemetry.TokenUsage
+		var recordedAdvisor []telemetry.AdvisorUsage
 		for i := range prior {
 			ev := &prior[i]
 			if ev.AgentHash != agentHash {
@@ -112,6 +117,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 					firstUsage = ev
 				}
 				recorded = addUsage(recorded, ev.TokenUsageOrZero())
+				recordedAdvisor = telemetry.AddAdvisor(recordedAdvisor, ev.Advisor)
 				continue
 			}
 			if ev.Outcome == telemetry.OutcomeResolved {
@@ -123,7 +129,8 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 			// cumulative, so only the growth is new; an unchanged transcript (a
 			// repeated stop) records nothing.
 			usage = usageGrowth(usage, recorded)
-			if usage == (telemetry.TokenUsage{}) {
+			advisor = telemetry.AdvisorGrowth(advisor, recordedAdvisor)
+			if usage == (telemetry.TokenUsage{}) && len(advisor) == 0 {
 				return res
 			}
 			priced = true
@@ -152,6 +159,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	// The same agent id lets a later stop see this child as already priced, so
 	// a foreground child is neither double counted nor announced twice.
 	ev.AgentHash = agentHash
+	ev.Advisor = advisor
 	ev.Verification = ce.Verification
 	if ce.Effort != "" {
 		ev.FinalEffort = telemetry.EffortOrUnknown(ce.Effort)

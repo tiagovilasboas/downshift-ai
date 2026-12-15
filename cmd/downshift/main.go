@@ -128,6 +128,8 @@ func main() {
 		os.Exit(runCursorTouch(os.Stdin, os.Stdout))
 	case "session":
 		os.Exit(runSession(args[1:], os.Stdout, os.Stderr, catalog))
+	case "panel":
+		os.Exit(runPanel(args[1:], os.Stdin, os.Stdout, os.Stderr))
 	case "watch":
 		os.Exit(runWatch(args[1:], os.Stdout, os.Stderr, catalog))
 	case "eval-outcome":

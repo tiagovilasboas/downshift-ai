@@ -171,7 +171,7 @@ func BuildPeriodsWithRetrievals(events []telemetry.Event, execEvents []execwrap.
 // addCompaction folds the Compactor's runs and net saved bytes into the
 // cells, converting to tokens once per cell so rounding does not accumulate.
 func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Time) bool, cell func(p, h string) *PeriodHarness) {
-	saved := map[[2]string]int64{}
+	saved := map[[2]string]modelBytes{}
 	for _, ev := range execEvents {
 		t, ok := parseStamp(ev.TS)
 		// A row that ran no program counts only for the text Downshift added
@@ -181,19 +181,22 @@ func addCompaction(execEvents []execwrap.Event, o PeriodOptions, in func(time.Ti
 			continue
 		}
 		k := [2]string{o.periodKey(t), execHarness(ev)}
+		if saved[k] == nil {
+			saved[k] = modelBytes{}
+		}
 		c := cell(k[0], k[1])
 		if notRun {
-			saved[k] += ev.NetSavedBytes()
+			saved[k][modelKeyOf(ev)] += ev.NetSavedBytes()
 			continue
 		}
 		c.Commands++
 		if ev.Compacted {
 			c.Compacted++
 		}
-		saved[k] += ev.NetSavedBytes()
+		saved[k][modelKeyOf(ev)] += ev.NetSavedBytes()
 	}
 	for k, b := range saved {
-		cell(k[0], k[1]).CompactionTokens = o.Calibration.Tokens(b)
+		cell(k[0], k[1]).CompactionTokens = b.tokens(o.Calibration)
 	}
 }
 

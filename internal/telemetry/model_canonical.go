@@ -16,6 +16,9 @@ import "strings"
 func canonicalizeModels(ev *Event) {
 	ev.FromModel, ev.RequestedModelRaw = canonicalModel(ev.Harness, ev.FromModel, ev.RequestedModelRaw)
 	ev.ToModel, ev.FinalModelRaw = canonicalModel(ev.Harness, ev.ToModel, ev.FinalModelRaw)
+	for i := range ev.Advisor {
+		ev.Advisor[i].Model, _ = canonicalModel(ev.Harness, ev.Advisor[i].Model, "")
+	}
 }
 
 // canonicalModel returns the catalog id for id and the raw value to keep. raw

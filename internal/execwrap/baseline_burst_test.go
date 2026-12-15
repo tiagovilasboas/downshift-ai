@@ -83,3 +83,42 @@ func TestRetrievedPctUsesBaselineCut(t *testing.T) {
 		t.Errorf("RetrievedPct = %.2f, want 50 (of the gross cut)", s.RetrievedPct)
 	}
 }
+
+func TestBurstSeparatesSessions(t *testing.T) {
+	evs := []Event{directRun("t", 25000, 1000), directRun("t", 25000, 1000), directRun("t", 25000, 1000)}
+	evs[0].Session, evs[1].Session = "a", "b"
+	ApplyOutputCaps(evs, burstCaps)
+	for _, ev := range evs {
+		if ev.Burst != nil || ev.NetSavedBytes() != 24000 {
+			t.Errorf("session %q saved %d, want 24000", ev.Session, ev.NetSavedBytes())
+		}
+	}
+}
+
+func TestBurstPreservesRemainders(t *testing.T) {
+	evs := []Event{directRun("t", 20000, 400), directRun("t", 20000, 400), directRun("t", 20000, 400)}
+	ApplyOutputCaps(evs, burstCaps)
+	var net int64
+	for _, ev := range evs {
+		net += ev.NetSavedBytes()
+	}
+	if net != 800 {
+		t.Errorf("net %d, want 2000 preview minus 1200 shown", net)
+	}
+}
+
+func TestBurstUsesCallBeforeClock(t *testing.T) {
+	evs := []Event{directRun("t", 25000, 1000), directRun("u", 25000, 1000), directRun("t", 25000, 1000), directRun("t", 25000, 1000)}
+	evs[0].ToolUse, evs[1].ToolUse, evs[2].ToolUse = "one", "one", "two"
+	ApplyOutputCaps(evs, burstCaps)
+	for _, ev := range evs[:2] {
+		if ev.Burst == nil || ev.Burst.Runs != 2 || ev.NetSavedBytes() != 0 {
+			t.Fatalf("expected a shared cap across seconds: %+v", ev.Burst)
+		}
+	}
+	for _, ev := range evs[2:] {
+		if ev.Burst != nil || ev.NetSavedBytes() != 24000 {
+			t.Fatalf("independent call shared a cap: %+v", ev.Burst)
+		}
+	}
+}
