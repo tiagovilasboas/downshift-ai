@@ -38,6 +38,8 @@ type Stat struct {
 	// SkipStage splits the metachar and not_allowlisted skips by
 	// execwrap.SkipRefusedStage, the precise refusal.
 	SkipStage map[string]int `json:"skipped_by_stage"`
+	// Turns says how the main session's turns that edited code ended.
+	Turns Turns `json:"turns"`
 }
 
 // Missed is one group of bare, compactible commands: a family plus the first
@@ -133,7 +135,9 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 	for _, t := range tallies {
 		s := t.stat
 		finalizeCoverage(&s.Coverage)
+		s.Turns.VerifiedPct = pct(int64(s.Turns.Verified), int64(s.Turns.Edit))
 		r.Harnesses = append(r.Harnesses, s)
+		r.Total.Turns.addAll(s.Turns)
 		r.Total.Commands += s.Commands
 		r.Total.Wrapped += s.Wrapped
 		r.Total.Bare += s.Bare
@@ -164,6 +168,7 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		}
 	}
 	finalizeCoverage(&r.Total.Coverage)
+	r.Total.Turns.VerifiedPct = pct(int64(r.Total.Turns.Verified), int64(r.Total.Turns.Edit))
 	for _, m := range all {
 		r.Top = append(r.Top, *m)
 	}

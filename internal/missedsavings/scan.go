@@ -55,6 +55,7 @@ type source struct {
 	harness string
 	roots   []string
 	parse   parser
+	turns   turnParser
 }
 
 // sources lists the transcript roots for the harness choice.
@@ -63,8 +64,8 @@ func sources(home string, claudeRoots []string, harness string) ([]source, error
 		claudeRoots = []string{filepath.Join(home, ".claude", "projects")}
 	}
 	all := []source{
-		{HarnessClaudeCode, claudeRoots, parseClaude},
-		{HarnessCodex, []string{filepath.Join(home, ".codex", "sessions")}, parseCodex},
+		{HarnessClaudeCode, claudeRoots, parseClaude, claudeTurns},
+		{HarnessCodex, []string{filepath.Join(home, ".codex", "sessions")}, parseCodex, codexTurns},
 	}
 	if harness == "" || harness == HarnessAll {
 		return all, nil
@@ -124,7 +125,7 @@ func Scan(o Options) (Report, error) {
 					return nil
 				}
 				files++
-				scanFile(p, s.parse, cutoff, t, dd)
+				scanFile(p, s.parse, mainTurns(p, s.turns), cutoff, t, dd)
 				return nil
 			})
 		}
@@ -151,12 +152,15 @@ func lineTime(line []byte) time.Time {
 
 // scanFile streams one transcript. Open and read errors end that file
 // quietly: a transcript being written or removed must not fail the report.
-func scanFile(path string, parse parser, cutoff time.Time, t *tally, dd *dedupState) {
+// turns, when not nil, also follows the main session's turns.
+func scanFile(path string, parse parser, turns turnParser, cutoff time.Time, t *tally, dd *dedupState) {
 	f, err := os.Open(path)
 	if err != nil {
 		return
 	}
 	defer f.Close()
+	tt := newTurnTracker(cutoff)
+	defer tt.flush(&t.stat.Turns)
 	pending := map[string][]Class{}
 	nonBash := map[string]struct{}{}
 	r := bufio.NewReaderSize(f, 64<<10)
@@ -167,6 +171,7 @@ func scanFile(path string, parse parser, cutoff time.Time, t *tally, dd *dedupSt
 		line, over, err := readLine(r, buf, maxLineBytes)
 		buf = line[:0]
 		if !over && len(line) > 0 {
+			tt.feed(turns, line)
 			ev, ok := parse(line)
 			ts := ev.at
 			if !ok {

@@ -108,6 +108,7 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "bash", humanBytes(c.BashCompactedBytes), humanBytes(c.BashTotalBytes), c.BashCoveragePct)
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "non-bash", humanBytes(c.NonBashCompactedBytes), humanBytes(c.NonBashTotalBytes), c.NonBashCoveragePct)
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "total", humanBytes(c.TotalCompactedBytes), humanBytes(c.TotalOutputBytes), c.TotalCoveragePct)
+	renderTurns(w, r)
 	renderCounts(w, "Skipped by reason:", t.SkipReason)
 	renderCounts(w, "Metachar skips by kind:", t.MetacharKind)
 	renderCounts(w, "Skipped by refusal stage:", t.SkipStage)
@@ -120,6 +121,20 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 		fmt.Fprintf(w, "  %2d. %-22s %-12s %5d  %s\n", i+1, m.Family, m.Binary, m.Count, humanBytes(m.Bytes))
 	}
 	fmt.Fprintln(w, "\nRun `downshift enable` or `downshift setup` so these go through the compactor.")
+}
+
+// renderTurns prints how the main session's turns that edited code ended.
+func renderTurns(w io.Writer, r missedsavings.Report) {
+	fmt.Fprintf(w, "\nMain-session turns that edited code (last check after the last edit):\n")
+	if r.Total.Turns.Edit == 0 {
+		fmt.Fprintf(w, "  no turn edited code (%d turns read)\n", r.Total.Turns.Total)
+		return
+	}
+	for _, h := range r.Harnesses {
+		u := h.Turns
+		fmt.Fprintf(w, "  %-12s %d of %d turns: %d verified (%.1f%%), %d failed, %d unchecked, %d unknown\n",
+			h.Harness, u.Edit, u.Total, u.Verified, u.VerifiedPct, u.Failed, u.Unchecked, u.Unknown)
+	}
 }
 
 // renderCounts prints a titled count table, largest first, names breaking ties.

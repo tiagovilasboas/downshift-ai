@@ -33,5 +33,19 @@ Guia: interpret these values using this contract (inferencial, behaviour).
 Sensor: transcript matching (computacional, behaviour).
 Code: `internal/adapters/claudecode/verification.go`, `internal/childend/record.go`.
 
+## Main session
+
+`downshift discover` applies the same allowlist to the main session's own
+turns, from the Claude Code and Codex transcripts, and counts the turns that
+edited code by how they ended: `verified`, `failed`, `unchecked` (no check after
+the last edit) or `unknown` ([cli.md](../reference/cli.md#downshift-discover)).
+It reads `is_error` on Claude Code and the printed exit code on Codex. A Codex
+`exec` call that runs a check together with other commands has one output for
+all of them, and a Claude Code check run in the background returns before it
+ends, so both are `unknown`. The same limits apply: `verified` is a
+check that passed, not a check that covers the change.
+
+Code: `internal/checkcmd`, `internal/missedsavings/turns.go`.
+
 For actual delivery quality, follow the
 [evidence ladder](evidence.md) and [benchmark protocol](benchmark-protocol.md).

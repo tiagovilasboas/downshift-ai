@@ -48,6 +48,7 @@ file or from `AGENTS.md`.
 | `internal/benchmark` | Quality | Offline classifier accuracy |
 | `internal/cascade` | Routing | Episodic failure tracking (dead-ends) for the loop runner and `exec`. The decider no longer reads it: the automatic upgrade was removed (O8) |
 | `internal/catalog` | Routing | Embedded `catalog.json`, user override, Resolver, `TierView` (the tier lookup telemetry reads through `fromcore`) |
+| `internal/checkcmd` | Quality | `IsCheck`: the one allowlist of test, lint and type-check commands, read by the SubagentStop verification and the turn verdicts of `downshift discover` |
 | `internal/childend` | Telemetry | Child-end recorder |
 | `internal/classify` | Routing | Regex signals, language guard, risk categories (telemetry and declared floors; no built-in floor since O8) |
 | `internal/compressor` | Shell | Output compressor (families, corpus, mutation-closure tests) |
@@ -76,7 +77,7 @@ file or from `AGENTS.md`.
 | `internal/lazyre` | — | Regular expression compiled on first use, so package init stays cheap on every start; `CompileAll` for tests (startup guard: `internal/archtest/startup_test.go`) |
 | `internal/limits` | Adapters | Centralized harness limitations registry |
 | `internal/loop` | Loop | Autonomous engineering loop runner (Plan -> Implement -> Sensor -> Cascade -> Accept) |
-| `internal/missedsavings` | Shell | `downshift discover`: transcript scan for commands that ran bare (counts and families only). Was `internal/discover`, renamed so it no longer reads like `internal/discovery` |
+| `internal/missedsavings` | Shell | `downshift discover`: transcript scan for commands that ran bare (counts and families only), and for main-session turns that edited code without a passing check after the last edit (`turns.go`, counts only). Was `internal/discover`, renamed so it no longer reads like `internal/discovery` |
 | `internal/models` | Routing | `models` subcommand helpers |
 | `internal/outcome` | Quality | Offline eval runner |
 | `internal/operatorexport` | Telemetry | Operator export (roadmap P3.2): counts and token totals only, built from the `report` aggregation; `Check` is the allowlist sensor that fails on any string field or value it does not allow |
