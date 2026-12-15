@@ -244,7 +244,7 @@ A harness offers new models before the embedded catalog lists them. `models disc
 
 The tier still comes from a catalog row. An `explicit_only`, shadow or untiered row passes nothing on, so `gpt-6.3-astra` stays unranked while `gpt-6-astra` is `explicit_only`. A model with neither link stays unranked, never a target. The inherited tier is written into the cache's `model_metadata`, so hooks read it like a provider-reported tier.
 
-Within a line, only the newest version is routed; the older ones are listed as superseded. `models discover` names each inherited model and the row it took the tier from.
+Within a line, only the newest version is routed; the older ones are listed as superseded. `models discover` and `models available` name each inherited model and the row it took the tier from, and the doctor `session list` row counts them.
 
 ## Reported by the MCP server
 
