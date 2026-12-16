@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `downshift discover` gives the uncut output size of each skip reason and refusal stage (`skipped_bytes`, `skipped_by_reason_bytes`, `skipped_by_stage_bytes` in `--json`), so the refusal that leaves the most output uncut is named first.
+
 ## [0.33.20] - 2026-12-16
 
 ### Added
