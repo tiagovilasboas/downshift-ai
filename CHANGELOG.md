@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.19] - 2026-12-16
+
 ### Added
 
 - `models discover` routes models the harness offers before the catalog lists them. A model with no catalog row takes the tier of the model it succeeds: the one the harness says it replaces (Codex's `upgrade`), or an older version of the same id (`gpt-6.2-sol` after `gpt-6.1-sol`). Only the newest version of a line is routed. On a real Codex account the frontier target went from `gpt-6.1-sol` to `gpt-6.2-sol` and the mid tier gained `gpt-6.1-terra`; `explicit_only` rows pass nothing on, so the `astra` line stays out.

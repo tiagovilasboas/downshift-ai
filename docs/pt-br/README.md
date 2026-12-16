@@ -70,8 +70,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.18
+## Novo na v0.33.19
 
+- **Modelos novos roteados antes de entrarem no catálogo (`#497`, `#498`)**: o `models discover` dá a um modelo que o harness oferece e o catálogo ainda não lista o tier do modelo que ele sucede, aquele que o harness diz que ele substitui (o campo `upgrade` do Codex) ou a linha mais nova do catálogo na mesma linha de versão, e o roteamento chega aos modelos mais novos em vez dos antigos que o catálogo conhece. O `models available` marca cada tier herdado e o `doctor` conta quantos são; linhas `explicit_only` nunca são herdadas.
 - **Chamadas ao advisor contadas, tabelas inteiras (`#492`-`#495`)**: o advisor do Claude Code (`/advisor`) relê a conversa no modelo do advisor, e os totais da mensagem deixam esses tokens de fora. O `downshift discover` agora conta as chamadas e os tokens do advisor da sessão principal por modelo, o registro de uso de um subagente guarda as dele, e o `report` e o `stats` os somam ao custo do subagente sem mexer na economia estimada. Uma tabela delimitada que nenhuma família de comando cobre não é mais cortada no meio, `git show REV:path` é cortado como leitura de arquivo, e o `stats` diz quantas leituras de arquivo passaram pelo shell.
 - **Band e pane de agentes para o Codex, economia por harness e modelo (`#490`)**: o `downshift panel` dá ao Codex, que não tem API de mods, a mesma band e o mesmo pane do mod `downshift-agents` do Claude Code (árvore de subagentes, plano, tokens poupados, eficiência), no terminal ou, no macOS, na barra de menus com um pane flutuante ao lado do app do Codex (`mods/codex-monitor`). A calibração de tokens do Claude não escala mais as linhas do Codex, e a economia do Compactador sai por harness e modelo.
 - **Turnos verificados e tamanho da mudança por turno (`#483`, `#485`)**: o `downshift discover` diz como terminaram os turnos da sessão principal que editaram código (o último teste, lint ou type check depois da última edição passou, falhou, não rodou ou não tem resultado no transcript) e dá a mediana e o percentil 90 das linhas adicionadas por turno com edição, para Claude Code e Codex, offline e só com contagens.
@@ -130,9 +131,8 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 - **`go test` com falha fica mais curto (`#350`)**: a saída mantém as falhas byte a byte e deixa de contar os testes aprovados; `go test -v ./...` com uma falha vai de 161 para 131 bytes (tokf: 137, rtk: 186).
-- **O relatório completo é o `downshift report` (`#351`)**: o `/ds-agents report` e o botão Relatório completo do painel saíram; rode `downshift report` num terminal e use Detalhes no painel para cada agente.
 
-[Notas da v0.33.18](../releases/v0.33.18.md)
+[Notas da v0.33.19](../releases/v0.33.19.md)
 
 <details>
 <summary>Versões anteriores</summary>
