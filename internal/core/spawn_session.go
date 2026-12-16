@@ -3,7 +3,10 @@
 
 package core
 
-import "github.com/tiagovilasboas/downshift-ai/internal/quotamodel"
+import (
+	"github.com/tiagovilasboas/downshift-ai/internal/quotamodel"
+	sessionpkg "github.com/tiagovilasboas/downshift-ai/internal/session"
+)
 
 // RecordSession stamps the session and quota evidence on the decision: whether
 // the session list is known, the quota status of the model the spawn currently
@@ -22,6 +25,8 @@ func (d *Decision) RecordSession(session SessionList, currentModelID string) {
 // proposed model. An unknown session on a harness that declares
 // SessionFromCatalog is first built from the catalog candidates (see
 // CatalogSessionFromCurrent); a list learned from the harness always wins.
+// The user's only.<harness> filter in session-models.json then keeps the
+// models they chose, whatever the source.
 // Adapters then only apply their own wire-format rules to the
 // returned plan.
 func (d *Decision) PlanSession(caps HarnessCapabilities, res Resolver, session SessionList, currentModelID string) RewritePlan {
@@ -29,6 +34,7 @@ func (d *Decision) PlanSession(caps HarnessCapabilities, res Resolver, session S
 	if !session.Known && caps.SessionFromCatalog {
 		session = CatalogSessionFromCurrent(d.Harness, currentModelID, res)
 	}
+	session = session.KeepOnly(sessionpkg.LoadUserOnly(d.Harness))
 	d.RecordSession(session, currentModelID)
 	plan := d.PlanForSession(caps, res, session)
 	plan.Session = session

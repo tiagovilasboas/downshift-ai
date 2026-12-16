@@ -61,6 +61,11 @@ func capsHarnessIDs() []string {
 }
 
 func writeAvailableText(w io.Writer, l models.Listing) {
+	defer writeOnlyNote(w, l)
+	if len(l.Models) == 0 && l.Only != nil && len(l.OnlyHidden) > 0 {
+		fmt.Fprintf(w, "%s: no offered model matches only.%s in session-models.json; routing holds\n", l.Harness, l.Harness)
+		return
+	}
 	if len(l.Models) == 0 {
 		fmt.Fprintf(w, "no detected list for %s; run downshift models discover --harness %s\n", l.Harness, l.Harness)
 		return
@@ -85,5 +90,17 @@ func writeAvailableText(w io.Writer, l models.Listing) {
 			line += "  [untiered: never a hint or rule target]"
 		}
 		fmt.Fprintln(w, line)
+	}
+}
+
+// writeOnlyNote says which offered models the user's only.<harness> filter
+// keeps routing away from.
+func writeOnlyNote(w io.Writer, l models.Listing) {
+	if l.Only == nil {
+		return
+	}
+	fmt.Fprintf(w, "only.%s in session-models.json: %s\n", l.Harness, strings.Join(l.Only, ", "))
+	if len(l.OnlyHidden) > 0 {
+		fmt.Fprintf(w, "  not routed to: %s\n", strings.Join(l.OnlyHidden, ", "))
 	}
 }

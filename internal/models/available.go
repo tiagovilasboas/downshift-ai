@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/session"
 )
 
 // Where a model of the available list came from.
@@ -59,6 +60,11 @@ type Listing struct {
 	Models  []Available `json:"models"`
 	// Fallback is true when only the catalog stand-in exists.
 	Fallback bool `json:"fallback"`
+	// Only is the user's only.<harness> filter from session-models.json, nil
+	// when there is none; OnlyHidden are the ids the harness offers that the
+	// filter keeps routing away from. Models lists only what the filter keeps.
+	Only       []string `json:"only,omitempty"`
+	OnlyHidden []string `json:"only_hidden,omitempty"`
 	// CacheWrittenAt is when the discovery cache entry was written; zero when
 	// the list did not come from discovery.
 	CacheWrittenAt time.Time `json:"cache_written_at,omitzero"`
@@ -77,7 +83,7 @@ type Options struct {
 // in this order and the first that lists models wins, like session
 // resolution: payload, discovery cache, session-models.json, then the catalog
 // stand-in. No list at all is an empty Models slice, never a guess.
-func Resolve(harness string, md Metadata, opt Options) (Listing, error) {
+func Resolve(harness string, md Metadata, opt Options) (out Listing, err error) {
 	caps, ok := core.CapsFor(harness)
 	if !ok {
 		return Listing{}, ErrUnknownHarness
@@ -85,7 +91,8 @@ func Resolve(harness string, md Metadata, opt Options) (Listing, error) {
 	if opt.Now.IsZero() {
 		opt.Now = time.Now()
 	}
-	out := Listing{Harness: harness, Models: []Available{}}
+	out = Listing{Harness: harness, Models: []Available{}}
+	defer out.keepOnly(session.LoadUserOnly(harness))
 	src, found := readSource(harness, opt)
 	if !found && caps.SessionFromCatalog {
 		out.Models = fallbackModels(harness, md)
@@ -151,4 +158,22 @@ func normalizeTier(s string) string {
 		return t
 	}
 	return TierUnknown
+}
+
+// keepOnly applies the user's only.<harness> filter, the same one routing
+// applies (session.KeepOnly), and records what it hid.
+func (l *Listing) keepOnly(patterns []string) {
+	if patterns == nil {
+		return
+	}
+	l.Only = patterns
+	kept := []Available{}
+	for _, m := range l.Models {
+		if session.MatchesOnly(m.ID, patterns) {
+			kept = append(kept, m)
+		} else {
+			l.OnlyHidden = append(l.OnlyHidden, m.ID)
+		}
+	}
+	l.Models = kept
 }
