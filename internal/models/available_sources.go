@@ -22,6 +22,7 @@ type sourceRead struct {
 	ids       []string
 	meta      map[string]*evidenceRow
 	unranked  []string
+	inherited map[string]discovery.Inheritance
 	writtenAt time.Time
 }
 
@@ -37,7 +38,7 @@ func readSource(harness string, opt Options) (sourceRead, bool) {
 	}
 	if l := session.LoadDiscoveredSession(harness, opt.Now); l.Known {
 		if s, ok := fromList(SourceDiscovery, l); ok {
-			s.writtenAt, s.unranked = discoveryEntry(harness, s.ids)
+			s.writtenAt, s.unranked, s.inherited = discoveryEntry(harness, s.ids)
 			return s, true
 		}
 	}
@@ -61,16 +62,21 @@ func fromList(source string, l session.SessionList) (sourceRead, bool) {
 	return s, true
 }
 
-// discoveryEntry reads when the cache entry was written and which reported
-// ids the catalog could not rank. Ids already listed are not repeated.
-func discoveryEntry(harness string, listed []string) (time.Time, []string) {
+// discoveryEntry reads when the cache entry was written, which reported ids
+// the catalog could not rank, and which took their tier from a model they
+// succeed. Ids already listed are not repeated as unranked.
+func discoveryEntry(harness string, listed []string) (time.Time, []string, map[string]discovery.Inheritance) {
 	path, err := discovery.Path()
 	if err != nil {
-		return time.Time{}, nil
+		return time.Time{}, nil, nil
 	}
 	e, ok := discovery.Read(path).Harnesses[harness]
 	if !ok {
-		return time.Time{}, nil
+		return time.Time{}, nil, nil
+	}
+	inherited := map[string]discovery.Inheritance{}
+	for _, n := range e.Inherited {
+		inherited[n.ID] = n
 	}
 	have := map[string]bool{}
 	for _, id := range listed {
@@ -83,5 +89,5 @@ func discoveryEntry(harness string, listed []string) (time.Time, []string) {
 			extra = append(extra, id)
 		}
 	}
-	return e.FetchedAt, extra
+	return e.FetchedAt, extra, inherited
 }
