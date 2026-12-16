@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.18
+## New in v0.33.19
 
+- **New models routed before the catalog lists them (`#497`, `#498`)**: `models discover` gives a model the harness offers but the catalog does not list yet the tier of the model it succeeds, the one the harness says it replaces (Codex's `upgrade` field) or the newest catalog row of its version line, so routing reaches the newest models instead of the older ones the catalog knows. `models available` marks each inherited tier and `doctor` counts them; `explicit_only` rows are never inherited from.
 - **Advisor calls counted, tables kept whole (`#492`-`#495`)**: Claude Code's advisor (`/advisor`) re-reads the conversation on the advisor model, and the message totals leave those tokens out. `downshift discover` now counts the main session's advisor calls and tokens per advisor model, a subagent's usage record carries its own, and `report` and `stats` add them to the subagent's cost without moving the estimated saving. A delimited table no command family covers is no longer cut in the middle, `git show REV:path` is cut like a file read, and `stats` says how many file reads went through the shell.
 - **Agents band and pane for Codex, savings per harness and model (`#490`)**: `downshift panel` shows Codex, which has no mod API, the same band and pane as the Claude Code `downshift-agents` mod (subagent tree, plan, tokens saved, efficiency), in the terminal or, on macOS, in the menu bar with a floating pane beside the Codex app (`mods/codex-monitor`). A Claude token calibration no longer scales Codex rows, and the Compactor's savings are split by harness and model.
 - **Verified turns and change size per turn (`#483`, `#485`)**: `downshift discover` says how the main session's turns that edited code ended (the last test, lint or type check after the last edit passed, failed, did not run, or has no result in the transcript) and gives the median and 90th percentile of lines added per edit turn, for Claude Code and Codex, offline and with counts only.
@@ -130,9 +131,8 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 - **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
-- **The full report is `downshift report` (`#351`)**: `/ds-agents report` and the pane's Full report button are gone; run `downshift report` in a terminal, and use Details in the pane for each agent.
 
-[v0.33.18 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.18.md)
+[v0.33.19 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.19.md)
 
 <details>
 <summary>Earlier releases</summary>
