@@ -486,7 +486,9 @@ optional `stage` field in the skip log), the precise reason the policy refused: 
 `newline`, `redirect`, `variable`, `background`, `or_list`, `glob` (forms refused wherever they stand, in that order
 of precedence), then `cd_form`, `pipe_stages`, `pipe_filter`, `tilde`, `caret`, `quoted_kept_segment` (shapes the grammar does
 not take), `not_allowlisted` (a shape it takes around a command with no family) and `metachar` (the residual). The
-accepted `2>&1`, `/dev/null` discards and a final `|| true` are not a refusal. Nothing is written. The report holds families, program names, counts and sizes only, never
+accepted `2>&1`, `/dev/null` discards and a final `|| true` are not a refusal. Each reason and stage also carries
+the result size of its skips that no post-run cut reached (`skipped_bytes`, `skipped_by_reason_bytes`,
+`skipped_by_stage_bytes`); the text tables order stages by that size, so the largest refusal comes first. Nothing is written. The report holds families, program names, counts and sizes only, never
 arguments or paths. A Codex `exec` call that runs several commands splits its output size between them; a command
 whose text is built from a variable cannot be read and is not counted.
 
