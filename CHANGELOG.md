@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.20] - 2026-12-16
+
 ### Added
 
 - `only` in `session-models.json` keeps routing on the models you choose, per harness, as exact ids or patterns (`"codex": ["gpt-6*-sol"]`). It filters whatever list the harness offers (payload, discovery, file or the Claude Code catalog stand-in), never adds an id, and holds routing when nothing matches. It runs in the shared plan, so every harness gets it; `models available` lists only the kept models and names the hidden ones.
