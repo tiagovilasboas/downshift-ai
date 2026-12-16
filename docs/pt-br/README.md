@@ -12,7 +12,7 @@
 
 Agentes de programação com IA gastam boa parte do contexto com logs de teste, saída de build e status, e cada subagente roda no seu modelo principal, a menos que algo defina outro. Isso queima tokens e enche a janela de contexto. Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures. Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
 
-Funciona com harnesses de programação, incluindo Claude Code e Codex CLI; as capacidades de integração e os modelos disponíveis variam por harness e sessão.
+Neutralidade de fornecedores e arquitetura multi-harness: use o Downshift com Claude Code, Codex CLI e outros agentes compatíveis, sem depender de um único provedor de IA. O orquestrador escolhe o modelo; o Downshift aplica sua política localmente. As capacidades de integração e os modelos disponíveis variam por harness e sessão.
 
 [Comece aqui](#comece-aqui) · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md) · [Site](https://downshift-ai.app/pt-br/)
 
