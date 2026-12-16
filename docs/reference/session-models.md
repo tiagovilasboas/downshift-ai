@@ -140,6 +140,25 @@ Same order for every harness:
 3. Otherwise the models recovered for that harness by `downshift models discover` (`discovered.json`). See [session-discovery.md](session-discovery.md). A recovered list beats a handwritten allowlist.
 4. Otherwise `~/.downshift/session-models.json` (legacy `~/.harness-downshift/`) (override the path with `DOWNSHIFT_SESSION_MODELS`). An exact `sessions.<harness>.<session_id>` list wins when present; otherwise the top-level harness key is the fallback. This file is not a credit report. `quota` in it is ignored.
 
+### Keep only the models you choose (`only`)
+
+The lists above say what the harness offers. To route only to the models you like working with, add an `only` key to `session-models.json`, one list per harness. Each entry is an exact id or a `path.Match` pattern, so a new model of a line you chose is kept without editing the file:
+
+```json
+{
+  "only": {
+    "codex": ["gpt-6*-sol", "gpt-6-luna"],
+    "claude-code": ["claude-sonnet-*", "claude-haiku-*"]
+  }
+}
+```
+
+- It filters whichever source won (payload, native export, discovery, the file, or the Claude Code catalog stand-in) and never adds an id. The order the source gave is kept, so the tier ranking does not change.
+- It is applied in the shared plan (`core.PlanSession`), so every harness gets it; a harness that cannot rewrite still records the filtered list.
+- An empty list, or one that matches nothing offered, holds routing: the spawn keeps its model.
+- Without an `only.<harness>` key nothing changes. The top-level `<harness>` list keeps its old role (a fallback source when nothing was detected), and never narrows a detected list.
+- `downshift models available --harness <id>` lists only the kept models and names the ones the filter keeps routing away from (`only`, `only_hidden` in `--json`).
+
 `downshift setup` never writes `session-models.json`. The detected list lives in the discovery cache, which the hook reads before the file, so a copy in the file would only go stale. The file is an optional manual override you write yourself. When a target harness has no fresh discovery entry and no file list, `setup` prints `models: no detected list for <harness>; run \`downshift models discover --harness <harness>\``, and `doctor` says the same through its `available models` check (it also warns when an explicit list for Claude Code has no id with a native name the hook can write).
 
 The file is operator-curated. For Codex, `model` identifies the active model in that event and `session_id` identifies its session. Downshift does not call a picker API, discover account entitlements, or assume every catalog entry is selectable. Verify the session's actual choices before adding them to the allowlist.
