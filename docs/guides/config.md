@@ -51,7 +51,7 @@ hook payload overrides them at spawn time.
 | `agents.jsonl` | Optional spawn log (dsmon-hook) |
 | `catalog.json` | User catalog override (`downshift models pull`) |
 | `openrouter.json` | Optional OpenRouter shadow list: recorded as `gateway_would`, never a routing target (below) |
-| `session-models.json` | Per-harness session allowlists |
+| `session-models.json` | Per-harness session allowlists, and `only`: the models routing may use per harness ([session-models.md](../reference/session-models.md#keep-only-the-models-you-choose-only)) |
 | `cursor-composer-model.json` | Cursor only: last seen composer slug per `session_id` (written by `cursor-touch` and `end cursor`; read for Task baseline when `preToolUse` omits `model`) |
 | `exec-events.jsonl`, `exec-skips.jsonl` | `downshift compact` metrics and skip reasons. Past 10 MiB a file moves to `<name>.1` (one generation); readers sum `.1` and the current file |
 | `compressor-learning.json` | Compressor learning store; written under `compressor-learning.json.lock` (a busy lock skips the observation after 200 ms) |
