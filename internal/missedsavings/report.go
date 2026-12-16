@@ -38,6 +38,12 @@ type Stat struct {
 	// SkipStage splits the metachar and not_allowlisted skips by
 	// execwrap.SkipRefusedStage, the precise refusal.
 	SkipStage map[string]int `json:"skipped_by_stage"`
+	// SkippedBytes, SkipReasonBytes and SkipStageBytes sum the result size of
+	// the skipped commands whose output no post-run cut reached: what each
+	// refusal leaves on the table.
+	SkippedBytes    int64            `json:"skipped_bytes"`
+	SkipReasonBytes map[string]int64 `json:"skipped_by_reason_bytes"`
+	SkipStageBytes  map[string]int64 `json:"skipped_by_stage_bytes"`
 	// Turns says how the main session's turns that edited code ended.
 	Turns Turns `json:"turns"`
 	// Advisor counts the main model's calls to an advisor model (advisor.go).
@@ -75,7 +81,8 @@ type tally struct {
 
 func newTally(harness string) *tally {
 	return &tally{
-		stat:    Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{}},
+		stat: Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{},
+			SkipReasonBytes: map[string]int64{}, SkipStageBytes: map[string]int64{}},
 		miss:    map[missKey]*Missed{},
 		advisor: advisorParsers[harness], advisorSeen: map[string]bool{},
 	}
@@ -117,6 +124,12 @@ func (t *tally) add(c Class, bytes int64, compacted bool) {
 		}
 		if compacted {
 			t.stat.Coverage.BashCompactedBytes += bytes
+			return
+		}
+		t.stat.SkippedBytes += bytes
+		t.stat.SkipReasonBytes[c.Reason] += bytes
+		if c.Stage != "" {
+			t.stat.SkipStageBytes[c.Stage] += bytes
 		}
 	}
 }
@@ -136,6 +149,8 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 	r.Total.SkipReason = map[string]int{}
 	r.Total.MetacharKind = map[string]int{}
 	r.Total.SkipStage = map[string]int{}
+	r.Total.SkipReasonBytes = map[string]int64{}
+	r.Total.SkipStageBytes = map[string]int64{}
 	all := map[missKey]*Missed{}
 	for _, t := range tallies {
 		s := t.stat
@@ -164,6 +179,9 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		for k, v := range s.SkipStage {
 			r.Total.SkipStage[k] += v
 		}
+		r.Total.SkippedBytes += s.SkippedBytes
+		addBytes(r.Total.SkipReasonBytes, s.SkipReasonBytes)
+		addBytes(r.Total.SkipStageBytes, s.SkipStageBytes)
 		for k, m := range t.miss {
 			a := all[k]
 			if a == nil {
@@ -185,6 +203,12 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		r.Top = r.Top[:n]
 	}
 	return r
+}
+
+func addBytes(dst, src map[string]int64) {
+	for k, v := range src {
+		dst[k] += v
+	}
 }
 
 func finalizeCoverage(c *Coverage) {

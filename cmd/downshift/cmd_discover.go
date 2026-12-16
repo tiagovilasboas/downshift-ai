@@ -111,9 +111,9 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "total", humanBytes(c.TotalCompactedBytes), humanBytes(c.TotalOutputBytes), c.TotalCoveragePct)
 	renderTurns(w, r)
 	renderAdvisor(w, r)
-	renderCounts(w, "Skipped by reason:", t.SkipReason)
-	renderCounts(w, "Metachar skips by kind:", t.MetacharKind)
-	renderCounts(w, "Skipped by refusal stage:", t.SkipStage)
+	renderCounts(w, fmt.Sprintf("Skipped by reason (count, uncut output; %s in all):", humanBytes(t.SkippedBytes)), t.SkipReason, t.SkipReasonBytes)
+	renderCounts(w, "Metachar skips by kind:", t.MetacharKind, nil)
+	renderCounts(w, "Skipped by refusal stage (count, uncut output):", t.SkipStage, t.SkipStageBytes)
 	if len(r.Top) == 0 {
 		fmt.Fprintln(w, "\nNo bare compactible commands found.")
 		return
@@ -161,7 +161,8 @@ func renderAdvisor(w io.Writer, r missedsavings.Report) {
 }
 
 // renderCounts prints a titled count table, largest first, names breaking ties.
-func renderCounts(w io.Writer, title string, counts map[string]int) {
+// With sizes it orders by size and prints each row's size after its count.
+func renderCounts(w io.Writer, title string, counts map[string]int, sizes map[string]int64) {
 	if len(counts) == 0 {
 		return
 	}
@@ -171,10 +172,17 @@ func renderCounts(w io.Writer, title string, counts map[string]int) {
 	}
 	sort.Slice(keys, func(i, j int) bool {
 		a, b := keys[i], keys[j]
+		if sizes != nil && sizes[a] != sizes[b] {
+			return sizes[a] > sizes[b]
+		}
 		return counts[a] > counts[b] || counts[a] == counts[b] && a < b
 	})
 	fmt.Fprintf(w, "\n%s\n", title)
 	for _, k := range keys {
-		fmt.Fprintf(w, "  %-18s %d\n", k, counts[k])
+		if sizes == nil {
+			fmt.Fprintf(w, "  %-18s %d\n", k, counts[k])
+			continue
+		}
+		fmt.Fprintf(w, "  %-18s %6d  %s\n", k, counts[k], humanBytes(sizes[k]))
 	}
 }
