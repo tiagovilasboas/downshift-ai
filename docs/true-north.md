@@ -8,6 +8,10 @@ Status: owner direction, 2026-10-29. This page says what Downshift is for, which
 direction rests on, what each study does and does not show, and what our own data proves so far. Where a
 study could not be read at its primary source, the page says so in the source list (section 8).
 
+## Adoption direction (owner decision, 2026-12-16)
+
+The technical north remains unchanged. Downshift is vendor-neutral and harness-agnostic by design; actual capability and maturity differ by harness. For the next four weeks, allocate 70% of effort to distribution, community and independent validation, and 30% to maintenance and reliability. No discretionary features unless an evidenced adoption or correctness blocker requires them. Priority 1: OpenAI open-source applications (#508); priority 2: independent user testimonials (#509), in parallel without delaying applications. Measure retained adoption and cost per accepted task, not stars alone. Track execution in [growth epic #504](https://github.com/tiagovilasboas/downshift-ai/issues/504).
+
 ## 1. The north in one paragraph
 
 **The orchestrator LLM decides; Downshift applies the decision inside the user's policy, keeps the context
