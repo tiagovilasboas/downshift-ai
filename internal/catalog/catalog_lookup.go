@@ -106,6 +106,9 @@ func (c *Catalog) IsExactID(harness, id string) bool {
 //  2. Alias match — the ID matches a declared alias (e.g. "claude-opus").
 //  3. Family prefix match — the ID starts with the entry's family string
 //     (e.g. "claude-opus-4-9" matches family "claude-opus"). Case-insensitive.
+//  4. Version-agnostic line match — the ID without its version numbers
+//     equals a native row's ID without them ("gpt-6.2-sol" → "gpt-sol");
+//     the newest such row lends its tier and the requested ID is kept.
 //
 // OpenRouter model IDs arrive in "provider/model-id" format
 // (e.g. "anthropic/claude-opus-4-8", "openai/gpt-5.3-codex"). LookupByID
@@ -148,7 +151,8 @@ func (c *Catalog) LookupByID(harness, modelID string) (core.Model, bool) {
 		}
 	}
 
-	return core.Model{}, false
+	// 4: same model line, newer version ("gpt-6.2-sol" after "gpt-6.1-sol").
+	return c.lookupVersionless(harness, modelID)
 }
 
 // lookupGateway resolves the slug of an "openrouter/<slug>" id against the
