@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -33,23 +34,31 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 		}
 	}()
 	caps, ok := core.CapsFor(port.ID)
-	if !ok || len(caps.ReplacesToolOutput) == 0 || port.ParseToolOutput == nil || port.ReplaceToolOutput == nil || !postRunOn() {
+	if !ok || port.ParseToolOutput == nil {
 		return prev, commit
 	}
 	in, ok := port.ParseToolOutput(raw)
 	if !ok {
 		return prev, commit
 	}
+	opts := postrun.Options{
+		Session: telemetry.HashSessionID(in.Session),
+		Agent:   telemetry.HashAgentID(in.Agent),
+	}
+	// Reads of cut output back into context are netted on every harness whose
+	// adapter exposes the finished call, whether or not it can replace it.
+	reopen := func(delivered hookport.ToolOutput) func() {
+		return func() { postrun.NoteReopen(in, delivered, opts, time.Now()) }
+	}
+	commit = reopen(in)
+	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil || !postRunOn() {
+		return prev, commit
+	}
 	keep, _ := ccrKeep() // a successful call: only full CCR stores it
 	bal := loadBalanced()
-	res := postrun.Compact(caps, in, postrun.Options{
-		Keep:             keep,
-		Balanced:         bal.on,
-		BalanceThreshold: bal.postThreshold,
-		Session:          telemetry.HashSessionID(in.Session),
-		Agent:            telemetry.HashAgentID(in.Agent),
-		PreWrapped:       wouldPreWrap(port.ID, raw),
-	})
+	opts.Keep, opts.Balanced, opts.BalanceThreshold = keep, bal.on, bal.postThreshold
+	opts.PreWrapped = wouldPreWrap(port.ID, raw)
+	res := postrun.Compact(caps, in, opts)
 	if res.Considered {
 		maybeSample(sampleSink(), res, in.Stdout)
 	}
@@ -60,8 +69,14 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 			res = notDelivered(res)
 		}
 	}
+	delivered := in
+	if res.Replaced {
+		delivered = res.Output
+	}
+	note := reopen(delivered)
+	commit = note
 	if res.Considered {
-		commit = func() { recordPostRun(port.ID, in.Session, in.ToolUse, res) }
+		commit = func() { recordPostRun(port.ID, in.Session, in.ToolUse, res); note() }
 	}
 	return out, commit
 }
