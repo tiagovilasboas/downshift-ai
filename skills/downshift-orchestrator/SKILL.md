@@ -1,8 +1,9 @@
 ---
 name: downshift-orchestrator
-description: Lead playbook for delegating and picking a spawn's model and effort. Triggers "downshift full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", "downshift shift <squad>".
+description: Lead playbook for delegating and picking a spawn's model and effort. Triggers "downshift full power", "full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", "downshift shift <squad>".
 triggers:
   - downshift full-power
+  - full power
   - downshift shift
   - potencia-total
   - downshift full-force
