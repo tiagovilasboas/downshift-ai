@@ -70,8 +70,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.19
+## New in v0.33.20
 
+- **Routing kept on the models you choose (`#500`)**: `only` in `session-models.json` names, per harness, the models routing may use, as exact ids or patterns (`"codex": ["gpt-6*-sol"]`). It narrows whatever list the session offers, for every harness, never adds a model, holds routing when nothing matches, and `models available` names the hidden ones.
 - **New models routed before the catalog lists them (`#497`, `#498`)**: `models discover` gives a model the harness offers but the catalog does not list yet the tier of the model it succeeds, the one the harness says it replaces (Codex's `upgrade` field) or the newest catalog row of its version line, so routing reaches the newest models instead of the older ones the catalog knows. `models available` marks each inherited tier and `doctor` counts them; `explicit_only` rows are never inherited from.
 - **Advisor calls counted, tables kept whole (`#492`-`#495`)**: Claude Code's advisor (`/advisor`) re-reads the conversation on the advisor model, and the message totals leave those tokens out. `downshift discover` now counts the main session's advisor calls and tokens per advisor model, a subagent's usage record carries its own, and `report` and `stats` add them to the subagent's cost without moving the estimated saving. A delimited table no command family covers is no longer cut in the middle, `git show REV:path` is cut like a file read, and `stats` says how many file reads went through the shell.
 - **Agents band and pane for Codex, savings per harness and model (`#490`)**: `downshift panel` shows Codex, which has no mod API, the same band and pane as the Claude Code `downshift-agents` mod (subagent tree, plan, tokens saved, efficiency), in the terminal or, on macOS, in the menu bar with a floating pane beside the Codex app (`mods/codex-monitor`). A Claude token calibration no longer scales Codex rows, and the Compactor's savings are split by harness and model.
@@ -130,9 +131,8 @@ downshift update
 - **Main-session nudge, quota note and catalog fallback (`#361`, `#362`, `#360`)**: a frontier main session doing repeated mechanical work with no subagent gets one hint per session (`DOWNSHIFT_MAINWORK_NUDGE=0` turns it off); `downshift stats --detail` says why quota stays unknown; prefixed non-gateway models such as `opencode/big-pickle` resolve through the catalog instead of staying `unknown`.
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
-- **Failed `go test` runs are shorter (`#350`)**: the view keeps the failures byte for byte and drops the passed-test count; `go test -v ./...` with one failure goes from 161 to 131 bytes (tokf: 137, rtk: 186).
 
-[v0.33.19 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.19.md)
+[v0.33.20 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.20.md)
 
 <details>
 <summary>Earlier releases</summary>
