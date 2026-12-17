@@ -12,7 +12,7 @@
 
 AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window. Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark. It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
 
-Vendor-neutral and harness-agnostic by design: use Downshift with Claude Code, Codex CLI and other supported coding agents without committing to a single AI provider. The orchestrator chooses the model; Downshift applies your policy locally. Integration capabilities and available models vary by harness and session.
+Downshift is vendor-neutral and designed for multiple harnesses, including Claude Code and Codex CLI. The orchestrator chooses the model and, where the integration supports it, Downshift applies your policy locally. Claude Code is supported; Codex, OpenCode, KiroCrew and Kiro IDE are beta; Cursor and Antigravity are experimental. See the [harness matrix](docs/reference/harness-matrix.md) for capabilities and limitations.
 
 [Get started](#get-started) · [Documentation](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Harness support](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) · [Evidence](#what-the-evidence-shows) · [Contributing](https://github.com/tiagovilasboas/downshift-ai/blob/main/CONTRIBUTING.md) · [Website](https://downshift-ai.app/)
 
