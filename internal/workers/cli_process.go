@@ -67,10 +67,11 @@ type cliProcess struct {
 	head    *Head
 	errTail *Tail
 	argv    argv
-	report  string
-	// tokens and session are set by Wait and read by the queue under its own
-	// lock, from another goroutine, so they are atomic. session holds the id the
-	// CLI wrote, empty when it wrote none.
+	// report, tokens and session are set by Wait and read by the queue under
+	// its own lock, from another goroutine (Cancel reads the report while Wait
+	// may still be running), so they are atomic. session holds the id the CLI
+	// wrote, empty when it wrote none.
+	report  atomic.Pointer[string]
 	tokens  atomic.Pointer[Tokens]
 	session atomic.Pointer[string]
 }
@@ -85,7 +86,7 @@ func (p *cliProcess) Wait() error {
 	}
 	stdout := []byte(p.out.String())
 	report, rerr := p.argv.report(stdout)
-	p.report = report
+	p.report.Store(&report)
 	if p.argv.tokens != nil {
 		p.tokens.Store(p.argv.tokens(stdout))
 	}
@@ -116,8 +117,8 @@ func (p *cliProcess) Kill() error {
 
 // Report is the final report once the worker has exited, else the output so far.
 func (p *cliProcess) Report() string {
-	if p.report != "" {
-		return p.report
+	if r := p.report.Load(); r != nil && *r != "" {
+		return *r
 	}
 	return p.out.String()
 }
@@ -126,7 +127,7 @@ func (p *cliProcess) Report() string {
 // printed. It counts only when Report falls back to the raw tail: a parsed
 // final report is not the tail, so the dropped bytes are not part of it.
 func (p *cliProcess) TailDropped() int {
-	if p.report != "" {
+	if r := p.report.Load(); r != nil && *r != "" {
 		return 0
 	}
 	return p.out.Dropped()
