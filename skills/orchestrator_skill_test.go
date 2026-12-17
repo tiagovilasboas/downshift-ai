@@ -32,7 +32,7 @@ func TestOrchestratorSkillNamesTheMCPTools(t *testing.T) {
 func TestOrchestratorDescriptionNamesTheTriggers(t *testing.T) {
 	desc := skillDescription(t, Orchestrator)
 	for _, want := range []string{
-		"downshift full power", "full-power",
+		"downshift full power", "full power", "full-power",
 		"potência total", "potencia-total",
 		"força total", "forca-total",
 		"downshift full force", "full-force",
