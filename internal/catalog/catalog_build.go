@@ -118,6 +118,8 @@ func build(f catalogFile) *Catalog {
 
 		if isGatewayProvider(e.Provider) {
 			indexGateway(c, e, m)
+		} else {
+			indexVersionless(c, e, m)
 		}
 	}
 	return c
