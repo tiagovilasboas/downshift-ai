@@ -6,7 +6,7 @@
 
 # Downshift
 
-### AI FinOps e economia de tokens no Claude Code, Codex e outros agentes de programação.
+### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 [![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
 
