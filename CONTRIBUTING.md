@@ -354,6 +354,8 @@ test(classify): add edge case for empty prompts
 
 ## Getting Help
 
+For independent product feedback and optional quote permissions, see the [user feedback guide](docs/guides/user-feedback.md).
+
 - **Issues**: [GitHub Issues](https://github.com/tiagovilasboas/downshift-ai/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/tiagovilasboas/downshift-ai/discussions)
 
