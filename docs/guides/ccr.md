@@ -274,7 +274,8 @@ in `exec-retrievals.jsonl`, with the `tool` field naming the road:
 
 Every charge is capped at what the cut saved. A rerun on a harness whose hook sees
 neither the result nor the file edits cannot be told apart from a rerun after a fix,
-so it is not charged.
+so it is not charged; `downshift discover` counts it from the transcripts it reads
+(Claude Code and Codex) under "Cut output read back without retrieve".
 
 When no copy of the raw output exists (CCR off, `"ccr": false` on a clean run, a family that
 never stores its output such as `curl` or `wget`, or a store that failed), a cut output ends

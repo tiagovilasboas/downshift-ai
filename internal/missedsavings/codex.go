@@ -57,7 +57,7 @@ func parseCodex(line []byte) (event, bool) {
 		if p.Name == "exec" {
 			ev.calls = jsCalls(p.CallID, p.Input)
 		} else if p.Name != "" && p.CallID != "" {
-			ev.calls = []call{{id: p.CallID, nonBash: true}}
+			ev.calls = []call{{id: p.CallID, nonBash: true, edit: p.Name == "apply_patch"}}
 		}
 	case "function_call":
 		if codexShellTools[p.Name] {
@@ -65,7 +65,7 @@ func parseCodex(line []byte) (event, bool) {
 				ev.calls = []call{{id: p.CallID, command: cmd}}
 			}
 		} else if p.Name != "" && p.CallID != "" {
-			ev.calls = []call{{id: p.CallID, nonBash: true}}
+			ev.calls = []call{{id: p.CallID, nonBash: true, edit: p.Name == "apply_patch"}}
 		}
 	case "custom_tool_call_output", "function_call_output":
 		n, compacted := textStats(p.Output)

@@ -48,6 +48,8 @@ type Stat struct {
 	Turns Turns `json:"turns"`
 	// Advisor counts the main model's calls to an advisor model (advisor.go).
 	Advisor Advisor `json:"advisor"`
+	// Reopen counts reads of cut output back by roads other than retrieve.
+	Reopen Reopen `json:"reopen"`
 }
 
 // Missed is one group of bare, compactible commands: a family plus the first
@@ -77,13 +79,14 @@ type tally struct {
 	miss        map[missKey]*Missed
 	advisor     advisorParser
 	advisorSeen map[string]bool
+	reopen      *reopenTracker
 }
 
 func newTally(harness string) *tally {
 	return &tally{
 		stat: Stat{Harness: harness, SkipReason: map[string]int{}, MetacharKind: map[string]int{}, SkipStage: map[string]int{},
 			SkipReasonBytes: map[string]int64{}, SkipStageBytes: map[string]int64{}},
-		miss:    map[missKey]*Missed{},
+		miss: map[missKey]*Missed{}, reopen: newReopenTracker(),
 		advisor: advisorParsers[harness], advisorSeen: map[string]bool{},
 	}
 }
@@ -158,6 +161,7 @@ func merge(since string, files int, dedup bool, tallies []*tally, n int) Report 
 		r.Total.Turns.addAll(s.Turns)
 		s.Turns.finish()
 		r.Total.Advisor.addAll(s.Advisor)
+		r.Total.Reopen.addAll(s.Reopen)
 		s.Advisor.finish()
 		r.Harnesses = append(r.Harnesses, s)
 		r.Total.Commands += s.Commands

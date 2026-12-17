@@ -4,6 +4,8 @@
 package missedsavings
 
 import (
+	"bufio"
+	"errors"
 	"sort"
 	"strings"
 )
@@ -51,4 +53,24 @@ func percentile(sorted []int, p int) int {
 		i = 0
 	}
 	return sorted[i]
+}
+
+// readLine reads one line into dst, keeping at most max bytes. over is true
+// when the line was longer and was dropped. The error is io.EOF at the end.
+func readLine(r *bufio.Reader, dst []byte, max int) (line []byte, over bool, err error) {
+	dst = dst[:0]
+	for {
+		chunk, e := r.ReadSlice('\n')
+		if !over {
+			if len(dst)+len(chunk) > max {
+				over, dst = true, dst[:0]
+			} else {
+				dst = append(dst, chunk...)
+			}
+		}
+		if errors.Is(e, bufio.ErrBufferFull) {
+			continue
+		}
+		return dst, over, e
+	}
 }
