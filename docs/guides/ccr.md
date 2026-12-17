@@ -261,6 +261,21 @@ a session is charged only to runs of that session that kept the id. Without a se
 in the marker (a harness or a call that has none) the hint is just
 `downshift retrieve <id>`.
 
+Retrieve is not the only road back. The agent can also run the cut command
+again with a pipe the wrapper refuses (`git show X | sed -n 1,80p`), or read the
+store file itself (`cat ~/.downshift/ccr/<id>.txt`). Both are netted the same way,
+in `exec-retrievals.jsonl`, with the `tool` field naming the road:
+
+| Road | Harness | Bytes charged |
+| --- | --- | --- |
+| `rerun`: same command before its first pipe, run bare within 30 minutes of the cut, no file edit in between, its new output not cut | Claude Code (the post-run hook sees the result) | what the rerun printed |
+| `ccr-direct`: any tool input naming `ccr/<id>.txt` | Claude Code | what the read printed |
+| `ccr-direct-unseen`: a shell command naming `ccr/<id>.txt` | every other harness whose shell calls reach the pre-run hook | the whole stored file (the hook never sees the result) |
+
+Every charge is capped at what the cut saved. A rerun on a harness whose hook sees
+neither the result nor the file edits cannot be told apart from a rerun after a fix,
+so it is not charged.
+
 When no copy of the raw output exists (CCR off, `"ccr": false` on a clean run, a family that
 never stores its output such as `curl` or `wget`, or a store that failed), a cut output ends
 `[downshift compact: N to M bytes; original not kept]`: the cut is final, so run the
