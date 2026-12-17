@@ -1,8 +1,9 @@
 # Agent Squad System
 
-Downshift includes a config-driven agent orchestration system that works in any
-harness (Claude Code, Cursor, Codex, Kiro Crew) without runtime dependencies or
-native memory.
+Downshift includes a config-driven agent orchestration system designed for multiple
+harnesses, including Claude Code, Cursor, Codex and KiroCrew. Integration capabilities
+and execution vary by harness and version. See the [harness matrix](../reference/harness-matrix.md)
+for support levels, observed behavior and limitations.
 
 ## Quick start — context triggers
 

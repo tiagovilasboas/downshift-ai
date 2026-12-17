@@ -43,7 +43,7 @@ Downshift is designed to serve every agent harness through thin, decoupled edge 
 
 ## 3. The 5 Packaging Layers
 
-Downshift organizes its distribution across five modular packaging layers, allowing any coding harness to load what it needs:
+Downshift organizes its distribution across five modular packaging layers. Availability and behavior vary by harness; see the [harness matrix](../reference/harness-matrix.md) for current evidence and limitations:
 
 | Layer | Artifact Path | Clean Architecture Role | Harness Scope |
 |---|---|---|---|
