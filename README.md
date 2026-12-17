@@ -6,13 +6,13 @@
 
 # Downshift
 
-### Cut the token waste in Claude Code, Codex and other coding agents.
+### Save tokens with Claude Code, Codex and other coding agents.
 
 [![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
 
 AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window. Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark. It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
 
-Works with coding harnesses including Claude Code and Codex CLI; integration capabilities and available models vary by harness and session.
+Vendor-neutral and harness-agnostic by design: use Downshift with Claude Code, Codex CLI and other supported coding agents without committing to a single AI provider. The orchestrator chooses the model; Downshift applies your policy locally. Integration capabilities and available models vary by harness and session.
 
 [Get started](#get-started) · [Documentation](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Harness support](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) · [Evidence](#what-the-evidence-shows) · [Contributing](https://github.com/tiagovilasboas/downshift-ai/blob/main/CONTRIBUTING.md) · [Website](https://downshift-ai.app/)
 
@@ -38,6 +38,10 @@ Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
 A failing test keeps its failure details and exit code, and `downshift retrieve <id>` returns the raw output.
 
 If Downshift saves you tokens, **star the repository** (the ★ Star button at the top of this page) so other Claude Code and Codex users can find it.
+
+## AI FinOps for coding agents
+
+Downshift brings local AI cost observability and context engineering to coding agents: measure net token savings against the harness baseline, inspect subagent model and effort routing, and find missed optimization opportunities with `downshift report`, `downshift stats` and `downshift discover`. The orchestrator chooses the model; Downshift applies it within your policy without an additional LLM call. Reports distinguish measured compaction, estimates and relative quota units; they are not billing invoices or a centralized enterprise FinOps platform. Actual savings depend on the workload and harness. See [the evidence](#what-the-evidence-shows).
 
 ## Get started
 

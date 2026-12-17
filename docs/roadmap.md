@@ -3,7 +3,7 @@
 Public direction for the open-source project. Timelines are indicative.
 
 **Status:** beta — exit criteria in [docs/reference/beta-exit.md](reference/beta-exit.md).  
-**Latest release:** [v0.18.1](releases/v0.18.1.md) (2026-11-18) · [v0.18.0](releases/v0.18.0.md) (2026-11-17).  
+**Historical release snapshot:** [v0.18.1](releases/v0.18.1.md) (2026-11-18) · [v0.18.0](releases/v0.18.0.md) (2026-11-17).  
 **Product roadmap (owner, milestones and tasks):** [docs/product/roadmap.md](product/roadmap.md) · [Context & reasoning](product/roadmap-context-and-reasoning.md)  
 **Value roadmap (compaction, proof, cheaper workers, 2026-11):** [docs/product/value-roadmap.md](product/value-roadmap.md)  
 **Impact roadmap (blind spots, latency, proof in real use, 2026-11-10):** [docs/product/impact-roadmap.md](product/impact-roadmap.md)  
@@ -13,6 +13,23 @@ Public direction for the open-source project. Timelines are indicative.
 
 Downshift by Tiago Vilas Boas\
 https://github.com/tiagovilasboas/downshift-ai
+
+---
+
+## Immediate growth roadmap (2026-12-16)
+
+Owner direction: 70% distribution/community/independent validation; 30% maintenance/reliability for four weeks. [Growth epic #504](https://github.com/tiagovilasboas/downshift-ai/issues/504) is the task tracker. The following are ordered priorities, not completed work:
+
+- [ ] [#508](https://github.com/tiagovilasboas/downshift-ai/issues/508) P0 / first: apply to both official OpenAI open-source programs; verify terms, prepare evidence and obtain maintainer submission/confirmation.
+- [ ] [#509](https://github.com/tiagovilasboas/downshift-ai/issues/509) P0 / second: collect consented independent testimonials; run in parallel.
+- [ ] [#510](https://github.com/tiagovilasboas/downshift-ai/issues/510) audit vendor-neutral messaging across docs and bilingual site.
+- [ ] [#506](https://github.com/tiagovilasboas/downshift-ai/issues/506) establish acquisition and SEO baseline; [#511](https://github.com/tiagovilasboas/downshift-ai/issues/511) organic distribution; [#507](https://github.com/tiagovilasboas/downshift-ai/issues/507) source-backed RTK growth study.
+- [ ] [#505](https://github.com/tiagovilasboas/downshift-ai/issues/505) optional Search Ads experiment, total cap R$150, only after conversion instrumentation and billing controls.
+- [ ] [#433](https://github.com/tiagovilasboas/downshift-ai/issues/433) CI reliability and existing beta exit gates remain active.
+
+### Documented progress and gaps
+
+The current README documents v0.33.20 model-policy filtering, advisor accounting, Codex agent panel, per-harness savings and verified edit turns. These are shipped according to the README, not independently rerun here. The older release snapshot below remains historical; see [releases](https://github.com/tiagovilasboas/downshift-ai/releases) for current version. Independent adoption, broadly reproducible cost-per-accepted-task savings and beta exit remain unproven. See [True north](true-north.md) and [harness matrix](reference/harness-matrix.md).
 
 ---
 
