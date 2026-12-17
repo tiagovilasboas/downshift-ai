@@ -6,13 +6,13 @@
 
 # Downshift
 
-### Corte o desperdício de tokens no Claude Code, no Codex e em outros agentes de programação.
+### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 [![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
 
 Agentes de programação com IA gastam boa parte do contexto com logs de teste, saída de build e status, e cada subagente roda no seu modelo principal, a menos que algo defina outro. Isso queima tokens e enche a janela de contexto. Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures. Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
 
-Funciona com harnesses de programação, incluindo Claude Code e Codex CLI; as capacidades de integração e os modelos disponíveis variam por harness e sessão.
+Neutralidade de fornecedores e arquitetura multi-harness: use o Downshift com Claude Code, Codex CLI e outros agentes compatíveis, sem depender de um único provedor de IA. O orquestrador escolhe o modelo; o Downshift aplica sua política localmente. As capacidades de integração e os modelos disponíveis variam por harness e sessão.
 
 [Comece aqui](#comece-aqui) · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md) · [Site](https://downshift-ai.app/pt-br/)
 
@@ -38,6 +38,10 @@ Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
 Um teste que falha mantém os detalhes da falha e o código de saída, e `downshift retrieve <id>` devolve a saída original.
 
 Se o Downshift economiza tokens para você, **dê uma estrela no repositório** (o botão ★ Star no topo da página) para que outros usuários de Claude Code e Codex o encontrem.
+
+## AI FinOps para agentes de programação
+
+O Downshift traz observabilidade local de custos de IA e engenharia de contexto para agentes de programação: acompanhe a economia líquida de tokens frente ao comportamento padrão do harness, inspecione o roteamento de modelos e esforço dos subagentes e encontre oportunidades de otimização com `downshift report`, `downshift stats` e `downshift discover`. O orquestrador escolhe o modelo; o Downshift aplica a escolha dentro da sua política, sem chamada adicional a LLM. Os relatórios distinguem compactação medida, estimativas e unidades relativas de cota; não são faturas nem uma plataforma corporativa centralizada de FinOps. A economia depende da carga de trabalho e do harness. Veja [as evidências](#o-que-as-evidências-mostram).
 
 ## Comece aqui
 
