@@ -7,7 +7,6 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -160,6 +159,7 @@ func scanFile(path string, parse parser, turns turnParser, cutoff time.Time, t *
 	}
 	defer f.Close()
 	tt := newTurnTracker(cutoff)
+	t.reopen = newReopenTracker()
 	defer tt.flush(&t.stat.Turns)
 	pending := map[string][]Class{}
 	nonBash := map[string]struct{}{}
@@ -237,6 +237,7 @@ func apply(ev event, pending map[string][]Class, nonBash map[string]struct{}, t 
 			}
 			batchIDs = append(batchIDs, c.id)
 		}
+		t.reopen.call(c, ev.at)
 		if c.nonBash {
 			if len(nonBash) >= maxPending {
 				clear(nonBash)
@@ -265,6 +266,7 @@ func apply(ev event, pending map[string][]Class, nonBash map[string]struct{}, t 
 			}
 			dd.seenResults[r.id] = struct{}{}
 		}
+		t.reopen.result(r, ev.at, &t.stat.Reopen)
 		if cs := pending[r.id]; len(cs) > 0 {
 			delete(pending, r.id)
 			for _, c := range cs {
@@ -276,25 +278,5 @@ func apply(ev event, pending map[string][]Class, nonBash map[string]struct{}, t 
 			delete(nonBash, r.id)
 			t.addNonBash(r.bytes, r.compacted)
 		}
-	}
-}
-
-// readLine reads one line into dst, keeping at most max bytes. over is true
-// when the line was longer and was dropped. The error is io.EOF at the end.
-func readLine(r *bufio.Reader, dst []byte, max int) (line []byte, over bool, err error) {
-	dst = dst[:0]
-	for {
-		chunk, e := r.ReadSlice('\n')
-		if !over {
-			if len(dst)+len(chunk) > max {
-				over, dst = true, dst[:0]
-			} else {
-				dst = append(dst, chunk...)
-			}
-		}
-		if errors.Is(e, bufio.ErrBufferFull) {
-			continue
-		}
-		return dst, over, e
 	}
 }

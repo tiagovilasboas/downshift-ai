@@ -24,6 +24,8 @@ type call struct {
 	command    string
 	nonBash    bool
 	background bool
+	// edit is a tool call that writes a file (Edit, Write, apply_patch).
+	edit bool
 }
 
 type result struct {

@@ -53,7 +53,7 @@ func parseClaude(line []byte) (event, bool) {
 		case b.Type == "tool_use" && b.Name == "Bash" && b.Input.Command != "":
 			ev.calls = append(ev.calls, call{id: b.ID, command: b.Input.Command, background: b.Input.RunInBackground})
 		case b.Type == "tool_use" && b.Name != "" && b.Name != "Bash" && b.ID != "":
-			ev.calls = append(ev.calls, call{id: b.ID, nonBash: true})
+			ev.calls = append(ev.calls, call{id: b.ID, nonBash: true, edit: claudeEditTools[b.Name]})
 		case b.Type == "tool_result" && b.ToolUseID != "":
 			n, compacted := textStats(b.Content)
 			ev.results = append(ev.results, result{id: b.ToolUseID, bytes: n, compacted: compacted})
