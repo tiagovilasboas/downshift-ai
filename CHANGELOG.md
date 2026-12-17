@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cut output the agent reads back without `downshift retrieve` is subtracted from the saving: a bare rerun of the cut command (same command before its first pipe, within 30 minutes, no file edit in between) and any read of a CCR store file (`ccr/<id>.txt`). Claude Code nets the exact bytes after the run; every other harness nets a store read before it runs.
 - `downshift discover` gives the uncut output size of each skip reason and refusal stage (`skipped_bytes`, `skipped_by_reason_bytes`, `skipped_by_stage_bytes` in `--json`), so the refusal that leaves the most output uncut is named first.
 
 ## [0.33.20] - 2026-12-16

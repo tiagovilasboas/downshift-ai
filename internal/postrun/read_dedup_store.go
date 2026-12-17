@@ -31,8 +31,14 @@ func readDedupSnapshot(path string, ttl time.Duration, now time.Time) (readSnaps
 }
 
 func writeDedupSnapshot(path string, snap readSnapshot, now time.Time) {
+	writeJSONFile(path, snap, now)
+}
+
+// writeJSONFile writes v as JSON to path through a temp file and a rename, in a
+// private directory, and sets its mtime to now. Any failure writes nothing.
+func writeJSONFile(path string, v any, now time.Time) {
 	dir := filepath.Dir(path)
-	data, err := json.Marshal(snap)
+	data, err := json.Marshal(v)
 	if err != nil || paths.PrivateDir(dir) != nil {
 		return
 	}
