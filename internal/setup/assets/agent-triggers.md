@@ -3,10 +3,10 @@
 Downshift by Tiago Vilas Boas
 https://github.com/tiagovilasboas/downshift-ai
 
-These phrases in the user's message are commands to dispatch subagents now,
-in this same turn:
+When the harness loads these instructions and permits delegation, these phrases
+in the user's message request subagent dispatch in the same turn:
 
-- `downshift full power`, `downshift full-power`, `full-power`,
+- `downshift full power`, `downshift full-power`, `full power`, `full-power`,
   `potência total`, `potencia-total`, `força total`, `forca-total`,
   `downshift full force`, `full-force`: the Downshift squad the task needs, up
   to 5 agents at once (not always all 12).
