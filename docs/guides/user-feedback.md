@@ -12,6 +12,6 @@ Remove secrets, private paths, prompts, employer data and transcripts. Use the p
 
 ## Optional publication
 
-If you would like to share a short quote for the README or website, contact the maintainer through an existing private channel. Provide the exact wording, preferred attribution and approved channels. Publication requires explicit approval of the final quote and attribution. You may decline or request removal by contacting the maintainer.
+To send feedback privately, use the [English testimonial form](https://downshift-ai.app/testimonials/) or the [Portuguese testimonial form](https://downshift-ai.app/pt-br/depoimentos/). The form sends your feedback to the maintainer and includes an optional website publication permission. For publication in the README or changes to your quote, agree on the exact wording, preferred attribution and approved channels with the maintainer. Publication requires explicit approval of the final quote and attribution. You may decline or request removal by contacting the maintainer.
 
 We do not require a positive review, a star or a public identity. No quote is published without consent.
