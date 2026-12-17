@@ -111,6 +111,7 @@ func renderDiscover(w io.Writer, r missedsavings.Report) {
 	fmt.Fprintf(w, "  %-10s %s / %s (%.1f%%)\n", "total", humanBytes(c.TotalCompactedBytes), humanBytes(c.TotalOutputBytes), c.TotalCoveragePct)
 	renderTurns(w, r)
 	renderAdvisor(w, r)
+	renderReopen(w, r)
 	renderCounts(w, fmt.Sprintf("Skipped by reason (count, uncut output; %s in all):", humanBytes(t.SkippedBytes)), t.SkipReason, t.SkipReasonBytes)
 	renderCounts(w, "Metachar skips by kind:", t.MetacharKind, nil)
 	renderCounts(w, "Skipped by refusal stage (count, uncut output):", t.SkipStage, t.SkipStageBytes)

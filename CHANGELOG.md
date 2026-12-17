@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `downshift discover` counts, per harness, the cut output read back without `downshift retrieve`: bare reruns of a cut command with no file edit in between, and reads of a CCR store file (`reopen` in `--json`). `internal/missedsavings` is no longer frozen (owner decision, 2026-12-17).
 - Cut output the agent reads back without `downshift retrieve` is subtracted from the saving: a bare rerun of the cut command (same command before its first pipe, within 30 minutes, no file edit in between) and any read of a CCR store file (`ccr/<id>.txt`). Claude Code nets the exact bytes after the run; every other harness nets a store read before it runs.
 - `downshift discover` gives the uncut output size of each skip reason and refusal stage (`skipped_bytes`, `skipped_by_reason_bytes`, `skipped_by_stage_bytes` in `--json`), so the refusal that leaves the most output uncut is named first.
 

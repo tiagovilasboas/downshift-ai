@@ -571,6 +571,10 @@ Owner decision: Codex only. The figures, rules and copy are the `downshift-agent
 
 Claude Code's `/advisor` lets the main model consult a stronger model; the provider reports each call in `usage.iterations[]` (type `advisor_message`, with its model), outside the message totals. `downshift discover` counts them for Claude Code. Codex has no advisor; the other harnesses' transcripts are not read by `discover`. A subagent can call the advisor too (probe, Claude Code 2.1.328: one Opus call re-read 58,468 input tokens uncached). Its SubagentStop usage record carries those calls in `advisor` (model, calls, tokens), apart from the child's own token fields, and the child-end line names them. The routing view (`report`, `stats`) counts them in the spawn's billable tokens, never as below the session model, weighs them at the advisor's tier on both sides of the quota estimate, and notes the calls under the routing table.
 
+### Cut output read back (`discover`, 2026-12-17)
+
+`downshift discover` counts the shell calls that bring cut output back without `downshift retrieve`, per harness whose transcripts it reads (Claude Code and Codex): the same command, before its first pipe, run again within 30 minutes of a cut with no file edit in between (Claude Code `Edit`, `Write`, `MultiEdit`, `NotebookEdit`; Codex `apply_patch`) and not cut again, and any command naming a CCR store file. Text output: "Cut output read back without retrieve"; `--json`: `reopen` (`reruns`, `rerun_bytes`, `store_reads`, `store_read_bytes`). Only Claude Code nets the reruns at hook time; on the other harnesses this count is the measure.
+
 ## Agent triggers in always-loaded instructions (`setup`, 2026-11-04)
 
 `downshift setup` writes the agent triggers (`downshift full power`, `downshift shift <squad>`) into the instructions each harness loads every session, so the phrase works without the `downshift-orchestrator` skill being opened. Details: [install.md](../guides/install.md#agent-triggers-every-harness-with-an-instructions-file).
@@ -609,7 +613,7 @@ decoders. Until then the safe answer is the documented one.
 
 ## Shell command rewrite: `downshift compact` (on by default, 2026-10-19)
 
-CCR (on by default; `DOWNSHIFT_CCR=0` turns it off; `"ccr": false` keeps only failed runs) stores the raw output of a compacted command and adds `downshift retrieve <id>`. Both are plain commands, so CCR works in every harness, hooked or not; the MCP tool `retrieve` is the same read. See [ccr.md](../guides/ccr.md). Reads of cut output by other roads are subtracted too ([ccr.md](../guides/ccr.md#bytes-read-back-are-subtracted)): Claude Code nets a bare rerun of the cut command and a read of the store file with the exact bytes after the run; every other harness nets a store read before it runs, charged the whole stored file, and cannot net a bare rerun (its hook sees neither the result nor the file edits) (it is not charged).
+CCR (on by default; `DOWNSHIFT_CCR=0` turns it off; `"ccr": false` keeps only failed runs) stores the raw output of a compacted command and adds `downshift retrieve <id>`. Both are plain commands, so CCR works in every harness, hooked or not; the MCP tool `retrieve` is the same read. See [ccr.md](../guides/ccr.md). Reads of cut output by other roads are subtracted too ([ccr.md](../guides/ccr.md#bytes-read-back-are-subtracted)): Claude Code nets a bare rerun of the cut command and a read of the store file with the exact bytes after the run; every other harness nets a store read before it runs, charged the whole stored file, and cannot net a bare rerun (its hook sees neither the result nor the file edits) (it is not charged); `downshift discover` counts it from the transcripts it reads.
 
 On by default on Claude Code: the plugin registers the `Bash` PreToolUse hook. Set
 `"exec": false` in the Downshift config or `DOWNSHIFT_EXEC=0` to turn it off. The decision is

@@ -22,7 +22,6 @@ var frozenImporters = map[string][]string{
 	"gateway": {"cmd/downshift/cmd_gateway.go", "cmd/downshift/cmd_gateway_switch.go", "cmd/downshift/cmd_plan.go",
 		"cmd/downshift/doctor_gateway.go", "cmd/downshift/doctor_workers.go", "cmd/downshift/doctor.go",
 		"cmd/downshift/docs_manifest.go", "cmd/downshift/setup_tui_report.go", "internal/gateway/ninerouter"},
-	"missedsavings":  {"cmd/downshift/cmd_discover.go"},
 	"operatorexport": {"cmd/downshift/export.go"},
 }
 
