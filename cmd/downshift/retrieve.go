@@ -25,6 +25,8 @@ func runRetrieve(args []string, stdout, stderr io.Writer) int {
 	var q ccr.Query
 	var lines, session string
 	fs.StringVar(&q.Grep, "grep", "", "")
+	fs.IntVar(&q.Context, "context", 0, "")
+	fs.IntVar(&q.Context, "C", 0, "")
 	fs.IntVar(&q.Head, "head", 0, "")
 	fs.IntVar(&q.Tail, "tail", 0, "")
 	fs.StringVar(&lines, "lines", "", "")
@@ -45,8 +47,8 @@ func runRetrieve(args []string, stdout, stderr io.Writer) int {
 	if len(ids) != 1 {
 		return retrieveUsage(stderr, "exactly one id is required")
 	}
-	if q.Head < 0 || q.Tail < 0 {
-		return retrieveUsage(stderr, "--head and --tail must not be negative")
+	if q.Head < 0 || q.Tail < 0 || q.Context < 0 {
+		return retrieveUsage(stderr, "--head, --tail and --context must not be negative")
 	}
 	var err error
 	if q.From, q.To, err = parseLineRange(lines); err != nil {
@@ -88,11 +90,14 @@ func retrieveRun(id, session string, q ccr.Query, stdout, stderr io.Writer) int 
 		fmt.Fprintln(stderr, "downshift retrieve: could not write the complete output")
 		return 1
 	}
+	if q == (ccr.Query{}) && len(out) > 32*1024 {
+		fmt.Fprintf(stderr, "downshift: large unfiltered retrieve (%d bytes); next time narrow with --grep RE -C 3, --head N, --tail N, or --lines A:B\n", len(out))
+	}
 	return 0
 }
 
 func retrieveUsage(stderr io.Writer, msg string) int {
-	fmt.Fprintf(stderr, "downshift retrieve: %s\nusage: downshift retrieve <id> [--grep RE] [--head N] [--tail N] [--lines A:B] [--session=REF]\n", msg)
+	fmt.Fprintf(stderr, "downshift retrieve: %s\nusage: downshift retrieve <id> [--grep RE] [--context N] [--head N] [--tail N] [--lines A:B] [--session=REF]\n", msg)
 	return 2
 }
 

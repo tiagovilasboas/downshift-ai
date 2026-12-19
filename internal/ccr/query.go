@@ -10,11 +10,13 @@ import (
 )
 
 // Query selects part of a stored output. From and To are 1-based and
-// inclusive; 0 means unset.
+// inclusive; 0 means unset. Context is the number of lines before and after
+// each Grep match to keep (like grep -C).
 type Query struct {
 	Grep       string
 	Head, Tail int
 	From, To   int
+	Context    int
 }
 
 type numbered struct {
@@ -25,12 +27,15 @@ type numbered struct {
 // MaxGrepBytes caps the length of a grep pattern.
 const MaxGrepBytes = 1024
 
-// Slice applies From/To, Grep, Head and Tail, in that order. With no field set
-// it returns data unchanged. Lines kept by a range filter carry an "N:" prefix
-// with their original number.
+// Slice applies From/To, Grep (with Context), Head and Tail, in that order.
+// With no field set it returns data unchanged. Lines kept by a range or
+// context filter carry an "N:" prefix with their original number.
 func Slice(data []byte, q Query) ([]byte, error) {
 	if q == (Query{}) {
 		return data, nil
+	}
+	if q.Context < 0 {
+		return nil, fmt.Errorf("bad context %d: must not be negative", q.Context)
 	}
 	var re *regexp.Regexp
 	if len(q.Grep) > MaxGrepBytes {
@@ -47,13 +52,7 @@ func Slice(data []byte, q Query) ([]byte, error) {
 		lines = inRange(lines, q.From, q.To)
 	}
 	if re != nil {
-		kept := lines[:0:0]
-		for _, l := range lines {
-			if re.Match(l.text) {
-				kept = append(kept, l)
-			}
-		}
-		lines = kept
+		lines = grepLines(lines, re, q.Context)
 	}
 	if q.Head > 0 && len(lines) > q.Head {
 		lines = lines[:q.Head]
@@ -61,7 +60,33 @@ func Slice(data []byte, q Query) ([]byte, error) {
 	if q.Tail > 0 && len(lines) > q.Tail {
 		lines = lines[len(lines)-q.Tail:]
 	}
-	return render(lines, q.From > 0 || q.To > 0), nil
+	return render(lines, q.From > 0 || q.To > 0 || q.Context > 0), nil
+}
+
+func grepLines(lines []numbered, re *regexp.Regexp, ctx int) []numbered {
+	kept := lines[:0:0]
+	next := 0
+	for i, l := range lines {
+		if !re.Match(l.text) {
+			continue
+		}
+		lo := 0
+		if ctx < i {
+			lo = i - ctx
+		}
+		if lo < next {
+			lo = next
+		}
+		hi := len(lines) - 1
+		if ctx < hi-i {
+			hi = i + ctx
+		}
+		for j := lo; j <= hi; j++ {
+			kept = append(kept, lines[j])
+		}
+		next = hi + 1
+	}
+	return kept
 }
 
 func splitLines(data []byte) []numbered {
