@@ -118,3 +118,40 @@ func TestCutLineKeepsRunes(t *testing.T) {
 		t.Errorf("cutLine broke a rune: %q", got)
 	}
 }
+
+func TestCompressFileReadBoundaryAndRatio(t *testing.T) {
+	// Build a 299-line Go source file (just below FileReadMinLines = 300).
+	buildLines := func(total int) string {
+		var b strings.Builder
+		b.WriteString("package demo\n\n")
+		for i := 0; i < 3; i++ {
+			fmt.Fprintf(&b, "func Decl%d() {\n\tprintln(%d)\n}\n", i, i)
+		}
+		// 2 header lines + 9 decl lines = 11 lines so far.
+		for line := 11; line < total; line++ {
+			fmt.Fprintf(&b, "\t_ = %d\n", line)
+		}
+		return b.String()
+	}
+
+	under := buildLines(FileReadMinLines - 1)
+	if out, ok, reason := compressFileRead([]byte(under), CommandHint{Name: "demo.go"}); ok || reason != "no_compression_gain" || string(out) != under {
+		t.Fatalf("299-line file should stay raw: ok=%v reason=%q", ok, reason)
+	}
+
+	atMin := buildLines(FileReadMinLines)
+	if _, ok, reason := compressFileRead([]byte(atMin), CommandHint{Name: "demo.go"}); !ok {
+		t.Fatalf("300-line file should fold: reason=%q", reason)
+	}
+
+	// Dense declarations with short 2-line gaps (< fileReadMinGap): every line
+	// is kept, so the numbered view exceeds fileReadMaxRatio (70%) and stays raw.
+	var dense strings.Builder
+	dense.WriteString("package demo\n\n")
+	for i := 0; i < 120; i++ {
+		fmt.Fprintf(&dense, "func D%d() {\n\t_ = %d\n}\n", i, i)
+	}
+	if out, ok, reason := compressFileRead([]byte(dense.String()), CommandHint{Name: "demo.go"}); ok || reason != "no_compression_gain" || string(out) != dense.String() {
+		t.Fatalf("dense declaration file above max ratio should stay raw: ok=%v reason=%q", ok, reason)
+	}
+}

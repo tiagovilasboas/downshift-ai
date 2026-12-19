@@ -118,7 +118,7 @@ func compactVerboseBody(kind, toolName string, raw []byte, threshold int, balanc
 			cur = u
 			changed = true
 		}
-		if p, ok := compressor.PruneMCP(toolName, cur); ok {
+		if p, ok := compressor.PruneMCPPayload(toolName, cur); ok {
 			cur = p
 			changed = true
 		}

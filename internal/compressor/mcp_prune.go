@@ -52,12 +52,22 @@ var mcpRegexes = sync.OnceValue(func() struct {
 // PruneMCP prunes verbose Sentry (search_issues, search_events), Datadog
 // (execute_code), and generic mcp__* payloads in JSON and Markdown/text formats.
 func PruneMCP(toolName string, input []byte) ([]byte, bool) {
+	if detectMCPTarget(toolName) == "" && !strings.HasPrefix(strings.ToLower(strings.TrimSpace(toolName)), "mcp__") {
+		return nil, false
+	}
+	return PruneMCPPayload(toolName, input)
+}
+
+// PruneMCPPayload prunes MCP payloads like PruneMCP without requiring the
+// "mcp__" tool-name prefix for generic MCP pruning, for callers that already
+// know the input came from an MCP tool.
+func PruneMCPPayload(toolName string, input []byte) ([]byte, bool) {
 	if len(bytes.TrimSpace(input)) == 0 {
 		return nil, false
 	}
 	target := detectMCPTarget(toolName)
 	if target == "" {
-		return pruneGenericMCP(toolName, input)
+		return pruneGenericMCPPayload(input)
 	}
 	cur, unwrapped := unwrapMCPEnvelope(input)
 	trim := bytes.TrimSpace(cur)

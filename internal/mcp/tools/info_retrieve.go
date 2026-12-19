@@ -20,17 +20,19 @@ import (
 const retrieveSchema = `{"type":"object","properties":{` +
 	`"id":{"type":"string","description":"The id from the compactor marker: the LAST token of the hint, 12 lowercase hex characters. A leading --session=... part of the hint is not part of the id."},` +
 	`"grep":{"type":"string","description":"Keep only lines matching this RE2 pattern."},` +
+	`"context":{"type":"integer","minimum":0,"description":"With grep, include N lines before and after each match (like grep -C)."},` +
 	`"head":{"type":"integer","minimum":0,"description":"Keep the first N lines."},` +
 	`"tail":{"type":"integer","minimum":0,"description":"Keep the last N lines."},` +
 	`"lines":{"type":"string","description":"Keep lines A:B (1-based, inclusive)."}},` +
 	`"required":["id"],"additionalProperties":false}`
 
 type retrieveArgs struct {
-	ID    string `json:"id"`
-	Grep  string `json:"grep"`
-	Head  int    `json:"head"`
-	Tail  int    `json:"tail"`
-	Lines string `json:"lines"`
+	ID      string `json:"id"`
+	Grep    string `json:"grep"`
+	Context int    `json:"context"`
+	Head    int    `json:"head"`
+	Tail    int    `json:"tail"`
+	Lines   string `json:"lines"`
 }
 
 // retrieveTool returns the raw output the compactor kept for an id. It returns
@@ -39,7 +41,7 @@ type retrieveArgs struct {
 func retrieveTool() Tool {
 	return Tool{
 		Name:        "retrieve",
-		Description: "Returns the full output the Downshift compactor kept when it cut a command's output. The cut output ends with a marker naming an id (`original not kept` means there is none); pass that id here, and narrow with grep, head, tail or lines (A:B) to fetch only the lines you need. Kept output expires after 24 hours.",
+		Description: "Returns the full output the Downshift compactor kept when it cut a command's output. The cut output ends with a marker naming an id (`original not kept` means there is none); pass that id here, and narrow with grep (with optional context), head, tail or lines (A:B) to fetch only the lines you need. Kept output expires after 24 hours.",
 		InputSchema: json.RawMessage(retrieveSchema),
 		Title:       "Kept command output", ReadOnly: true, Idempotent: true,
 		Handler: func(_ context.Context, raw json.RawMessage) (Result, error) {
@@ -54,7 +56,7 @@ func runRetrieve(raw json.RawMessage) Result {
 	dec.DisallowUnknownFields()
 	if len(bytes.TrimSpace(raw)) > 0 {
 		if err := dec.Decode(&a); err != nil {
-			return failure("arguments must be an object with id, grep, head, tail and lines")
+			return failure("arguments must be an object with id, grep, context, head, tail and lines")
 		}
 	}
 	var session string
@@ -69,8 +71,8 @@ func runRetrieve(raw json.RawMessage) Result {
 	if !ccr.ValidID(a.ID) {
 		return failure("id must be 12 lowercase hex characters")
 	}
-	if a.Head < 0 || a.Tail < 0 {
-		return failure("head and tail must not be negative")
+	if a.Head < 0 || a.Tail < 0 || a.Context < 0 {
+		return failure("head, tail and context must not be negative")
 	}
 	from, to, err := parseLines(a.Lines)
 	if err != nil {
@@ -89,13 +91,17 @@ func runRetrieve(raw json.RawMessage) Result {
 	case err != nil:
 		return failure("could not read the kept output")
 	}
-	out, err := ccr.Slice(data, ccr.Query{Grep: a.Grep, Head: a.Head, Tail: a.Tail, From: from, To: to})
+	out, err := ccr.Slice(data, ccr.Query{Grep: a.Grep, Context: a.Context, Head: a.Head, Tail: a.Tail, From: from, To: to})
 	if err != nil {
 		return failure("invalid grep pattern or range")
 	}
+	const unfilteredHintBytes = 16 * 1024
 	if len(out) > maxResultBytes {
 		out = append(out[:maxResultBytes:maxResultBytes],
-			fmt.Sprintf("\n[downshift: cut at %d bytes; narrow with grep, head, tail or lines]\n", maxResultBytes)...)
+			fmt.Sprintf("\n[downshift: cut at %d bytes; narrow with grep (and context), head, tail or lines]\n", maxResultBytes)...)
+	} else if a.Grep == "" && a.Head == 0 && a.Tail == 0 && a.Lines == "" && len(out) > unfilteredHintBytes {
+		out = append(out[:len(out):len(out)],
+			"\n[downshift: large unfiltered retrieve; next time narrow with grep (and context), head, tail or lines to save context]\n"...)
 	}
 	execwrap.RecordRetrievalMeta(a.ID, session, len(out), execwrap.RetrievalMeta{Tool: "mcp"}, time.Now())
 	return Result{Text: string(out)}
