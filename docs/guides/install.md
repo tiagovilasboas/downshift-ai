@@ -9,7 +9,7 @@ Canonical guide for humans and coding agents installing Downshift on a user mach
 
 **Related:** [config.md](config.md) · [session-models.md](../reference/session-models.md) · [harness-matrix.md](../reference/harness-matrix.md) · [examples/README.md](../../examples/README.md) · [Portuguese guides](../pt-br/README.md)
 
-**Harness status:** Claude Code is Completed; Codex is Functional; Cursor, Antigravity and KiroCrew are Experimental (see [Experimental harnesses](#experimental-harnesses)); OpenCode is Beta (adapter, routing and observation wire in this repository, and the bridge plugin that setup installs; live-verified except the retry fallback). The sections below follow that order. Definitions and evidence: [harness-matrix.md](../reference/harness-matrix.md#status-per-harness).
+**Support tiers:** Claude Code is Supported. Codex, OpenCode, KiroCrew, and Kiro IDE are Beta. Cursor, Antigravity, and the Claude Desktop surfaces are Experimental. Beta does not mean full feature parity: Codex rewrite application is inferred rather than observed, KiroCrew supports policy blocking but not in-place rewriting, and Kiro IDE is observation-only. See the [harness matrix](../reference/harness-matrix.md#support-tiers) for the evidence and capabilities for each harness.
 
 ## Health check
 
@@ -107,7 +107,7 @@ downshift setup --no-tui    # plain prompts even inside an interactive terminal
 
 The wizard draws in place below the command, not full screen, so your choices stay in the terminal history. **Harnesses**: every harness setup supports, detected ones checked. **Profile**: *Essential* (the default) installs what cuts tokens on its own: the hooks, the Claude Code plugin, the steering that tells other harnesses to compact, and the project policy that runs Explore on the small model; *Complete* adds everything else that is on by default (MCP server, skills, the downshift-agents mod, session policy) and asks about worker tools; *Custom* opens the full list. A profile never brings back a component a flag turned off, and never picks a destructive one. **Components** (Custom only): hooks (always on), MCP server, Claude Code plugin, the downshift-agents mod, session policy, skills, steering and agent triggers, the project policy offer, You should know (off) and removing other `downshift` binaries (off, destructive), each with one line on what it does for you. Space toggles, `a` checks all, `n` none. **Review**: the diff, one file at a time (`tab` next file, `g`/`G` top and bottom). **Confirm**: one yes or no; it defaults to No when a destructive component is checked. `esc` goes back a step and `ctrl+c` cancels. After applying, the wizard prints a summary (harnesses, profile, components), the equivalent `downshift setup ...` command, so the same choice can be scripted, and the next steps.
 
-For Claude Code, `setup` wires `PreToolUse` (matcher `Agent|Task`), `PostToolUse`, `PostToolUseFailure` and `SubagentStop`, sets the statusline when none exists, and sets `"model": "opusplan"` (Opus in plan mode, Sonnet for execution), `"permissions": {"defaultMode": "plan"}` (sessions start in plan mode) for keys you have not set; existing values are kept, and `--no-session-policy` skips both. Claude Code's built-in You should know mod (`"enabledPlugins": {"cc-plugin-you-should-know@builtin": true}`) is opt-in because each check is a billed background request to the session's model: `setup` prints a suggestion, and `downshift setup --you-should-know` writes it (`/plugin disable cc-plugin-you-should-know@builtin` turns it off) ([main session policy](../reference/session-models.md#main-session-policy-plan-mode-and-opusplan-claude-code)). It also finds Cursor, OpenCode, Codex, Antigravity and KiroCrew (Experimental), keeps unrelated keys and existing hooks, and is idempotent. `downshift setup --undo` takes back the last run that changed these files; `--undo --all` restores the latest backup of every file, however old (the uninstall path). A file that is a link is skipped on its own, with the reason and the fix; the rest of that harness is still set up. The "did not exist" markers and the backups of files inside plugin, skill and mod folders are kept in `~/.downshift/backups/<stamp>/`, so harness folders hold only what setup installed; older ones beside the files still work for `--undo`. KiroCrew (Experimental) gets a generated wrapper and a `preToolUse` entry in its existing `config.json`; see [KiroCrew](#kirocrew-policy-mode-through-the-native-kiro-cli-hook). The manual JSON is in [Manual setup](#manual-setup-claude-code) below.
+For Claude Code, `setup` wires `PreToolUse` (matcher `Agent|Task`), `PostToolUse`, `PostToolUseFailure` and `SubagentStop`, sets the statusline when none exists, and sets `"model": "opusplan"` (Opus in plan mode, Sonnet for execution), `"permissions": {"defaultMode": "plan"}` (sessions start in plan mode) for keys you have not set; existing values are kept, and `--no-session-policy` skips both. Claude Code's built-in You should know mod (`"enabledPlugins": {"cc-plugin-you-should-know@builtin": true}`) is opt-in because each check is a billed background request to the session's model: `setup` prints a suggestion, and `downshift setup --you-should-know` writes it (`/plugin disable cc-plugin-you-should-know@builtin` turns it off) ([main session policy](../reference/session-models.md#main-session-policy-plan-mode-and-opusplan-claude-code)). It also finds Cursor, OpenCode, Codex, Antigravity and KiroCrew (Beta), keeps unrelated keys and existing hooks, and is idempotent. `downshift setup --undo` takes back the last run that changed these files; `--undo --all` restores the latest backup of every file, however old (the uninstall path). A file that is a link is skipped on its own, with the reason and the fix; the rest of that harness is still set up. The "did not exist" markers and the backups of files inside plugin, skill and mod folders are kept in `~/.downshift/backups/<stamp>/`, so harness folders hold only what setup installed; older ones beside the files still work for `--undo`. KiroCrew (Beta) gets a generated wrapper and a `preToolUse` entry in its existing `config.json`; see [KiroCrew](#kirocrew-policy-mode-through-the-native-kiro-cli-hook). The manual JSON is in [Manual setup](#manual-setup-claude-code) below.
 
 **Step 3 — Check the models** your harness offers:
 ```bash
@@ -212,7 +212,7 @@ go install github.com/tiagovilasboas/downshift-ai/cmd/downshift@latest
 Pre-built binaries for macOS (arm64/amd64), Linux (arm64/amd64), and Windows (amd64)
 are available on the [Releases](https://github.com/tiagovilasboas/downshift-ai/releases) page.
 
-**Fastest path:** `downshift setup` finds Claude Code, Cursor, Codex, Antigravity and KiroCrew (Experimental) on this machine and merges every hook (plus the Claude Code statusline when none is set) into their hook files, using this binary's absolute path. It keeps unrelated keys and existing hooks, is idempotent, prints a diff, and saves a timestamped backup. In a terminal it runs as the setup wizard; `--dry-run` writes nothing, `--yes` skips the wizard and the question, `--undo` restores the latest backup. For KiroCrew it also writes a wrapper script (see [KiroCrew](#kirocrew-policy-mode-through-the-native-kiro-cli-hook)). The manual JSON follows.
+**Fastest path:** `downshift setup` finds Claude Code, Cursor, Codex, Antigravity and KiroCrew (Beta) on this machine and merges every hook (plus the Claude Code statusline when none is set) into their hook files, using this binary's absolute path. It keeps unrelated keys and existing hooks, is idempotent, prints a diff, and saves a timestamped backup. In a terminal it runs as the setup wizard; `--dry-run` writes nothing, `--yes` skips the wizard and the question, `--undo` restores the latest backup. For KiroCrew it also writes a wrapper script (see [KiroCrew](#kirocrew-policy-mode-through-the-native-kiro-cli-hook)). The manual JSON follows.
 
 Add the hook to `~/.claude/settings.json`:
 
@@ -348,7 +348,7 @@ the agent for `beforeShellExecution`; that is unverified on a live build.
 
 ## Install (Codex)
 
-**Status: Functional.** The rewrite is emitted on a real spawn; the harness applying it is inferred, not observed ([evidence](../evidence/codex-rewrite-honored-2026-10-02.md)).
+**Support tier: Beta.** The rewrite is emitted on a real spawn; the harness applying it is inferred, not observed ([evidence](../evidence/codex-rewrite-honored-2026-10-02.md)).
 
 Codex spawns subagents through a reserved `spawn_agent` tool under
 `multi_agent_v2`. You can't put a model on the provider-visible call, but a
@@ -497,7 +497,7 @@ The interactive wizard asks one extra question after the components: should your
 
 ## Experimental harnesses
 
-> **Experimental (proof of concept).** KiroCrew runs in policy mode only (block and retry, no in-place rewrite) and Antigravity's rewrite rides an `overwrite` envelope that is not a documented vendor field; each has one observed child on one build and neither records a child end. Every feature is still computed for them (layering rule, `cmd/downshift/conformance_test.go`), and the adapters, tests and hooks stay in the repository, but treat them as proofs of concept, not as supported installs. Install them only if you accept that.
+> **Experimental (proof of concept).** Antigravity's rewrite uses an `overwrite` envelope that is not a documented vendor field. Evidence is limited to one observed child on one build, with no recorded child end; do not assume the rewrite works on other builds.
 
 ### Antigravity (Google DeepMind)
 
@@ -530,9 +530,9 @@ Setup also writes two custom subagents to `~/.gemini/config/agents/`: `downshift
 
 When Antigravity attempts to spawn a subagent (e.g. inheriting the parent model or requesting `pro`), `downshift antigravity` intercepts the tool call, evaluates the **last** entry in `Subagents` that has a non-empty `Prompt` (not necessarily `Subagents[0]`; trailing rows without `Prompt` are skipped), and rewrites **that** subagent's `Model` (`flash_lite` for mechanical tasks, `flash` for the mid tier) through an `overwrite` envelope that is not a documented vendor field, logging the routing event to `~/.downshift/events.jsonl`.
 
-### KiroCrew (policy mode through the native Kiro CLI hook)
+## KiroCrew (policy mode through the native Kiro CLI hook)
 
-**Status: Experimental.** Block and retry observed once on Kiro CLI 2.29.0; no in-place rewrite (maintainer evidence, not public).
+**Support tier: Beta.** Block and retry were observed on Kiro CLI 2.29.0; no in-place rewrite (maintainer evidence, not public). See the [KiroCrew row in the harness matrix](../reference/harness-matrix.md#support-tiers) for the remaining verification step.
 
 For Kiro CLI 2.29, register Downshift through KiroCrew's persistent
 `agent.kiro_hooks` configuration. KiroCrew generates the agent spec consumed
