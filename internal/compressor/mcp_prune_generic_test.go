@@ -116,7 +116,7 @@ func TestPruneMCP_GenericPayloads(t *testing.T) {
 			toolName: "mcp__atlassian__jira_search",
 			input:    buildAtlassianJiraFixture(),
 			preserve: []string{"10000", "ENG-100", "ENG-103", "Fix webhook retry 0", "In Progress", "Engineering"},
-			absent:   []string{"avatarUrls", `"self":`, `"description":""`, `"labels":[]`},
+			absent:   []string{"avatarUrls", `"expand":`, `"self":`, `"description":""`, `"labels":[]`},
 		},
 		{
 			name:     "github list issues",
@@ -250,5 +250,65 @@ func TestPruneMCP_GenericGuards(t *testing.T) {
 				t.Errorf("expected ok=false, got ok=true (%d -> %d):\n%s", len(tc.input), len(out), out)
 			}
 		})
+	}
+}
+
+func TestPruneMCPPayload_NonPrefixAndExtraBoilerplate(t *testing.T) {
+	items := make([]map[string]any, 3)
+	for i := range items {
+		items[i] = map[string]any{
+			"id":           fmt.Sprintf("item-%d", i),
+			"key":          fmt.Sprintf("KEY-%d", i),
+			"uid":          fmt.Sprintf("uid-%d", i),
+			"code":         "E_RETRY",
+			"name":         fmt.Sprintf("Item %d", i),
+			"title":        fmt.Sprintf("Webhook retry %d", i),
+			"summary":      fmt.Sprintf("Summary %d", i),
+			"type":         "incident",
+			"status":       "open",
+			"error":        "",
+			"message":      fmt.Sprintf("Retrying batch %d", i),
+			"expand":       "operations,versionedRepresentations,editmeta,changelog,renderedFields",
+			"_expandable":  map[string]any{"children": "/rest/api/content/1/child", "history": "/rest/api/content/1/history"},
+			"self":         fmt.Sprintf("https://acme.atlassian.net/rest/api/3/issue/1000%d", i),
+			"selfLink":     fmt.Sprintf("https://www.googleapis.com/storage/v1/b/bucket/o/obj-%d", i),
+			"self_link":    fmt.Sprintf("https://api.example.com/v1/items/%d", i),
+			"avatar_urls":  map[string]any{"48x48": "https://cdn.example.com/a48.png", "24x24": "https://cdn.example.com/a24.png"},
+			"iconUrl":      "https://cdn.example.com/icon.png",
+			"icon_urls":    map[string]any{"16x16": "https://cdn.example.com/16.png"},
+			"gravatar_url": "https://www.gravatar.com/avatar/00000000000000000000000000000000",
+		}
+	}
+	payload, err := json.Marshal(map[string]any{"items": items})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, toolName := range []string{"call_mcp_tool", "github.list_issues", "atlassian.jira_search"} {
+		if out, ok := PruneMCP(toolName, payload); ok {
+			t.Fatalf("PruneMCP(%q) must preserve legacy behavior and return ok=false, got len %d", toolName, len(out))
+		}
+		out, ok := PruneMCPPayload(toolName, payload)
+		if !ok {
+			t.Fatalf("PruneMCPPayload(%q) returned ok=false (len=%d)", toolName, len(payload))
+		}
+		got := string(out)
+		for _, want := range []string{
+			`"id":"item-0"`, `"key":"KEY-2"`, `"uid":"uid-1"`, `"code":"E_RETRY"`,
+			`"name":"Item 0"`, `"title":"Webhook retry 1"`, `"summary":"Summary 2"`,
+			`"type":"incident"`, `"status":"open"`, `"error":""`, `"message":"Retrying batch 0"`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("PruneMCPPayload(%q) missing protected field %s in:\n%s", toolName, want, got)
+			}
+		}
+		for _, drop := range []string{
+			`"expand":`, `"_expandable":`, `"self":`, `"selfLink":`, `"self_link":`,
+			`"avatar_urls":`, `"iconUrl":`, `"icon_urls":`, `"gravatar_url":`,
+		} {
+			if strings.Contains(got, drop) {
+				t.Errorf("PruneMCPPayload(%q) should have stripped %s in:\n%s", toolName, drop, got)
+			}
+		}
 	}
 }

@@ -24,6 +24,8 @@ var genericExtraProtectedKeys = map[string]bool{
 
 var genericBoilerplateKeys = map[string]bool{
 	"_links": true, "node_id": true, "gravatar_id": true, "avatar_url": true, "avatarurls": true,
+	"avatar_urls": true, "expand": true, "_expandable": true, "iconurl": true, "icon_urls": true,
+	"gravatar_url": true,
 }
 
 var genericBoilerplateURLKeys = map[string]bool{
@@ -44,6 +46,10 @@ func pruneGenericMCP(toolName string, input []byte) ([]byte, bool) {
 	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(toolName)), "mcp__") {
 		return nil, false
 	}
+	return pruneGenericMCPPayload(input)
+}
+
+func pruneGenericMCPPayload(input []byte) ([]byte, bool) {
 	if len(bytes.TrimSpace(input)) < mcpGenericMinBytes {
 		return nil, false
 	}
@@ -172,7 +178,7 @@ func isGenericBoilerplateKey(lower string, val any) bool {
 		if strings.TrimSpace(v) == "" {
 			return true
 		}
-		if lower == "self" && (strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://")) {
+		if (lower == "self" || lower == "selflink" || lower == "self_link") && (strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://")) {
 			return true
 		}
 		if lower == "html_url" {

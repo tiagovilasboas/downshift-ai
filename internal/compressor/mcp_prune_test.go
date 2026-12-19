@@ -167,3 +167,39 @@ func TestPruneMCP_MarkdownAndNonTarget(t *testing.T) {
 		t.Error("expected non-Sentry/Datadog tool to return ok=false")
 	}
 }
+
+func TestPruneMCPPayload_WithoutMCPPrefix(t *testing.T) {
+	genericPayload := []byte(`[` +
+		`{"id":1,"node_id":"I_001","gravatar_id":"","avatar_url":"https://avatars.githubusercontent.com/u/1?v=4","followers_url":"https://api.github.com/users/dev/followers","labels_url":"https://api.github.com/repos/org/repo/issues/1/labels{/name}","_links":{"self":{"href":"https://api.github.com/x"}},"title":"Issue one","status":"open"},` +
+		`{"id":2,"node_id":"I_002","gravatar_id":"","avatar_url":"https://avatars.githubusercontent.com/u/2?v=4","followers_url":"https://api.github.com/users/dev2/followers","labels_url":"https://api.github.com/repos/org/repo/issues/2/labels{/name}","_links":{"self":{"href":"https://api.github.com/y"}},"title":"Issue two","status":"open"}` +
+		`]`)
+
+	for _, toolName := range []string{"call_mcp_tool", "github.list_issues", ""} {
+		if out, ok := PruneMCP(toolName, genericPayload); ok {
+			t.Errorf("PruneMCP(%q) unexpectedly pruned non-mcp__ payload (%d -> %d)", toolName, len(genericPayload), len(out))
+		}
+		out, ok := PruneMCPPayload(toolName, genericPayload)
+		if !ok {
+			t.Fatalf("PruneMCPPayload(%q) returned ok=false", toolName)
+		}
+		got := string(out)
+		for _, want := range []string{"Issue one", "Issue two", `"id":1`, `"id":2`} {
+			if !strings.Contains(got, want) {
+				t.Errorf("PruneMCPPayload(%q) missing %q in:\n%s", toolName, want, got)
+			}
+		}
+		for _, drop := range []string{"node_id", "gravatar_id", "followers_url", "_links"} {
+			if strings.Contains(got, drop) {
+				t.Errorf("PruneMCPPayload(%q) did not strip %q in:\n%s", toolName, drop, got)
+			}
+		}
+	}
+
+	out, ok := PruneMCPPayload("sentry/search_issues", []byte(sentrySearchIssuesFixture))
+	if !ok {
+		t.Fatal("PruneMCPPayload(\"sentry/search_issues\") returned ok=false")
+	}
+	if !strings.Contains(string(out), "PAY-412") || strings.Contains(string(out), "isBookmarked") {
+		t.Errorf("unexpected sentry/search_issues output:\n%s", out)
+	}
+}
