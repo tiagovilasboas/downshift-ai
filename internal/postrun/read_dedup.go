@@ -19,7 +19,7 @@ import (
 
 const (
 	readDedupSubdir   = "read-dedup"
-	readDedupTTL      = 10 * time.Minute
+	readDedupTTL      = time.Hour
 	readDedupMinBytes = 512
 	readDedupMaxFiles = 512
 	readDedupTempAge  = time.Minute

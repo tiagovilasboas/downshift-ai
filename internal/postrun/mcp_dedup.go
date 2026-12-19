@@ -24,34 +24,59 @@ const (
 )
 
 // mcpDocAllowlist lists normalized MCP action names that return static docs,
-// skills, or schemas. Live/query/search/execution/mutation tools (search_*,
-// query_*, get_*, execute_code, etc.) must NEVER appear here.
+// files, schemas, or metadata. Live query/execution/mutation tools (query_*,
+// execute_sql*, execute_code, create_*, update_*, etc.) must NEVER appear here.
 var mcpDocAllowlist = map[string]bool{
-	"load_datadog_skill":          true,
-	"list_datadog_skills":         true,
-	"resolve_library_id":          true,
-	"fetch_library_documentation": true,
-	"library_docs":                true,
-	"list_docs":                   true,
-	"read_doc":                    true,
-	"read_docs":                   true,
-	"load_doc":                    true,
-	"load_docs":                   true,
-	"fetch_doc":                   true,
-	"fetch_docs":                  true,
-	"list_skills":                 true,
-	"load_skill":                  true,
-	"read_skill":                  true,
-	"list_schemas":                true,
-	"describe_schema":             true,
-	"introspect_schema":           true,
-	"read_schema":                 true,
-	"openapi_schema":              true,
-	"graphql_schema":              true,
-	"list_tools":                  true,
-	"describe_tool":               true,
-	"list_resources":              true,
-	"read_resource":               true,
+	"load_datadog_skill":             true,
+	"list_datadog_skills":            true,
+	"resolve_library_id":             true,
+	"fetch_library_documentation":    true,
+	"library_docs":                   true,
+	"list_docs":                      true,
+	"read_doc":                       true,
+	"read_docs":                      true,
+	"load_doc":                       true,
+	"load_docs":                      true,
+	"fetch_doc":                      true,
+	"fetch_docs":                     true,
+	"get_doc":                        true,
+	"get_docs":                       true,
+	"search_docs":                    true,
+	"get_page":                       true,
+	"confluence_get_page":            true,
+	"confluence_get_page_children":   true,
+	"confluence_get_space_page_tree": true,
+	"confluence_search":              true,
+	"get_file_contents":              true,
+	"get_table_info":                 true,
+	"get_dataset_info":               true,
+	"list_table_ids":                 true,
+	"list_dataset_ids":               true,
+	"list_objects":                   true,
+	"get_object_metadata":            true,
+	"get_bucket_metadata":            true,
+	"read_text":                      true,
+	"read_text_file":                 true,
+	"read_multiple_files":            true,
+	"read_file":                      true,
+	"get_file_info":                  true,
+	"list_directory":                 true,
+	"directory_tree":                 true,
+	"search_files":                   true,
+	"wiki":                           true,
+	"list_skills":                    true,
+	"load_skill":                     true,
+	"read_skill":                     true,
+	"list_schemas":                   true,
+	"describe_schema":                true,
+	"introspect_schema":              true,
+	"read_schema":                    true,
+	"openapi_schema":                 true,
+	"graphql_schema":                 true,
+	"list_tools":                     true,
+	"describe_tool":                  true,
+	"list_resources":                 true,
+	"read_resource":                  true,
 }
 
 // dedupMCPDoc deduplicates idempotent static MCP doc/skill/schema tool outputs
@@ -115,13 +140,7 @@ func mcpDedupKeyPath(dir, sessionID, toolName string, toolInput json.RawMessage)
 
 func isMCPDocTool(toolName string) bool {
 	action := normalizeMCPAction(toolName)
-	if action == "" {
-		return false
-	}
-	if strings.HasPrefix(action, "search_") ||
-		strings.HasPrefix(action, "query_") ||
-		strings.HasPrefix(action, "get_") ||
-		action == "execute_code" {
+	if action == "" || strings.HasPrefix(action, "query_") || action == "execute_code" {
 		return false
 	}
 	return mcpDocAllowlist[action]

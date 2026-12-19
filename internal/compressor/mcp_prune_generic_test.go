@@ -312,3 +312,37 @@ func TestPruneMCPPayload_NonPrefixAndExtraBoilerplate(t *testing.T) {
 		}
 	}
 }
+
+func TestPruneMCP_GenericXLPermissiveGain(t *testing.T) {
+	acceptedInput := fmt.Sprintf(
+		`{"id":1,"title":"doc","body":%q,"node_id":%q}`,
+		strings.Repeat("a", 2100),
+		strings.Repeat("n", 260),
+	)
+	if len(acceptedInput) < 2048 {
+		t.Fatalf("fixture must be >= 2048 bytes, got %d", len(acceptedInput))
+	}
+	out, ok := PruneMCP("mcp__github__get_issue", []byte(acceptedInput))
+	if !ok {
+		t.Fatalf("expected >= 2 KiB payload with ~11%% savings to be accepted (len=%d)", len(acceptedInput))
+	}
+	savedPct := (len(acceptedInput) - len(out)) * 100 / len(acceptedInput)
+	if savedPct < 8 || savedPct >= 15 {
+		t.Fatalf("expected savings between 8%% and 14%%, got %d%% (%d -> %d)", savedPct, len(acceptedInput), len(out))
+	}
+	if strings.Contains(string(out), "node_id") || !strings.Contains(string(out), `"title":"doc"`) {
+		t.Fatalf("unexpected pruned output: %s", out)
+	}
+
+	rejectedInput := fmt.Sprintf(
+		`{"id":1,"title":"doc","body":%q,"node_id":%q}`,
+		strings.Repeat("a", 2250),
+		strings.Repeat("n", 100),
+	)
+	if len(rejectedInput) < 2048 {
+		t.Fatalf("fixture must be >= 2048 bytes, got %d", len(rejectedInput))
+	}
+	if out, ok := PruneMCP("mcp__github__get_issue", []byte(rejectedInput)); ok {
+		t.Fatalf("expected >= 2 KiB payload with < 8%% savings to be rejected, got ok=true (%d -> %d)", len(rejectedInput), len(out))
+	}
+}

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-19
+
+### Changed
+
+- `readDedupTTL` (shared with `seenRead`) raised from 10 minutes to 1 hour to avoid re-sending unchanged files across longer sessions (still verified by mtime, size, and content hash).
+- Large `Read` middle-cut budgets (`readHeadBudget`, `readTailBudget`) tightened from `8+8 KiB` to `4+4 KiB`, keeping head and tail verbatim for edits while saving up to 8 KiB more per large read (`retrieve --context` covers middle slices).
+- `mcpDocAllowlist` extended with common static/read-only MCP doc, file, and metadata tools (`get_doc`, `get_page`, `confluence_get_page`, `get_file_contents`, `get_table_info`, `search_docs`, etc.), still strictly requiring identical content hash on hit.
+- Generic MCP JSON pruning now accepts >=8% savings on payloads >=2 KiB (keeping 15% for 1..2 KiB and 20% for 512 B..1 KiB), instead of discarding 10–14% real reductions.
+
 ## [0.34.0] - 2026-12-19
 
 ### Added

@@ -12,7 +12,8 @@ import (
 const (
 	mcpGenericMinBytes     = 512
 	mcpGenericGainSmallPct = 20 // required savings when 512..1023 bytes
-	mcpGenericGainLargePct = 15 // required savings when >= 1024 bytes
+	mcpGenericGainLargePct = 15 // required savings when 1024..2047 bytes
+	mcpGenericGainXL       = 8  // required savings when >= 2048 bytes
 	mcpGenericMaxHTMLURL   = 80
 	mcpGenericMaxURL       = 100
 	mcpGenericMinArraySame = 3
@@ -64,9 +65,12 @@ func pruneGenericMCPPayload(input []byte) ([]byte, bool) {
 	if !ok || len(out) == 0 || len(out) >= len(input) {
 		return nil, false
 	}
-	minPct := mcpGenericGainLargePct
-	if len(input) < 1024 {
+	minPct := mcpGenericGainXL
+	switch {
+	case len(input) < 1024:
 		minPct = mcpGenericGainSmallPct
+	case len(input) < 2048:
+		minPct = mcpGenericGainLargePct
 	}
 	if len(out)*100 > len(input)*(100-minPct) {
 		return nil, false

@@ -183,8 +183,16 @@ func TestDedupRead_OffsetLimitSessionIsolationAndTTL(t *testing.T) {
 		t.Fatal("other session must not dedup")
 	}
 
-	// TTL expiry resets snapshot: repeat after > 10m returns raw, then dedups again.
-	afterTTL := t0.Add(readDedupTTL + time.Second)
+	// Within 1h TTL (past the previous 10m window): repeat still dedups.
+	if _, changed := dedupReadAt("s1", fullIn, content, "ccr000000001", dir, t0.Add(59*time.Minute)); !changed {
+		t.Fatal("repeat read at 59m should still dedup within 1h TTL")
+	}
+
+	// TTL expiry resets snapshot: repeat after > 1h returns raw, then dedups again.
+	if readDedupTTL != time.Hour {
+		t.Fatalf("readDedupTTL = %v, want %v", readDedupTTL, time.Hour)
+	}
+	afterTTL := t0.Add(time.Hour + time.Second)
 	if got, changed := dedupReadAt("s1", fullIn, content, "ccr000000001", dir, afterTTL); changed || got != content {
 		t.Fatal("expired read must return raw")
 	}
