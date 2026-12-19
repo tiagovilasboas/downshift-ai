@@ -71,6 +71,32 @@ func TestCompactRead_LockfileCutAndEditVerbatim(t *testing.T) {
 	if !strings.Contains(res.Output.Content, tailSample) {
 		t.Errorf("tail lines were modified; Edit would fail to match")
 	}
+
+	// Verify 4+4 KiB head/tail budgets are enforced (previously 8+8 KiB).
+	if readHeadBudget != 4<<10 || readTailBudget != 4<<10 {
+		t.Fatalf("head/tail budgets = %d/%d, want 4096/4096", readHeadBudget, readTailBudget)
+	}
+	headPart, rest, ok := strings.Cut(res.Output.Content, "… [lines ")
+	if !ok {
+		t.Fatalf("missing omit marker in cut output")
+	}
+	if len(headPart) == 0 || len(headPart) > 4<<10 {
+		t.Errorf("head len = %d, want in (0, %d]", len(headPart), 4<<10)
+	}
+	_, afterMarker, ok := strings.Cut(rest, "…\n")
+	if !ok {
+		t.Fatalf("missing end of omit marker")
+	}
+	tailPart, _, ok := strings.Cut(afterMarker, "[downshift")
+	if !ok {
+		t.Fatalf("missing trailing downshift marker")
+	}
+	if len(tailPart) == 0 || len(tailPart) > 4<<10 {
+		t.Errorf("tail len = %d, want in (0, %d]", len(tailPart), 4<<10)
+	}
+	if len(res.Output.Content) >= 9<<10 {
+		t.Errorf("total cut len = %d, expected < %d for 4+4 KiB budgets", len(res.Output.Content), 9<<10)
+	}
 }
 
 func TestCompactRead_UnderOrEqualThresholdUntouched(t *testing.T) {

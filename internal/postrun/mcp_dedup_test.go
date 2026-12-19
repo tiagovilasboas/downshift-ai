@@ -121,8 +121,11 @@ func TestMCPDocDedup_LiveToolsNeverDedup(t *testing.T) {
 		"mcp__sentry__search_issues",
 		"mcp__sentry__search_events",
 		"mcp__sandbox__execute_code",
+		"mcp__bigquery__execute_sql",
 		"mcp__datadog__query_metrics",
 		"mcp__github__get_issue",
+		"mcp__github__create_pull_request",
+		"mcp__filesystem__write_file",
 		"mcp__jira__create_issue",
 		"mcp__jira__update_issue",
 	}
@@ -179,5 +182,34 @@ func TestMCPDocDedup_ChangedContentSameKeyPasses(t *testing.T) {
 	again := Compact(mcpCaps, mcpDocOutput("mcp__datadog__load_datadog_skill", args, changed), o)
 	if !again.Replaced || !strings.Contains(again.Output.Content, "unchanged") {
 		t.Fatalf("repeat of the new content must dedup: %+v", again)
+	}
+}
+
+func TestMCPDocDedup_ExpandedStaticAllowlist(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	keep, calls := seenKeep(t)
+	o := Options{Keep: keep, Session: sessA, Balanced: true}
+	body := strings.Repeat("Static page or file documentation line with enough bytes.\n", 20)
+
+	cases := []struct {
+		toolName string
+		args     string
+	}{
+		{"mcp__notion__get_page", `{"page_id":"abc-123"}`},
+		{"mcp__github__get_file_contents", `{"owner":"tiagovilasboas","repo":"downshift-ai","path":"README.md"}`},
+		{"mcp__sentry__search_docs", `{"query":"sdk init"}`},
+	}
+	for i, tc := range cases {
+		first := Compact(mcpCaps, mcpDocOutput(tc.toolName, tc.args, body), o)
+		if first.Replaced {
+			t.Fatalf("%s first call must miss: %+v", tc.toolName, first)
+		}
+		second := Compact(mcpCaps, mcpDocOutput(tc.toolName, tc.args, body), o)
+		if !second.Replaced || !second.Compacted || !strings.Contains(second.Output.Content, "unchanged") {
+			t.Fatalf("%s second identical call must hit: %+v", tc.toolName, second)
+		}
+		if *calls != i+1 {
+			t.Fatalf("%s Keep calls = %d, want %d", tc.toolName, *calls, i+1)
+		}
 	}
 }
