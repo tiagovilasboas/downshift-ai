@@ -16,10 +16,10 @@ import (
 const ReadThreshold = 32 << 10
 
 // readHeadBudget and readTailBudget bound the verbatim head and tail slices
-// kept from a large Read result (~16 KiB total).
+// kept from a large Read result (~8 KiB total).
 const (
-	readHeadBudget = 8 << 10
-	readTailBudget = 8 << 10
+	readHeadBudget = 4 << 10
+	readTailBudget = 4 << 10
 )
 
 // FamilyReadTool is the exec log family of a file read tool's result.
