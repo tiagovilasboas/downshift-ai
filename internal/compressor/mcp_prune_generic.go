@@ -42,13 +42,6 @@ var genericBoilerplateURLKeys = map[string]bool{
 	"languages_url": true, "archive_url": true, "mirror_url": true, "icon_url": true, "iconurl": true,
 }
 
-func pruneGenericMCP(toolName string, input []byte) ([]byte, bool) {
-	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(toolName)), "mcp__") {
-		return nil, false
-	}
-	return pruneGenericMCPPayload(input)
-}
-
 func pruneGenericMCPPayload(input []byte) ([]byte, bool) {
 	if len(bytes.TrimSpace(input)) < mcpGenericMinBytes {
 		return nil, false
