@@ -34,11 +34,11 @@ func TestRetrieveToolReturnsExactLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]string{
-		`{"id":"` + id + `"}`:                        "one\ntwo FAIL\nthree\nfour FAIL\nfive\n",
-		`{"id":"` + id + `","grep":"FAIL","head":1}`:    "two FAIL\n",
+		`{"id":"` + id + `"}`:                            "one\ntwo FAIL\nthree\nfour FAIL\nfive\n",
+		`{"id":"` + id + `","grep":"FAIL","head":1}`:     "two FAIL\n",
 		`{"id":"` + id + `","grep":"three","context":1}`: "2:two FAIL\n3:three\n4:four FAIL\n",
-		`{"id":"` + id + `","tail":2}`:                  "four FAIL\nfive\n",
-		`{"id":"` + id + `","lines":"2:3"}`:          "2:two FAIL\n3:three\n",
+		`{"id":"` + id + `","tail":2}`:                   "four FAIL\nfive\n",
+		`{"id":"` + id + `","lines":"2:3"}`:              "2:two FAIL\n3:three\n",
 	}
 	for args, want := range cases {
 		if res := callRetrieve(t, args); res.IsError || res.Text != want {
