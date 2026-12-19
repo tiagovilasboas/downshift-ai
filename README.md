@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.33.20
+## New in v0.34.1
+
+- **Tighter large Read cuts and 1h dedup TTL (`#521`)**: `readHeadBudget` and `readTailBudget` drop from `8+8 KiB` to `4+4 KiB` (saving up to `8 KiB` more per large read while keeping head/tail verbatim for edits), and `readDedupTTL` (shared with `seenRead`) rises from `10m` to `1h` (still verified by mtime, size, and content hash).
+- **More MCP compaction across harnesses (`#519`, `#521`)**: `PruneMCPPayload` prunes MCP outputs without requiring the `mcp__` prefix, trims safe API metadata (`expand`, `_expandable`, `avatar_urls`, `iconurl`, `gravatar_url`, `selflink`), accepts `>=8%` reductions on JSON payloads `>=2 KiB`, and expands `mcpDocAllowlist` with 25 static/read-only doc, file, and metadata tools (identical content hash required).
+- **Context lines and hints for `retrieve` (`#519`)**: `downshift retrieve` accepts `--context N` / `-C N` (and MCP `retrieve` accepts `context`) to return surrounding lines around `grep` matches without duplicating overlapping windows; unfiltered retrievals above 16 KiB (MCP) or 32 KiB (CLI `stderr`) include a short narrowing hint.
 
 - **Routing kept on the models you choose (`#500`)**: `only` in `session-models.json` names, per harness, the models routing may use, as exact ids or patterns (`"codex": ["gpt-6*-sol"]`). It narrows whatever list the session offers, for every harness, never adds a model, holds routing when nothing matches, and `models available` names the hidden ones.
 - **New models routed before the catalog lists them (`#497`, `#498`)**: `models discover` gives a model the harness offers but the catalog does not list yet the tier of the model it succeeds, the one the harness says it replaces (Codex's `upgrade` field) or the newest catalog row of its version line, so routing reaches the newest models instead of the older ones the catalog knows. `models available` marks each inherited tier and `doctor` counts them; `explicit_only` rows are never inherited from.
@@ -136,7 +140,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.33.20 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.33.20.md)
+[v0.34.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.34.1.md)
 
 <details>
 <summary>Earlier releases</summary>
