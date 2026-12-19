@@ -9,8 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-19
+
 ### Added
 
+- `PruneMCPPayload` prunes MCP outputs across all harnesses without requiring the `mcp__` tool-name prefix (wired in `postrun/verbose.go` for `VerboseKindMCP`), while keeping `PruneMCP` compatible.
+- Safe generic MCP boilerplate keys extended (`expand`, `_expandable`, `avatar_urls`, `iconurl`, `icon_urls`, `gravatar_url`, `selflink`, `self_link`), keeping all protected keys intact.
+- `retrieve` supports `--context N` / `-C N` (CLI), `context` (MCP schema), and `Context` (`ccr.Query`) to include surrounding lines around `grep` matches without duplicating overlapping windows.
+- Large unfiltered `retrieve` hints (>16 KiB appended to MCP output; >32 KiB printed to CLI `stderr` keeping `stdout` clean) guide agents toward `--grep -C`, `--head`, `--tail`, or `--lines`.
 - `downshift discover` counts, per harness, the cut output read back without `downshift retrieve`: bare reruns of a cut command with no file edit in between, and reads of a CCR store file (`reopen` in `--json`). `internal/missedsavings` is no longer frozen (owner decision, 2026-12-17).
 - Cut output the agent reads back without `downshift retrieve` is subtracted from the saving: a bare rerun of the cut command (same command before its first pipe, within 30 minutes, no file edit in between) and any read of a CCR store file (`ccr/<id>.txt`). Claude Code nets the exact bytes after the run; every other harness nets a store read before it runs.
 - `downshift discover` gives the uncut output size of each skip reason and refusal stage (`skipped_bytes`, `skipped_by_reason_bytes`, `skipped_by_stage_bytes` in `--json`), so the refusal that leaves the most output uncut is named first.
