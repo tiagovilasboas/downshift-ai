@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.33.20
+## Novo na v0.34.1
+
+- **Cortes menores em Read grandes e TTL de dedup de 1h (`#521`)**: `readHeadBudget` e `readTailBudget` caem de `8+8 KiB` para `4+4 KiB` (poupando até `8 KiB` a mais por leitura grande e mantendo início e fim literais para edições), e `readDedupTTL` (compartilhado com `seenRead`) sobe de `10m` para `1h` (ainda verificado por mtime, tamanho e hash de conteúdo).
+- **Mais compactação de MCP entre harnesses (`#519`, `#521`)**: `PruneMCPPayload` poda saídas MCP sem exigir o prefixo `mcp__`, remove metadados seguros de API (`expand`, `_expandable`, `avatar_urls`, `iconurl`, `gravatar_url`, `selflink`), aceita reduções `>=8%` em payloads JSON `>=2 KiB` e amplia `mcpDocAllowlist` com 25 ferramentas estáticas/somente leitura de documentação, arquivos e metadados (exigindo hash de conteúdo idêntico).
+- **Linhas de contexto e dicas no `retrieve` (`#519`)**: `downshift retrieve` aceita `--context N` / `-C N` (e o `retrieve` do MCP aceita `context`) para retornar linhas ao redor de ocorrências do `grep` sem duplicar janelas sobrepostas; recuperações sem filtro acima de 16 KiB (MCP) ou 32 KiB (`stderr` da CLI) incluem uma dica curta de refinamento.
 
 - **Roteamento só nos modelos que você escolhe (`#500`)**: a chave `only` no `session-models.json` diz, por harness, quais modelos o roteamento pode usar, por id exato ou padrão (`"codex": ["gpt-6*-sol"]`). Ela restringe a lista que a sessão oferece, em todo harness, nunca acrescenta modelo, segura o roteamento quando nada coincide, e o `models available` nomeia os que ficaram de fora.
 - **Modelos novos roteados antes de entrarem no catálogo (`#497`, `#498`)**: o `models discover` dá a um modelo que o harness oferece e o catálogo ainda não lista o tier do modelo que ele sucede, aquele que o harness diz que ele substitui (o campo `upgrade` do Codex) ou a linha mais nova do catálogo na mesma linha de versão, e o roteamento chega aos modelos mais novos em vez dos antigos que o catálogo conhece. O `models available` marca cada tier herdado e o `doctor` conta quantos são; linhas `explicit_only` nunca são herdadas.
@@ -136,7 +140,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.33.20](../releases/v0.33.20.md)
+[Notas da v0.34.1](../releases/v0.34.1.md)
 
 <details>
 <summary>Versões anteriores</summary>
