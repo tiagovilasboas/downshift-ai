@@ -10,9 +10,9 @@ import (
 )
 
 // A piped family command is one family producer plus harmless trailing
-// stages: `2>&1`, `| cat [-u|-]`, `| head -N`, `| tail -N`, and, when the
-// family prints one record per line or is a git inspection family
-// (git-log, git-diff, git-show, git-status), `| grep [-v|-i|-E|-F|-n|-w|-c] pat`.
+// stages: `2>&1`, `| cat [-u|-]`, `| head -N`, `| tail -N`, `| sed -n <range>p`,
+// `| nl`, and, when the family prints one record per line or is a git inspection
+// family (git-log, git-diff, git-show, git-status), `| grep [-v|-i|-E|-F|-n|-w|-c] pat`.
 // `| sort [-r|-u|-n|-f|-h|-V|-b|-s]` and `| uniq [-c|-d|-u|-i]` stay limited
 // to line-record families so multi-line git blocks are never reordered. Anything
 // else (xargs, tee, awk, a redirect, a substitution) keeps the command
@@ -108,6 +108,14 @@ func pipeStagesHarmless(stages []string, family execwrap.Family) bool {
 			}
 		case "head", "tail":
 			if !execwrap.IsLineFilter(words) {
+				return false
+			}
+		case "sed":
+			if !execwrap.ValidSedPipeRange(words[1:]) {
+				return false
+			}
+		case "nl":
+			if !execwrap.ValidNlPipeArgs(words[1:]) {
 				return false
 			}
 		case "sort":

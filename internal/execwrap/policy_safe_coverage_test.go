@@ -27,6 +27,15 @@ func TestDecide_ExtendedSafeGlobs(t *testing.T) {
 		{"wc glob in compound cd", "cd internal && wc -l pkg/*.go", "cd internal && " + w + "wc -l pkg/*.go", FamilyWc},
 		{"glob in chain segment", "git status && ls -la internal/*.go", w + "git status && " + w + "ls -la internal/*.go", FamilyGitStatus},
 		{"glob compound in chain", "git status && grep -rn func internal/*.go | head -5", w + "git status && " + w + "grep -rn func internal/*.go | head -5", FamilyGitStatus},
+		{"git status glob", "git status internal/*.go", w + "git status internal/*.go", FamilyGitStatus},
+		{"git status -s glob", "git status -s internal/*.go", w + "git status -s internal/*.go", FamilyGitStatus},
+		{"git diff glob", "git diff internal/*.go", w + "git diff internal/*.go", FamilyGitDiff},
+		{"git diff --stat -- glob", "git diff --stat -- internal/*.go", w + "git diff --stat -- internal/*.go", FamilyGitDiff},
+		{"git -C repo diff glob", "git -C repo diff internal/*.go", w + "git -C repo diff internal/*.go", FamilyGitDiff},
+		{"git log -- glob", "git log -n 5 -- internal/*.go", w + "git log -n 5 -- internal/*.go", FamilyGitLog},
+		{"git show -- glob", "git show HEAD -- internal/*.go", w + "git show HEAD -- internal/*.go", FamilyGitShow},
+		{"git ls-files -m glob", "git ls-files -m internal/*.go", w + "git ls-files -m internal/*.go", FamilyGitLsFiles},
+		{"git grep glob", "git grep -n foo internal/*.go", w + "git grep -n foo internal/*.go", FamilyGitGrep},
 	}
 	for _, tc := range accept {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,11 +66,32 @@ func TestDecide_ExtendedSafeGlobs(t *testing.T) {
 		"cat internal/*.go",
 		"rm -rf internal/*.go",
 		"git add internal/*.go",
+		"git log -n 5 internal/*.go",
+		"git show HEAD internal/*.go",
+		"git -C repo* diff internal/a.go",
+		"git diff --output=out.txt internal/*.go",
+		"git diff -G foo* internal/a.go",
+		"git grep -n foo* internal/a.go",
 	}
 	for _, cmd := range refuse {
 		t.Run("refuse/"+cmd, func(t *testing.T) {
 			if d := Decide(cmd, exe); d.Rewrite {
 				t.Fatalf("Decide(%q) rewrote unexpectedly: %+v", cmd, d)
+			}
+		})
+	}
+	roCases := []struct {
+		cmd  string
+		want bool
+	}{
+		{"git diff internal/*.go", true},
+		{"git log -n 5 -- internal/*.go", true},
+		{"git add internal/*.go", false},
+	}
+	for _, tc := range roCases {
+		t.Run("readonly/"+tc.cmd, func(t *testing.T) {
+			if got := ReadOnly(tc.cmd); got != tc.want {
+				t.Fatalf("ReadOnly(%q) = %v, want %v", tc.cmd, got, tc.want)
 			}
 		})
 	}

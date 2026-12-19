@@ -166,6 +166,51 @@ func TestDecide_SafeTextFilterPipes(t *testing.T) {
 			segments: []string{"wc -l", "wc -l 2>/dev/null"},
 			reason:   ReasonAllowlistedCompound,
 		},
+		{
+			name:     "pipe sed range unquoted",
+			command:  "git show HEAD | sed -n 1,40p",
+			family:   FamilyGitShow,
+			want:     w + "git show HEAD | sed -n 1,40p",
+			argv:     "git show HEAD",
+			segments: []string{"sed -n 1,40p"},
+			reason:   ReasonAllowlistedCompound,
+		},
+		{
+			name:     "pipe sed range quoted",
+			command:  "git diff | sed -n '10,80p'",
+			family:   FamilyGitDiff,
+			want:     w + "git diff | 'sed' '-n' '10,80p'",
+			argv:     "git diff",
+			segments: []string{"sed -n '10,80p'", "sed -n 10,80p"},
+			reason:   ReasonAllowlistedQuoted,
+		},
+		{
+			name:     "pipe sed range dollar quoted",
+			command:  "git log --oneline | sed -n '10,$p'",
+			family:   FamilyGitLog,
+			want:     w + "git log --oneline | 'sed' '-n' '10,$p'",
+			argv:     "git log --oneline",
+			segments: []string{"sed -n '10,$p'", "sed -n 10,$p"},
+			reason:   ReasonAllowlistedQuoted,
+		},
+		{
+			name:     "pipe nl body all and width",
+			command:  "git status --short | nl -ba -w 3",
+			family:   FamilyGitStatus,
+			want:     w + "git status --short | nl -ba -w 3",
+			argv:     "git status --short",
+			segments: []string{"nl -ba -w 3"},
+			reason:   ReasonAllowlistedCompound,
+		},
+		{
+			name:     "pipe nl right zero and start",
+			command:  "go test ./... | nl -nrz -v 1",
+			family:   FamilyGoTest,
+			want:     w + "go test ./... | nl -nrz -v 1",
+			argv:     "go test ./...",
+			segments: []string{"nl -nrz -v 1"},
+			reason:   ReasonAllowlistedCompound,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -246,6 +291,20 @@ func TestDecide_RefusesUnsafeTextFilterPipes(t *testing.T) {
 		{"background", "git log --oneline | wc -l &"},
 		{"substitution in delimiter", `git log --oneline | cut -d "$(id)" -f1`},
 		{"zsh rc_quotes", "git log --oneline | cut -d 'it''s' -f1"},
+
+		// Unsafe sed and nl pipe stages.
+		{"sed with file operand", "git show HEAD | sed -n '1,20p' file.go"},
+		{"sed in-place flag", "git show HEAD | sed -i '1,20p'"},
+		{"sed substitute script", "git show HEAD | sed 's/a/b/'"},
+		{"sed write command", "git show HEAD | sed -n '1,20w out.txt'"},
+		{"sed inverted range", "git show HEAD | sed -n '20,10p'"},
+		{"sed double quoted dollar", `git show HEAD | sed -n "10,$p"`},
+		{"nl with file operand", "git status | nl file.txt"},
+		{"nl with regex body style", "git status | nl -b pfoo"},
+		{"nl -b missing value", "git status | nl -b"},
+		{"nl -s missing value", "git status | nl -s"},
+		{"nl -w zero", "git status | nl -w 0"},
+		{"nl -w non-numeric", "git status | nl -w abc"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -6,9 +6,10 @@ package execwrap
 import "strings"
 
 // decideWcGlob wraps safe last-segment glob forms of read-only file/search
-// commands (`wc`, `du`, `ls`, `grep`, `rg`, `head`, `tail`). The shell expands
-// the pattern before downshift runs, and the runner re-checks the expanded
-// argv against FamilyOf.
+// commands (`wc`, `du`, `ls`, `grep`, `rg`, `head`, `tail`) and read-only
+// `git` pathspec globs (`status`, `diff`, `log`, `show`, `ls-files`, `grep`).
+// The shell expands the pattern before downshift runs, and the runner re-checks
+// the expanded argv against FamilyOf.
 //
 // A glob is safe here only because of where it may sit: the wildcard is in the
 // last path segment, and the word starts with a literal letter, digit, "_" or
@@ -87,7 +88,7 @@ func parseGlobArgv(trimmed string, allowBareDuStar bool) (words, probe []string,
 		probe[i] = strings.NewReplacer("*", "x", "?", "x").Replace(w)
 	}
 	family = FamilyOf(probe)
-	if !globFamilyMatches(tool, family) {
+	if !globFamilyMatches(tool, family, probe) {
 		return nil, nil, FamilyNone, false, false
 	}
 	return words, probe, family, resolved, true
@@ -95,7 +96,7 @@ func parseGlobArgv(trimmed string, allowBareDuStar bool) (words, probe []string,
 
 func globToolNeeds(tool string) (int, bool) {
 	switch tool {
-	case "wc", "grep", "rg":
+	case "wc", "grep", "rg", "git":
 		return 3, true
 	case "du", "ls", "head", "tail":
 		return 2, true
@@ -104,7 +105,7 @@ func globToolNeeds(tool string) (int, bool) {
 	}
 }
 
-func globFamilyMatches(tool string, family Family) bool {
+func globFamilyMatches(tool string, family Family, probe []string) bool {
 	switch tool {
 	case "wc":
 		return family == FamilyWc
@@ -118,19 +119,24 @@ func globFamilyMatches(tool string, family Family) bool {
 		return family == FamilyRg || family == FamilyRgFiles
 	case "head", "tail":
 		return family == FamilyFileRead
+	case "git":
+		return gitGlobFamilyMatches(family, probe)
 	default:
 		return false
 	}
 }
 
 // globArgsValid ensures that for grep and rg, wildcards appear only in path
-// operands — never in flags, flag values, or the positional pattern.
+// operands — never in flags, flag values, or the positional pattern — and for
+// git, only in safe read-only pathspecs.
 func globArgsValid(tool string, args []string) bool {
 	switch tool {
 	case "grep":
 		return grepGlobArgsValid(args)
 	case "rg":
 		return rgGlobArgsValid(args)
+	case "git":
+		return gitGlobArgsValid(args)
 	default:
 		return true
 	}
