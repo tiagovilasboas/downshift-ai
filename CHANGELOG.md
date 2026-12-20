@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-20
+
+### Added
+
+- Safe last-segment pathspec globs for read-only `git` inspection commands (`git status`, `git diff`, `git log --`, `git show --`, `git ls-files`, `git grep`) in both `execwrap.Decide` and `execwrap.ReadOnly` across every harness (`#523`). `git log` and `git show` require wildcards strictly after `--`; `git add`, `-C` globs, and write flags (`--output`, `--ext-diff`, `--textconv`) stay refused.
+- Safe stdin-only `sed -n <range>p` and `nl` pipe filter stages (`ValidSedPipeRange`, `ValidNlPipeArgs`) in `execwrap` and `postrun/piped_family.go` (`#523`), keeping file operands, in-place/substitution scripts, `-w 0`, and regex styles refused.
+
+### Changed
+
+- Large `Read` middle-cut hints (`buildReadCut`) now lead with `downshift retrieve <arg> --grep RE -C 3 (or --lines A:B)` and cap the suggested `Read(offset=..., limit=...)` to `min(omitted, 120)` instead of suggesting all omitted lines at once (`#523`).
+
 ## [0.34.1] - 2026-12-19
 
 ### Changed

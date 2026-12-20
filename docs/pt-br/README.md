@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.34.1
+## Novo na v0.35.0
+
+- **Globs de pathspec seguros no `git` (`#523`)**: comandos de inspeção `git` somente leitura (`git status`, `git diff`, `git log --`, `git show --`, `git ls-files`, `git grep`) aceitam globs seguros no último segmento do pathspec em `execwrap.Decide` e `execwrap.ReadOnly` em todos os harnesses (`git log` e `git show` exigem curingas estritamente após `--`; `git add`, globs em `-C` e flags de escrita `--output`, `--ext-diff`, `--textconv` continuam recusados).
+- **Estágios de pipe `sed -n` e `nl` seguros (`#523`)**: estágios de filtro em pipe somente via stdin `sed -n <range>p` e `nl` (`ValidSedPipeRange`, `ValidNlPipeArgs`) são aceitos em `execwrap` e `postrun/piped_family.go`, mantendo recusados operandos de arquivo, scripts in-place ou de substituição, `-w 0` e estilos com regex.
+- **Dicas mais enxutas no corte intermediário de `Read` grandes (`#523`)**: `buildReadCut` agora abre com `downshift retrieve <arg> --grep RE -C 3 (or --lines A:B)` e limita o `Read(offset=..., limit=...)` sugerido a `min(omitted, 120)` em vez de sugerir todas as linhas omitidas de uma vez.
 
 - **Cortes menores em Read grandes e TTL de dedup de 1h (`#521`)**: `readHeadBudget` e `readTailBudget` caem de `8+8 KiB` para `4+4 KiB` (poupando até `8 KiB` a mais por leitura grande e mantendo início e fim literais para edições), e `readDedupTTL` (compartilhado com `seenRead`) sobe de `10m` para `1h` (ainda verificado por mtime, tamanho e hash de conteúdo).
 - **Mais compactação de MCP entre harnesses (`#519`, `#521`)**: `PruneMCPPayload` poda saídas MCP sem exigir o prefixo `mcp__`, remove metadados seguros de API (`expand`, `_expandable`, `avatar_urls`, `iconurl`, `gravatar_url`, `selflink`), aceita reduções `>=8%` em payloads JSON `>=2 KiB` e amplia `mcpDocAllowlist` com 25 ferramentas estáticas/somente leitura de documentação, arquivos e metadados (exigindo hash de conteúdo idêntico).
@@ -140,7 +144,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.34.1](../releases/v0.34.1.md)
+[Notas da v0.35.0](../releases/v0.35.0.md)
 
 <details>
 <summary>Versões anteriores</summary>
