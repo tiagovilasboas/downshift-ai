@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.34.1
+## New in v0.35.0
+
+- **Safe `git` pathspec globs (`#523`)**: read-only `git` inspection commands (`git status`, `git diff`, `git log --`, `git show --`, `git ls-files`, `git grep`) accept safe last-segment pathspec globs in both `execwrap.Decide` and `execwrap.ReadOnly` across every harness (`git log` and `git show` require wildcards strictly after `--`; `git add`, `-C` globs, and write flags `--output`, `--ext-diff`, `--textconv` stay refused).
+- **Safe `sed -n` and `nl` pipe filter stages (`#523`)**: stdin-only `sed -n <range>p` and `nl` pipe filter stages (`ValidSedPipeRange`, `ValidNlPipeArgs`) are supported in `execwrap` and `postrun/piped_family.go`, keeping file operands, in-place/substitution scripts, `-w 0`, and regex styles refused.
+- **Sharper large `Read` middle-cut hints (`#523`)**: `buildReadCut` now leads with `downshift retrieve <arg> --grep RE -C 3 (or --lines A:B)` and caps the suggested `Read(offset=..., limit=...)` to `min(omitted, 120)` instead of suggesting all omitted lines at once.
 
 - **Tighter large Read cuts and 1h dedup TTL (`#521`)**: `readHeadBudget` and `readTailBudget` drop from `8+8 KiB` to `4+4 KiB` (saving up to `8 KiB` more per large read while keeping head/tail verbatim for edits), and `readDedupTTL` (shared with `seenRead`) rises from `10m` to `1h` (still verified by mtime, size, and content hash).
 - **More MCP compaction across harnesses (`#519`, `#521`)**: `PruneMCPPayload` prunes MCP outputs without requiring the `mcp__` prefix, trims safe API metadata (`expand`, `_expandable`, `avatar_urls`, `iconurl`, `gravatar_url`, `selflink`), accepts `>=8%` reductions on JSON payloads `>=2 KiB`, and expands `mcpDocAllowlist` with 25 static/read-only doc, file, and metadata tools (identical content hash required).
@@ -140,7 +144,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.34.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.34.1.md)
+[v0.35.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.35.0.md)
 
 <details>
 <summary>Earlier releases</summary>
