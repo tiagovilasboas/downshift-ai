@@ -25,19 +25,39 @@ type MCPServer struct {
 // its size would stand for one session's turns, not every turn.
 // Sorted by Chars, largest first.
 func UnusedMCP(sessions []Session, minSessions int) []MCPServer {
-	called := map[string]bool{}
-	chars := map[string][]float64{}
-	withTools := 0
+	withTools, chars, calledSessions := collectMCPUsage(sessions)
+	if withTools == 0 || withTools < minSessions {
+		return nil
+	}
+	var out []MCPServer
+	for n, v := range chars {
+		if calledSessions[n] == 0 && len(v) >= minSessions {
+			out = append(out, MCPServer{Name: n, Chars: int(math.Round(median(v))), Sessions: len(v)})
+		}
+	}
+	sortMCPByChars(out, func(s MCPServer) (int, string) { return s.Chars, s.Name })
+	return out
+}
+
+// collectMCPUsage aggregates per-server definition sizes and called-session
+// counts across sessions that carry tool definitions.
+func collectMCPUsage(sessions []Session) (withTools int, chars map[string][]float64, calledSessions map[string]int) {
+	calledSessions = map[string]int{}
+	chars = map[string][]float64{}
 	for _, s := range sessions {
 		if len(s.Tools) == 0 {
 			continue
 		}
 		withTools++
+		sessionCalled := map[string]bool{}
 		for n, c := range s.Calls {
 			if rest, ok := strings.CutPrefix(n, "mcp__"); ok && c > 0 {
 				server, _, _ := strings.Cut(rest, "__")
-				called[server] = true
+				sessionCalled[server] = true
 			}
+		}
+		for srv := range sessionCalled {
+			calledSessions[srv]++
 		}
 		for _, p := range s.Parts {
 			if p.Kind == KindMCPTools && p.Owner != "" && p.Chars > 0 {
@@ -45,20 +65,17 @@ func UnusedMCP(sessions []Session, minSessions int) []MCPServer {
 			}
 		}
 	}
-	if withTools == 0 || withTools < minSessions {
-		return nil
-	}
-	var out []MCPServer
-	for n, v := range chars {
-		if !called[n] && len(v) >= minSessions {
-			out = append(out, MCPServer{Name: n, Chars: int(math.Round(median(v))), Sessions: len(v)})
+	return withTools, chars, calledSessions
+}
+
+// sortMCPByChars orders MCP entries by Chars descending, then Name ascending.
+func sortMCPByChars[T any](items []T, key func(T) (chars int, name string)) {
+	sort.Slice(items, func(i, j int) bool {
+		ci, ni := key(items[i])
+		cj, nj := key(items[j])
+		if ci != cj {
+			return ci > cj
 		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Chars != out[j].Chars {
-			return out[i].Chars > out[j].Chars
-		}
-		return out[i].Name < out[j].Name
+		return ni < nj
 	})
-	return out
 }

@@ -40,6 +40,17 @@ func verboseFamily(kind string) (execwrap.Family, bool) {
 // results under 4 KiB, which the cut never touched, were read back 0 times in 143.
 const MCPBalanceThreshold = 64 << 10
 
+func dedupVerbose(in hookport.ToolOutput, o Options) (string, string, bool) {
+	switch in.VerboseKind {
+	case VerboseKindMCP:
+		return dedupMCPDoc(in, o)
+	case VerboseKindFetch:
+		return seenReadWith(in.Content, o, seenSession(o, in.Session), outputPointer)
+	default:
+		return "", "", false
+	}
+}
+
 // compactVerboseText applies semantic JSON pruning (for mcp__* JSON payloads
 // >= JSONPruneMinBytes) followed by safe balanced compaction (BalanceLog)
 // when outputs still exceed balanceThreshold(o) and CCR storage succeeds.
@@ -72,7 +83,7 @@ func compactVerboseText(in hookport.ToolOutput, o Options) Result {
 	if o.Keep == nil {
 		return settle(res, in)
 	}
-	if ptr, id, ok := dedupMCPDoc(in, o); ok {
+	if ptr, id, ok := dedupVerbose(in, o); ok {
 		res.Output.Content = ptr
 		res.EmittedBytes = int64(len(ptr))
 		res.KeptID = id
@@ -126,6 +137,12 @@ func compactVerboseBody(kind, toolName string, raw []byte, threshold int, balanc
 	if kind == VerboseKindMCP && len(cur) >= compressor.JSONPruneMinBytes {
 		if r := compressor.CompressCommandOutput(cur, compressor.FormatJSONPrune, 0); r.Applied {
 			cur = r.Output
+			changed = true
+		}
+	}
+	if kind == VerboseKindFetch {
+		if p, ok := compressor.PruneFetch(cur); ok {
+			cur = p
 			changed = true
 		}
 	}

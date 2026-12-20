@@ -65,6 +65,19 @@ func unusedMCPStep(f UnusedMCPFact) (NextStep, bool) {
 	}, true
 }
 
+func rareMCPStep(f RareMCPFact) (NextStep, bool) {
+	if f.Server == "" || f.Chars <= 0 || f.Sessions <= 0 || f.CalledSessions <= 0 {
+		return NextStep{}, false
+	}
+	gain, unit, basis, kind := perTurnSize(f.Tokens, f.Chars)
+	return NextStep{
+		ID: StepRareMCP, Harness: f.Harness,
+		Title: fmt.Sprintf("%s: the MCP server `%s` was loaded in %s and called in only %s; consider deferring or disabling it in the harness's MCP settings (Downshift does not do this for you); if a task needs it, enable it again there",
+			f.Harness, f.Server, stepPlural(f.Sessions, "session"), stepPlural(f.CalledSessions, "session")),
+		Gain: gain, Unit: unit, Basis: basis, Kind: kind, Tokens: f.Tokens, Estimate: f.Tokens > 0,
+	}, true
+}
+
 // minCountStep is the fewest calls a count-only step needs to be shown: a
 // handful of calls is noise and would take a slot from a larger step.
 const minCountStep = 20
@@ -140,12 +153,6 @@ func levelsText(m map[string]int) string {
 	}
 	return strings.Join(parts, ", ")
 }
-
-// EffortAtLeastMedium says whether level is medium or a higher known level.
-func EffortAtLeastMedium(level string) bool { return effortRank[level] >= effortRank["medium"] }
-
-// KnownEffort says whether level is in the cross-harness effort vocabulary.
-func KnownEffort(level string) bool { return effortRank[level] > 0 }
 
 func stepPlural(n int, word string) string {
 	if n == 1 {

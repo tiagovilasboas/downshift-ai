@@ -26,6 +26,7 @@ func TestRankNextStepsOrderAndOmission(t *testing.T) {
 		{"facts with nothing to act on are omitted", NextStepsInput{
 			UnusedTools: []UnusedToolsFact{{Harness: "h", Tools: 0}},
 			UnusedMCP:   []UnusedMCPFact{{Harness: "h", Server: "", Chars: 10}},
+			RareMCP:     []RareMCPFact{{Harness: "h", Server: "s", Sessions: 20, CalledSessions: 0, Chars: 5000}},
 			ShellChains: []ShellChainFact{{Harness: "h"}},
 			MainWork:    []MainWorkFact{{Harness: "h"}},
 			Effort:      []EffortFact{{Harness: "h", ByLevel: map[string]int{"low": 3}, TierKnown: 3, Small: 3}},
@@ -48,6 +49,10 @@ func TestRankNextStepsOrderAndOmission(t *testing.T) {
 		{"effort distribution only when no tier is known", NextStepsInput{
 			Effort: []EffortFact{{Harness: "a", ByLevel: map[string]int{"medium": 3, "high": 1}}},
 		}, []string{"child-effort/a"}},
+		{"rare MCP ranks after unused MCP when uncalibrated", NextStepsInput{
+			UnusedMCP: []UnusedMCPFact{{Harness: "a", Server: "u", Sessions: 20, Chars: 5000}},
+			RareMCP:   []RareMCPFact{{Harness: "a", Server: "r", Sessions: 25, CalledSessions: 1, Chars: 6000}},
+		}, []string{"unused-mcp-server/a", "rare-mcp-server/a"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -82,6 +87,8 @@ func TestRankNextStepsLabels(t *testing.T) {
 			"billable tokens (study)", BasisStudy, "", EffortEvidence, true, []string{"8.2% [3.1%, 12.8%]", "mid-tier model", "small-tier children is not measured", "study evidence", "not this machine's saving"}},
 		{"mcp: estimated, no command", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "srv", Sessions: 30, Chars: 8000, Tokens: 2000}}},
 			"cache-read tokens per turn", BasisEstimated, "", "", true, []string{"≈2.0k tokens per turn", "not billable tokens"}},
+		{"rare mcp: estimated, no command", NextStepsInput{RareMCP: []RareMCPFact{{Harness: "h", Server: "srv", Sessions: 25, CalledSessions: 1, Chars: 6000, Tokens: 1500}}},
+			"cache-read tokens per turn", BasisEstimated, "", "", true, []string{"≈1.5k tokens per turn", "not billable tokens"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -147,6 +154,8 @@ func TestNextStepKinds(t *testing.T) {
 		{"unused tools without a ratio: unmeasured", NextStepsInput{UnusedTools: []UnusedToolsFact{{Harness: "h", Tools: 2, Sessions: 20, Chars: 400}}}, KindUnmeasured},
 		{"unused MCP with a ratio: tokens", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "s", Sessions: 20, Chars: 400, Tokens: 100}}}, KindTokens},
 		{"unused MCP without a ratio: unmeasured", NextStepsInput{UnusedMCP: []UnusedMCPFact{{Harness: "h", Server: "s", Sessions: 20, Chars: 400}}}, KindUnmeasured},
+		{"rare MCP with a ratio: tokens", NextStepsInput{RareMCP: []RareMCPFact{{Harness: "h", Server: "s", Sessions: 25, CalledSessions: 1, Chars: 6000, Tokens: 1500}}}, KindTokens},
+		{"rare MCP without a ratio: unmeasured", NextStepsInput{RareMCP: []RareMCPFact{{Harness: "h", Server: "s", Sessions: 25, CalledSessions: 1, Chars: 6000}}}, KindUnmeasured},
 		{"shell chains: unmeasured", NextStepsInput{ShellChains: []ShellChainFact{{Harness: "h", Calls: 30}}}, KindUnmeasured},
 		{"main-session work: quota", NextStepsInput{MainWork: []MainWorkFact{{Harness: "h", Frontier: 30}}}, KindQuota},
 		{"effort suggestion: unmeasured", NextStepsInput{Effort: []EffortFact{{Harness: "h", TierKnown: 2, Small: 2, SmallHigh: 2}}}, KindUnmeasured},
@@ -227,5 +236,16 @@ func TestUncutTitleNamesProgramsOfOther(t *testing.T) {
 	want := "h: 37.0 MiB passed uncut: 37.0 MiB in 26133 runs had no compressor: grep (12.0 MiB), cat (8.0 MiB), python3 (4.0 MiB)"
 	if s.Title != want {
 		t.Errorf("title = %q", s.Title)
+	}
+}
+
+func TestRareMCPStepText(t *testing.T) {
+	s, ok := rareMCPStep(RareMCPFact{Harness: "claude-code", Server: "jira", Sessions: 25, CalledSessions: 1, Chars: 6000, Tokens: 1500})
+	if !ok {
+		t.Fatal("expected rareMCPStep to apply")
+	}
+	want := "claude-code: the MCP server `jira` was loaded in 25 sessions and called in only 1 session; consider deferring or disabling it in the harness's MCP settings (Downshift does not do this for you); if a task needs it, enable it again there"
+	if s.ID != StepRareMCP || s.Title != want {
+		t.Errorf("got ID=%q Title=%q, want %q", s.ID, s.Title, want)
 	}
 }

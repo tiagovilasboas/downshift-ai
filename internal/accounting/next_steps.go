@@ -27,6 +27,7 @@ const (
 const (
 	StepDenyUnusedTools = "deny-unused-tools"
 	StepUnusedMCP       = "unused-mcp-server"
+	StepRareMCP         = "rare-mcp-server"
 	StepShellChains     = "unwrapped-shell-chains"
 	StepMainWork        = "main-session-frontier-work"
 	StepEffort          = "child-effort"
@@ -70,6 +71,13 @@ type UnusedMCPFact struct {
 	Tokens          int64 // 0 when not calibrated
 }
 
+// RareMCPFact: the largest MCP server carried in full and called rarely.
+type RareMCPFact struct {
+	Harness, Server                 string
+	Sessions, CalledSessions, Chars int
+	Tokens                          int64 // 0 when not calibrated
+}
+
 // ShellChainFact: shell calls the hook left unwrapped because an allowlisted
 // command sat inside a pipe, chain or redirect it cannot rewrite.
 type ShellChainFact struct {
@@ -97,6 +105,7 @@ type EffortFact struct {
 type NextStepsInput struct {
 	UnusedTools []UnusedToolsFact
 	UnusedMCP   []UnusedMCPFact
+	RareMCP     []RareMCPFact
 	ShellChains []ShellChainFact
 	MainWork    []MainWorkFact
 	Effort      []EffortFact
@@ -119,7 +128,7 @@ type NextStepsPlan struct {
 // no step, and nothing is invented for a missing number.
 func RankNextSteps(in NextStepsInput) NextStepsPlan {
 	steps := ApplicableSteps(in)
-	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5}
+	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5, StepRareMCP: 6}
 	sort.SliceStable(steps, func(i, j int) bool {
 		a, b := steps[i], steps[j]
 		if (a.Kind == KindTokens) != (b.Kind == KindTokens) {
@@ -156,6 +165,11 @@ func ApplicableSteps(in NextStepsInput) []NextStep {
 			steps = append(steps, s)
 		}
 	}
+	for _, f := range in.RareMCP {
+		if s, ok := rareMCPStep(f); ok {
+			steps = append(steps, s)
+		}
+	}
 	for _, f := range in.ShellChains {
 		if s, ok := shellChainStep(f); ok {
 			steps = append(steps, s)
@@ -178,3 +192,9 @@ func ApplicableSteps(in NextStepsInput) []NextStep {
 	}
 	return steps
 }
+
+// EffortAtLeastMedium says whether level is medium or a higher known level.
+func EffortAtLeastMedium(level string) bool { return effortRank[level] >= effortRank["medium"] }
+
+// KnownEffort says whether level is in the cross-harness effort vocabulary.
+func KnownEffort(level string) bool { return effortRank[level] > 0 }
