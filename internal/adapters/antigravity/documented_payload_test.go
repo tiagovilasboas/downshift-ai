@@ -37,4 +37,50 @@ func TestEvent_ParsesDocumentedPreToolUseFields(t *testing.T) {
 	if got := ev.TaskText(); got != "rename a variable" {
 		t.Errorf("TaskText = %q", got)
 	}
+	if ev.StepIdx == nil || *ev.StepIdx != 3 {
+		t.Errorf("StepIdx = %v, want 3", ev.StepIdx)
+	}
+	if model, src := ev.ParentModelIdentifier(); model != "parent-model" || src != "payload" {
+		t.Errorf("ParentModelIdentifier = (%q, %q), want (parent-model, payload)", model, src)
+	}
+	if got := ev.TranscriptRoot(); got != "/tmp" {
+		t.Errorf("TranscriptRoot = %q, want /tmp", got)
+	}
+}
+
+func TestEvent_TranscriptRootBrainLogs(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		want string
+	}{
+		{
+			name: "transcript.jsonl under brain conv logs",
+			path: "/Users/me/.gemini/antigravity/brain/conv-123/.system_generated/logs/transcript.jsonl",
+			want: "/Users/me/.gemini/antigravity/brain",
+		},
+		{
+			name: "transcript_full.jsonl under brain conv logs",
+			path: "/Users/me/.gemini/antigravity/brain/conv-123/.system_generated/logs/transcript_full.jsonl",
+			want: "/Users/me/.gemini/antigravity/brain",
+		},
+		{
+			name: "plain transcript path",
+			path: "/var/logs/session.jsonl",
+			want: "/var/logs",
+		},
+		{
+			name: "empty path",
+			path: "",
+			want: "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ev := Event{TranscriptPath: tc.path}
+			if got := ev.TranscriptRoot(); got != tc.want {
+				t.Errorf("TranscriptRoot() = %q, want %q", got, tc.want)
+			}
+		})
+	}
 }

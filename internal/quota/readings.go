@@ -17,6 +17,10 @@ var nativeWindowRoles = map[string]map[string]contract.Window{
 		"five_hour": contract.WindowShort,
 		"seven_day": contract.WindowWeek,
 	},
+	"antigravity-usage": {
+		"gemini-5h":     contract.WindowShort,
+		"gemini-weekly": contract.WindowWeek,
+	},
 }
 
 // Readings turns a snapshot into headroom readings, one per named window that

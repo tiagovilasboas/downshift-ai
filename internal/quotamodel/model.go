@@ -81,7 +81,7 @@ func (s Snapshot) StaleAfterObserved(now time.Time) bool {
 
 func validSource(source string) bool {
 	switch source {
-	case "codex-usage", "codex-transcript", "claude-statusline", "operator-normalized", "cursor-usage":
+	case "codex-usage", "codex-transcript", "claude-statusline", "operator-normalized", "cursor-usage", "antigravity-usage":
 		return true
 	default:
 		return false

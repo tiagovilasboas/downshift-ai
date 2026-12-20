@@ -153,8 +153,8 @@ var registry = map[string]HarnessLimits{
 			},
 			{
 				Feature: "compaction",
-				Status:  "manual",
-				Reason:  "no shell rewrite wired; agent must run 'downshift compact --' itself",
+				Status:  "partial",
+				Reason:  "PreToolUse run_command rewrites single read-only allowlisted commands; no post-run output replacement",
 			},
 			{
 				Feature: "mid_session_routing",

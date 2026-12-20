@@ -126,6 +126,8 @@ func ParseNative(source string, data []byte, observed time.Time, ttl time.Durati
 				}
 			}
 		}
+	case "antigravity-usage":
+		return parseAntigravityUsage(s, data)
 	default:
 		return s, errors.New("unsupported native quota source")
 	}
