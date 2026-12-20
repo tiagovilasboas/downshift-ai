@@ -18,8 +18,9 @@ const ReadThreshold = 32 << 10
 // readHeadBudget and readTailBudget bound the verbatim head and tail slices
 // kept from a large Read result (~8 KiB total).
 const (
-	readHeadBudget = 4 << 10
-	readTailBudget = 4 << 10
+	readHeadBudget      = 4 << 10
+	readTailBudget      = 4 << 10
+	readSuggestMaxLines = 120
 )
 
 // FamilyReadTool is the exec log family of a file read tool's result.
@@ -177,8 +178,9 @@ func buildReadCut(raw string, spans []lineSpan, headCount, tailCount int, retrie
 	if !strings.HasSuffix(head, "\n") {
 		b.WriteByte('\n')
 	}
-	fmt.Fprintf(&b, "… [lines %d-%d omitted (%d lines); Read(offset=%d, limit=%d) or downshift retrieve %s] …\n",
-		firstOmitted, lastOmitted, omitted, firstOmitted, omitted, retrieveArg)
+	suggestLimit := min(omitted, readSuggestMaxLines)
+	fmt.Fprintf(&b, "… [lines %d-%d omitted (%d lines); downshift retrieve %s --grep RE -C 3 (or --lines A:B) or Read(offset=%d, limit=%d)] …\n",
+		firstOmitted, lastOmitted, omitted, retrieveArg, firstOmitted, suggestLimit)
 	b.WriteString(tail)
 	if !strings.HasSuffix(tail, "\n") {
 		b.WriteByte('\n')

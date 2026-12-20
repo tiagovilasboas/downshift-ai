@@ -51,6 +51,8 @@ func TestCompactRead_LockfileCutAndEditVerbatim(t *testing.T) {
 		"lines ",
 		"omitted (",
 		"Read(offset=",
+		"limit=120)",
+		"--grep RE -C 3",
 		"downshift retrieve --session=abababababab ccrread12345",
 	} {
 		if !strings.Contains(res.Output.Content, want) {
