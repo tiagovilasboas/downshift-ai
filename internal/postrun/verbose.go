@@ -81,6 +81,17 @@ func compactVerboseText(in hookport.ToolOutput, o Options) Result {
 		res.Passthrough = ""
 		return settle(res, in)
 	}
+	if in.VerboseKind == VerboseKindFetch {
+		if ptr, id, ok := seenReadWith(in.Content, o, seenSession(o, in.Session), outputPointer); ok {
+			res.Output.Content = ptr
+			res.EmittedBytes = int64(len(ptr))
+			res.KeptID = id
+			res.Compacted = true
+			res.Folded = true
+			res.Passthrough = ""
+			return settle(res, in)
+		}
+	}
 	threshold := balanceThreshold(o)
 	if in.VerboseKind == VerboseKindMCP && o.BalanceThreshold <= 0 {
 		threshold = MCPBalanceThreshold
@@ -126,6 +137,12 @@ func compactVerboseBody(kind, toolName string, raw []byte, threshold int, balanc
 	if kind == VerboseKindMCP && len(cur) >= compressor.JSONPruneMinBytes {
 		if r := compressor.CompressCommandOutput(cur, compressor.FormatJSONPrune, 0); r.Applied {
 			cur = r.Output
+			changed = true
+		}
+	}
+	if kind == VerboseKindFetch {
+		if p, ok := compressor.PruneFetch(cur); ok {
+			cur = p
 			changed = true
 		}
 	}

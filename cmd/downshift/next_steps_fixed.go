@@ -11,6 +11,11 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
 )
 
+const (
+	rareMCPMaxCallShare = 0.05
+	rareMCPMinChars     = 4000
+)
+
 // addFixedContextFacts judges, per harness with a readable context log, from
 // the report's one read of that log (main and subagent sessions, newest
 // first). It keeps the newest unusedToolsLimit sessions, the evidence doctor's
@@ -48,6 +53,11 @@ func addFixedContextFacts(in *accounting.NextStepsInput, home string, collect fu
 			s := servers[0]
 			in.UnusedMCP = append(in.UnusedMCP, accounting.UnusedMCPFact{
 				Harness: h.Harness, Server: s.Name, Sessions: s.Sessions, Chars: s.Chars, Tokens: perTurnTokens(s.Chars, ratio)})
+		}
+		if rare := fixedcontext.RareMCP(got, unusedToolsMinSessions, rareMCPMaxCallShare, rareMCPMinChars); len(rare) > 0 {
+			s := rare[0]
+			in.RareMCP = append(in.RareMCP, accounting.RareMCPFact{
+				Harness: h.Harness, Server: s.Name, Sessions: s.Sessions, CalledSessions: s.CalledSessions, Chars: s.Chars, Tokens: perTurnTokens(s.Chars, ratio)})
 		}
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
+	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 )
 
 func verboseLogLines(n int, prefix string) string {
@@ -363,4 +364,86 @@ func TestCompact_VerboseShortLogBalanceBytesScaledFallback(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCompact_VerboseFetchPruneAndDedup(t *testing.T) {
+	caps := core.HarnessCapabilities{ReplacesToolOutput: []core.ToolCategory{core.CategoryOther}}
+
+	t.Run("noisy HTML/Markdown is pruned and recoverable via CCR", func(t *testing.T) {
+		rawHTML := `<!DOCTYPE html><html><head><title>API Docs</title><style>body{margin:0}` +
+			strings.Repeat(" .x{color:#000}", 25) + `</style><script>var a="` +
+			strings.Repeat("0123456789", 25) + `";</script></head><body>` +
+			`<nav><a href="/a">A</a><a href="/b">B</a></nav>` +
+			`<h1>Endpoints</h1><p>Use GET /v1/items.</p></body></html>`
+		rawMD := "# Reference\n" +
+			"[![build](https://img.shields.io/badge/build-ok-green)](https://ci.example.test)\n" +
+			"<!-- comment " + strings.Repeat("x", 150) + " -->\n\n\n\n" +
+			"# Reference\n\n" +
+			strings.Repeat("Body paragraph describing endpoint semantics.\n", 8)
+
+		for _, tc := range []struct {
+			name string
+			raw  string
+			want string
+			drop string
+		}{
+			{"html", rawHTML, "Use GET /v1/items.", "var a="},
+			{"markdown", rawMD, "Body paragraph describing endpoint semantics.", "img.shields.io"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var stored []byte
+				keep := func(b []byte) (string, bool) {
+					stored = append([]byte(nil), b...)
+					return "ccrfetch0001", true
+				}
+				res := Compact(caps, hookport.ToolOutput{
+					Category: core.CategoryOther, VerboseKind: VerboseKindFetch, ToolName: "WebFetch",
+					Content: tc.raw, HasContent: true, ExitCode: -1,
+				}, Options{Keep: keep, Balanced: true})
+				if !res.Replaced || !res.Compacted || res.KeptID != "ccrfetch0001" {
+					t.Fatalf("expected pruned+CCR: %+v", res)
+				}
+				if string(stored) != tc.raw {
+					t.Errorf("CCR raw mismatch: stored=%d raw=%d", len(stored), len(tc.raw))
+				}
+				if res.EmittedBytes >= res.RawBytes {
+					t.Errorf("did not shrink: %d >= %d", res.EmittedBytes, res.RawBytes)
+				}
+				if !strings.Contains(res.Output.Content, tc.want) || strings.Contains(res.Output.Content, tc.drop) {
+					t.Errorf("unexpected pruned output:\n%s", res.Output.Content)
+				}
+				if !strings.Contains(res.Output.Content, "[downshift retrieve ccrfetch0001]") {
+					t.Errorf("missing retrieve hint:\n%s", res.Output.Content)
+				}
+			})
+		}
+	})
+
+	t.Run("second identical WebFetch in same session returns short pointer", func(t *testing.T) {
+		t.Setenv(paths.EnvStateDir, t.TempDir())
+		raw := strings.Repeat("Fetched page paragraph with steady documentation content.\n", 15)
+		sess := strings.Repeat("fe", 32)
+		keep := func(b []byte) (string, bool) {
+			return "ccrfetchdup1", true
+		}
+		in := hookport.ToolOutput{
+			Category: core.CategoryOther, VerboseKind: VerboseKindFetch, ToolName: "WebFetch",
+			Content: raw, HasContent: true, ExitCode: -1, Session: sess,
+		}
+		first := Compact(caps, in, Options{Keep: keep, Balanced: true, Session: sess})
+		if first.KeptID != "" && first.Replaced {
+			// Only possible if raw triggered pruning/balance; fixture should pass through raw on first call.
+			t.Fatalf("expected passthrough on first non-prunable <4K fetch, got %+v", first)
+		}
+		second := Compact(caps, in, Options{Keep: keep, Balanced: true, Session: sess})
+		if !second.Replaced || !second.Compacted || !second.Folded || second.KeptID != "ccrfetchdup1" {
+			t.Fatalf("expected dedup hit on second fetch: %+v", second)
+		}
+		if !strings.Contains(second.Output.Content, "same output as an earlier run in this session") {
+			t.Errorf("expected outputPointer, got:\n%s", second.Output.Content)
+		}
+		if !strings.Contains(second.Output.Content, "downshift retrieve --session=") {
+			t.Errorf("expected retrieve hint in pointer:\n%s", second.Output.Content)
+		}
+	})
 }

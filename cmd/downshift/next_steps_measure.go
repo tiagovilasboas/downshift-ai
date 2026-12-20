@@ -25,6 +25,8 @@ type followData struct {
 	fixed  map[string]fixedSessionsRatio
 	// unusedMCP is, per harness, the hashes of every unused MCP server.
 	unusedMCP map[string][]uint32
+	// rareMCP is, per harness, the hashes of every rarely-called MCP server.
+	rareMCP map[string][]uint32
 	// fixedFacts holds the tool and MCP facts (and Partial) of the
 	// context-log evidence, for followFacts.
 	fixedFacts accounting.NextStepsInput
@@ -39,7 +41,7 @@ type fixedSessionsRatio struct {
 // context-size steps print tokens with (0 for the others).
 func (d followData) measure(k accounting.StepKey, from, to time.Time) (accounting.StepMeasure, float64) {
 	switch k.ID {
-	case accounting.StepDenyUnusedTools, accounting.StepUnusedMCP:
+	case accounting.StepDenyUnusedTools, accounting.StepUnusedMCP, accounting.StepRareMCP:
 		f := d.fixed[k.Harness]
 		return fixedMeasure(f.sessions, k, from, to), f.ratio
 	case accounting.StepShellChains:
@@ -74,7 +76,7 @@ func fixedMeasure(sessions []fixedcontext.Session, k accounting.StepKey, from, t
 		for _, p := range s.Parts {
 			switch {
 			case k.ID == accounting.StepDenyUnusedTools && p.Kind == fixedcontext.KindBuiltinTools,
-				k.ID == accounting.StepUnusedMCP && p.Kind == fixedcontext.KindMCPTools && accounting.SubjectHash(p.Owner) == k.Subject:
+				(k.ID == accounting.StepUnusedMCP || k.ID == accounting.StepRareMCP) && p.Kind == fixedcontext.KindMCPTools && accounting.SubjectHash(p.Owner) == k.Subject:
 				m.Value += float64(p.Chars)
 			}
 		}
