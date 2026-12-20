@@ -15,7 +15,7 @@ import (
 const (
 	// SearchBudget bounds the text a cut search result keeps, before its marker:
 	// a result over execwrap.BalanceThreshold reaches the model under it.
-	SearchBudget = 12 << 10
+	SearchBudget = 8 << 10
 	// SearchThresholdBytes and SearchThresholdLines trigger structured Grep and
 	// Glob compaction when a result exceeds either limit.
 	SearchThresholdBytes = 2 << 10
@@ -46,6 +46,12 @@ func compactSearch(in hookport.ToolOutput, o Options) Result {
 			res.Output.Content = cut
 			recordKeptID(&res, id)
 			emitted += len(cut) - len(in.Content)
+		}
+	} else if in.HasContent && !in.HasPaths {
+		if ptr, id, ok := seenReadWith(in.Content, o, seenSession(o, in.Session), outputPointer); ok {
+			res.Output.Content = ptr
+			recordKeptID(&res, id)
+			emitted += len(ptr) - len(in.Content)
 		}
 	}
 	if in.HasPaths && exceedsPathsThreshold(in.Paths, byteThresh, lineThresh) {

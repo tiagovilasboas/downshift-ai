@@ -11,6 +11,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
+	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 )
 
 // M2 regression: a 2,000-match Grep reaches the model under 16 KB, capped per
@@ -276,5 +277,54 @@ func TestCompact_SearchCustomBalanceThresholdPreservesLineThreshold(t *testing.T
 	smallGrep := strings.Repeat("pkg/a.go:1:val := 1\n", 20)
 	if smallRes := Compact(allCaps, hookport.ToolOutput{Category: core.CategorySearch, Content: smallGrep, HasContent: true}, opts); smallRes.Replaced {
 		t.Errorf("under 40 lines and under custom threshold should stay raw: %+v", smallRes)
+	}
+}
+
+func TestSearchBudget(t *testing.T) {
+	if SearchBudget != 8<<10 {
+		t.Fatalf("SearchBudget = %d, want %d", SearchBudget, 8<<10)
+	}
+}
+
+func TestCompact_SearchRepeatContentDeduped(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	var b strings.Builder
+	for i := 1; i <= 15; i++ {
+		fmt.Fprintf(&b, "internal/pkg/handler_%02d.go:%d:func handleRequest%02d() error {\n", i, i*10, i)
+	}
+	raw := b.String()
+	if len(raw) < readSeenMinBytes || exceedsSearchThreshold(raw, SearchThresholdBytes, SearchThresholdLines) {
+		t.Fatalf("fixture out of range: len=%d", len(raw))
+	}
+	sessA := strings.Repeat("aa", 32)
+	sessB := strings.Repeat("bb", 32)
+	keep := func([]byte) (string, bool) {
+		return "ccrsearch01", true
+	}
+	inA := hookport.ToolOutput{
+		Category:   core.CategorySearch,
+		Content:    raw,
+		HasContent: true,
+		Session:    sessA,
+	}
+	first := Compact(allCaps, inA, Options{Keep: keep, Balanced: true, Session: sessA})
+	if first.Replaced || first.Output.Content != raw {
+		t.Fatalf("first call should return full result, got replaced=%v len=%d", first.Replaced, len(first.Output.Content))
+	}
+	second := Compact(allCaps, inA, Options{Keep: keep, Balanced: true, Session: sessA})
+	if !second.Replaced || !second.Compacted || !second.Folded || second.KeptID != "ccrsearch01" {
+		t.Fatalf("expected dedup pointer on 2nd identical call in same session, got %+v", second)
+	}
+	if !strings.Contains(second.Output.Content, "same output as an earlier run in this session") {
+		t.Errorf("expected outputPointer, got:\n%s", second.Output.Content)
+	}
+	if !strings.Contains(second.Output.Content, "downshift retrieve") {
+		t.Errorf("expected retrieve hint in pointer, got:\n%s", second.Output.Content)
+	}
+	inB := inA
+	inB.Session = sessB
+	other := Compact(allCaps, inB, Options{Keep: keep, Balanced: true, Session: sessB})
+	if other.Replaced || other.Output.Content != raw {
+		t.Fatalf("different session should get full result, got replaced=%v len=%d", other.Replaced, len(other.Output.Content))
 	}
 }

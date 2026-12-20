@@ -146,3 +146,94 @@ func TestPruneFetch_SmallAndNoGain(t *testing.T) {
 		t.Fatalf("expected ok=false when savings < 5%% / 128 B, got ok=%v len=%d", ok, len(out))
 	}
 }
+
+func TestPruneFetch_ElidesBase64(t *testing.T) {
+	blob := strings.Repeat("iVBORw0KGgoAAAANSUhEUgAA", 80) // 1920 bytes (>= 1.5 KB)
+	if len(blob) < 1536 {
+		t.Fatalf("blob must be >= 1.5 KB, got %d", len(blob))
+	}
+
+	t.Run("html", func(t *testing.T) {
+		raw := "<!DOCTYPE html><html><head><title>Image Report</title></head><body>" +
+			"<h1>Preview</h1><p>data:image/png;base64," + blob + "</p><p>Build succeeded.</p>" +
+			"</body></html>"
+		out, ok := PruneFetch([]byte(raw))
+		if !ok {
+			t.Fatalf("expected HTML with base64 blob to be pruned")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob leaked in HTML output:\n%s", got)
+		}
+		for _, want := range []string{"title: Image Report", "# Preview", "[base64 image/png,", "Build succeeded."} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in HTML output:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("markdown", func(t *testing.T) {
+		raw := "# Spec\n\nArchitecture summary.\n\n![diagram](data:image/png;base64," + blob + ")\n\nEnd of section.\n"
+		out, ok := PruneFetch([]byte(raw))
+		if !ok {
+			t.Fatalf("expected Markdown with base64 blob to be pruned")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob leaked in Markdown output:\n%s", got)
+		}
+		for _, want := range []string{"# Spec", "Architecture summary.", "[base64 image/png,", "End of section."} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in Markdown output:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("plain text without markdown savings", func(t *testing.T) {
+		// > 40 KB steady text so eliding a ~1.9 KB blob saves < 5%, verifying blobs > 0 still returns true.
+		raw := strings.Repeat("log line with steady payload data\n", 1200) +
+			"attachment: data:application/octet-stream;base64," + blob + "\n" +
+			"final status: ready\n"
+		out, ok := PruneFetch([]byte(raw))
+		if !ok {
+			t.Fatalf("expected plain text with base64 blob to be pruned even under 5%% savings")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob leaked in plain text output")
+		}
+		for _, want := range []string{"[base64 application/octet-stream,", "final status: ready"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in plain text output", want)
+			}
+		}
+	})
+
+	t.Run("json", func(t *testing.T) {
+		raw, err := json.Marshal(map[string]any{
+			"id":         7,
+			"title":      "Capture",
+			"status":     "ok",
+			"screenshot": "data:image/png;base64," + blob,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, ok := PruneFetch(raw)
+		if !ok {
+			t.Fatalf("expected JSON with base64 blob to be pruned")
+		}
+		if !json.Valid(out) {
+			t.Fatalf("pruned JSON is invalid:\n%s", out)
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob leaked in JSON output:\n%s", got)
+		}
+		for _, want := range []string{`"title":"Capture"`, `"status":"ok"`, "[base64 image/png,"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in JSON output:\n%s", want, got)
+			}
+		}
+	})
+}

@@ -37,7 +37,7 @@ func TestRareMCP(t *testing.T) {
 		if len(got) != 1 {
 			t.Fatalf("got %+v, want 1 rare server", got)
 		}
-		if got[0].Name != "rare-big" || got[0].Chars != 6000 || got[0].Sessions != 25 || got[0].CalledSessions != 1 || got[0].Calls != 5 {
+		if got[0].Name != "rare-big" || got[0].Chars != 6000 || got[0].Sessions != 25 || got[0].CalledSessions != 1 {
 			t.Errorf("got[0] = %+v", got[0])
 		}
 	})
