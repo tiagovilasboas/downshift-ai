@@ -82,6 +82,12 @@ func TestExtractPostRunFamily_Piped(t *testing.T) {
 		{"ls | grep -e a b", 0, execwrap.FamilyNone},
 		{"grep -rn foo . | head -20", 0, execwrap.FamilyNone}, // search-led: CutSearch owns it
 		{"wc -l f | head", 0, execwrap.FamilyNone},
+		{"git show HEAD | sed -n 1,50p", 0, execwrap.FamilyGitShow},
+		{"git diff | sed -n '10,80p'", 0, execwrap.FamilyGitDiff},
+		{"git status | nl -ba", 0, execwrap.FamilyGitStatus},
+		{"git show HEAD | sed -n 1,20p out.txt", 0, execwrap.FamilyNone},
+		{"git show HEAD | sed 's/a/b/'", 0, execwrap.FamilyNone},
+		{"git status | nl out.txt", 0, execwrap.FamilyNone},
 	} {
 		cmd := strings.ReplaceAll(tc.cmd, "DOLLAR", "$")
 		got, _ := extractPipedPostRunFamily(cmd, tc.exit)
