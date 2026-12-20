@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.35.0
+## Novo na v0.36.0
+
+- **Poda, deduplicação e elisão base64 em `WebFetch`/`Fetch` (`#525`)**: `compressor.PruneFetch` e `VerboseKindFetch` (`postrun/verbose.go`, unificados via `dedupVerbose`) compactam semanticamente e deduplicam saídas de fetch em HTML, Markdown, JSON e texto puro preservando a estrutura, enquanto `elideBase64` (`>= minBase64Run`) omite blobs base64 em `fetch_prune.go` e payloads MCP genéricos (`mcp_prune_generic.go`).
+- **Auditoria de contexto fixo para MCPs raros (`#525`)**: `fixedcontext.RareMCP` e `StepRareMCP` (`internal/accounting/next_steps.go`, conectados em `cmd/downshift/next_steps_*.go`) apontam servidores MCP com definições pesadas raramente chamados entre sessões, compartilhando `collectMCPUsage` e `sortMCPByChars` com `UnusedMCP` (`MCPServerUsage.Calls` sem uso removido).
+- **Orçamento de busca menor e dedup de `Grep` (`#525`)**: `SearchBudget` cai de `12 KiB` para `8 KiB` em `internal/postrun/search.go`, e saídas repetidas sem truncamento de `Grep`/busca são deduplicadas na sessão via `seenReadWith`.
 
 - **Globs de pathspec seguros no `git` (`#523`)**: comandos de inspeção `git` somente leitura (`git status`, `git diff`, `git log --`, `git show --`, `git ls-files`, `git grep`) aceitam globs seguros no último segmento do pathspec em `execwrap.Decide` e `execwrap.ReadOnly` em todos os harnesses (`git log` e `git show` exigem curingas estritamente após `--`; `git add`, globs em `-C` e flags de escrita `--output`, `--ext-diff`, `--textconv` continuam recusados).
 - **Estágios de pipe `sed -n` e `nl` seguros (`#523`)**: estágios de filtro em pipe somente via stdin `sed -n <range>p` e `nl` (`ValidSedPipeRange`, `ValidNlPipeArgs`) são aceitos em `execwrap` e `postrun/piped_family.go`, mantendo recusados operandos de arquivo, scripts in-place ou de substituição, `-w 0` e estilos com regex.
@@ -144,7 +148,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.35.0](../releases/v0.35.0.md)
+[Notas da v0.36.0](../releases/v0.36.0.md)
 
 <details>
 <summary>Versões anteriores</summary>
