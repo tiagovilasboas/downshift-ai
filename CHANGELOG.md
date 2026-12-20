@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-20
+
+### Added
+
+- Semantic pruning and session deduplication for `WebFetch`/`Fetch` outputs (`compressor.PruneFetch`, `VerboseKindFetch` in `postrun/verbose.go`) across HTML, Markdown, JSON, and plain text while preserving structure (`#525`).
+- Rare-MCP fixed-context audit (`fixedcontext.RareMCP`, `StepRareMCP` in `internal/accounting/next_steps.go`, wired in `cmd/downshift/next_steps_*.go`) flagging heavy MCP tool definitions rarely called across sessions, sharing `collectMCPUsage` and `sortMCPByChars` with `UnusedMCP` (`#525`).
+- Automatic base64 blob elision (`elideBase64`, runs >= `minBase64Run`) inside generic MCP payloads (`mcp_prune_generic.go`) and fetch outputs (`fetch_prune.go`) (`#525`).
+- Session deduplication for untruncated repeated `Grep`/search content outputs via `seenReadWith` (`internal/postrun/search.go`) (`#525`).
+
+### Changed
+
+- Tightened `SearchBudget` from `12 KiB` to `8 KiB` in `internal/postrun/search.go` (`#525`).
+- Unified MCP and fetch deduplication through `dedupVerbose` in `internal/postrun/verbose.go` and removed unused `MCPServerUsage.Calls` (`#525`).
+
 ## [0.35.0] - 2026-12-20
 
 ### Added
