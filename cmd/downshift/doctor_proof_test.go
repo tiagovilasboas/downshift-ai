@@ -200,6 +200,45 @@ func TestDoctor_InactiveWiredHarnessesCollapsedWithoutWarnings(t *testing.T) {
 	wantStatus(t, f.check(t, repCodex, "codex", "last hook event"), doctorWarn)
 }
 
+func TestDoctor_ExecEventsPreventFalseInactiveStatus(t *testing.T) {
+	f := newDoctorFixture(t)
+	useSessionList(t, "claude-code", "claude-haiku-4-5", "claude-sonnet-4-5", "claude-opus-4-5")
+	writeFile(t, filepath.Join(f.home, ".claude", "settings.json"), claudeSettings(f.bin))
+	writeFile(t, filepath.Join(f.home, ".codex", "hooks.json"),
+		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"x","hooks":[{"type":"command","command":"%s codex"}]}]}}`, f.bin))
+	f.writeEvents(t, filepath.Join(f.home, ".downshift"), time.Hour, true)
+
+	// Recent exec-events.jsonl rows for codex mark codex active, whereas
+	// stale (>30d), "direct", "unknown", and empty harnesses do not.
+	recentTS := f.started.Add(-2 * time.Hour).Format(time.RFC3339)
+	staleTS := f.started.Add(-31 * 24 * time.Hour).Format(time.RFC3339)
+	execLines := []string{
+		fmt.Sprintf(`{"ts":%q,"family":"go_test","raw_bytes":1000,"emitted_bytes":200,"exit_class":"zero","compacted":true,"harness":"codex","entry":"direct"}`, recentTS),
+		fmt.Sprintf(`{"ts":%q,"family":"go_test","raw_bytes":1000,"emitted_bytes":200,"exit_class":"zero","compacted":true,"harness":"kiro","entry":"direct"}`, staleTS),
+		fmt.Sprintf(`{"ts":%q,"family":"go_test","raw_bytes":1000,"emitted_bytes":200,"exit_class":"zero","compacted":true,"harness":"direct"}`, recentTS),
+		fmt.Sprintf(`{"ts":%q,"family":"go_test","raw_bytes":1000,"emitted_bytes":200,"exit_class":"zero","compacted":true,"harness":"unknown"}`, recentTS),
+		fmt.Sprintf(`{"ts":%q,"family":"go_test","raw_bytes":1000,"emitted_bytes":200,"exit_class":"zero","compacted":true,"harness":""}`, recentTS),
+	}
+	writeFile(t, filepath.Join(f.home, ".downshift", "exec-events.jsonl"), strings.Join(execLines, "\n")+"\n")
+
+	active := activeHarnesses(f.env, nil)
+	if !active["codex"] {
+		t.Fatalf("expected codex to be marked active from recent exec-events.jsonl: %v", active)
+	}
+	for _, ignored := range []string{"kiro", "direct", "unknown", ""} {
+		if active[ignored] {
+			t.Errorf("harness %q should not be marked active: %v", ignored, active)
+		}
+	}
+
+	rep := buildDoctorReport(f.env)
+	for _, h := range rep.Inactive {
+		if h == "codex" {
+			t.Fatalf("codex should not be listed as inactive when exec-events.jsonl has recent activity: %v", rep.Inactive)
+		}
+	}
+}
+
 func TestDoctor_OrphanedScoresNotice(t *testing.T) {
 	f := newDoctorFixture(t)
 	scoresPath := filepath.Join(f.home, ".downshift", "scores.json")

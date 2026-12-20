@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -21,8 +22,9 @@ import (
 // tokenStepReaders maps HarnessCapabilities.ContextLogFormat to its token-step
 // reader. Shared code switches on the format, never on a harness name.
 var tokenStepReaders = map[string]func(string) []tokencalib.Step{
-	"claude-jsonl": claudecode.ReadTokenSteps,
-	"codex-jsonl":  codex.ReadTokenSteps,
+	"antigravity-jsonl": antigravity.ReadTokenSteps,
+	"claude-jsonl":      claudecode.ReadTokenSteps,
+	"codex-jsonl":       codex.ReadTokenSteps,
 }
 
 // The calibration reads at most this many recent sessions (main and subagent

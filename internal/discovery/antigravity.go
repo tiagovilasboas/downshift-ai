@@ -1,0 +1,157 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package discovery
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
+)
+
+// AntigravityCLI uses Antigravity's read-only `agy --output-format json models`
+// command. It relies on the CLI's existing session and never reads credentials
+// or starts a login.
+// Downshift by Tiago Vilas Boas
+// https://github.com/tiagovilasboas/downshift-ai
+type AntigravityCLI struct{ Bin string }
+
+func (AntigravityCLI) Harness() string { return "antigravity" }
+func (AntigravityCLI) Name() string    { return "agy-cli" }
+
+var (
+	agyLookPath    = exec.LookPath
+	agyUserHomeDir = os.UserHomeDir
+	agyRunCLI      = runCLI
+	agyANSI        = lazyre.New(`\x1b\[[0-?]*[ -/]*[@-~]`)
+)
+
+func (c AntigravityCLI) Discover(ctx context.Context) ([]Model, error) {
+	bin := c.Bin
+	if bin == "" {
+		var err error
+		bin, err = resolveAntigravityBin()
+		if err != nil {
+			return nil, err
+		}
+	}
+	out, err := agyRunCLI(ctx, bin, "--output-format", "json", "models")
+	if err != nil {
+		return nil, fmt.Errorf("Antigravity models failed: %w", err)
+	}
+	return parseAntigravityModels(out)
+}
+
+func resolveAntigravityBin() (string, error) {
+	if p, err := agyLookPath("agy"); err == nil {
+		if !trustedBinaryFn(p) {
+			return "", errors.New("Antigravity CLI not installed (agy on a trusted path)")
+		}
+		return p, nil
+	}
+	home, err := agyUserHomeDir()
+	if err != nil {
+		return "", errors.New("Antigravity CLI not installed (agy)")
+	}
+	p := filepath.Join(home, ".gemini", "bin", "agy")
+	info, err := os.Stat(p)
+	if err != nil || info.IsDir() || !trustedBinaryFn(p) {
+		return "", errors.New("Antigravity CLI not installed (agy on a trusted path)")
+	}
+	return p, nil
+}
+
+func parseAntigravityModels(data []byte) ([]Model, error) {
+	payload, err := extractJSONObject(agyANSI.ReplaceAll(data, nil))
+	if err != nil {
+		return nil, fmt.Errorf("antigravity models: %w", err)
+	}
+	var env struct {
+		Status  string `json:"status"`
+		Command struct {
+			Name string `json:"name"`
+			Data struct {
+				Models []struct {
+					ID    string `json:"id"`
+					Label string `json:"label"`
+				} `json:"models"`
+			} `json:"data"`
+		} `json:"command"`
+	}
+	if err := json.Unmarshal(payload, &env); err != nil {
+		return nil, fmt.Errorf("antigravity models: %w", err)
+	}
+	if env.Status != "SUCCESS" || env.Command.Name != "models" || len(env.Command.Data.Models) == 0 {
+		return nil, errors.New("antigravity models: invalid or empty models payload")
+	}
+
+	seen := make(map[string]bool, len(env.Command.Data.Models)+3)
+	out := make([]Model, 0, len(env.Command.Data.Models)+3)
+	for _, m := range env.Command.Data.Models {
+		if m.ID == "" || strings.TrimSpace(m.ID) != m.ID || seen[m.ID] {
+			return nil, errors.New("antigravity models: empty or duplicate model id")
+		}
+		seen[m.ID] = true
+	}
+	// The picker lists one row per reasoning effort. A spawn may inherit any of
+	// them from the parent, so the session carries the model family once, with
+	// the effort suffix removed, and the catalog supplies the efforts.
+	families := make(map[string]bool, len(env.Command.Data.Models))
+	for _, m := range env.Command.Data.Models {
+		id := stripAgyEffort(m.ID)
+		if families[id] {
+			continue
+		}
+		families[id] = true
+		out = append(out, Model{ID: id, Display: m.Label})
+	}
+	seen = families
+	for _, alias := range []string{"flash_lite", "flash", "pro"} {
+		if !seen[alias] {
+			seen[alias] = true
+			out = append(out, Model{ID: alias})
+		}
+	}
+	return out, nil
+}
+
+// stripAgyEffort removes the trailing reasoning-effort word of a picker id.
+func stripAgyEffort(id string) string {
+	for _, effort := range []string{"-xhigh", "-high", "-medium", "-low"} {
+		if base, ok := strings.CutSuffix(id, effort); ok && base != "" {
+			return base
+		}
+	}
+	return id
+}
+
+func extractJSONObject(data []byte) ([]byte, error) {
+	offset := 0
+	for offset < len(data) {
+		nl := bytes.IndexByte(data[offset:], '\n')
+		var line []byte
+		if nl == -1 {
+			line = data[offset:]
+		} else {
+			line = data[offset : offset+nl]
+		}
+		trimmed := bytes.TrimSpace(line)
+		if bytes.HasPrefix(trimmed, []byte("{")) {
+			idx := bytes.IndexByte(line, '{')
+			return data[offset+idx:], nil
+		}
+		if nl == -1 {
+			break
+		}
+		offset += nl + 1
+	}
+	return nil, errors.New("missing JSON object payload")
+}

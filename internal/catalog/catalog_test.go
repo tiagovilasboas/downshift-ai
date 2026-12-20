@@ -255,14 +255,18 @@ func TestGemini4ModelsAreRoutable(t *testing.T) {
 			if m.Tier != tc.wantTier {
 				t.Errorf("%s/%s: tier = %s, want %s", h, tc.id, m.Tier, tc.wantTier)
 			}
+			wantEfforts := tc.wantEfforts
+			if h == "antigravity" && tc.wantID == "gemini-4-carbon" {
+				wantEfforts = []string{"low", "medium", "high"}
+			}
 			efforts := c.AllowedEfforts(h, tc.id)
-			if len(efforts) != len(tc.wantEfforts) {
-				t.Errorf("%s/%s: AllowedEfforts = %v, want %v", h, tc.id, efforts, tc.wantEfforts)
+			if len(efforts) != len(wantEfforts) {
+				t.Errorf("%s/%s: AllowedEfforts = %v, want %v", h, tc.id, efforts, wantEfforts)
 				continue
 			}
 			for i := range efforts {
-				if efforts[i] != tc.wantEfforts[i] {
-					t.Errorf("%s/%s: AllowedEfforts[%d] = %q, want %q", h, tc.id, i, efforts[i], tc.wantEfforts[i])
+				if efforts[i] != wantEfforts[i] {
+					t.Errorf("%s/%s: AllowedEfforts[%d] = %q, want %q", h, tc.id, i, efforts[i], wantEfforts[i])
 				}
 			}
 		}
