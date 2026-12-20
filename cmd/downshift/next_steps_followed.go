@@ -67,6 +67,7 @@ func followFacts(d followData, now time.Time) accounting.NextStepsInput {
 	return accounting.NextStepsInput{
 		UnusedTools: d.fixedFacts.UnusedTools,
 		UnusedMCP:   d.fixedFacts.UnusedMCP,
+		RareMCP:     d.fixedFacts.RareMCP,
 		ShellChains: shellChainFacts(d.skips, since),
 		MainWork:    mainWorkFacts(mainwork.Summarize(d.main, int(followedWindow/(24*time.Hour)), now)),
 		Effort:      effortFacts(d.events, since),
@@ -80,8 +81,15 @@ func shownKeys(in accounting.NextStepsInput, plan accounting.NextStepsPlan) []ac
 	var out []accounting.StepKey
 	for _, s := range plan.Steps {
 		k := accounting.StepKey{ID: s.ID, Harness: s.Harness}
-		if s.ID == accounting.StepUnusedMCP {
+		switch s.ID {
+		case accounting.StepUnusedMCP:
 			for _, f := range in.UnusedMCP {
+				if f.Harness == s.Harness {
+					k.Subject = accounting.SubjectHash(f.Server)
+				}
+			}
+		case accounting.StepRareMCP:
+			for _, f := range in.RareMCP {
 				if f.Harness == s.Harness {
 					k.Subject = accounting.SubjectHash(f.Server)
 				}
@@ -92,18 +100,24 @@ func shownKeys(in accounting.NextStepsInput, plan accounting.NextStepsPlan) []ac
 	return out
 }
 
-// appliesKeys is every step the facts still call for, uncapped; the MCP step
-// applies to every unused server of its harness, not only the one it names.
+// appliesKeys is every step the facts still call for, uncapped; the MCP steps
+// apply to every unused or rare server of their harness, not only the one named.
 func appliesKeys(in accounting.NextStepsInput, d followData) map[accounting.StepKey]bool {
 	out := map[accounting.StepKey]bool{}
 	for _, s := range accounting.ApplicableSteps(in) {
 		k := accounting.StepKey{ID: s.ID, Harness: s.Harness}
-		if s.ID != accounting.StepUnusedMCP {
-			out[k] = true
-			continue
-		}
-		for _, h := range d.unusedMCP[s.Harness] {
-			k.Subject = h
+		switch s.ID {
+		case accounting.StepUnusedMCP:
+			for _, h := range d.unusedMCP[s.Harness] {
+				k.Subject = h
+				out[k] = true
+			}
+		case accounting.StepRareMCP:
+			for _, h := range d.rareMCP[s.Harness] {
+				k.Subject = h
+				out[k] = true
+			}
+		default:
 			out[k] = true
 		}
 	}
@@ -116,7 +130,7 @@ func appliesKeys(in accounting.NextStepsInput, d followData) map[accounting.Step
 // context-log evidence keeps the sessions of the last fixedContextDays only,
 // so a longer --days (which reads further back) does not change it.
 func newFollowData(events []telemetry.Event, exec []execwrap.Event, skips []execwrap.SkipEvent, home string, collect func(core.NamedCaps) fixedSessions, now time.Time) followData {
-	d := followData{events: events, exec: exec, skips: skips, fixed: map[string]fixedSessionsRatio{}, unusedMCP: map[string][]uint32{}}
+	d := followData{events: events, exec: exec, skips: skips, fixed: map[string]fixedSessionsRatio{}, unusedMCP: map[string][]uint32{}, rareMCP: map[string][]uint32{}}
 	if p, err := mainwork.Path(); err == nil {
 		d.main, _ = mainwork.Read(p)
 	}
@@ -138,6 +152,9 @@ func newFollowData(events []telemetry.Event, exec []execwrap.Event, skips []exec
 		d.fixed[h.Harness] = fixedSessionsRatio{sessions: all.sessions, ratio: mainCharsPerToken(got)}
 		for _, s := range fixedcontext.UnusedMCP(got, unusedToolsMinSessions) {
 			d.unusedMCP[h.Harness] = append(d.unusedMCP[h.Harness], accounting.SubjectHash(s.Name))
+		}
+		for _, s := range fixedcontext.RareMCP(got, unusedToolsMinSessions, rareMCPMaxCallShare, rareMCPMinChars) {
+			d.rareMCP[h.Harness] = append(d.rareMCP[h.Harness], accounting.SubjectHash(s.Name))
 		}
 	}
 	return d

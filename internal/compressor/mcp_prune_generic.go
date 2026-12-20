@@ -107,6 +107,13 @@ func pruneGenericValue(v any) (any, bool) {
 		return pruneGenericObject(x)
 	case []any:
 		return pruneGenericArray(x)
+	case string:
+		if len(x) >= minBase64Run {
+			if elided, n := elideBase64(x); n > 0 {
+				return elided, true
+			}
+		}
+		return v, false
 	default:
 		return v, false
 	}
@@ -233,7 +240,11 @@ func collapseRepeatedArrayKeys(out []any, minLen int, isProtected func(string) b
 
 func pruneGenericMCPText(input []byte) ([]byte, bool) {
 	re := mcpRegexes()
-	lines := strings.Split(string(input), "\n")
+	text := string(input)
+	if len(text) >= minBase64Run {
+		text, _ = elideBase64(text)
+	}
+	lines := strings.Split(text, "\n")
 	out := make([]string, 0, len(lines))
 	blankRun := 0
 	for _, line := range lines {

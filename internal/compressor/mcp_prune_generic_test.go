@@ -346,3 +346,72 @@ func TestPruneMCP_GenericXLPermissiveGain(t *testing.T) {
 		t.Fatalf("expected >= 2 KiB payload with < 8%% savings to be rejected, got ok=true (%d -> %d)", len(rejectedInput), len(out))
 	}
 }
+
+func TestPruneMCP_ElidesBase64Blobs(t *testing.T) {
+	blob := strings.Repeat("iVBORw0KGgoAAAANSUhEUgAA", 80) // 1920 bytes (>= 1.5 KB)
+	if len(blob) < 1536 {
+		t.Fatalf("blob must be >= 1.5 KB, got %d", len(blob))
+	}
+
+	t.Run("json payload with data uri", func(t *testing.T) {
+		raw, err := json.Marshal(map[string]any{
+			"id":      "shot-42",
+			"title":   "Checkout error screenshot",
+			"summary": "Rendered page after submit",
+			"image":   "data:image/png;base64," + blob,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, ok := PruneMCP("mcp__playwright__take_screenshot", raw)
+		if !ok {
+			t.Fatalf("expected JSON MCP payload with base64 blob to be pruned")
+		}
+		if !json.Valid(out) {
+			t.Fatalf("pruned JSON is invalid:\n%s", out)
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob was not elided:\n%s", got)
+		}
+		for _, want := range []string{
+			"[base64 image/png,",
+			`"id":"shot-42"`,
+			`"title":"Checkout error screenshot"`,
+			`"summary":"Rendered page after submit"`,
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("mixed base64 and text payload", func(t *testing.T) {
+		raw := strings.Join([]string{
+			"# Browser Snapshot",
+			"id: snap-99",
+			"title: Payment confirmation",
+			"screenshot: data:image/png;base64," + blob,
+			"WARNING: slow network on /api/v1/checkout",
+		}, "\n")
+		out, ok := PruneMCP("mcp__chrome-devtools__take_snapshot", []byte(raw))
+		if !ok {
+			t.Fatalf("expected mixed MCP text payload with base64 blob to be pruned")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob was not elided:\n%s", got)
+		}
+		for _, want := range []string{
+			"# Browser Snapshot",
+			"id: snap-99",
+			"title: Payment confirmation",
+			"[base64 image/png,",
+			"WARNING: slow network on /api/v1/checkout",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+}
