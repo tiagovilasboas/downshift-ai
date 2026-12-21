@@ -74,7 +74,12 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.36.0
+## Novo na v0.37.0
+
+- **Roteamento flat de subagentes no Antigravity e `doctor` ativo (`#527`)**: trata payloads flat de `invoke_subagent` / `spawn_agent` junto ao formato legado `Subagents[]` (recusando ferramentas que não são spawn via `isSubagentTool`), lê `modelName` do pai (`inherit`), `TypeName` e `transcriptPath`, e consulta a cauda limitada de `exec-events.jsonl` para não marcar harnesses ativos como `inactive`.
+- **Descoberta automática via `agy` e catálogo Antigravity atualizado (`#527`, `#528`)**: descobre modelos ao vivo via `agy --output-format json models` (validação de binário confiável + colapso de variantes de esforço) e adiciona `gemini-4-neon`, `gemini-helium`, `gemini-pro-orchestrator`, `claude-sonnet-5-5`, `claude-opus-5-5`, mapeamentos `native_name`, alias `gemini-3.5-flash-lite` e esforços de `gemini-4-carbon`.
+- **Coleta automática de cota do `agy` e status fiel (`#527`, `#528`)**: analisa `agy -p /usage --output-format json` (`antigravity-usage`), ignora janelas `0%` ainda não iniciadas sem `reset_time` quando há janelas ativas, conecta `quota collect --harness antigravity` e adiciona refresh em background fail-open nos hooks.
+- **Calibração de tokens pelos transcripts do Antigravity (`#527`)**: adiciona `antigravity.ReadTokenSteps` (`antigravity-jsonl`) com atribuição de `Model`, marcação off-chain em troca de modelo e deduplicação de `transcript_full.jsonl`, além de ligar `ParseShellEvent` e atualizar a matriz de paridade.
 
 - **Poda, deduplicação e elisão base64 em `WebFetch`/`Fetch` (`#525`)**: `compressor.PruneFetch` e `VerboseKindFetch` (`postrun/verbose.go`, unificados via `dedupVerbose`) compactam semanticamente e deduplicam saídas de fetch em HTML, Markdown, JSON e texto puro preservando a estrutura, enquanto `elideBase64` (`>= minBase64Run`) omite blobs base64 em `fetch_prune.go` e payloads MCP genéricos (`mcp_prune_generic.go`).
 - **Auditoria de contexto fixo para MCPs raros (`#525`)**: `fixedcontext.RareMCP` e `StepRareMCP` (`internal/accounting/next_steps.go`, conectados em `cmd/downshift/next_steps_*.go`) apontam servidores MCP com definições pesadas raramente chamados entre sessões, compartilhando `collectMCPUsage` e `sortMCPByChars` com `UnusedMCP` (`MCPServerUsage.Calls` sem uso removido).
@@ -148,7 +153,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.36.0](../releases/v0.36.0.md)
+[Notas da v0.37.0](../releases/v0.37.0.md)
 
 <details>
 <summary>Versões anteriores</summary>
