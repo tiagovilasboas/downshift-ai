@@ -32,14 +32,14 @@ func (r *Reopen) addAll(o Reopen) {
 // reopenTracker follows one transcript (one session): the key of each pending
 // shell call, the cut commands and the last file edit. Hashes only.
 type reopenTracker struct {
-	keys  map[string]string
+	keys  map[string][]string
 	store map[string]bool
 	cuts  map[string]time.Time
 	edit  time.Time
 }
 
 func newReopenTracker() *reopenTracker {
-	return &reopenTracker{keys: map[string]string{}, store: map[string]bool{}, cuts: map[string]time.Time{}}
+	return &reopenTracker{keys: map[string][]string{}, store: map[string]bool{}, cuts: map[string]time.Time{}}
 }
 
 // call notes one tool call: an edit, or a shell command awaiting its result.
@@ -48,11 +48,11 @@ func (rt *reopenTracker) call(c call, at time.Time) {
 	case c.edit || isApplyPatchCommand(c.command):
 		rt.edit = at
 	case c.nonBash || c.id == "" || len(rt.keys) >= maxPending:
-	case len(execwrap.StoreIDs(c.command)) > 0:
+	case len(execwrap.StoreReads(c.command)) > 0:
 		rt.store[c.id] = true
 	default:
 		if k := execwrap.RerunKey(c.command); k != "" {
-			rt.keys[c.id] = k
+			rt.keys[c.id] = append(rt.keys[c.id], k)
 		}
 	}
 }
@@ -74,21 +74,27 @@ func isApplyPatchCommand(command string) bool {
 func (rt *reopenTracker) result(r result, at time.Time, s *Reopen) {
 	if rt.store[r.id] {
 		delete(rt.store, r.id)
+		delete(rt.keys, r.id)
 		s.StoreReads++
 		s.StoreReadBytes += r.bytes
 		return
 	}
-	k, ok := rt.keys[r.id]
-	if !ok {
+	ks := rt.keys[r.id]
+	if len(ks) == 0 {
 		return
 	}
 	delete(rt.keys, r.id)
 	if r.compacted {
-		rt.cuts[k] = at
+		for _, k := range ks {
+			rt.cuts[k] = at
+		}
 		return
 	}
-	if cut, hit := rt.cuts[k]; hit && cut.After(rt.edit) && !at.Before(cut) && at.Sub(cut) <= execwrap.ReopenWindow {
-		s.Reruns++
-		s.RerunBytes += r.bytes
+	for _, k := range ks {
+		if cut, hit := rt.cuts[k]; hit && cut.After(rt.edit) && !at.Before(cut) && at.Sub(cut) <= execwrap.ReopenWindow {
+			s.Reruns++
+			s.RerunBytes += r.bytes
+			return
+		}
 	}
 }

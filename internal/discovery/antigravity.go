@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
@@ -28,10 +29,11 @@ func (AntigravityCLI) Harness() string { return "antigravity" }
 func (AntigravityCLI) Name() string    { return "agy-cli" }
 
 var (
-	agyLookPath    = exec.LookPath
-	agyUserHomeDir = os.UserHomeDir
-	agyRunCLI      = runCLI
-	agyANSI        = lazyre.New(`\x1b\[[0-?]*[ -/]*[@-~]`)
+	agyLookPath       = exec.LookPath
+	agyUserHomeDir    = os.UserHomeDir
+	agyRunCLI         = runCLI
+	agyCatalogEntries = func() []catalog.Entry { return catalog.Load().Entries() }
+	agyANSI           = lazyre.New(`\x1b\[[0-?]*[ -/]*[@-~]`)
 )
 
 func (c AntigravityCLI) Discover(ctx context.Context) ([]Model, error) {
@@ -47,7 +49,43 @@ func (c AntigravityCLI) Discover(ctx context.Context) ([]Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Antigravity models failed: %w", err)
 	}
-	return parseAntigravityModels(out)
+	models, err := parseAntigravityModels(out)
+	if err != nil {
+		return nil, err
+	}
+	return appendCatalogWireModels(c.Harness(), models, agyCatalogEntries()), nil
+}
+
+// appendCatalogWireModels adds subagent wire aliases declared in the catalog
+// (entries whose canonical id equals their native_name, such as small-tier wire
+// aliases that the parent model picker omits) when they or their aliases were
+// not already reported by the CLI.
+func appendCatalogWireModels(harness string, models []Model, entries []catalog.Entry) []Model {
+	seen := make(map[string]bool, len(models))
+	for _, m := range models {
+		seen[m.ID] = true
+	}
+	for _, e := range entries {
+		if e.Harness != harness || e.ID == "" || e.NativeName == "" || e.ID != e.NativeName {
+			continue
+		}
+		if e.Routing == "explicit_only" || e.Routing == catalog.RoutingShadow || seen[e.ID] {
+			continue
+		}
+		alreadyReported := false
+		for _, alias := range e.Aliases {
+			if seen[alias] {
+				alreadyReported = true
+				break
+			}
+		}
+		if alreadyReported {
+			continue
+		}
+		seen[e.ID] = true
+		models = append(models, Model{ID: e.ID})
+	}
+	return models
 }
 
 func resolveAntigravityBin() (string, error) {

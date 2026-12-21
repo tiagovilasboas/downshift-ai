@@ -92,7 +92,7 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 			id:           "claude-sonnet-5-5",
 			wantID:       "claude-sonnet-5-5",
 			wantTier:     core.TierMid,
-			wantNative:   "flash",
+			wantNative:   "",
 			checkEfforts: true,
 			wantEfforts:  []string{"low", "medium", "high"},
 		},
@@ -100,7 +100,7 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 			id:           "claude-opus-5-5",
 			wantID:       "claude-opus-5-5",
 			wantTier:     core.TierFrontier,
-			wantNative:   "pro",
+			wantNative:   "",
 			checkEfforts: true,
 			wantEfforts:  []string{"low", "medium", "high"},
 		},
@@ -120,6 +120,9 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 		if m.Native != tc.wantNative {
 			t.Errorf("%s: Native = %q, want %q", tc.id, m.Native, tc.wantNative)
 		}
+		if tc.wantNative == "" && m.WriteName() != tc.wantID {
+			t.Errorf("%s: WriteName() = %q, want %q", tc.id, m.WriteName(), tc.wantID)
+		}
 		if got := c.IsExplicitOnly("antigravity", tc.id); got != tc.wantExplicit {
 			t.Errorf("%s: IsExplicitOnly = %v, want %v", tc.id, got, tc.wantExplicit)
 		}
@@ -132,5 +135,27 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 
 	if got := c.ModelFor("antigravity", core.TierFrontier).ID; got == "gemini-pro-orchestrator" || got == "gemini-4-carbon" {
 		t.Errorf("ModelFor(antigravity, TierFrontier) returned explicit_only model %q", got)
+	}
+}
+
+func TestAntigravityAnthropicModelsNeverEmitGeminiWireNames(t *testing.T) {
+	c, err := parse(embeddedJSON)
+	if err != nil {
+		t.Fatalf("parse embedded catalog: %v", err)
+	}
+	for _, e := range c.Entries() {
+		if e.Harness != "antigravity" || e.Provider != "anthropic" {
+			continue
+		}
+		if e.NativeName != "" {
+			t.Errorf("antigravity anthropic entry %q has native_name %q; must not cross pools", e.ID, e.NativeName)
+		}
+		m, ok := c.LookupByID("antigravity", e.ID)
+		if !ok {
+			t.Fatalf("LookupByID(antigravity, %q) not found", e.ID)
+		}
+		if m.WriteName() != e.ID {
+			t.Errorf("antigravity anthropic %q WriteName() = %q, want %q", e.ID, m.WriteName(), e.ID)
+		}
 	}
 }

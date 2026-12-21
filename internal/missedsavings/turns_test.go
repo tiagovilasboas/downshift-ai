@@ -113,9 +113,13 @@ func TestCodexTurnVerdicts(t *testing.T) {
 		// no code edit: a markdown patch
 		started,
 		exec("c6", `await tools.apply_patch("*** Begin Patch\n*** Add File: docs/x.md\n+y\n*** End Patch")`),
+		// unchecked: apply_patch -> go test -> apply_patch in a single exec call
+		started,
+		exec("c7", patch+`; await tools.exec_command({cmd:"go test ./..."}); `+`await tools.apply_patch("*** Begin Patch\n*** Update File: src/b.go\n+y\n*** End Patch")`),
+		out("c7", `{"exit_code":0}`),
 	)
 	got := scan(t, home, HarnessCodex, 24*time.Hour).Total.Turns
-	want := Turns{Total: 4, Edit: 3, Verified: 1, Failed: 1, Unknown: 1, VerifiedPct: 33.3, LinesP50: 1, LinesP90: 1}
+	want := Turns{Total: 5, Edit: 4, Verified: 1, Failed: 1, Unchecked: 1, Unknown: 1, VerifiedPct: 25, LinesP50: 1, LinesP90: 2}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("turns = %+v, want %+v", got, want)
 	}

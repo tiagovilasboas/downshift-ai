@@ -74,7 +74,9 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 	if !r.IsShell {
 		return nil, false
 	}
-	netStoreReadsBeforeRun(harness, ev, sessionTag, time.Now())
+	if r.Advise == "" && postRunOn() {
+		netStoreReadsBeforeRun(harness, ev, sessionTag, time.Now())
+	}
 	if r.Skip != "" {
 		if path, err := execwrap.SkipsPath(); err == nil {
 			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{

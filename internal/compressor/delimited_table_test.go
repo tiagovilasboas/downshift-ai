@@ -128,3 +128,30 @@ func TestCutDelimitedTablePureSaving(t *testing.T) {
 		t.Errorf("pure table cut grew: %d bytes", len(out))
 	}
 }
+
+// TestCutDelimitedTableByteBudgetPreservesOrder: once a non-row line would
+// exceed tableKeepBytes, later shorter lines are not appended out-of-order.
+func TestCutDelimitedTableByteBudgetPreservesOrder(t *testing.T) {
+	row := func(i int) string { return fmt.Sprintf("repo#%04d|author|ci=SUCCESS|title", i) }
+	pad := strings.Repeat("x", 250)
+	kept := repeatRows(15, func(i int) string { return fmt.Sprintf("ERROR %02d %s", i, pad) })
+	oversized := fmt.Sprintf("ERROR big %s\n", strings.Repeat("y", 400))
+	raw := repeatRows(1500, row) + kept + oversized + "WARN trailing\n"
+	out, ok := CutDelimitedTable([]byte(raw))
+	if !ok {
+		t.Fatal("a large table was not cut")
+	}
+	s := string(out)
+	if strings.Contains(s, "WARN trailing") {
+		t.Errorf("shorter line past budget was shown out-of-order:\n%s", s[max(0, len(s)-300):])
+	}
+	if strings.Contains(s, "ERROR big") {
+		t.Errorf("oversized line past budget was shown:\n%s", s[max(0, len(s)-300):])
+	}
+	if !strings.Contains(s, "ERROR 00 ") || !strings.Contains(s, "ERROR 14 ") {
+		t.Errorf("expected in-budget lines to be kept:\n%s", s[max(0, len(s)-300):])
+	}
+	if want := "… 2 more non-row lines past the 15 shown"; !strings.Contains(s, want) {
+		t.Errorf("want %q in tail:\n%s", want, s[max(0, len(s)-200):])
+	}
+}
