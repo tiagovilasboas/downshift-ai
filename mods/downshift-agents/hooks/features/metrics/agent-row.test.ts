@@ -6,7 +6,8 @@ import { expect, test } from 'claude-code/testing'
 import type { Agent, AgentStatus, DownshiftSnapshot, RoutingSpawn } from '../../../types'
 import { PANEL_JSON } from '../downshift/panel.fixture'
 import { parsePanel } from '../downshift/panel'
-import { MAX_AGENT_ROWS, agentRows, wasMoved } from './agent-row'
+import { MAX_AGENT_ROWS, agentRows, peakContextOf, wasMoved } from './agent-row'
+import { setLanguage } from '../../shared/i18n/i18n'
 
 const agent = (id: string, status: AgentStatus = 'running', extra: Partial<Agent> = {}): Agent => ({
   id,
@@ -21,9 +22,21 @@ const agent = (id: string, status: AgentStatus = 'running', extra: Partial<Agent
 })
 
 /** The fixture panel with `spawns` in place of its own. */
-function withSpawns(spawns: Partial<RoutingSpawn>[]): DownshiftSnapshot {
+function withSpawns(spawns: (Partial<RoutingSpawn> & { peak?: number })[], threshold?: number): DownshiftSnapshot {
   const raw = JSON.parse(PANEL_JSON) as Record<string, unknown>
-  raw.spawns = spawns.map(s => ({ tool_use: s.toolUseKey, state: s.state, from_model: s.requested, to_model: s.final, label: '' }))
+  if (threshold === undefined) {
+    delete raw.context_peak_threshold
+  } else {
+    raw.context_peak_threshold = threshold
+  }
+  raw.spawns = spawns.map(s => ({
+    tool_use: s.toolUseKey,
+    state: s.state,
+    from_model: s.requested,
+    to_model: s.final,
+    label: '',
+    ...(s.peak !== undefined ? { peak_context_tokens: s.peak } : {}),
+  }))
   return parsePanel(JSON.stringify(raw), 0)
 }
 
@@ -61,4 +74,22 @@ test('⇄ only when Downshift switched the spawn to another model than the one a
     expect(wasMoved(a, withSpawns(spawns)), name).toBe(want)
   }
   expect(wasMoved(a, { status: 'unknown' })).toBe(false)
+})
+
+test('peakContextOf formats verified Downshift peaks and flags only above threshold', () => {
+  setLanguage('en')
+  const a = agent('a', 'running', {
+    toolUseKey: 'k',
+    tokens: { input: 999_000, output: 1_000, cacheRead: 0, cacheWrite: 0 },
+  })
+  // never inferred from mod turn usage when Downshift has no peak
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', requested: 'claude-sonnet-5-5', final: 'claude-sonnet-5-5' }], 200_000))).toBeUndefined()
+  expect(peakContextOf(a, { status: 'unknown' })).toBeUndefined()
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', peak: 150_000 }], 200_000))).toEqual({ text: 'ctx 150.0k', value: '150.0k', over: false })
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', peak: 200_000 }], 200_000))).toEqual({ text: 'ctx 200.0k', value: '200.0k', over: false })
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', peak: 212_400 }], 200_000))).toEqual({ text: 'ctx 212.4k!', value: '212.4k!', over: true })
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', peak: 900_000 }]))).toEqual({ text: 'ctx 900.0k', value: '900.0k', over: false })
+  setLanguage('pt')
+  expect(peakContextOf(a, withSpawns([{ toolUseKey: 'k', state: 'held', peak: 212_400 }], 200_000))).toEqual({ text: 'ctx 212,4 mil!', value: '212,4 mil!', over: true })
+  setLanguage('en')
 })

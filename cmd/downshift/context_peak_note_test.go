@@ -11,10 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/core/decidertest"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
 
@@ -139,5 +141,89 @@ func TestContextPeakNote_SubagentLine(t *testing.T) {
 				t.Fatalf("line must stay one line: %q", msg)
 			}
 		})
+	}
+}
+
+// Antigravity reads ContextTokens from its transcript and records the peak
+// band state without adding undocumented wire fields (CanReturnNote is false).
+func TestContextPeakNote_AntigravityRecordsBandWithoutWireFields(t *testing.T) {
+	decidertest.Use(t, decidertest.Keep())
+	testenv.SetHome(t, t.TempDir())
+	stateDir := t.TempDir()
+	t.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
+	t.Setenv(contextpeak.ThresholdEnv, "1000")
+	t.Setenv(contextpeak.NudgeEnv, "")
+
+	small := cmdCat.ModelFor("antigravity", core.TierSmall).ID
+	mid := cmdCat.ModelFor("antigravity", core.TierMid).ID
+	frontier := cmdCat.ModelFor("antigravity", core.TierFrontier).ID
+	setSessionAllowlist(t, "antigravity", []string{small, mid, frontier})
+
+	runAntigravitySpawn := func(session string, inputTokens, cacheReadTokens int) map[string]any {
+		t.Helper()
+		row, _ := json.Marshal(map[string]any{
+			"type": "PLANNER_RESPONSE", "input_tokens": inputTokens, "cache_read_tokens": cacheReadTokens,
+		})
+		transcript := filepath.Join(t.TempDir(), "transcript.jsonl")
+		if err := os.WriteFile(transcript, append(row, '\n'), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		stdin, _ := json.Marshal(map[string]any{
+			"conversationId": session,
+			"transcriptPath": transcript,
+			"toolCall": map[string]any{
+				"name": "invoke_subagent",
+				"args": map[string]any{"Subagents": []any{
+					map[string]any{"Prompt": "rename the variable a to b", "Model": mid},
+				}},
+			},
+		})
+		stdout := captureStdout(func() {
+			runHookAdapter("antigravity", bytes.NewReader(stdin),
+				func(b []byte) (antigravity.Event, error) { var e antigravity.Event; return e, json.Unmarshal(b, &e) },
+				func(e antigravity.Event) (any, string, core.Decision) { return antigravity.Handle(e, cmdCat) },
+				printAllow)
+		})
+		var wire map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &wire); err != nil {
+			t.Fatalf("answer %q is not JSON: %v", stdout, err)
+		}
+		for k := range wire {
+			if k != "decision" && k != "overwrite" {
+				t.Fatalf("unexpected wire key %q in %v", k, wire)
+			}
+		}
+		return wire
+	}
+
+	readBand := func(session string) int64 {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(stateDir, contextPeakStateFile))
+		if err != nil {
+			if os.IsNotExist(err) {
+				return 0
+			}
+			t.Fatal(err)
+		}
+		var state map[string]contextPeakEntry
+		if err := json.Unmarshal(raw, &state); err != nil {
+			t.Fatal(err)
+		}
+		return state["antigravity/"+telemetry.HashSessionID(session)].Band
+	}
+
+	runAntigravitySpawn("ag-peak", 500, 400) // 900 < 1000
+	if b := readBand("ag-peak"); b != 0 {
+		t.Fatalf("under threshold: band = %d, want 0", b)
+	}
+	runAntigravitySpawn("ag-peak", 700, 800) // 1500 -> band 1
+	if b := readBand("ag-peak"); b != 1 {
+		t.Fatalf("over threshold: band = %d, want 1", b)
+	}
+	runAntigravitySpawn("ag-peak", 1000, 1100) // 2100 -> band 2
+	if b := readBand("ag-peak"); b != 2 {
+		t.Fatalf("next step: band = %d, want 2", b)
 	}
 }

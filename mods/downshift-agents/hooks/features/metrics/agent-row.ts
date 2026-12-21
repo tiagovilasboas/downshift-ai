@@ -7,7 +7,7 @@
 
 import { isLive } from '../agents/stale'
 import type { Agent, DownshiftSnapshot } from '../../../types'
-import { modelName } from '../../shared/ui/format'
+import { modelName, tokens } from '../../shared/ui/format'
 import { t } from '../../shared/i18n/i18n'
 import { spawnOf, visibleAgents } from './normalize'
 import type { ModelClaim } from './normalize'
@@ -54,4 +54,25 @@ export function claimText(c: ModelClaim): string {
 /** The evidence behind a model claim as one muted mark: ✓ observed, ~ decided, ? requested, ↑ inherited. */
 export function claimMark(c: ModelClaim): string {
   return { observed: '✓', decided: '~', requested: '?', inherited: '↑' }[c.basis]
+}
+
+export type PeakContext = { text: string; value: string; over: boolean }
+
+/**
+ * The spawn's verified context peak as Downshift measured it (never from mod
+ * turn usage), formatted as "ctx 212.4k" or "ctx 212.4k!" when past the
+ * threshold. Undefined when unmeasured or non-positive.
+ */
+export function peakContextOf(agent: Agent, snapshot: DownshiftSnapshot): PeakContext | undefined {
+  if (snapshot.status !== 'ok') {
+    return undefined
+  }
+  const peak = spawnOf(agent, snapshot)?.peakContextTokens
+  if (peak === undefined || !Number.isFinite(peak) || peak <= 0) {
+    return undefined
+  }
+  const threshold = snapshot.contextPeakThreshold
+  const over = threshold !== undefined && Number.isFinite(threshold) && threshold > 0 && peak > threshold
+  const value = `${tokens(peak)}${over ? '!' : ''}`
+  return { text: `ctx ${value}`, value, over }
 }

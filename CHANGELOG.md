@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-21
+
 ### Added
 
-- `downshift setup` recommends Headroom and a code-graph indexer (Graphify) when they are not on PATH; it prints the install command and never installs them.
-- `downshift doctor` warns when Headroom is recorded but its local proxy does not answer (one GET to `127.0.0.1`, no redirects), and shows which code indexer is on PATH.
-- `downshift context status` shows Headroom's own savings from `headroom savings --json` on a separate line, tokens only, not added to Downshift's totals.
-- Companions guide: "The full stack" (routing, compact, code indexer, Headroom) and a code-graph indexer section; combined savings pending a benchmark.
+- `downshift setup` recommends Headroom and a code-graph indexer (Graphify) when they are not on PATH; it prints the install command and never installs them (`#546`).
+- `downshift doctor` warns when Headroom is recorded but its local proxy does not answer (one GET to `127.0.0.1`, no redirects), and shows which code indexer is on PATH (`#546`).
+- `downshift context status` shows Headroom's own savings from `headroom savings --json` on a separate line, tokens only, not added to Downshift's totals (`#546`).
+- Companions guide: "The full stack" (routing, compact, code indexer, Headroom) and a code-graph indexer section; combined savings pending a benchmark (`#546`).
+- `downshift session --panel` exports `peak_context_tokens` per spawn and `context_peak_threshold`, and the `downshift-agents` Claude Code pane renders the verified peak (`ctx 212.4k`, `!` over threshold) in terminal, desktop, and Details views (refreshing `toolUseKey` on resumed agents and hiding the inline badge on ultra-narrow terminals).
+- Antigravity `Event.ContextTokens()` reads `PLANNER_RESPONSE` token counts from the bounded tail of `transcript.jsonl` to track 200k context-peak bands without undocumented wire fields, and `downshift context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
 
 ### Fixed
 

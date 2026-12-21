@@ -11,6 +11,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 
 import { PANEL_JSON } from '../downshift/panel.fixture'
+import { toolUseKey } from '../downshift/panel'
 
 const UNCUT = { isStdoutTruncated: false, isStderrTruncated: false }
 const ORIGIN = { plugin: 'engine', tier: 'core' } as const
@@ -139,3 +140,48 @@ for (const lang of ['en', 'pt'] as const) {
     await ui.unmount()
   })
 }
+
+for (const lang of ['en', 'pt'] as const) {
+  test(`desktop (${lang}): verified context peak appears on line 2 and in Details, highlighting over threshold`, async ($, on) => {
+    const key = await toolUseKey('a2')
+    const raw = JSON.parse(PANEL_JSON) as Record<string, unknown>
+    raw.context_peak_threshold = 200_000
+    raw.spawns = [{ tool_use: key, state: 'held', from_model: 'claude-sonnet-5-5', to_model: 'claude-sonnet-5-5', observed_model: 'claude-sonnet-5-5', label: 'held', peak_context_tokens: 212_400 }]
+    const clock = withDownshift(on, lang, JSON.stringify(raw))
+    await $.command.run(SUMMARY)
+    await finishedAgent($, on, clock, lang)
+
+    const ui = await $.ui.mount(pane(80))
+    await ui.press({ key: 'filter' })
+    const rowPeak = lang === 'en' ? /^ · ctx 212\.4k!$/ : /^ · ctx 212,4 mil!$/
+    const peakNode = (await ui.find({ type: 'Text', text: rowPeak })) as { props?: Record<string, unknown> } | undefined
+    expect(peakNode).toBeDefined()
+    expect(peakNode?.props?.color).toBe('claude')
+
+    await ui.press({ key: 'expand' })
+    const detailLine = lang === 'en' ? /^Context peak 212\.4k!$/ : /^Pico de contexto 212,4 mil!$/
+    expect(await ui.find({ type: 'Text', text: detailLine })).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('desktop: long agent type truncates in its own flexShrink={1} box while peak badge stays in a flexShrink={0} sibling', async ($, on) => {
+  const key = await toolUseKey('a2')
+  const raw = JSON.parse(PANEL_JSON) as Record<string, unknown>
+  raw.context_peak_threshold = 200_000
+  raw.spawns = [{ tool_use: key, state: 'held', from_model: 'claude-sonnet-5-5', to_model: 'claude-sonnet-5-5', observed_model: 'claude-sonnet-5-5', label: 'held', peak_context_tokens: 212_400 }]
+  const clock = withDownshift(on, 'en', JSON.stringify(raw))
+  await $.command.run(SUMMARY)
+  const longType = 'very-long-custom-subagent-type-name-for-truncation'
+  await $.agent.spawn({ tool_use_id: 'a2', prompt: 'x', description: 'adjust tests', subagentType: longType, provider: ORIGIN, parentModel: 'claude-opus-5-5', background: false, fork: false })
+  await clock.advance(5000)
+
+  const ui = await $.ui.mount(pane(40))
+  const peakNode = (await ui.find({ type: 'Text', text: /^ · ctx 212\.4k!$/ })) as { props?: Record<string, unknown> } | undefined
+  expect(peakNode).toBeDefined()
+  expect(peakNode?.props?.color).toBe('claude')
+  const boxes = (await ui.findAll({ type: 'Box' })) as { props?: Record<string, unknown>; children?: unknown }[]
+  const flexZeroHasPeak = boxes.some(b => b.props?.flexShrink === 0 && JSON.stringify(b).includes('ctx 212.4k!'))
+  expect(flexZeroHasPeak).toBe(true)
+  await ui.unmount()
+})
