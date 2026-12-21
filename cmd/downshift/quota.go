@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -73,8 +74,16 @@ func runQuota(args []string, in io.Reader, out, errOut io.Writer) int {
 	var err error
 	switch args[0] {
 	case "collect":
+		if collectFn, ok := cliQuotaCollectors[*h]; ok {
+			if *transcript != "" {
+				fmt.Fprintf(errOut, "collect --harness %s does not accept --transcript\n", *h)
+				return 2
+			}
+			s, err = collectFn(context.Background(), *ttl)
+			break
+		}
 		if caps, _ := harnessCaps(*h); !caps.TranscriptQuota {
-			fmt.Fprintln(errOut, "collect requires --harness codex [--transcript PATH]")
+			fmt.Fprintln(errOut, "collect requires --harness codex [--transcript PATH] or --harness antigravity")
 			return 2
 		}
 		path := *transcript

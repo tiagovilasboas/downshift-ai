@@ -67,6 +67,20 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 			wantEfforts:  []string{"low", "medium", "high", "xhigh"},
 		},
 		{
+			id:           "gemini-helium",
+			wantID:       "gemini-helium",
+			wantTier:     core.TierMid,
+			wantNative:   "flash",
+			checkEfforts: true,
+			wantEfforts:  []string{"low", "medium", "high", "xhigh"},
+		},
+		{
+			id:         "gemini-helium-xhigh",
+			wantID:     "gemini-helium",
+			wantTier:   core.TierMid,
+			wantNative: "flash",
+		},
+		{
 			id:           "gemini-pro-orchestrator",
 			wantID:       "gemini-pro-orchestrator",
 			wantTier:     core.TierFrontier,

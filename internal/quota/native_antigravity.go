@@ -41,6 +41,13 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 	if env.Status != "SUCCESS" || env.Command.Name != "usage" {
 		return s, errors.New("antigravity usage: invalid usage envelope")
 	}
+	type parsedBucket struct {
+		id        string
+		used      float64
+		resetUnix int64
+	}
+	var parsed []parsedBucket
+	hasReset := false
 	seen := map[string]bool{}
 	for _, g := range env.Command.Data.Groups {
 		for _, b := range g.Buckets {
@@ -63,12 +70,23 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 					return s, fmt.Errorf("antigravity usage: invalid reset_time: %w", err)
 				}
 				resetUnix = t.UTC().Unix()
+				hasReset = true
 			}
-			s.Windows = append(s.Windows, window(b.ID, "harness", nil, &used, resetUnix))
+			parsed = append(parsed, parsedBucket{id: b.ID, used: used, resetUnix: resetUnix})
 		}
 	}
-	if len(s.Windows) == 0 {
+	if len(parsed) == 0 {
 		return s, errors.New("antigravity usage: no quota buckets")
+	}
+	for _, b := range parsed {
+		// An untouched 0%-used rolling window carries no reset timer yet; skip it
+		// when active windows exist so Evaluate returns Available/Exhausted instead
+		// of Unknown. Used buckets without reset_time stay fail-closed.
+		if hasReset && b.resetUnix == 0 && b.used == 0 {
+			continue
+		}
+		used := b.used
+		s.Windows = append(s.Windows, window(b.id, "harness", nil, &used, b.resetUnix))
 	}
 	return s, s.Validate()
 }
