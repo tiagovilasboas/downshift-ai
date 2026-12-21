@@ -471,3 +471,24 @@ func upshiftPlan(harness, current string, caps core.HarnessCapabilities, session
 	}
 	return d.PlanForSession(caps, cat, session)
 }
+
+func TestHarnessOwnsID_FutureVersionWithEffortSuffix(t *testing.T) {
+	session := core.KnownSession([]string{"flash_lite", "gemini-5-neon"})
+	if !core.HarnessOwnsID("antigravity", "gemini-5-neon-medium", session, cat) {
+		t.Fatal("HarnessOwnsID(antigravity, gemini-5-neon-medium) = false, want true")
+	}
+	d := core.Decision{
+		Harness:   "antigravity",
+		Tier:      core.TierSmall,
+		Verdict:   core.VerdictDownshift,
+		Confident: true,
+		Baseline: core.Baseline{
+			RequestedID:  "gemini-5-neon-medium",
+			CurrentModel: core.Model{ID: "gemini-5-neon", Harness: "antigravity", Tier: core.TierFrontier},
+		},
+	}
+	plan := d.PlanForSession(core.AntigravityCaps, cat, session)
+	if plan.HoldForeign || !plan.RewriteModel || plan.Model.ID != "flash_lite" {
+		t.Fatalf("plan = %+v, want HoldForeign=false and rewrite to flash_lite", plan)
+	}
+}

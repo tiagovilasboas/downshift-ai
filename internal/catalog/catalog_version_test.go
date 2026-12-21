@@ -31,6 +31,7 @@ func TestLookupByID_NewVersionInheritsTier(t *testing.T) {
 		{"gpt-6.3-astra", core.TierFrontier}, // explicit_only line still has a tier
 		{"openai/gpt-7-luna", core.TierSmall},
 		{"GPT-6.2-SOL", core.TierFrontier},
+		{"gpt-6.2-sol-low", core.TierFrontier}, // trailing effort suffix stripped
 	}
 	for _, tc := range cases {
 		m, ok := c.LookupByID("codex", tc.id)
@@ -41,8 +42,9 @@ func TestLookupByID_NewVersionInheritsTier(t *testing.T) {
 		if m.Tier != tc.tier {
 			t.Errorf("LookupByID(%q).Tier = %v, want %v", tc.id, m.Tier, tc.tier)
 		}
-		if want := normaliseModelID(tc.id); m.ID != want {
-			t.Errorf("LookupByID(%q).ID = %q, want the requested id %q", tc.id, m.ID, want)
+		baseID, _ := stripVersionEffort(normaliseModelID(tc.id))
+		if m.ID != baseID {
+			t.Errorf("LookupByID(%q).ID = %q, want %q", tc.id, m.ID, baseID)
 		}
 	}
 }

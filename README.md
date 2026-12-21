@@ -74,7 +74,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.38.0
+## New in v0.38.1
+
+- **Strict downshift ceiling, future-version effort routing, and pool prefix coverage**: enforces `maxTier` on non-catalog fallbacks in `leastSessionModelAtOrAbove`, strips effort suffixes in `lookupVersionEntry` so future versioned models pass `HarnessOwnsID`, gates `appendCatalogWireModels` by reported provider and uncovered `native_name`, adds `ModelPrefixes` + `EffortMap` effort variants to Antigravity quota pools, and fixes the `.reclaim` TOCTOU race with atomic rename.
+- **Exact `IsWrapped`, `StoreReads`, Cursor pre-run, `missedsavings`, compaction, roster, panel, and `devcheck` fixes**: replaces substring `IsWrapped` with quote-aware segment unwrapping (`UnwrapCommand`), handles `\"` escapes, fd-prefixed redirects (`2>`, `&>`, `2>&1`, `>|`, `<`), and clustered `sed -ni`/`-Ei`/`-ri`, stops Cursor `ccr-direct-unseen` double-counting, ignores `tools.apply_patch(` inside JS strings/comments and bounds `reopenTracker`, preserves trailing `FAIL`/`ERROR` lines in `CutDelimitedTable`, tightens `isJiraExpand` to Jira-only token lists, evicts oldest Codex `metaCache`/`scanCache` entries by mtime, clamps future `Ended` in `agentpanel`, and hardens Windows `.cmd`/`.bat` + `cmd/devcheck`.
 
 - **Antigravity small tier, safe downshift ceiling, and cross-pool catalog fix (`#541`)**: restores `flash_lite` (`TierSmall`) from catalog wire metadata (`appendCatalogWireModels`) with zero hardcoded model IDs in Go, blocks sideways/upward downshifts (`tier >= current.Tier`), and removes cross-provider Gemini `native_name` (`"flash"` / `"pro"`) from Antigravity Claude entries.
 - **Per-pool Antigravity quota scoping and atomic lock reclaim (`#541`)**: maps real `agy -p /usage` group names (`"Gemini Models"`, `"Claude and GPT models"`) to `Scope: "models"` windows with effort-suffixed IDs, evaluates model-scoped windows cleanly when `quota status` is called without `--model`, and guards stale `quota.json.lock` reclamation with a sibling `.reclaim` lock and atomic `os.Rename`.
@@ -162,7 +165,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.38.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.38.0.md)
+[v0.38.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.38.1.md)
 
 <details>
 <summary>Earlier releases</summary>

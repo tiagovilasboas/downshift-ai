@@ -14,10 +14,12 @@ import (
 // script printed between them) or that reKeepLine must keep are shown after
 // the head, within these bounds.
 const (
-	tableKeepLines    = 50
-	tableKeepBytes    = 4 << 10
-	tableKeepLineCut  = 512 // a longer kept line is clipped to this many bytes
-	tableHiddenFormat = "… %d more lines of this table (downshift retrieve)\n"
+	tableKeepLines      = 50
+	tableKeepBytes      = 4 << 10
+	tableProseKeepLines = tableKeepLines / 2
+	tableProseKeepBytes = tableKeepBytes / 2
+	tableKeepLineCut    = 512 // a longer kept line is clipped to this many bytes
+	tableHiddenFormat   = "… %d more lines of this table (downshift retrieve)\n"
 )
 
 // CutDelimitedTable is the only cut a delimited table gets: nothing up to
@@ -55,24 +57,30 @@ func tableExtraLines(rest, text []byte) ([][]byte, int) {
 	delim, mode := tableShape(text)
 	var kept [][]byte
 	used, dropped := 0, 0
-	capped := false
+	signalCapped, proseCapped := false, false
 	for line := range bytes.Lines(rest) {
 		line = bytes.TrimRight(line, "\r\n")
 		trim := bytes.TrimSpace(line)
 		if len(trim) == 0 {
 			continue
 		}
+		isSignal := reKeepLine.Match(trim)
 		isRow := mode > 0 && bytes.Count(tableCells(trim, delim), []byte{delim}) >= mode
-		if isRow && !reKeepLine.Match(trim) {
+		if isRow && !isSignal {
 			continue
 		}
-		if capped {
+		if signalCapped || (!isSignal && proseCapped) {
 			dropped++
 			continue
 		}
 		line = clipLine(line, tableKeepLineCut)
+		if !isSignal && (len(kept) >= tableProseKeepLines || used+len(line) > tableProseKeepBytes) {
+			proseCapped = true
+			dropped++
+			continue
+		}
 		if len(kept) >= tableKeepLines || used+len(line) > tableKeepBytes {
-			capped = true
+			signalCapped = true
 			dropped++
 			continue
 		}

@@ -42,6 +42,14 @@ func postRunEnv(t *testing.T, onPath bool) string {
 		t.Setenv(k, "")
 	}
 	withExec(t, true, nil, onPath)
+	prev := hookGetenv
+	hookGetenv = func(k string) string {
+		if k == postrun.Env || k == execEnvKillSwitch {
+			return os.Getenv(k)
+		}
+		return prev(k)
+	}
+	t.Cleanup(func() { hookGetenv = prev })
 	return filepath.Join(dir, ".downshift")
 }
 

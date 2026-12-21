@@ -136,6 +136,14 @@ func TestAntigravityCatalogModelsAndNativeNames(t *testing.T) {
 	if got := c.ModelFor("antigravity", core.TierFrontier).ID; got == "gemini-pro-orchestrator" || got == "gemini-4-carbon" {
 		t.Errorf("ModelFor(antigravity, TierFrontier) returned explicit_only model %q", got)
 	}
+
+	m, ok := c.LookupByID("antigravity", "gemini-5-neon-medium")
+	if !ok || m.ID != "gemini-5-neon" || m.Tier != core.TierFrontier || m.Native != "pro" {
+		t.Errorf("LookupByID(gemini-5-neon-medium) = %+v, ok=%v; want ID=gemini-5-neon, frontier, pro", m, ok)
+	}
+	if !c.IsExplicitOnly("antigravity", "gemini-5-carbon-high") {
+		t.Error("IsExplicitOnly(antigravity, gemini-5-carbon-high) = false, want true")
+	}
 }
 
 func TestAntigravityAnthropicModelsNeverEmitGeminiWireNames(t *testing.T) {

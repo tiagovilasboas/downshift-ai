@@ -60,3 +60,35 @@ func TestCLIEnvForOSWindowsCaseInsensitiveAndAgyPrefixes(t *testing.T) {
 		t.Errorf("grok inherited ANTIGRAVITY_ env: %v", unixOther)
 	}
 }
+
+func TestCLIEnvForOSWindowsWrappersAndShellEnv(t *testing.T) {
+	environ := []string{
+		"PATHEXT=.COM;.EXE;.BAT;.CMD",
+		"ComSpec=C:\\Windows\\System32\\cmd.exe",
+		"AGY_TOKEN_FILE=/ag/tok",
+		"ANTIGRAVITY_HOME=/ag",
+		"KIRO_PROFILE=work",
+		"CURSOR_AGENT_MODE=1",
+		"ANTHROPIC_API_KEY=secret",
+	}
+
+	agyCmd := cliEnvForOS(environ, "agy.cmd", "windows")
+	for _, want := range []string{"PATHEXT=.COM;.EXE;.BAT;.CMD", "ComSpec=C:\\Windows\\System32\\cmd.exe", "AGY_TOKEN_FILE=/ag/tok", "ANTIGRAVITY_HOME=/ag"} {
+		if !slices.Contains(agyCmd, want) {
+			t.Errorf("agy.cmd missing %q: %v", want, agyCmd)
+		}
+	}
+	if slices.Contains(agyCmd, "ANTHROPIC_API_KEY=secret") || slices.Contains(agyCmd, "KIRO_PROFILE=work") {
+		t.Errorf("agy.cmd leaked unwanted env: %v", agyCmd)
+	}
+
+	kiroBat := cliEnvForOS(environ, "kiro-cli.BAT", "windows")
+	if !slices.Contains(kiroBat, "KIRO_PROFILE=work") {
+		t.Errorf("kiro-cli.BAT missing KIRO_PROFILE: %v", kiroBat)
+	}
+
+	cursorCmd := cliEnvForOS(environ, "cursor-agent.CMD", "windows")
+	if !slices.Contains(cursorCmd, "CURSOR_AGENT_MODE=1") {
+		t.Errorf("cursor-agent.CMD missing CURSOR_AGENT_MODE: %v", cursorCmd)
+	}
+}

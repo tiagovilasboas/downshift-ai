@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,7 +28,8 @@ type agyBucket struct {
 	id        string
 	used      float64
 	resetUnix int64
-	models    []string // nil: the group maps to no catalog row, so the pool covers the harness
+	models    []string // nil with empty prefixes: the group maps to no catalog row, so the pool covers the harness
+	prefixes  []string
 }
 
 func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
@@ -64,7 +66,7 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 	hasReset := false
 	seen := map[string]bool{}
 	for _, g := range env.Command.Data.Groups {
-		models := agyGroupModels(g.Name, s.Harness, entries)
+		models, prefixes := agyGroupModels(g.Name, s.Harness, entries)
 		for _, b := range g.Buckets {
 			if b.ID == "" || seen[b.ID] {
 				return s, errors.New("antigravity usage: empty or duplicate bucket id")
@@ -87,7 +89,7 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 				resetUnix = t.UTC().Unix()
 				hasReset = true
 			}
-			parsed = append(parsed, agyBucket{id: b.ID, used: used, resetUnix: resetUnix, models: models})
+			parsed = append(parsed, agyBucket{id: b.ID, used: used, resetUnix: resetUnix, models: models, prefixes: prefixes})
 		}
 	}
 	if len(parsed) == 0 {
@@ -113,27 +115,29 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 func agyWindow(b agyBucket, hasReset bool, expires time.Time) (Window, bool) {
 	used := b.used
 	untouched := hasReset && b.resetUnix == 0 && b.used == 0
-	if b.models == nil {
+	if b.models == nil && len(b.prefixes) == 0 {
 		if untouched {
 			return Window{}, false
 		}
 		return window(b.id, "harness", nil, &used, b.resetUnix), true
 	}
 	w := window(b.id, "models", b.models, &used, b.resetUnix)
+	w.ModelPrefixes = b.prefixes
 	if untouched {
 		w.ResetsAt = expires
 	}
 	return w, true
 }
 
-// agyGroupModels returns the catalog ids, aliases, and effort-suffixed variants
-// of the harness rows a usage group covers: Gemini rows for "Gemini Models" /
-// "Gemini", or every non-first-party row for "Claude and GPT models" / "3p".
-// It returns nil when nothing matches, which keeps the pool harness-wide.
-func agyGroupModels(group, harness string, entries []catalog.Entry) []string {
+// agyGroupModels returns the catalog ids, aliases, effort-suffixed variants,
+// and model prefixes of the harness rows a usage group covers: Gemini rows and
+// "gemini-" prefix for "Gemini Models" / "Gemini", or every non-first-party
+// row and "claude-"/"gpt-" prefixes for "Claude and GPT models" / "3p". It
+// returns nil, nil when nothing matches, which keeps the pool harness-wide.
+func agyGroupModels(group, harness string, entries []catalog.Entry) ([]string, []string) {
 	name := strings.ToLower(strings.TrimSpace(group))
 	if name == "" {
-		return nil
+		return nil, nil
 	}
 	thirdParty := agyContainsAny(name, "3p", "third-party", "third party", "claude", "gpt")
 	prefix := name
@@ -153,28 +157,60 @@ func agyGroupModels(group, harness string, entries []catalog.Entry) []string {
 			ids = appendAgyEntryIDs(ids, e)
 		}
 	}
-	return ids
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if thirdParty {
+		return ids, []string{"claude-", "gpt-"}
+	}
+	if prefix == "gemini" {
+		return ids, []string{"gemini-"}
+	}
+	return ids, nil
 }
 
 func appendAgyEntryIDs(ids []string, e catalog.Entry) []string {
-	ids = append(ids, e.ID)
-	for _, eff := range e.Efforts {
+	effs := agyEntryEfforts(e)
+	add := func(s string) {
+		if s != "" && !slices.Contains(ids, s) {
+			ids = append(ids, s)
+		}
+	}
+	add(e.ID)
+	for _, eff := range effs {
 		if eff != "" {
-			ids = append(ids, e.ID+"-"+eff)
+			add(e.ID + "-" + eff)
 		}
 	}
 	for _, alias := range e.Aliases {
 		if alias == "" {
 			continue
 		}
-		ids = append(ids, alias)
-		for _, eff := range e.Efforts {
+		add(alias)
+		for _, eff := range effs {
 			if eff != "" {
-				ids = append(ids, alias+"-"+eff)
+				add(alias + "-" + eff)
 			}
 		}
 	}
 	return ids
+}
+
+func agyEntryEfforts(e catalog.Entry) []string {
+	if len(e.Efforts) > 0 {
+		return e.Efforts
+	}
+	if len(e.EffortMap) == 0 {
+		return nil
+	}
+	effs := make([]string, 0, len(e.EffortMap))
+	for k := range e.EffortMap {
+		if k != "" {
+			effs = append(effs, k)
+		}
+	}
+	slices.Sort(effs)
+	return effs
 }
 
 func agyContainsAny(s string, subs ...string) bool {

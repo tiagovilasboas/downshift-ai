@@ -222,3 +222,14 @@ func TestStoppedAgentZeroEndedDoesNotTick(t *testing.T) {
 		}
 	}
 }
+
+func TestStoppedAgentFutureEndedIgnored(t *testing.T) {
+	done := Agent{Role: "worker", Status: Completed, Started: now.Add(-5 * time.Minute), Ended: now.Add(time.Hour), Touched: now}
+	failed := Agent{Role: "worker", Status: Failed, Started: now.Add(-3 * time.Minute), Ended: now.Add(time.Hour), Touched: now}
+	v := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+	for i, want := range []string{"done · 0s", "failed · 0s"} {
+		if got := v.Agents.All[i].Right; got != want {
+			t.Errorf("agent %d Right = %q, want %q", i, got, want)
+		}
+	}
+}

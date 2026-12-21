@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-21
+
+### Fixed
+
+- Enforced `maxTier` on non-catalog fallbacks in `leastSessionModelAtOrAbove` and fell back to `d.Baseline.CurrentModel.Tier` in `downshiftTierCeiling` so `VerdictDownshift` never swaps sideways or upwards even when one session ID is unlisted.
+- Added harness-agnostic `ModelPrefixes` on `quotamodel.Window` and populated prefix stems plus `EffortMap`-derived effort variants in `internal/quota/native_antigravity.go` so inherited/future models and `effort_map`-only entries match their quota pool.
+- Stripped trailing effort suffixes in `catalog.lookupVersionEntry` so future versioned models with effort suffixes (e.g. `gemini-5-neon-medium`) resolve their line and pass `HarnessOwnsID` instead of triggering `HoldForeign`.
+- Eliminated the 3-way TOCTOU race on expired `.reclaim` directories in `internal/quota/quota.go` via atomic `os.Rename` before `os.Remove`.
+- Gated `appendCatalogWireModels` in `internal/discovery/antigravity.go` by reported providers and uncovered `native_name`s so Gemini wire models are not injected on Gemini-less accounts and `flash`/`pro` are not duplicated when already covered.
+- Fixed Cursor `ccr-direct-unseen` double-counting between `preToolUse` and `beforeShellExecution`, and wired `postRunOn()` through `hookGetenv`.
+- Replaced substring `IsWrapped` matching with quote-aware segment parsing (`UnwrapCommand`), added `\"` unescaping, fd-prefixed redirects (`2>`, `&>`, `2>&1`, `>|`, `<`), and clustered `sed -ni`/`-Ei`/`-ri` rejection in `internal/execwrap`.
+- Replaced regex `tools.apply_patch(` matching with JS string/comment-aware scanning, recognized shell `apply_patch` in `turns_codex.go`, and added FIFO eviction + sequence tie-breaking in `missedsavings.reopenTracker`.
+- Reserved budget for `reKeepLine` (`FAIL`/`ERROR`) lines in `CutDelimitedTable`, required all tokens in `isJiraExpand` to match Jira expand tokens (restricting single tokens to Jira-specific names), evicted oldest rollouts by mtime in Codex `metaCache` and `scanCache`, clamped future `Ended` timestamps in `agentpanel/view.go`, stripped `.cmd`/`.bat` with `PATHEXT`/`ComSpec` in `cli_exec.go`, and fixed whitespace untracked paths and `DOWNSHIFT_EXEC_DEPTH` in `cmd/devcheck`.
+
 ## [0.38.0] - 2026-12-21
 
 ### Fixed
