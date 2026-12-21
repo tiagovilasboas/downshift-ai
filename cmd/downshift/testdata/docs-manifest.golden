@@ -948,7 +948,11 @@
       "UnknownUserRules": true,
       "ShellDialect": "posix",
       "CanAdviseShellWrap": false,
-      "AgentTypeHints": null,
+      "AgentTypeHints": {
+        "downshift-economy": 0,
+        "downshift-strong": 2,
+        "research": 0
+      },
       "SquadAgentPrefix": "",
       "MainToolEvent": "",
       "MainToolCategories": null,
