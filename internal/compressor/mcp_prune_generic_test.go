@@ -435,6 +435,9 @@ func TestPruneGenericExpandOnlyJiraString(t *testing.T) {
 	for _, c := range []struct{ name, in, want string }{
 		{"jira string", `{"expand":"renderedFields,names","key":"X-1"}`, `{"key":"X-1"}`},
 		{"jira string any case", `{"Expand":"schema","key":"X-1"}`, `{"key":"X-1"}`},
+		{"non-jira string all", `{"expand":"all","key":"X-1"}`, `{"expand":"all","key":"X-1"}`},
+		{"prose with comma", `{"expand":"cannot expand, retry later","key":"X-1"}`, `{"expand":"cannot expand, retry later","key":"X-1"}`},
+		{"error text", `{"expand":"failed to expand tree","key":"X-1"}`, `{"expand":"failed to expand tree","key":"X-1"}`},
 		{"bool", `{"items":[{"id":1,"expand":true,"children":[1]}]}`, `{"items":[{"children":[1],"expand":true,"id":1}]}`},
 		{"number", `{"expand":2,"key":"X-1"}`, `{"expand":2,"key":"X-1"}`},
 		{"object", `{"expand":{"depth":2},"key":"X-1"}`, `{"expand":{"depth":2},"key":"X-1"}`},

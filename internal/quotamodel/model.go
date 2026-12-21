@@ -98,6 +98,8 @@ func SourceName(source string) string {
 
 // Evaluate intersects all applicable windows. A shared exhausted window
 // blocks every covered model, without inventing a balance per model.
+// When model is empty and the snapshot has only model-scoped windows, all
+// windows are evaluated so harness-level status checks do not report unknown.
 func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 	if s.Harness != harness || s.Validate() != nil || s.ObservedAt.After(now) {
 		return Unknown
@@ -105,9 +107,10 @@ func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 	if !now.Before(s.ExpiresAt) {
 		return Stale
 	}
+	includeAllModels := model == "" && !s.hasHarnessScope()
 	matched, unknown, stale, exhausted := false, false, false, false
 	for _, w := range s.Windows {
-		if !w.covers(model) {
+		if !includeAllModels && !w.covers(model) {
 			continue
 		}
 		matched = true
@@ -137,6 +140,15 @@ func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 		return Unknown
 	}
 	return Available
+}
+
+func (s Snapshot) hasHarnessScope() bool {
+	for _, w := range s.Windows {
+		if w.Scope == "harness" {
+			return true
+		}
+	}
+	return false
 }
 
 func (w Window) covers(model string) bool {

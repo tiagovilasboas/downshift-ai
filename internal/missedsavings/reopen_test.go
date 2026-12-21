@@ -82,3 +82,46 @@ func TestScanCodexCountsApplyPatchInExecAsEdit(t *testing.T) {
 		t.Fatalf("codex reopen = %+v, want %+v", got, want)
 	}
 }
+
+func TestScanReopenUsesStoreReadsAndMultiCallExec(t *testing.T) {
+	home := t.TempDir()
+	m := time.Minute
+	cut := "head\n[downshift compact: 9000 to 40 bytes; downshift retrieve 0123456789ab]"
+	codexExec := func(ago time.Duration, id, js string) string {
+		in, _ := json.Marshal(js)
+		return fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":%q,"input":%s}}`, stamp(ago), id, in)
+	}
+	codexOut := func(ago time.Duration, id, text string) string {
+		out, _ := json.Marshal(text)
+		return fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"custom_tool_call_output","call_id":%q,"output":%s}}`, stamp(ago), id, out)
+	}
+	writeLines(t, filepath.Join(home, ".codex", "sessions", "2026", "12", "15", "rollout.jsonl"),
+		// naming a store file (ls, rm, wc, commit) is NOT a store read
+		codexExec(60*m, "n1", `await tools.exec_command({cmd:"ls -l ~/.downshift/ccr/0123456789ab.txt; wc -c ~/.downshift/ccr/0123456789ab.txt"})`),
+		codexOut(60*m, "n1", "100"),
+		// multi-call exec sharing one call_id: first command cut, then rerun later
+		codexExec(50*m, "m1", `await tools.exec_command({cmd:"go test ./..."}); await tools.exec_command({cmd:"git show HEAD"})`),
+		codexOut(50*m, "m1", cut),
+		codexExec(49*m, "m2", `await tools.exec_command({cmd:"go test ./... | head"})`),
+		codexOut(49*m, "m2", "PASS"),
+		// multi-call exec with both normal command and store read sharing one call_id
+		codexExec(40*m, "m3", `await tools.exec_command({cmd:"pwd"}); await tools.exec_command({cmd:"cat ~/.downshift/ccr/0123456789ab.txt"})`),
+		codexOut(40*m, "m3", "stored"),
+	)
+	got := scan(t, home, HarnessCodex, 24*time.Hour).Total.Reopen
+	want := Reopen{Reruns: 1, RerunBytes: 4, StoreReads: 1, StoreReadBytes: 6}
+	if got != want {
+		t.Fatalf("codex multi-call reopen = %+v, want %+v", got, want)
+	}
+
+	// Verify rt.keys is cleaned up when rt.store matches on return.
+	rt := newReopenTracker()
+	t0 := time.Unix(1_800_000_000, 0)
+	rt.call(call{id: "c1", command: "pwd"}, t0)
+	rt.call(call{id: "c1", command: "cat ~/.downshift/ccr/0123456789ab.txt"}, t0)
+	var s Reopen
+	rt.result(result{id: "c1", bytes: 12}, t0.Add(time.Second), &s)
+	if len(rt.keys) != 0 || len(rt.store) != 0 || s.StoreReads != 1 || s.StoreReadBytes != 12 {
+		t.Fatalf("tracker after store match: keys=%v store=%v s=%+v", rt.keys, rt.store, s)
+	}
+}

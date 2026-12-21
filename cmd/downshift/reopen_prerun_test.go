@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -114,4 +115,25 @@ func TestStoreRead_NettedOnceAcrossPreAndPostRun(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPreRun_StoreReadSkippedWhenPostRunOffOrAdvised(t *testing.T) {
+	t.Run("DOWNSHIFT_POST_COMPACT=0", func(t *testing.T) {
+		dir := keptStoreFile(t, "0123456789ab", 700)
+		t.Setenv(postrun.Env, "0")
+		netStoreReadsBeforeRun("codex", shellCall("cat ~/.downshift/ccr/0123456789ab.txt"), "s", time.Unix(1_800_000_000, 0))
+		if got := storeReads(dir); len(got) != 0 {
+			t.Fatalf("retrievals = %v, want none when post-run is off", got)
+		}
+	})
+	t.Run("advised command not rewritten", func(t *testing.T) {
+		dir := keptStoreFile(t, "0123456789ab", 700)
+		rc, out := runCursorShellExec(t, cursorShellExecPayload(t, "go test ./... && grep error .downshift/ccr/0123456789ab.txt"), nil)
+		if rc != 0 || !strings.Contains(out, "agent_message") {
+			t.Fatalf("rc=%d out=%q, want agent_message advise", rc, out)
+		}
+		if got := storeReads(dir); len(got) != 0 {
+			t.Fatalf("retrievals = %v, want none when command was advised (not executed)", got)
+		}
+	})
 }

@@ -171,6 +171,18 @@ func pruneGenericArray(arr []any) ([]any, bool) {
 	return out, changed
 }
 
+var jiraExpandTokens = map[string]bool{
+	"renderedFields": true, "names": true, "schema": true, "operations": true,
+	"editmeta": true, "changelog": true, "versionedRepresentations": true, "transitions": true,
+}
+
+func isJiraExpand(v string) bool {
+	if v == "" || strings.ContainsAny(v, " \t\r\n") {
+		return false
+	}
+	return strings.Contains(v, ",") || jiraExpandTokens[v]
+}
+
 func isGenericBoilerplateKey(lower string, val any) bool {
 	if genericBoilerplateKeys[lower] {
 		return true
@@ -179,7 +191,7 @@ func isGenericBoilerplateKey(lower string, val any) bool {
 	case nil:
 		return true
 	case string:
-		if strings.TrimSpace(v) == "" || lower == "expand" { // Jira's list of expandable fields
+		if strings.TrimSpace(v) == "" || (lower == "expand" && isJiraExpand(v)) {
 			return true
 		}
 		if (lower == "self" || lower == "selflink" || lower == "self_link") && (strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://")) {

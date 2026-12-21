@@ -87,3 +87,72 @@ func TestSourceNameKeepsKnownProvenance(t *testing.T) {
 		t.Fatal("source vocabulary changed")
 	}
 }
+
+func TestEvaluateEmptyModelAggregatesModelScopedWindows(t *testing.T) {
+	now := time.Now().UTC()
+	base := func(ws ...Window) Snapshot {
+		return Snapshot{
+			Version:    1,
+			Harness:    "antigravity",
+			Source:     "antigravity-usage",
+			ObservedAt: now.Add(-time.Minute),
+			ExpiresAt:  now.Add(time.Minute),
+			Windows:    ws,
+		}
+	}
+
+	sAvail := base(
+		Window{ID: "gemini-5h", Scope: "models", ModelIDs: []string{"gemini-a"}, UsedPercent: number(20), ResetsAt: now.Add(time.Hour)},
+		Window{ID: "3p-5h", Scope: "models", ModelIDs: []string{"claude-a"}, UsedPercent: number(0), ResetsAt: now.Add(time.Hour)},
+	)
+	if got := sAvail.Evaluate("antigravity", "", now); got != Available {
+		t.Fatalf("empty model with healthy model pools = %s, want %s", got, Available)
+	}
+	if got := sAvail.Evaluate("antigravity", "unlisted", now); got != Unknown {
+		t.Fatalf("targeted unlisted model = %s, want %s", got, Unknown)
+	}
+
+	sExhausted := base(
+		Window{ID: "gemini-5h", Scope: "models", ModelIDs: []string{"gemini-a"}, UsedPercent: number(20), ResetsAt: now.Add(time.Hour)},
+		Window{ID: "3p-5h", Scope: "models", ModelIDs: []string{"claude-a"}, UsedPercent: number(100), ResetsAt: now.Add(time.Hour)},
+	)
+	if got := sExhausted.Evaluate("antigravity", "", now); got != Exhausted {
+		t.Fatalf("empty model with exhausted pool = %s, want %s", got, Exhausted)
+	}
+	if got := sExhausted.Evaluate("antigravity", "gemini-a", now); got != Available {
+		t.Fatalf("targeted gemini-a = %s, want %s", got, Available)
+	}
+
+	sStale := base(
+		Window{ID: "gemini-5h", Scope: "models", ModelIDs: []string{"gemini-a"}, UsedPercent: number(20), ResetsAt: now},
+	)
+	if got := sStale.Evaluate("antigravity", "", now); got != Stale {
+		t.Fatalf("empty model with elapsed reset = %s, want %s", got, Stale)
+	}
+
+	sUnknown := base(
+		Window{ID: "gemini-5h", Scope: "models", ModelIDs: []string{"gemini-a"}, UsedPercent: number(20), ResetsAt: now.Add(time.Hour)},
+		Window{ID: "3p-5h", Scope: "models", ModelIDs: []string{"claude-a"}, UsedPercent: number(50)},
+	)
+	if got := sUnknown.Evaluate("antigravity", "", now); got != Unknown {
+		t.Fatalf("empty model with unknown window = %s, want %s", got, Unknown)
+	}
+
+	sMixed := Snapshot{
+		Version:    1,
+		Harness:    "codex",
+		Source:     "codex-usage",
+		ObservedAt: now.Add(-time.Minute),
+		ExpiresAt:  now.Add(time.Minute),
+		Windows: []Window{
+			{ID: "codex/primary", Scope: "harness", UsedPercent: number(20), ResetsAt: now.Add(time.Hour)},
+			{ID: "model/primary", Scope: "models", ModelIDs: []string{"exact-model"}, UsedPercent: number(100), ResetsAt: now.Add(time.Hour)},
+		},
+	}
+	if got := sMixed.Evaluate("codex", "", now); got != Available {
+		t.Fatalf("empty model with harness window = %s, want %s", got, Available)
+	}
+	if got := sMixed.Evaluate("codex", "exact-model", now); got != Exhausted {
+		t.Fatalf("targeted exact-model = %s, want %s", got, Exhausted)
+	}
+}

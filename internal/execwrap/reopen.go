@@ -35,20 +35,22 @@ type readVerb struct {
 	values        string
 }
 
+const grepValues = "-e -f -m -A -B -C -D -d --regexp --file --max-count --after-context --before-context --context --devices --directories --binary-files --label --exclude --exclude-from --exclude-dir --include --group-separator"
+
 // storeReadVerbs are the commands whose file operand's content reaches the
 // output. A command not listed (ls, rm, stat, wc, test, echo, git) only names
 // a path it is given.
 var storeReadVerbs = map[string]readVerb{
 	"cat": {}, "less": {}, "more": {}, "nl": {}, "bat": {}, "type": {},
-	"head":        {values: "-n -c"},
-	"tail":        {values: "-n -c"},
+	"head":        {values: "-n -c --lines --bytes"},
+	"tail":        {values: "-n -c --lines --bytes"},
 	"get-content": {fold: true, values: "-totalcount -tail -head -first -last -encoding -delimiter"},
 	"gc":          {fold: true, values: "-totalcount -tail -head -first -last -encoding -delimiter"},
-	"sed":         {pattern: true, values: "-e -f"},
-	"grep":        {pattern: true, values: "-e -f -m -A -B -C -D -d"},
-	"egrep":       {pattern: true, values: "-e -f -m -A -B -C -D -d"},
-	"fgrep":       {pattern: true, values: "-e -f -m -A -B -C -D -d"},
-	"rg":          {pattern: true, values: "-e -f -m -A -B -C -g -t -T --glob --type --max-count"},
+	"sed":         {pattern: true, values: "-e -f --expression --file"},
+	"grep":        {pattern: true, values: grepValues},
+	"egrep":       {pattern: true, values: grepValues},
+	"fgrep":       {pattern: true, values: grepValues},
+	"rg":          {pattern: true, values: "-e -f -m -A -B -C -g -t -T -E -M -d -j -r --regexp --file --max-count --after-context --before-context --context --glob --iglob --type --type-not --type-add --encoding --max-columns --max-depth --threads --replace --max-filesize --sort --sortr --pre --pre-glob --color"},
 }
 
 // StoreIDs returns the unique CCR ids whose store file (ccr/<id>.txt) text
@@ -110,24 +112,38 @@ func segmentStoreReads(words []string) []string {
 	for _, w := range words[1:] {
 		lw := strings.ToLower(w)
 		switch {
+		case w == ">" || w == ">>":
+			skip = true // the redirect target is written, not read
 		case skip:
 			skip = false
-		case w == ">":
-			skip = true // the redirect target is written, not read
 		case w == "<":
 		case flags && w == "--":
 			flags = false
 		case flags && len(w) > 1 && w[0] == '-':
-			if verb == "sed" && (strings.HasPrefix(lw, "-i") || strings.HasPrefix(lw, "--in-place")) {
+			if strings.TrimSuffix(verb, ".exe") == "sed" && (strings.HasPrefix(lw, "-i") || strings.HasPrefix(lw, "--in-place")) {
 				return nil
 			}
-			if v.pattern && (w == "-e" || w == "-f" || strings.HasPrefix(w, "--regexp") || strings.HasPrefix(w, "--file") || strings.HasPrefix(w, "--expression")) {
-				pattern = false
-			}
 			if v.fold {
-				w = lw
+				skip = strings.Contains(" "+v.values+" ", " "+lw+" ")
+			} else if strings.HasPrefix(w, "--") {
+				if v.pattern && (w == "--regexp" || strings.HasPrefix(w, "--regexp=") ||
+					w == "--file" || strings.HasPrefix(w, "--file=") ||
+					w == "--expression" || strings.HasPrefix(w, "--expression=")) {
+					pattern = false
+				}
+				skip = strings.Contains(" "+v.values+" ", " "+w+" ")
+			} else {
+				for i := 1; i < len(w); i++ {
+					opt := "-" + w[i:i+1]
+					if v.pattern && (opt == "-e" || opt == "-f") {
+						pattern = false
+					}
+					if strings.Contains(" "+v.values+" ", " "+opt+" ") {
+						skip = i == len(w)-1
+						break
+					}
+				}
 			}
-			skip = strings.Contains(" "+v.values+" ", " "+w+" ")
 		case pattern:
 			pattern = false
 		default:
@@ -172,7 +188,11 @@ func shellSegments(s string) [][]string {
 			}
 		case r == '<' || r == '>':
 			flushWord()
-			words = append(words, string(r))
+			if r == '>' && len(words) > 0 && words[len(words)-1] == ">" {
+				words[len(words)-1] = ">>"
+			} else {
+				words = append(words, string(r))
+			}
 		case unicode.IsSpace(r):
 			flushWord()
 		default:

@@ -126,16 +126,20 @@ func agyWindow(b agyBucket, hasReset bool, expires time.Time) (Window, bool) {
 	return w, true
 }
 
-// agyGroupModels returns the catalog ids and aliases of the harness rows a
-// usage group covers: rows whose id or family starts with the group name
-// ("Gemini", "Claude"), or every non-first-party row for "3p". It returns nil
-// when nothing matches, which keeps the pool harness-wide.
+// agyGroupModels returns the catalog ids, aliases, and effort-suffixed variants
+// of the harness rows a usage group covers: Gemini rows for "Gemini Models" /
+// "Gemini", or every non-first-party row for "Claude and GPT models" / "3p".
+// It returns nil when nothing matches, which keeps the pool harness-wide.
 func agyGroupModels(group, harness string, entries []catalog.Entry) []string {
 	name := strings.ToLower(strings.TrimSpace(group))
 	if name == "" {
 		return nil
 	}
-	thirdParty := name == "3p" || name == "third-party" || name == "third party"
+	thirdParty := agyContainsAny(name, "3p", "third-party", "third party", "claude", "gpt")
+	prefix := name
+	if !thirdParty && strings.Contains(name, "gemini") {
+		prefix = "gemini"
+	}
 	var ids []string
 	for _, e := range entries {
 		if e.Harness != harness || e.ID == "" {
@@ -143,14 +147,43 @@ func agyGroupModels(group, harness string, entries []catalog.Entry) []string {
 		}
 		hit := e.Provider != agyFirstPartyProvider
 		if !thirdParty {
-			hit = agyNamePrefix(e.ID, name) || agyNamePrefix(e.Family, name)
+			hit = agyNamePrefix(e.ID, prefix) || agyNamePrefix(e.Family, prefix)
 		}
 		if hit {
-			ids = append(ids, e.ID)
-			ids = append(ids, e.Aliases...)
+			ids = appendAgyEntryIDs(ids, e)
 		}
 	}
 	return ids
+}
+
+func appendAgyEntryIDs(ids []string, e catalog.Entry) []string {
+	ids = append(ids, e.ID)
+	for _, eff := range e.Efforts {
+		if eff != "" {
+			ids = append(ids, e.ID+"-"+eff)
+		}
+	}
+	for _, alias := range e.Aliases {
+		if alias == "" {
+			continue
+		}
+		ids = append(ids, alias)
+		for _, eff := range e.Efforts {
+			if eff != "" {
+				ids = append(ids, alias+"-"+eff)
+			}
+		}
+	}
+	return ids
+}
+
+func agyContainsAny(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if strings.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
 }
 
 // agyNamePrefix reports whether s is name or starts with name followed by "-".
