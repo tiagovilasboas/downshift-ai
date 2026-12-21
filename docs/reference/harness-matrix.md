@@ -194,7 +194,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `UnknownUserRules` | no | yes | yes | yes | no | yes | no | The user's deny/ask rules cannot be read, so only one read-only command is rewritten (a rule on the original text could miss the wrapped form). |
 | `ShellDialect` | yes | yes | yes | yes | no | yes | yes | The shell is declared POSIX (`posix`). Only then are the compound (a `tail -N` pipe, a `cd d &&` prefix) and chain (`&&`, `;`) shapes rewritten; a harness with an empty or other dialect keeps them as written, and one plain command is wrapped either way (KiroCrew declares none, so its advise path skips those shapes too). |
 | `CanAdviseShellWrap` | no | yes | no | no | yes | no | no | The hook can advise a wrapped shell command (exit 2). |
-| `AgentTypeHints` | yes | no | no | no | no | no | no | Subagent type names map to a tier. |
+| `AgentTypeHints` | yes | no | no | no | no | yes | no | Subagent type names map to a tier. |
 | `SquadAgentPrefix` | yes | no | no | no | no | no | no | Squad agents arrive with a type prefix. |
 | `MainToolEvent` | yes | no | no | yes | no | no | no | An event reports main-session tool calls. |
 | `MaxParallel` | no | no | no | no | no | no | no | A parallel subagent cap is known. |
