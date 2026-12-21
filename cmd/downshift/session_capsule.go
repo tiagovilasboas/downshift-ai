@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/capsule"
@@ -49,17 +50,25 @@ func sessionCapsule(session string, now time.Time) string {
 // runCapsule prints the capsule on demand, for a harness with no
 // post-compaction event: `downshift capsule [--session <id>]`. The id may be
 // the harness's raw session id (hashed here, never stored) or its hash;
-// without one, the session of the newest run that stored an output is used.
+// without one, the session in the environment is used, else the newest run
+// that stored an output (and a line says so).
 func runCapsule(args []string, out, errOut io.Writer) int {
+	return runCapsuleEnv(args, out, errOut, os.Getenv)
+}
+
+func runCapsuleEnv(args []string, out, errOut io.Writer, getenv func(string) string) int {
 	fs := flag.NewFlagSet("capsule", flag.ContinueOnError)
 	fs.SetOutput(errOut)
-	id := fs.String("session", "", "session id or its hash (default: the latest session with stored output)")
+	id := fs.String("session", "", "session id or its hash (default: the session in the environment, else the latest with stored output)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	session := *id
-	if session != "" && !telemetry.ValidSessionHash(session) {
-		session = telemetry.HashSessionID(session)
+	session := sessionHashOf(*id)
+	if session == "" {
+		session = envSessionHashFrom(getenv)
+	}
+	if session == "" {
+		_, _ = fmt.Fprintln(out, "Session not identified: showing the newest session with stored output.")
 	}
 	text := sessionCapsule(session, time.Now())
 	if text == "" {

@@ -127,7 +127,7 @@ func TestRunCapsulePrintsTheSession(t *testing.T) {
 		t.Fatalf("exit %d, out %q, err %q", code, out.String(), errOut.String())
 	}
 	out.Reset()
-	if code := runCapsule(nil, &out, &errOut); code != 0 || !strings.Contains(out.String(), capsuleID) {
+	if code := runCapsuleEnv(nil, &out, &errOut, func(string) string { return "" }); code != 0 || !strings.Contains(out.String(), capsuleID) {
 		t.Fatalf("latest session: exit %d, out %q", code, out.String())
 	}
 	out.Reset()
