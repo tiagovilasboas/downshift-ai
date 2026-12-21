@@ -114,19 +114,8 @@ func Store(path string, s Snapshot) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
-	// Directory lock is portable and never used by the hook reader. A crashed
-	// writer leaves a visible lock rather than silently losing another harness.
-	deadline := time.Now().Add(time.Second)
-	for {
-		if err := os.Mkdir(path+".lock", 0700); err == nil {
-			break
-		} else if !os.IsExist(err) {
-			return err
-		}
-		if time.Now().After(deadline) {
-			return errors.New("quota cache busy; retry or inspect abandoned .lock directory")
-		}
-		time.Sleep(10 * time.Millisecond)
+	if err := lockQuotaCache(path + ".lock"); err != nil {
+		return err
 	}
 	defer os.Remove(path + ".lock")
 	f := File{Version: 1, Harnesses: map[string]Snapshot{}}
@@ -161,6 +150,38 @@ func Store(path string, s Snapshot) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// staleQuotaLock is the age after which a quota.json.lock directory is taken
+// as abandoned by a writer that died inside Store (a detached background
+// refresh killed mid-write). The critical section is one read, one marshal and
+// one rename of a small JSON file: milliseconds even on a slow disk, and Store
+// itself waits at most one second for the lock. Thirty seconds is orders of
+// magnitude above any live hold, so only a dead writer's lock is ever removed,
+// while a crash blocks quota writes for half a minute instead of forever.
+const staleQuotaLock = 30 * time.Second
+
+// lockQuotaCache takes the directory lock. A directory lock is portable and
+// never used by the hook reader. A lock older than staleQuotaLock is removed
+// and the acquisition retried.
+func lockQuotaCache(lock string) error {
+	deadline := time.Now().Add(time.Second)
+	for {
+		err := os.Mkdir(lock, 0700)
+		if err == nil {
+			return nil
+		}
+		if !os.IsExist(err) {
+			return err
+		}
+		if info, statErr := os.Stat(lock); statErr == nil && time.Since(info.ModTime()) > staleQuotaLock && os.Remove(lock) == nil {
+			continue
+		}
+		if time.Now().After(deadline) {
+			return errors.New("quota cache busy; retry or inspect abandoned .lock directory")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 // StoreBestEffort persists a valid, non-future snapshot to the default quota

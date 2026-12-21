@@ -33,15 +33,12 @@ func TestParseAntigravityModels(t *testing.T) {
 	want := []Model{
 		{ID: "gemini-4-neon", Display: "Gemini 4 Neon"},
 		{ID: "claude-sonnet-5-5", Display: "Claude Sonnet 5.5"},
-		{ID: "flash_lite"},
-		{ID: "flash"},
-		{ID: "pro"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 
-	// Built-in alias already present from CLI must not be duplicated.
+	// A native name the CLI reports is kept once, as reported.
 	withAlias := `{"status":"SUCCESS","command":{"name":"models","data":{"models":[{"id":"flash","label":"Flash"},{"id":"gemini-4-neon","label":"Neon"}]}}}`
 	got, err = parseAntigravityModels([]byte(withAlias))
 	if err != nil {
@@ -50,8 +47,6 @@ func TestParseAntigravityModels(t *testing.T) {
 	wantAlias := []Model{
 		{ID: "flash", Display: "Flash"},
 		{ID: "gemini-4-neon", Display: "Neon"},
-		{ID: "flash_lite"},
-		{ID: "pro"},
 	}
 	if !reflect.DeepEqual(got, wantAlias) {
 		t.Fatalf("withAlias got %+v, want %+v", got, wantAlias)
@@ -61,7 +56,7 @@ func TestParseAntigravityModels(t *testing.T) {
 	ansi := "\x1b[2mFetching available models...\x1b[0m\n\x1b[32m" +
 		`{"status":"SUCCESS","command":{"name":"models","data":{"models":[{"id":"gemini-4-neon","label":"Gemini 4 Neon"}]}}}` +
 		"\x1b[0m\n"
-	if got, err = parseAntigravityModels([]byte(ansi)); err != nil || len(got) != 4 {
+	if got, err = parseAntigravityModels([]byte(ansi)); err != nil || len(got) != 1 {
 		t.Fatalf("ANSI parse got %+v, %v", got, err)
 	}
 }
@@ -118,7 +113,7 @@ func TestAntigravityCLIDiscoverUsesFakeBinaryAndHomeFallback(t *testing.T) {
 	trustedBinaryFn = func(p string) bool { return p == bin }
 
 	got, err := (AntigravityCLI{}).Discover(context.Background())
-	if err != nil || len(got) != 5 {
+	if err != nil || len(got) != 2 {
 		t.Fatalf("Discover = %+v, %v", got, err)
 	}
 }
@@ -150,13 +145,29 @@ func TestParseAntigravityModels_CollapsesEffortVariants(t *testing.T) {
 	for _, m := range got {
 		ids = append(ids, m.ID)
 	}
-	want := []string{"gemini-4-neon", "gemini-pro-orchestrator-neon", "flash_lite", "flash", "pro"}
+	want := []string{"gemini-4-neon", "gemini-pro-orchestrator-neon"}
 	if len(ids) != len(want) {
 		t.Fatalf("ids = %v, want %v", ids, want)
 	}
 	for i := range want {
 		if ids[i] != want[i] {
 			t.Fatalf("ids = %v, want %v", ids, want)
+		}
+	}
+}
+
+// TestParseAntigravityModels_OnlyReportedIDs: discovery's contract is that it
+// never adds an id the harness did not report. A regression once appended the
+// native tier names to every list.
+func TestParseAntigravityModels_OnlyReportedIDs(t *testing.T) {
+	got, err := parseAntigravityModels([]byte(agyModelsFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reported := map[string]bool{"gemini-4-neon": true, "claude-sonnet-5-5": true}
+	for _, m := range got {
+		if !reported[m.ID] {
+			t.Errorf("discovered %q, which the CLI never reported", m.ID)
 		}
 	}
 }

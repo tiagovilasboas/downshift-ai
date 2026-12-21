@@ -64,6 +64,23 @@ func TestNoteReopen(t *testing.T) {
 			[]hookport.ToolOutput{{Category: core.CategoryRead, Session: "s1",
 				ToolInput: json.RawMessage(`{"file_path":"C:\\Users\\u\\.downshift\\ccr\\0123456789ab.txt"}`), Content: raw, HasContent: true}},
 			nil, map[string]int64{"ccr-direct/0123456789ab": int64(len(raw))}},
+		{"a store file read twice in one command is netted once",
+			[]hookport.ToolOutput{shellOut("cat ~/.downshift/ccr/0123456789ab.txt; wc -c ~/.downshift/ccr/0123456789ab.txt", raw)},
+			nil, map[string]int64{"ccr-direct/0123456789ab": int64(len(raw))}},
+		{"ls of the store file only names it",
+			[]hookport.ToolOutput{shellOut("ls -l ~/.downshift/ccr/0123456789ab.txt", raw)},
+			nil, map[string]int64{}},
+		{"a commit message naming the store file is not a read",
+			[]hookport.ToolOutput{shellOut(`git commit -m "cut ccr/0123456789ab.txt"`, raw)},
+			nil, map[string]int64{}},
+		{"a search whose pattern names the store file is not a read",
+			[]hookport.ToolOutput{{Category: core.CategorySearch, Session: "s1",
+				ToolInput: json.RawMessage(`{"pattern":"ccr/0123456789ab.txt is big","path":"docs"}`), Content: raw, HasContent: true}},
+			nil, map[string]int64{}},
+		{"a search inside the store file is a read back",
+			[]hookport.ToolOutput{{Category: core.CategorySearch, Session: "s1",
+				ToolInput: json.RawMessage(`{"pattern":"FAIL","path":"/h/.downshift/ccr/0123456789ab.txt"}`), Content: raw, HasContent: true}},
+			nil, map[string]int64{"ccr-direct/0123456789ab": int64(len(raw))}},
 		{"downshift retrieve is netted by retrieve itself",
 			[]hookport.ToolOutput{shellOut("git show HEAD", cutText), shellOut("downshift retrieve 0123456789ab | head", raw)},
 			nil, map[string]int64{}},
@@ -79,7 +96,7 @@ func TestNoteReopen(t *testing.T) {
 				} else {
 					at = at.Add(time.Second)
 				}
-				NoteReopen(c, c, Options{Session: "hashed-s1"}, at)
+				NoteReopenFor(core.ClaudeCodeCaps, c, c, Options{Session: "hashed-s1"}, at)
 			}
 			got := reopenRetrievals(t, dir)
 			if len(got) != len(tc.want) {
@@ -98,9 +115,9 @@ func TestNoteReopen_ScopedBySession(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv(paths.EnvStateDir, dir)
 	now := time.Unix(1_800_000_000, 0)
-	NoteReopen(shellOut("git show HEAD", cutText), shellOut("git show HEAD", cutText), Options{Session: "a"}, now)
+	NoteReopenFor(core.ClaudeCodeCaps, shellOut("git show HEAD", cutText), shellOut("git show HEAD", cutText), Options{Session: "a"}, now)
 	other := shellOut("git show HEAD | head", "x\n")
-	NoteReopen(other, other, Options{Session: "b"}, now.Add(time.Second))
+	NoteReopenFor(core.ClaudeCodeCaps, other, other, Options{Session: "b"}, now.Add(time.Second))
 	if got := reopenRetrievals(t, dir); len(got) != 0 {
 		t.Fatalf("another session's rerun was netted: %v", got)
 	}
@@ -213,7 +230,7 @@ func TestNoteReopen_SubagentAndMutatingShellClearRerun(t *testing.T) {
 			at := now
 			for _, c := range tc.calls {
 				at = at.Add(time.Second)
-				NoteReopen(c, c, Options{Session: "hashed-s1"}, at)
+				NoteReopenFor(core.ClaudeCodeCaps, c, c, Options{Session: "hashed-s1"}, at)
 			}
 			got := reopenRetrievals(t, dir)
 			if len(got) != len(tc.want) {
@@ -265,7 +282,7 @@ func TestNoteReopen_ConcurrentUpdatesNotLost(t *testing.T) {
 			<-start
 			cmd := fmt.Sprintf("go test ./pkg%02d", i)
 			c := shellOut(cmd, cutText)
-			NoteReopen(c, c, Options{Session: "concurrent-s1"}, now.Add(time.Duration(i)*time.Millisecond))
+			NoteReopenFor(core.ClaudeCodeCaps, c, c, Options{Session: "concurrent-s1"}, now.Add(time.Duration(i)*time.Millisecond))
 		}(i)
 	}
 	close(start)
@@ -287,10 +304,10 @@ func TestNoteReopen_ConcurrentUpdatesNotLost(t *testing.T) {
 			defer wg.Done()
 			<-start2
 			if i%2 == 0 {
-				NoteReopen(hookport.ToolOutput{Category: core.CategoryEdit, Session: "s2"}, hookport.ToolOutput{}, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
+				NoteReopenFor(core.ClaudeCodeCaps, hookport.ToolOutput{Category: core.CategoryEdit, Session: "s2"}, hookport.ToolOutput{}, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
 			} else {
 				c := shellOut(fmt.Sprintf("git show HEAD~%d", i), cutText)
-				NoteReopen(c, c, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
+				NoteReopenFor(core.ClaudeCodeCaps, c, c, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
 			}
 		}(i)
 	}

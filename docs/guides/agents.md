@@ -42,12 +42,6 @@ Available squads:
 - `downshift shift leadership` — architect, platform, ai
 - `downshift shift coder` — single agent
 
-### List available agents (the grid)
-
-```bash
-downshift agents list
-```
-
 ## How context triggers work
 
 1. **You describe** what you need in natural language

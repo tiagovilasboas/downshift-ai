@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func repeatRows(n int, row func(i int) string) string {
@@ -64,5 +65,66 @@ func TestCutDelimitedTable(t *testing.T) {
 	}
 	if _, ok := CutDelimitedTable(bytes.Repeat([]byte("a|b|c"), 5000)); ok {
 		t.Error("one line over the budget has no whole row to show")
+	}
+}
+
+// TestCutDelimitedTableKeepsNonRowLines: an ERROR or WARN printed between the
+// rows past the head is shown after it, in order, so the agent learns of it.
+func TestCutDelimitedTableKeepsNonRowLines(t *testing.T) {
+	row := func(i int) string { return fmt.Sprintf("repo#%04d|author|ci=SUCCESS|title", i) }
+	raw := repeatRows(600, row) + "ERROR db timeout on shard 3\n" + repeatRows(300, row) +
+		"WARN retrying shard 3\n" + repeatRows(300, row)
+	if !IsDelimitedTable([]byte(raw)) {
+		t.Fatal("fixture is not a table")
+	}
+	out, ok := CutDelimitedTable([]byte(raw))
+	if !ok {
+		t.Fatal("a large table was not cut")
+	}
+	s := string(out)
+	e, w := strings.Index(s, "ERROR db timeout on shard 3\n"), strings.Index(s, "WARN retrying shard 3\n")
+	if e < 0 || w < 0 || e > w {
+		t.Fatalf("non-row lines missing or out of order:\n%s", s[max(0, len(s)-300):])
+	}
+	if m := strings.Index(s, "more lines of this table"); m < 0 || m > e {
+		t.Errorf("cut marker missing or after the kept lines")
+	}
+	if strings.Contains(s[e:], "repo#") {
+		t.Error("rows past the head were shown")
+	}
+}
+
+// TestCutDelimitedTableBoundsNonRowLines: many non-row lines are capped and
+// the rest are counted, and a long one is clipped on a rune boundary.
+func TestCutDelimitedTableBoundsNonRowLines(t *testing.T) {
+	row := func(i int) string { return fmt.Sprintf("repo#%04d|author|ci=SUCCESS|title", i) }
+	noise := repeatRows(200, func(i int) string { return fmt.Sprintf("ERROR %d", i) })
+	raw := repeatRows(1500, row) + strings.Repeat("é", 2000) + "\n" + noise
+	out, ok := CutDelimitedTable([]byte(raw))
+	if !ok {
+		t.Fatal("a large table was not cut")
+	}
+	s := string(out)
+	if !utf8.ValidString(s) {
+		t.Error("cut split a rune")
+	}
+	if want := fmt.Sprintf("… %d more non-row lines past the %d shown", 201-tableKeepLines, tableKeepLines); !strings.Contains(s, want) {
+		t.Errorf("want %q in the tail:\n%s", want, s[max(0, len(s)-200):])
+	}
+	if extra := len(s) - tableHeadBytes; extra > tableKeepBytes+tableKeepLines*8+256 {
+		t.Errorf("kept lines not bounded: %d bytes past the head", extra)
+	}
+}
+
+// TestCutDelimitedTablePureSaving: a pure table keeps the saving it had, the
+// head and one count line.
+func TestCutDelimitedTablePureSaving(t *testing.T) {
+	raw := repeatRows(3000, func(i int) string { return fmt.Sprintf("repo#%04d|author|ci=SUCCESS|title", i) })
+	out, ok := CutDelimitedTable([]byte(raw))
+	if !ok {
+		t.Fatal("a large table was not cut")
+	}
+	if len(out) > tableHeadBytes+64 || strings.Count(string(out), "…") != 1 {
+		t.Errorf("pure table cut grew: %d bytes", len(out))
 	}
 }

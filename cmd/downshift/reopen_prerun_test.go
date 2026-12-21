@@ -9,8 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 )
 
 type shellCall string
@@ -62,6 +65,12 @@ func TestPreRun_StoreRead(t *testing.T) {
 		{"Claude Code nets the exact bytes after the run", "claude-code", "cat ~/.downshift/ccr/0123456789ab.txt", 0},
 		{"a missing store file", "codex", "cat ~/.downshift/ccr/ffffffffffff.txt", 0},
 		{"no store file named", "codex", "cat README.md", 0},
+		{"ls only names the store file", "codex", "ls -l ~/.downshift/ccr/0123456789ab.txt", 0},
+		{"rm only names the store file", "codex", "rm ~/.downshift/ccr/0123456789ab.txt", 0},
+		{"wc -c only names the store file", "codex", "wc -c ~/.downshift/ccr/0123456789ab.txt", 0},
+		{"test -f only names the store file", "codex", "test -f ~/.downshift/ccr/0123456789ab.txt", 0},
+		{"a commit message naming the store file", "codex", `git commit -m "see ccr/0123456789ab.txt"`, 0},
+		{"a grep pattern naming the store file", "codex", "grep -rn ccr/0123456789ab.txt docs/", 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -69,6 +78,39 @@ func TestPreRun_StoreRead(t *testing.T) {
 			netStoreReadsBeforeRun(tc.harness, shellCall(tc.command), "s", now)
 			if got := storeReads(dir); len(got) != tc.want {
 				t.Fatalf("retrievals = %v, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// A store file named twice in one command is read back once.
+func TestPreRun_StoreReadTwiceInOneCommandCountsOnce(t *testing.T) {
+	dir := keptStoreFile(t, "0123456789ab", 700)
+	p := "~/.downshift/ccr/0123456789ab.txt"
+	netStoreReadsBeforeRun("codex", shellCall("cat "+p+"; wc -c "+p+"; head "+p), "s", time.Unix(1_800_000_000, 0))
+	if got := storeReads(dir); got[toolStoreUnseen+"/0123456789ab"] != 700 || len(got) != 1 {
+		t.Fatalf("retrievals = %v, want one read of 700 bytes", got)
+	}
+}
+
+// Pre-run and post-run share one rule (postrun.StoreReadsAfterRun), so a store
+// read seen by both hooks is netted exactly once on every capability shape,
+// including a harness whose post-run payload is read but never replaced.
+func TestStoreRead_NettedOnceAcrossPreAndPostRun(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	command := "cat ~/.downshift/ccr/0123456789ab.txt"
+	shapes := map[string]core.HarnessCapabilities{
+		"post-run read only":   {},
+		"post-run replaceable": {ReplacesToolOutput: []core.ToolCategory{core.CategoryShell}},
+	}
+	for name, caps := range shapes {
+		t.Run(name, func(t *testing.T) {
+			dir := keptStoreFile(t, "0123456789ab", 700)
+			netStoreReadsWithCaps(caps, shellCall(command), "s", now)
+			out := hookport.ToolOutput{Category: core.CategoryShell, Session: "raw", Command: command, Stdout: "x\n", HasStdout: true}
+			postrun.NoteReopenFor(caps, out, out, postrun.Options{Session: "s"}, now)
+			if got := storeReads(dir); len(got) != 1 {
+				t.Fatalf("retrievals = %v, want exactly one", got)
 			}
 		})
 	}

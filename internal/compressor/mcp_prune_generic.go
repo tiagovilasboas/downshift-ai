@@ -25,7 +25,7 @@ var genericExtraProtectedKeys = map[string]bool{
 
 var genericBoilerplateKeys = map[string]bool{
 	"_links": true, "node_id": true, "gravatar_id": true, "avatar_url": true, "avatarurls": true,
-	"avatar_urls": true, "expand": true, "_expandable": true, "iconurl": true, "icon_urls": true,
+	"avatar_urls": true, "_expandable": true, "iconurl": true, "icon_urls": true,
 	"gravatar_url": true,
 }
 
@@ -179,7 +179,7 @@ func isGenericBoilerplateKey(lower string, val any) bool {
 	case nil:
 		return true
 	case string:
-		if strings.TrimSpace(v) == "" {
+		if strings.TrimSpace(v) == "" || lower == "expand" { // Jira's list of expandable fields
 			return true
 		}
 		if (lower == "self" || lower == "selflink" || lower == "self_link") && (strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://")) {
