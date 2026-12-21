@@ -245,6 +245,10 @@ Even when teams already separate planning from execution or delegate work to sub
 - **Spot missed delegation and uncompacted volume:** `downshift report` highlights mechanical tool calls still running directly inside the main frontier session, and `downshift discover --dedup` surfaces shell and non-shell volume per harness.
 - **Zero extra LLM latency plus lightweight skills:** routing and compaction execute in local deterministic Go code (fail-open, prompt-free `events.jsonl`), while `downshift setup --yes` installs concise workflow skills such as `ponytail` across supported harnesses (`SkillsDir`) and tracks 30-day adoption locally.
 
+### Full stack
+
+Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" without file scans, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
+
 [See when to use Downshift](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/when-to-use.md) · [Explore the architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md)
 
 Select any diagram to view it at full size.

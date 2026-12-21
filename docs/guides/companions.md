@@ -23,7 +23,10 @@ do on its behalf.
 
 **Default and optional.** Headroom is the default companion: when its binary
 is on PATH, `downshift context enable` records it and `downshift doctor`
-reports it. Everything else on this page is optional and documentation only.
+reports it. A code-graph indexer is optional: `setup` recommends Graphify
+only when neither `graphify` nor `serena` is on PATH, and `doctor` shows a
+row for the one it finds. Everything else on this page is
+optional and documentation only.
 
 **Claude Code first.** Downshift's core, adapters and docs serve every
 harness it ships an adapter for (Claude Code, Cursor, Codex, Antigravity,
@@ -33,6 +36,43 @@ current model, usage and child-end hooks, the `/downshift` command and the
 statusline. The companion table below says per harness what each tool
 supports; the Downshift side of that table is in
 [harness-matrix.md](../reference/harness-matrix.md).
+
+## The full stack
+
+Downshift recommends four layers. Each one cuts a different kind of token
+spend, and each one works without the others. Downshift owns the first two;
+the other two are companions it recommends and never installs.
+
+```text
+ orchestrator ──spawn──> [1] Downshift routing ──> subagent on the model and effort you allow
+      │
+      ├── shell command ──> [2] downshift compact ──> short output ──> agent
+      │                            └── original kept in CCR (downshift retrieve <id>)
+      │
+      ├── "where is X?" ──> [3] code-graph indexer (Graphify) ──> graph answer instead of file scans
+      │
+      └── every request ──> [4] Headroom proxy ──> compressed request ──> model API
+```
+
+| Layer | Tool | What it saves | Overlap and risk |
+|---|---|---|---|
+| 1. Routing | Downshift hook | Quota: each subagent runs on the model and effort your policy allows, not always the session's frontier model | Another hook that rewrites the subagent `model` drops one rewrite ([hook coexistence](#hook-coexistence-two-hooks-that-rewrite-the-same-input)) |
+| 2. Output cutting | `downshift compact` | Tokens from allowlisted test, build and status commands, cut before the model sees them | None lost: the original stays in CCR for `downshift retrieve` ([ccr.md](ccr.md)) |
+| 3. Code graph | Graphify (recommended); CodeGraph, Serena, SpannerCG as alternatives | Tokens spent reading and searching files: the agent queries a graph instead | A stale index returns old code; rebuild it. Run one indexer per session |
+| 4. Request compression | Headroom proxy | Tokens in everything that still reaches the API: tool results, files, history | Sees output `compact` already cut, so the two overlap on command output |
+
+**No combined number yet.** Nothing in this stack is measured together, so
+this page states no saving for it. The figure is pending a benchmark: the
+arms are defined in [benchmark-output-cutting.md](benchmark-output-cutting.md),
+and a Graphify arm will be added. Until then, `downshift stats` reports
+routing, `downshift context metrics` reports `compact`, and each companion
+reports its own savings; none of them is added to another.
+
+The v0.39.0 context peak (`peak_context_tokens`, the orchestrator's 200k
+note) is the largest per-turn context in the transcript, built from the usage
+the API reports for each turn. With Headroom on, the API receives the
+compressed request, so the peak is expected to reflect Headroom's
+compression. That is not measured yet.
 
 ## What Downshift never does for a companion
 
@@ -101,6 +141,12 @@ command is Headroom's, run it yourself):
 | Antigravity | not listed | any OpenAI-compatible client can target `headroom proxy`; not verified here |
 | KiroCrew | not listed | not verified here |
 
+Only terminal `claude` sessions go through the proxy: the Claude desktop app
+sets `ANTHROPIC_BASE_URL=https://api.anthropic.com` in its process
+environment, which overrides the `env` block of `~/.claude/settings.json`, so
+its Code-tab sessions bypass Headroom (observed 2026-12-21, Claude Code
+2.1.345).
+
 **Install** (Headroom's own instructions): `uv tool install --python 3.13
 "headroom-ai[all]"` or `pip install "headroom-ai[all]"`. The npm package is
 the SDK only and has no CLI.
@@ -115,6 +161,68 @@ agent rules plus Python helpers, Apache 2.0) works by adding rules to
 every session, the cost the [audit skill](../../skills/downshift-audit/SKILL.md)
 measures. Prefer the binary; if you use the skill, keep it in one project and
 measure.
+
+## Code-graph indexers (optional companion)
+
+A code-graph indexer parses the repository once into a graph of files,
+symbols and calls. The agent then asks the graph "where is X?" or "what
+calls Y?" instead of listing, grepping and reading files to find out. That
+is layer 3 of [the full stack](#the-full-stack): it cuts the tokens spent
+searching, which neither routing nor `compact` touches.
+
+**Graphify is the one Downshift recommends** (PyPI package
+[`graphifyy`](https://pypi.org/project/graphifyy/), CLI `graphify`, MCP
+server `graphify-mcp`). Alternatives:
+
+| Tool | When it fits |
+|---|---|
+| Graphify | recommended default; local code extraction, CLI plus MCP server, installers for most harnesses |
+| CodeGraph | a local index in SQLite |
+| Serena | a language-server based code index over MCP |
+| SpannerCG | teams on Google Cloud; runs on Spanner, which is paid |
+
+**Keep one indexer per session.** Two indexers answer the same question
+twice and both add their tool descriptions to the context.
+
+**How it fits next to Downshift.** The indexer is a tool the agent calls;
+Downshift neither routes nor compacts its answers and does not count its
+savings. Routing still applies to the subagent that queries the graph, and
+Headroom still compresses the request that carries the answer.
+
+**What Downshift does with it.** `downshift setup` recommends Graphify only
+when neither `graphify` nor `serena` is on PATH (the CodeGraph CLI is not
+checked). `downshift doctor` shows a `code indexer` row with the first of
+the two it finds; with neither, the row (and Graphify's install command)
+prints only with `--verbose`. Downshift never installs, configures or runs
+one.
+
+**Install and build** (Graphify's own commands, checked with `graphify
+--help` and `graphify-mcp --help`, Graphify on PATH, 2026-12-21):
+
+```bash
+uv tool install graphifyy
+graphify extract . --code-only     # local AST only, no API key; writes graphify-out/graph.json
+claude mcp add --scope user graphify -- graphify-mcp   # Claude Code; Codex: [mcp_servers.graphify] in ~/.codex/config.toml
+```
+
+Prefer the MCP server. `graphify claude install` (and its per-harness
+siblings) writes a section into `CLAUDE.md` or `AGENTS.md` plus a hook, which
+is always-loaded context in every session. `graphify-mcp` reads
+`graphify-out/graph.json` from the session's working directory.
+
+In a repository with its own git hooks (lefthook, husky), skip `graphify hook
+install` and run `graphify update .` yourself.
+
+**Risk: a stale index returns old code.** The graph is a snapshot. After
+edits, rebuild it: `graphify update <path>` re-extracts code files with no
+LLM call, `graphify watch <path>` rebuilds on every change, and `graphify
+hook install` adds git hooks that rebuild after a commit or checkout. When
+the answer matters, read the file the graph points to.
+
+**Privacy.** Code structure extraction is local. Semantic extraction of docs,
+papers and images (`graphify extract` without `--code-only`, community
+naming in `graphify label`) calls the LLM provider whose API key is set,
+which sends that content to that provider. `--code-only` keeps it local.
 
 ## Gateway router: 9router (optional companion)
 
