@@ -5,9 +5,11 @@ package core_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/core/decidertest"
+	"github.com/tiagovilasboas/downshift-ai/internal/quotamodel"
 )
 
 const (
@@ -165,4 +167,204 @@ func TestSessionSelect_ExplicitOnlySkipped(t *testing.T) {
 	if plan := selectorPlan("cursor", core.CursorCaps, core.TierFrontier, s); plan.RewriteModel {
 		t.Fatalf("frontier: explicit_only %q must not be chosen automatically", plan.Model.ID)
 	}
+}
+
+// A downshift must move to a strictly lower tier than the current model. A
+// TierMid parent like gemini-4-hydrogen must never swap sideways to another
+// TierMid model like claude-sonnet-5-5 when no TierSmall model is usable.
+func TestSessionSelect_DownshiftNeverSwapsSidewaysOrUpwards(t *testing.T) {
+	t.Run("mid parent without small model holds instead of swapping sideways", func(t *testing.T) {
+		s := core.KnownSession([]string{"claude-sonnet-5-5", "gemini-4-hydrogen", "gemini-4-neon"})
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "gemini-4-hydrogen",
+				CurrentModel: core.Model{ID: "gemini-4-hydrogen", Harness: "antigravity", Tier: core.TierMid},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if plan.RewriteModel {
+			t.Fatalf("sideways downshift rewrote %s to %q (%s), want hold", d.Baseline.RequestedID, plan.Model.ID, plan.Model.Tier)
+		}
+	})
+
+	t.Run("mid parent with exhausted small model holds instead of swapping sideways", func(t *testing.T) {
+		s := core.KnownSession([]string{"flash_lite", "claude-sonnet-5-5", "gemini-4-hydrogen"})
+		s.Exhausted = []string{"flash_lite"}
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "gemini-4-hydrogen",
+				CurrentModel: core.Model{ID: "gemini-4-hydrogen", Harness: "antigravity", Tier: core.TierMid},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if plan.RewriteModel {
+			t.Fatalf("plan = %+v, want hold (no sideways swap to claude-sonnet-5-5)", plan)
+		}
+	})
+
+	t.Run("mid parent with quota-refused small model holds with creditHeld instead of swapping sideways", func(t *testing.T) {
+		now := time.Now()
+		full := 100.0
+		zero := 0.0
+		s := core.KnownSession([]string{"flash_lite", "claude-sonnet-5-5", "gemini-4-hydrogen"}).
+			WithUsageQuota("antigravity", &quotamodel.Snapshot{
+				Version:    1,
+				Harness:    "antigravity",
+				Source:     "antigravity-usage",
+				ObservedAt: now.Add(-time.Second),
+				ExpiresAt:  now.Add(time.Minute),
+				Windows: []quotamodel.Window{
+					{ID: "gemini-5h", Scope: "models", ModelIDs: []string{"flash_lite", "gemini-4-hydrogen"}, UsedPercent: &full, ResetsAt: now.Add(time.Hour)},
+					{ID: "claude-5h", Scope: "models", ModelIDs: []string{"claude-sonnet-5-5"}, UsedPercent: &zero, ResetsAt: now.Add(time.Hour)},
+				},
+			})
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "gemini-4-hydrogen",
+				CurrentModel: core.Model{ID: "gemini-4-hydrogen", Harness: "antigravity", Tier: core.TierMid},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if plan.RewriteModel || !plan.CreditHeld {
+			t.Fatalf("plan = %+v, want hold with CreditHeld=true (no sideways swap to claude-sonnet-5-5)", plan)
+		}
+	})
+
+	t.Run("mid parent with available small model downshifts to small", func(t *testing.T) {
+		s := core.KnownSession([]string{"flash_lite", "claude-sonnet-5-5", "gemini-4-hydrogen"})
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "gemini-4-hydrogen",
+				CurrentModel: core.Model{ID: "gemini-4-hydrogen", Harness: "antigravity", Tier: core.TierMid},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if !plan.RewriteModel || plan.Model.ID != "flash_lite" {
+			t.Fatalf("plan = %+v, want rewrite to flash_lite", plan)
+		}
+	})
+
+	t.Run("frontier parent with exhausted mid models does not swap sideways to frontier", func(t *testing.T) {
+		s := core.KnownSession([]string{"claude-sonnet-5-5", "claude-opus-5-5", "gemini-4-neon"})
+		s.Exhausted = []string{"claude-sonnet-5-5"}
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierMid,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "gemini-4-neon",
+				CurrentModel: core.Model{ID: "gemini-4-neon", Harness: "antigravity", Tier: core.TierFrontier},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if plan.RewriteModel {
+			t.Fatalf("plan = %+v, want hold (no sideways swap to claude-opus-5-5)", plan)
+		}
+	})
+
+	t.Run("mixed known and unknown session never swaps sideways or upwards on downshift", func(t *testing.T) {
+		now := time.Now()
+		full := 100.0
+		zero := 0.0
+		s := core.KnownSession([]string{"unknown-small", "claude-sonnet-5-5", "unknown-mid-parent", "claude-opus-5-5"}).
+			WithUsageQuota("antigravity", &quotamodel.Snapshot{
+				Version:    1,
+				Harness:    "antigravity",
+				Source:     "antigravity-usage",
+				ObservedAt: now.Add(-time.Second),
+				ExpiresAt:  now.Add(time.Minute),
+				Windows: []quotamodel.Window{
+					{ID: "small-5h", Scope: "models", ModelIDs: []string{"unknown-small", "unknown-mid-parent"}, UsedPercent: &full, ResetsAt: now.Add(time.Hour)},
+					{ID: "claude-5h", Scope: "models", ModelIDs: []string{"claude-sonnet-5-5", "claude-opus-5-5"}, UsedPercent: &zero, ResetsAt: now.Add(time.Hour)},
+				},
+			})
+		d := core.Decision{
+			Harness:   "antigravity",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "unknown-mid-parent",
+				CurrentModel: core.Model{ID: "unknown-mid-parent", Harness: "antigravity", Tier: core.TierMid},
+			},
+		}
+		plan := d.PlanForSession(core.AntigravityCaps, cat, s)
+		if plan.HoldForeign || plan.RewriteModel || !plan.CreditHeld {
+			t.Fatalf("plan = %+v, want hold with CreditHeld=true (no sideways/upwards swap to sonnet/opus)", plan)
+		}
+	})
+
+	t.Run("nil resolver respects baseline current tier ceiling in positional fallback", func(t *testing.T) {
+		now := time.Now()
+		full := 100.0
+		zero := 0.0
+		s := core.KnownSession([]string{"op-a", "op-b", "op-c"}).
+			WithUsageQuota("claude-code", &quotamodel.Snapshot{
+				Version:    1,
+				Harness:    "claude-code",
+				Source:     "operator-normalized",
+				ObservedAt: now.Add(-time.Second),
+				ExpiresAt:  now.Add(time.Minute),
+				Windows: []quotamodel.Window{
+					{ID: "small-5h", Scope: "models", ModelIDs: []string{"op-a"}, UsedPercent: &full, ResetsAt: now.Add(time.Hour)},
+					{ID: "rest-5h", Scope: "models", ModelIDs: []string{"op-b", "op-c"}, UsedPercent: &zero, ResetsAt: now.Add(time.Hour)},
+				},
+			})
+		dMid := core.Decision{
+			Harness:   "claude-code",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "op-b",
+				CurrentModel: core.Model{ID: "op-b", Harness: "claude-code", Tier: core.TierMid},
+			},
+		}
+		if plan := dMid.PlanForSession(core.ClaudeCodeCaps, nil, s); plan.RewriteModel || !plan.CreditHeld {
+			t.Fatalf("mid parent with op-a quota-refused = %+v, want hold with CreditHeld=true", plan)
+		}
+
+		sFrontier := core.KnownSession([]string{"op-a", "op-b", "op-c"}).
+			WithUsageQuota("claude-code", &quotamodel.Snapshot{
+				Version:    1,
+				Harness:    "claude-code",
+				Source:     "operator-normalized",
+				ObservedAt: now.Add(-time.Second),
+				ExpiresAt:  now.Add(time.Minute),
+				Windows: []quotamodel.Window{
+					{ID: "lower-5h", Scope: "models", ModelIDs: []string{"op-a", "op-b"}, UsedPercent: &full, ResetsAt: now.Add(time.Hour)},
+					{ID: "top-5h", Scope: "models", ModelIDs: []string{"op-c"}, UsedPercent: &zero, ResetsAt: now.Add(time.Hour)},
+				},
+			})
+		dFrontier := core.Decision{
+			Harness:   "claude-code",
+			Tier:      core.TierSmall,
+			Verdict:   core.VerdictDownshift,
+			Confident: true,
+			Baseline: core.Baseline{
+				RequestedID:  "op-c",
+				CurrentModel: core.Model{ID: "op-c", Harness: "claude-code", Tier: core.TierFrontier},
+			},
+		}
+		if plan := dFrontier.PlanForSession(core.ClaudeCodeCaps, nil, sFrontier); plan.RewriteModel || !plan.CreditHeld {
+			t.Fatalf("frontier parent with op-a/op-b quota-refused = %+v, want hold with CreditHeld=true", plan)
+		}
+	})
 }

@@ -89,24 +89,50 @@ func rolloutsFrom(sessions string, start, now time.Time, days int) []string {
 	return out
 }
 
+// maxCachedRollouts caps metaCache and scanCache for a long-lived reader:
+// past it, entries of deleted files go, and if that is not enough half the
+// cache is evicted (a re-read costs one pass, never a wrong answer).
+const maxCachedRollouts = 2048
+
 var (
 	metaMu    sync.Mutex
-	metaCache = map[string]rolloutMeta{}
+	metaCache = map[string]metaEntry{}
 )
 
+// metaEntry is a decoded session_meta, or a failed decode keyed on the size
+// the file had then: an empty or half-written rollout is read again once it
+// grows.
+type metaEntry struct {
+	meta rolloutMeta
+	ok   bool
+	size int64
+}
+
 // readMeta decodes a rollout's first record, its own session_meta, which
-// never changes: a long-lived reader decodes each file once.
+// never changes once written: a long-lived reader decodes each file once.
 func readMeta(path string) (rolloutMeta, bool) {
-	metaMu.Lock()
-	m, ok := metaCache[path]
-	metaMu.Unlock()
-	if ok {
-		return m, m.ID != ""
+	st, err := os.Stat(path)
+	if err != nil {
+		return rolloutMeta{}, false
 	}
-	m, ok = decodeMeta(path)
 	metaMu.Lock()
-	metaCache[path] = m
+	e, hit := metaCache[path]
 	metaMu.Unlock()
+	if hit && (e.ok || e.size == st.Size()) {
+		return e.meta, e.ok
+	}
+	m, ok := decodeMeta(path)
+	metaMu.Lock()
+	if len(metaCache) >= maxCachedRollouts {
+		pruneMissing(metaCache)
+	}
+	metaCache[path] = metaEntry{meta: m, ok: ok, size: st.Size()}
+	metaMu.Unlock()
+	scanMu.Lock()
+	if len(scanCache) >= maxCachedRollouts {
+		pruneMissing(scanCache)
+	}
+	scanMu.Unlock()
 	return m, ok
 }
 
@@ -236,6 +262,7 @@ func agentOf(m rolloutMeta, path string, depth int) agentpanel.Agent {
 	a := agentpanel.Agent{
 		ID: m.ID, Parent: m.Parent, Role: m.Role, Model: s.model, Effort: s.effort,
 		Status: s.status, Depth: depth, Started: s.start, Ended: s.finish, Touched: s.touched,
+		PeakContext: s.peak,
 	}
 	if i := strings.LastIndexByte(strings.TrimRight(m.Path, "/"), '/'); i >= 0 {
 		a.Task = strings.TrimRight(m.Path, "/")[i+1:]

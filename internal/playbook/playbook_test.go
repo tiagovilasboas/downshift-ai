@@ -35,7 +35,7 @@ func TestLoadShipsDefaultsInOrder(t *testing.T) {
 	for _, s := range sets {
 		got = append(got, s.ID+"="+s.Source.String())
 	}
-	want := "general=default backend=default frontend=default research=default implementation=default review=default tdd-verification=default docs=default incident-rescue=default scout-then-build=default cascade=default audit-at-scale=default best-of-n=default"
+	want := "general=default backend=default frontend=default research=default implementation=default review=default tdd-verification=default docs=default incident-rescue=default scout-then-build=default cascade=default audit-at-scale=default best-of-n=default review-loop=default"
 	if strings.Join(got, " ") != want {
 		t.Fatalf("defaults = %v, want %s", got, want)
 	}

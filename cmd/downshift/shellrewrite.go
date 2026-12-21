@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/contextopt"
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/shellwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
@@ -74,7 +75,9 @@ func shellRewrite[E any](harness string, ev E) (out any, isShell bool) {
 	if !r.IsShell {
 		return nil, false
 	}
-	netStoreReadsBeforeRun(harness, ev, sessionTag, time.Now())
+	if r.Advise == "" && postRunOn() && !isDuplicateAdvisePass(harness, ev) {
+		netStoreReadsBeforeRun(harness, ev, sessionTag, time.Now())
+	}
 	if r.Skip != "" {
 		if path, err := execwrap.SkipsPath(); err == nil {
 			_ = execwrap.AppendSkipEvent(path, execwrap.SkipEvent{
@@ -111,4 +114,15 @@ func recordShellAdvised[E any](harness string, ev E, out any, n int) {
 			Reason: execwrap.SkipAdvised, Harness: harness, Bytes: n, Session: sessionTag,
 		}, time.Now())
 	}
+}
+
+// isDuplicateAdvisePass reports whether ev is an advise-only hook event on a
+// harness that also rewrites shell commands in pre-tool-use. In that case the
+// pre-tool-use pass already netted any store reads for the same shell call.
+func isDuplicateAdvisePass[E any](harness string, ev E) bool {
+	if _, isRewrite := any(ev).(shellwrap.RewriteAdapter); isRewrite {
+		return false
+	}
+	caps, ok := core.CapsFor(harness)
+	return ok && caps.CanRewriteShellCommand
 }

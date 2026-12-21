@@ -415,3 +415,59 @@ func TestPruneMCP_ElidesBase64Blobs(t *testing.T) {
 		}
 	})
 }
+
+// TestPruneGenericExpandOnlyJiraString: Jira's `expand` is a comma-separated
+// string of expandable fields and goes; any other `expand` is data and stays.
+func TestPruneGenericExpandOnlyJiraString(t *testing.T) {
+	prune := func(src string) string {
+		t.Helper()
+		var v any
+		if err := json.Unmarshal([]byte(src), &v); err != nil {
+			t.Fatal(err)
+		}
+		out, _ := pruneGenericValue(v)
+		b, err := json.Marshal(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	for _, c := range []struct{ name, in, want string }{
+		{"jira string", `{"expand":"renderedFields,names","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira string any case", `{"Expand":"renderedFields","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single editmeta", `{"expand":"editmeta","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single versionedRepresentations", `{"expand":"versionedRepresentations","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single changelog", `{"expand":"changelog","key":"X-1"}`, `{"key":"X-1"}`},
+		{"generic single schema kept", `{"expand":"schema","key":"X-1"}`, `{"expand":"schema","key":"X-1"}`},
+		{"generic single names kept", `{"expand":"names","key":"X-1"}`, `{"expand":"names","key":"X-1"}`},
+		{"generic single operations kept", `{"expand":"operations","key":"X-1"}`, `{"expand":"operations","key":"X-1"}`},
+		{"generic single transitions kept", `{"expand":"transitions","key":"X-1"}`, `{"expand":"transitions","key":"X-1"}`},
+		{"arbitrary comma list customer,invoice kept", `{"expand":"customer,invoice","key":"X-1"}`, `{"expand":"customer,invoice","key":"X-1"}`},
+		{"arbitrary comma list orders,items kept", `{"expand":"orders,items","key":"X-1"}`, `{"expand":"orders,items","key":"X-1"}`},
+		{"non-jira string all", `{"expand":"all","key":"X-1"}`, `{"expand":"all","key":"X-1"}`},
+		{"prose with comma", `{"expand":"cannot expand, retry later","key":"X-1"}`, `{"expand":"cannot expand, retry later","key":"X-1"}`},
+		{"error text", `{"expand":"failed to expand tree","key":"X-1"}`, `{"expand":"failed to expand tree","key":"X-1"}`},
+		{"bool", `{"items":[{"id":1,"expand":true,"children":[1]}]}`, `{"items":[{"children":[1],"expand":true,"id":1}]}`},
+		{"number", `{"expand":2,"key":"X-1"}`, `{"expand":2,"key":"X-1"}`},
+		{"object", `{"expand":{"depth":2},"key":"X-1"}`, `{"expand":{"depth":2},"key":"X-1"}`},
+		{"array", `{"expand":["a","b"],"key":"X-1"}`, `{"expand":["a","b"],"key":"X-1"}`},
+	} {
+		if got := prune(c.in); got != c.want {
+			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+// TestPruneGenericKeepsExpandBool runs the case from the review through the
+// whole JSON pass: an `expand` flag on a tree node survives.
+func TestPruneGenericKeepsExpandBool(t *testing.T) {
+	var v any
+	if err := json.Unmarshal([]byte(`{"items":[{"id":1,"expand":true,"children":[]}]}`), &v); err != nil {
+		t.Fatal(err)
+	}
+	out, _ := pruneGenericValue(v)
+	item := out.(map[string]any)["items"].([]any)[0].(map[string]any)
+	if item["expand"] != true {
+		t.Errorf("expand flag dropped: %v", item)
+	}
+}

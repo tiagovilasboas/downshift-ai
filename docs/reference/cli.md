@@ -43,6 +43,8 @@ downshift setup --dry-run    # Preview changes
 downshift setup --undo       # Restore previous configuration
 ```
 
+After a run (not `--undo`), setup lists the optional companions whose binary is not on PATH: Headroom (with its install command and its privacy note: its beacon is on by default upstream, `HEADROOM_BEACON=off` or `DO_NOT_TRACK=1` turns it off) and Graphify (`uv tool install graphifyy`), skipped when `graphify` or `serena` is already on PATH. It is text only: setup never installs, wraps or configures them, with or without `--yes`.
+
 ### `downshift update`
 
 Install the latest release over this binary, then refresh every harness.
@@ -98,6 +100,8 @@ downshift doctor [flags]
 - `post-run replacement`: one row per harness, on whether it used the output the post-run hook offered. Over the latest 200 compacted `post_tool_use` rows it counts honored, not found, mismatch and unverified (see [post-run compaction](../design/post-run-compaction.md#honor-check)). Warns only when the harness has checked rows and none was honored; unverified rows (no kept id, no transcript reader, outside the transcript coverage) are never a failure. No such rows, no check
 - `token ratio`: how many bytes of tool output make one input token in your own sessions. It is measured on the newest session logs of 30 days (up to 100, in 3 s) of each harness with a readable log (Claude Code today): consecutive API turns of one chain where only tool results were added (no user text, attachment, image or compact boundary), each step adding at least 4096 bytes; the ratio is the median of bytes / tokens. Valid with at least 30 steps and a ratio within 1.5-6; else token estimates keep saved bytes / 4 and the row says so. The numbers (ratio, steps, source, date) are cached in `token-calibration.json` in the state directory and measured again after 7 days (after a day when it did not calibrate), or with `downshift stats --recalibrate`. The stats, report and session panel token figures divide saved bytes by this ratio and say which one they used. Hooks never measure. Information only, never a failure
 - `ledger writes`: appears only when an append to the exec ledger failed. The cut was delivered but no row counts it, so savings run low. Warns with the count and the time of the last failure, and a fix line. The count is kept as numbers only in `ledger-write-failures.json` in the state directory; delete the file to reset it. Hooks never fail on it.
+- `companion proxy`: when Headroom is recorded (`downshift context enable headroom`) and on PATH, one GET to `http://127.0.0.1:<port>/livez` (port from `HEADROOM_PORT`, else 8787; 750 ms cap, localhost only, no redirect followed). No answer or a non-2xx is a warn with the fix (start it with `headroom wrap <tool>` or `headroom proxy`, or set `HEADROOM_PORT`)
+- `code indexer`: ok either way; the first of `graphify` or `serena` found on PATH always prints. With neither, the row (optional, with `uv tool install graphifyy`) prints only with `--verbose`. Downshift never installs or configures one
 - `mcp servers`: appears only when a Downshift MCP server still in use was started by a binary older than the installed one. Each server writes a stamp at its first `tools/list` (`mcp-instructions/<harness>.<session>` in the state directory, the instructions byte count and, on a release build, its version); the spawn hook refreshes the stamp while its session is used. A stamp touched in the last 24 hours by an older or unversioned binary counts as a live older server (a dev build gives no verdict). Plain files, so it reads the same on every OS and scrapes no process table. Warns with the count and versions, fix: restart the harness sessions so their MCP servers run the new binary. Until then their results and fixed context are not logged and not subtracted.
 
 ---
@@ -781,6 +785,8 @@ only. `downshift doctor` reports the same list as the `available models` check.
 Context optimisation status, providers and compression (experimental). Subcommands: `status`, `providers`,
 `doctor`, `enable`, `disable`, `metrics`, `compress` and `benchmark`.
 
+With Headroom recorded and on PATH, `status` adds Headroom's own figure on a separate line, read from the JSON report of Headroom's `savings` command (its local ledger): tokens saved, tokens before and calls. It runs with `HEADROOM_BEACON=off` and `DO_NOT_TRACK=1` added to the environment, a 4 s cap and a 1 MiB output cap. It is Headroom's figure, never added to Downshift's totals, and tokens only (its cost fields are not read).
+
 ### `downshift context enable`
 
 Enable the native compactor, or record a companion provider.
@@ -827,6 +833,38 @@ downshift eval-outcome --report [--write=FILE | --check=FILE]
 - `--tasks`, `--runs` — Task and recorded-runs directories
 
 `--verify` runs the task and solution Go code with your privileges and no sandbox.
+
+### `downshift eval`
+
+Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git worktree at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. Downshift makes no model call; your agent command does.
+
+```bash
+downshift eval --tasks=tasks.json --config=run.json [--out=results.json] [--repeats=N]
+```
+
+**Flags:**
+- `--tasks` — JSON list of `{id, repo, commit, prompt_file, check, timeout_s}`
+- `--config` — JSON `{agent_cmd, repeats}`; `{prompt_file}` and `{workdir}` are replaced in `agent_cmd`
+- `--out` — Write runs and summary (pass rate, all-pass / flaky / all-fail, median time) as JSON
+- `--repeats` — Repeats per task (overrides the config)
+
+Exit 0 when every run passed, 1 when any failed, 2 on a usage or input error. Runs your commands with your privileges, no sandbox.
+
+### `downshift context-budget`
+
+Estimates the fixed context a harness loads into every session: instruction files and their imports, always-on rules, and the skill, agent and command listings, per category against a review budget. The estimate is bytes / 4, not calibrated; MCP tool descriptions are not measured.
+
+```bash
+downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
+```
+
+### `downshift capsule`
+
+Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). Without `--session` it uses the session in the environment (the variable a harness declares for its session id, such as `CLAUDE_CODE_SESSION_ID`); only when none is set does it fall back to the newest session with stored output, and it says so on a first line. Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
+
+```bash
+downshift capsule [--session=<id>]
+```
 
 ### `downshift dci`
 
@@ -903,6 +941,8 @@ Maintainer tool: `downshift probe <event>` records a hook payload's field names 
 | `DOWNSHIFT_NO_NETWORK` | Set to `1` to disable background `latest_release.json` cache refreshes from `downshift session --panel` | unset |
 | `DOWNSHIFT_MAINWORK_NUDGE` | `0` disables the one-time `additionalContext` nudge when a frontier main session runs mechanical read/search/shell calls without delegating | `1` |
 | `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD` | Mechanical tool-call count threshold before a frontier main session with zero subagent delegations is nudged | `25` |
+| `DOWNSHIFT_CONTEXT_PEAK_NUDGE` | `0` turns off the context-size notes: the spawn-time note to an orchestrator whose context is over the threshold (once per threshold step per session, where the harness can return a note) and the note added to the child-end line of a subagent whose context peaked over it | `1` |
+| `DOWNSHIFT_CONTEXT_PEAK_THRESHOLD` | Token count a context must exceed before those notes appear; a heuristic, not a hard limit. Unset, invalid or `<= 0` uses the default | `200000` |
 
 ---
 

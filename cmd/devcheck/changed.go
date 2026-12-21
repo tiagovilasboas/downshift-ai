@@ -80,12 +80,22 @@ func greenKey(base string) (string, string) {
 	if err != nil {
 		return "", ""
 	}
-	key, err := treeKey(base, strings.Fields(untracked))
+	key, err := treeKey(base, splitLines(untracked))
 	path, perr := stampPath()
 	if err != nil || perr != nil {
 		return "", ""
 	}
 	return path, key
+}
+
+func splitLines(s string) []string {
+	var out []string
+	for _, line := range strings.Split(s, "\n") {
+		if line = strings.TrimRight(line, "\r"); line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 func describe(pkgs []string) string {
@@ -161,7 +171,7 @@ func testPkgs(pkgs []string) (string, bool) {
 	if scale == "" {
 		scale = "4" // the hooks run while other worktrees load the machine
 	}
-	cmd.Env = append(os.Environ(), "DOWNSHIFT_TEST_TIMEOUT_SCALE="+scale)
+	cmd.Env = append(testEnv(os.Environ()), "DOWNSHIFT_TEST_TIMEOUT_SCALE="+scale)
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	err := cmd.Run()

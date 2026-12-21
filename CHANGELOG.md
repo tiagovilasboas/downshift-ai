@@ -9,6 +9,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-21
+
+### Added
+
+- `downshift setup` recommends Headroom and a code-graph indexer (Graphify) when they are not on PATH; it prints the install command and never installs them (`#546`).
+- `downshift doctor` warns when Headroom is recorded but its local proxy does not answer (one GET to `127.0.0.1`, no redirects), and shows which code indexer is on PATH (`#546`).
+- `downshift context status` shows Headroom's own savings from `headroom savings --json` on a separate line, tokens only, not added to Downshift's totals (`#546`).
+- Companions guide: "The full stack" (routing, compact, code indexer, Headroom) and a code-graph indexer section; combined savings pending a benchmark (`#546`).
+- `downshift session --panel` exports `peak_context_tokens` per spawn and `context_peak_threshold`, and the `downshift-agents` Claude Code pane renders the verified peak (`ctx 212.4k`, `!` over threshold) in terminal, desktop, and Details views (refreshing `toolUseKey` on resumed agents and hiding the inline badge on ultra-narrow terminals).
+- Antigravity `Event.ContextTokens()` reads `PLANNER_RESPONSE` token counts from the bounded tail of `transcript.jsonl` to track 200k context-peak bands without undocumented wire fields, and `downshift context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
+
+### Fixed
+
+- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so.
+
+## [0.39.0] - 2026-12-21
+
+### Added
+
+- Context peak per agent: Claude Code subagents report their peak context on the child-end line and in telemetry (`peak_context_tokens`), and the orchestrator gets one note per 200k band when its own transcript grows past the threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000; `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns the note off) (`#544`).
+- `downshift panel` shows each agent's peak context (`ctx 212.4k`, `!` over the threshold); Codex reads it from the rollout `token_count` (`#544`).
+- `review-loop` playbook: implementer, an executable gate, then a fresh-context reviewer, a critic only for high risk, at most 3 rounds, never merges (`#544`).
+- Experimental `downshift context-budget`: the fixed context each harness loads per session (instructions, rules, skills, agents, commands), against per-kind budgets (`#544`).
+- Experimental compaction capsule: after a Claude Code compaction, SessionStart hands the model back the CCR outputs it still holds (`downshift capsule` prints it) (`#544`).
+- Experimental `downshift eval`: deterministic agent evaluation in a throwaway worktree, gated by commands, with no LLM judge (`#544`).
+
+## [0.38.1] - 2026-12-21
+
+### Fixed
+
+- Enforced `maxTier` on non-catalog fallbacks in `leastSessionModelAtOrAbove` and fell back to `d.Baseline.CurrentModel.Tier` in `downshiftTierCeiling` so `VerdictDownshift` never swaps sideways or upwards even when one session ID is unlisted.
+- Added harness-agnostic `ModelPrefixes` on `quotamodel.Window` and populated prefix stems plus `EffortMap`-derived effort variants in `internal/quota/native_antigravity.go` so inherited/future models and `effort_map`-only entries match their quota pool.
+- Stripped trailing effort suffixes in `catalog.lookupVersionEntry` so future versioned models with effort suffixes (e.g. `gemini-5-neon-medium`) resolve their line and pass `HarnessOwnsID` instead of triggering `HoldForeign`.
+- Eliminated the 3-way TOCTOU race on expired `.reclaim` directories in `internal/quota/quota.go` via atomic `os.Rename` before `os.Remove`.
+- Gated `appendCatalogWireModels` in `internal/discovery/antigravity.go` by reported providers and uncovered `native_name`s so Gemini wire models are not injected on Gemini-less accounts and `flash`/`pro` are not duplicated when already covered.
+- Fixed Cursor `ccr-direct-unseen` double-counting between `preToolUse` and `beforeShellExecution`, and wired `postRunOn()` through `hookGetenv`.
+- Replaced substring `IsWrapped` matching with quote-aware segment parsing (`UnwrapCommand`), added `\"` unescaping, fd-prefixed redirects (`2>`, `&>`, `2>&1`, `>|`, `<`), and clustered `sed -ni`/`-Ei`/`-ri` rejection in `internal/execwrap`.
+- Replaced regex `tools.apply_patch(` matching with JS string/comment-aware scanning, recognized shell `apply_patch` in `turns_codex.go`, and added FIFO eviction + sequence tie-breaking in `missedsavings.reopenTracker`.
+- Reserved budget for `reKeepLine` (`FAIL`/`ERROR`) lines in `CutDelimitedTable`, required all tokens in `isJiraExpand` to match Jira expand tokens (restricting single tokens to Jira-specific names), evicted oldest rollouts by mtime in Codex `metaCache` and `scanCache`, clamped future `Ended` timestamps in `agentpanel/view.go`, stripped `.cmd`/`.bat` with `PATHEXT`/`ComSpec` in `cli_exec.go`, and fixed whitespace untracked paths and `DOWNSHIFT_EXEC_DEPTH` in `cmd/devcheck`.
+
+## [0.38.0] - 2026-12-21
+
+### Fixed
+
+- Restored Antigravity `TierSmall` (`flash_lite`) via catalog-driven wire metadata (`appendCatalogWireModels`) with no hardcoded model IDs in Go, blocked sideways/upward downshifts (`tier >= current.Tier`) in `internal/core/session_pick.go` and `session_select.go`, and removed cross-provider Gemini `native_name` (`"flash"` / `"pro"`) from Antigravity `claude-sonnet-5-5` and `claude-opus-5-5` (`#541`).
+- Matched real `agy -p /usage` group names (`"Gemini Models"`, `"Claude and GPT models"`) to `Scope: "models"` windows with effort-suffixed model IDs (`id + "-" + effort`), and updated `quotamodel.Snapshot.Evaluate` so empty-model `quota status` evaluates model-scoped windows when no harness-scoped window is present (`#541`).
+- Guarded stale `quota.json.lock` reclamation against concurrent TOCTOU removal via a sibling `.reclaim` directory lock and atomic `os.Rename` before `os.Remove` (`#541`).
+- Coalesced `>>` redirects, added long search flags (`--regexp`, `--after-context`, `--before-context`, `--context`, `--file`, `--expression`) and attached `-e`/`-f` short-flag handling in `execwrap.StoreReads`, handled quoted/`.exe` paths in `IsWrapped`, and skipped prerun store-read tracking when `Advise != ""` or `!postRunOn()` (`#541`).
+- Switched `missedsavings` reopen tracking from `StoreIDs` to `StoreReads`, tracked multiple keys per shared Codex `call_id` with cleanup on store hits, and scanned all `tools.apply_patch(` calls via `FindAllStringIndex` in `turns_codex.go` (`#541`).
+- Preserved line order on delimited-table byte-budget cuts, restricted generic MCP `expand` pruning to Jira-style lists/tokens, evicted half of Codex `metaCache` at capacity instead of wiping all, ignored future `Ended` timestamps and stopped ticking zero-`Ended` finished agents in `agentpanel`, and hardened Windows/AGY env allowlisting in `internal/discovery/cli_exec.go` (`#541`).
+
+### Changed
+
+- Updated local CI gates to run tests once through a shared cache (`#540`).
+
+## [0.37.1] - 2026-12-21
+
+### Fixed
+
+- Stopped rewriting producer-only pipelines containing `sed` or `nl` in `internal/execwrap/policy_pipe_text.go` so downstream line selection/numbering reads full producer stdout verbatim and keeps markers intact (`#537`).
+- Rejected unambiguous abbreviated long-option prefixes of `--open-files-in-pager`, `--output` (len >= 2), `--ext-diff` (len >= 5), and `--textconv` (len >= 5, keeping `--text`) in `gitGrepReadArgs` before `--`, alongside `-O` / `-O*` (`#537`).
+- Prevented older unlisted model versions from inheriting a newer line's tier via `compareVersion(version, best.version) <= 0` in `internal/catalog/catalog_version.go` (`#537`).
+- Made `Catalog.IsExplicitOnly` consult `lookupVersionEntry` when `EntryFor` misses (non-gateway IDs) so new unlisted versions of `explicit_only` lines remain protected (`#537`).
+- Advanced `r.Edit` on subagent tools and non-read-only shell commands, protected `updateReopen` with `sync.Mutex`, `paths.PrivateDir`, and cross-platform `telemetry.LockFile`, and gated `reopen(in)` behind `postRunOn()` (`#537`).
+- Recognized Codex `tools.apply_patch(...)` inside `exec` JS and shell `apply_patch` commands as edits in `internal/missedsavings`, and deduplicated closed turns in resumed sessions under `--dedup` (`#537`).
+- Transitioned agents with a non-zero `Ended` timestamp from `Running`/`Stale` to `Completed` and excluded them from `live` / `Active` in `internal/agentpanel/rules.go` (`#537`).
+- Cleared `q.Context = 0` when `downshift retrieve` is called with `-C N` and no `--grep` so output stays verbatim and the 32 KiB unfiltered hint fires (`#537`).
+- Ran `agy -p /usage` through discovery's spawner with an env allowlist and 2 s `WaitDelay`, stopped appending synthetic `flash_lite`/`flash`/`pro` aliases in Antigravity discovery, scoped Antigravity usage pools to catalog models (`Scope: "models"`), and pruned stale `quota.json.lock` directories older than 30 s (`#538`).
+- Added `execwrap.StoreReads` and shared `postrun.StoreReadsAfterRun(caps)` so each CCR store read is netted once across harnesses, and pruned orphaned `.json.lock` files in `reopen-cuts/` (`#538`).
+- Preserved non-row and error lines (up to 50 lines / 4 KB) on delimited-table cuts and restricted generic MCP `expand` pruning to Jira's string field (`#538`).
+- Extended `doctor` exec-event scanning to the full 30-day window (bounded to 64 MiB), throttled `panel` full reports to once per minute with >64 KiB `--stream` lines, made Codex roster re-read grown rollouts with bounded caches, and cleaned up `codex-monitor`/orchestrator docs (`#538`).
+- Bootstrapped Kiro model discovery without requiring a prior KiroCrew cache (`#532`).
+- Fixed automatic discovery recovery after future-dated cache entries (`#530`).
+- Updated all CodeQL analysis steps to `v4.39.7` together (`#531`).
+
 ## [0.37.0] - 2026-12-20
 
 ### Added

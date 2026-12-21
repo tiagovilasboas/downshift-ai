@@ -15,8 +15,6 @@ import (
 
 var (
 	codexTaskStarted = []byte(`"task_started"`)
-	// codexPatchCall is an apply_patch call inside the "exec" tool's JavaScript.
-	codexPatchCall = lazyre.New(`tools\.apply_patch\(`)
 	// codexPatchFile is a file header of an apply_patch patch.
 	codexPatchFile = lazyre.New(`\*\*\* (?:Add|Update|Delete) File: ([^\n\\"']+)`)
 	// codexPatchPlus is an added line of a patch, after a real newline or a
@@ -40,7 +38,11 @@ func codexTurns(line []byte) []turnItem {
 	p := l.Payload
 	switch {
 	case l.Type == "event_msg" && p.Type == "task_started":
-		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp)}}
+		pk := ""
+		if p.TurnID != "" {
+			pk = "turn:" + p.TurnID
+		}
+		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp), promptKey: pk}}
 	case l.Type != "response_item" || p.CallID == "":
 		return nil
 	}
@@ -50,14 +52,20 @@ func codexTurns(line []byte) []turnItem {
 			return execTurnItems(p.CallID, p.Input)
 		}
 		if p.Name == "apply_patch" {
-			return patchEdit(p.Input)
+			return patchEdit(p.CallID, p.Input)
 		}
 	case "function_call":
 		if p.Name == "apply_patch" {
-			return patchEdit(p.Arguments)
+			return patchEdit(p.CallID, p.Arguments)
 		}
-		if codexShellTools[p.Name] && checkcmd.IsCheck(argsCommand(p.Arguments)) {
-			return []turnItem{{kind: itemCheck, id: p.CallID}}
+		if codexShellTools[p.Name] {
+			cmd := argsCommand(p.Arguments)
+			if isApplyPatchCommand(cmd) {
+				return patchEdit(p.CallID, cmd)
+			}
+			if checkcmd.IsCheck(cmd) {
+				return []turnItem{{kind: itemCheck, id: p.CallID}}
+			}
 		}
 	case "custom_tool_call_output", "function_call_output":
 		return []turnItem{{kind: itemResult, id: p.CallID, status: exitStatus(p.Output)}}
@@ -74,14 +82,27 @@ func execTurnItems(id, src string) []turnItem {
 		it  turnItem
 	}
 	var found []at
-	if loc := codexPatchCall.FindStringIndex(src); loc != nil {
+	if locs := findCodexPatchCalls(src); len(locs) > 0 {
 		if code, n := patchCode(src); code {
-			found = append(found, at{loc[0], turnItem{kind: itemEdit, lines: n}})
+			for i, loc := range locs {
+				lines := 0
+				if i == 0 {
+					lines = n
+				}
+				found = append(found, at{loc[0], turnItem{kind: itemEdit, id: id, lines: lines}})
+			}
 		}
 	}
 	cmds := jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1)
 	for _, m := range cmds {
-		if checkcmd.IsCheck(jsString(src[m[2]:m[3]])) {
+		cmd := jsString(src[m[2]:m[3]])
+		if isApplyPatchCommand(cmd) {
+			if code, n := patchCode(cmd); code {
+				found = append(found, at{m[0], turnItem{kind: itemEdit, id: id, lines: n}})
+			}
+			continue
+		}
+		if checkcmd.IsCheck(cmd) {
 			found = append(found, at{m[0], turnItem{kind: itemCheck, id: id, ambiguous: len(cmds) > 1}})
 		}
 	}
@@ -93,9 +114,9 @@ func execTurnItems(id, src string) []turnItem {
 	return out
 }
 
-func patchEdit(src string) []turnItem {
+func patchEdit(id, src string) []turnItem {
 	if code, n := patchCode(src); code {
-		return []turnItem{{kind: itemEdit, lines: n}}
+		return []turnItem{{kind: itemEdit, id: id, lines: n}}
 	}
 	return nil
 }

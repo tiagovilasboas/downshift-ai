@@ -8,8 +8,10 @@ package quota
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -114,19 +116,8 @@ func Store(path string, s Snapshot) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
-	// Directory lock is portable and never used by the hook reader. A crashed
-	// writer leaves a visible lock rather than silently losing another harness.
-	deadline := time.Now().Add(time.Second)
-	for {
-		if err := os.Mkdir(path+".lock", 0700); err == nil {
-			break
-		} else if !os.IsExist(err) {
-			return err
-		}
-		if time.Now().After(deadline) {
-			return errors.New("quota cache busy; retry or inspect abandoned .lock directory")
-		}
-		time.Sleep(10 * time.Millisecond)
+	if err := lockQuotaCache(path + ".lock"); err != nil {
+		return err
 	}
 	defer os.Remove(path + ".lock")
 	f := File{Version: 1, Harnesses: map[string]Snapshot{}}
@@ -161,6 +152,73 @@ func Store(path string, s Snapshot) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// staleQuotaLock is the age after which a quota.json.lock directory is taken
+// as abandoned by a writer that died inside Store (a detached background
+// refresh killed mid-write). The critical section is one read, one marshal and
+// one rename of a small JSON file: milliseconds even on a slow disk, and Store
+// itself waits at most one second for the lock. Thirty seconds is orders of
+// magnitude above any live hold, so only a dead writer's lock is ever removed,
+// while a crash blocks quota writes for half a minute instead of forever.
+const staleQuotaLock = 30 * time.Second
+
+var staleLockSeq atomic.Uint64
+
+// lockQuotaCache takes the directory lock. A directory lock is portable and
+// never used by the hook reader. A lock older than staleQuotaLock is renamed
+// atomically to a unique sibling before removal so concurrent writers cannot
+// delete a fresh lock acquired in between.
+func lockQuotaCache(lock string) error {
+	deadline := time.Now().Add(time.Second)
+	for {
+		err := os.Mkdir(lock, 0700)
+		if err == nil {
+			return nil
+		}
+		if !os.IsExist(err) {
+			return err
+		}
+		if reclaimStaleLock(lock) {
+			continue
+		}
+		if time.Now().After(deadline) {
+			return errors.New("quota cache busy; retry or inspect abandoned .lock directory")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func staleLockName(base string) string {
+	return fmt.Sprintf("%s.stale.%d.%d", base, os.Getpid(), staleLockSeq.Add(1))
+}
+
+func reclaimStaleLock(lock string) bool {
+	reclaim := lock + ".reclaim"
+	if err := os.Mkdir(reclaim, 0700); err != nil {
+		if info, statErr := os.Stat(reclaim); statErr == nil && time.Since(info.ModTime()) > staleQuotaLock {
+			staleReclaim := staleLockName(reclaim)
+			if os.Rename(reclaim, staleReclaim) == nil {
+				_ = os.Remove(staleReclaim)
+			}
+		}
+		return false
+	}
+	defer os.Remove(reclaim)
+
+	info, err := os.Stat(lock)
+	if err != nil {
+		return os.IsNotExist(err)
+	}
+	if time.Since(info.ModTime()) <= staleQuotaLock {
+		return false
+	}
+	stale := staleLockName(lock)
+	if err := os.Rename(lock, stale); err != nil {
+		return false
+	}
+	_ = os.Remove(stale)
+	return true
 }
 
 // StoreBestEffort persists a valid, non-future snapshot to the default quota

@@ -16,7 +16,6 @@ package headroom
 import (
 	"context"
 	"os/exec"
-	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/contextopt"
 )
@@ -40,17 +39,17 @@ type Provider struct {
 	LookPath func(file string) (string, error)
 	// CommandRunner overrides exec.CommandContext(...).Output() in tests.
 	CommandRunner func(ctx context.Context, name string, args ...string) ([]byte, error)
+	// HTTPGet returns the status of a GET to the local proxy; nil skips the
+	// proxy probe. Tests inject a fake.
+	HTTPGet func(ctx context.Context, url string) (int, error)
 }
 
 // NewProvider creates a Headroom provider with standard OS execution.
 func NewProvider() *Provider {
 	return &Provider{
-		LookPath: exec.LookPath,
-		CommandRunner: func(ctx context.Context, name string, args ...string) ([]byte, error) {
-			cmd := exec.CommandContext(ctx, name, args...)
-			cmd.WaitDelay = time.Second // a child that keeps stdout open cannot outlive the probe
-			return cmd.Output()
-		},
+		LookPath:      exec.LookPath,
+		CommandRunner: runQuiet,
+		HTTPGet:       defaultHTTPGet,
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
@@ -28,10 +29,11 @@ func (AntigravityCLI) Harness() string { return "antigravity" }
 func (AntigravityCLI) Name() string    { return "agy-cli" }
 
 var (
-	agyLookPath    = exec.LookPath
-	agyUserHomeDir = os.UserHomeDir
-	agyRunCLI      = runCLI
-	agyANSI        = lazyre.New(`\x1b\[[0-?]*[ -/]*[@-~]`)
+	agyLookPath       = exec.LookPath
+	agyUserHomeDir    = os.UserHomeDir
+	agyRunCLI         = runCLI
+	agyCatalogEntries = func() []catalog.Entry { return catalog.Load().Entries() }
+	agyANSI           = lazyre.New(`\x1b\[[0-?]*[ -/]*[@-~]`)
 )
 
 func (c AntigravityCLI) Discover(ctx context.Context) ([]Model, error) {
@@ -47,7 +49,89 @@ func (c AntigravityCLI) Discover(ctx context.Context) ([]Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Antigravity models failed: %w", err)
 	}
-	return parseAntigravityModels(out)
+	models, err := parseAntigravityModels(out)
+	if err != nil {
+		return nil, err
+	}
+	return appendCatalogWireModels(c.Harness(), models, agyCatalogEntries()), nil
+}
+
+// appendCatalogWireModels adds subagent wire aliases declared in the catalog
+// (entries whose canonical id equals their native_name, such as small-tier wire
+// aliases that the parent model picker omits) only when the CLI reported at
+// least one model for that provider and no CLI-reported model already maps to
+// native_name == e.ID or an alias of e.
+func appendCatalogWireModels(harness string, models []Model, entries []catalog.Entry) []Model {
+	seen := make(map[string]bool, len(models))
+	reportedStems := make(map[string]bool)
+	for _, m := range models {
+		seen[m.ID] = true
+		if stem, _, ok := strings.Cut(strings.ToLower(m.ID), "-"); ok && stem != "" {
+			reportedStems[stem] = true
+		}
+	}
+	reportedProviders := make(map[string]bool)
+	coveredNative := make(map[string]bool)
+	for _, e := range entries {
+		if e.Harness != harness {
+			continue
+		}
+		matched := false
+		for _, m := range models {
+			if reportedModelMatchesEntry(m.ID, e) {
+				matched = true
+				break
+			}
+		}
+		if matched {
+			reportedProviders[e.Provider] = true
+			if e.NativeName != "" {
+				coveredNative[e.NativeName] = true
+			}
+			continue
+		}
+		if stem, _, ok := strings.Cut(strings.ToLower(e.Family), "-"); ok && reportedStems[stem] {
+			reportedProviders[e.Provider] = true
+		} else if stem, _, ok := strings.Cut(strings.ToLower(e.ID), "-"); ok && reportedStems[stem] {
+			reportedProviders[e.Provider] = true
+		}
+	}
+	for _, e := range entries {
+		if e.Harness != harness || e.ID == "" || e.NativeName == "" || e.ID != e.NativeName {
+			continue
+		}
+		if e.Routing == "explicit_only" || e.Routing == catalog.RoutingShadow || seen[e.ID] {
+			continue
+		}
+		if !reportedProviders[e.Provider] || coveredNative[e.ID] {
+			continue
+		}
+		alreadyReported := false
+		for _, alias := range e.Aliases {
+			if seen[alias] {
+				alreadyReported = true
+				break
+			}
+		}
+		if alreadyReported {
+			continue
+		}
+		seen[e.ID] = true
+		models = append(models, Model{ID: e.ID})
+	}
+	return models
+}
+
+func reportedModelMatchesEntry(id string, e catalog.Entry) bool {
+	if e.ID == id || e.NativeName == id {
+		return true
+	}
+	for _, a := range e.Aliases {
+		if a == id {
+			return true
+		}
+	}
+	return e.Family != "" && strings.HasPrefix(strings.ToLower(id), strings.ToLower(e.Family))
 }
 
 func resolveAntigravityBin() (string, error) {
@@ -70,7 +154,7 @@ func resolveAntigravityBin() (string, error) {
 }
 
 func parseAntigravityModels(data []byte) ([]Model, error) {
-	payload, err := extractJSONObject(agyANSI.ReplaceAll(data, nil))
+	payload, err := AntigravityJSON(data)
 	if err != nil {
 		return nil, fmt.Errorf("antigravity models: %w", err)
 	}
@@ -93,8 +177,8 @@ func parseAntigravityModels(data []byte) ([]Model, error) {
 		return nil, errors.New("antigravity models: invalid or empty models payload")
 	}
 
-	seen := make(map[string]bool, len(env.Command.Data.Models)+3)
-	out := make([]Model, 0, len(env.Command.Data.Models)+3)
+	seen := make(map[string]bool, len(env.Command.Data.Models))
+	out := make([]Model, 0, len(env.Command.Data.Models))
 	for _, m := range env.Command.Data.Models {
 		if m.ID == "" || strings.TrimSpace(m.ID) != m.ID || seen[m.ID] {
 			return nil, errors.New("antigravity models: empty or duplicate model id")
@@ -103,7 +187,8 @@ func parseAntigravityModels(data []byte) ([]Model, error) {
 	}
 	// The picker lists one row per reasoning effort. A spawn may inherit any of
 	// them from the parent, so the session carries the model family once, with
-	// the effort suffix removed, and the catalog supplies the efforts.
+	// the effort suffix removed, and the catalog supplies the efforts. Only ids
+	// the CLI reported are returned: discovery never adds one of its own.
 	families := make(map[string]bool, len(env.Command.Data.Models))
 	for _, m := range env.Command.Data.Models {
 		id := stripAgyEffort(m.ID)
@@ -112,13 +197,6 @@ func parseAntigravityModels(data []byte) ([]Model, error) {
 		}
 		families[id] = true
 		out = append(out, Model{ID: id, Display: m.Label})
-	}
-	seen = families
-	for _, alias := range []string{"flash_lite", "flash", "pro"} {
-		if !seen[alias] {
-			seen[alias] = true
-			out = append(out, Model{ID: alias})
-		}
 	}
 	return out, nil
 }

@@ -6,7 +6,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -38,7 +37,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 		return prev, commit
 	}
 	in, ok := port.ParseToolOutput(raw)
-	if !ok {
+	if !ok || !postRunOn() {
 		return prev, commit
 	}
 	opts := postrun.Options{
@@ -48,10 +47,10 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 	// Reads of cut output back into context are netted on every harness whose
 	// adapter exposes the finished call, whether or not it can replace it.
 	reopen := func(delivered hookport.ToolOutput) func() {
-		return func() { postrun.NoteReopen(in, delivered, opts, time.Now()) }
+		return func() { postrun.NoteReopenFor(caps, in, delivered, opts, time.Now()) }
 	}
 	commit = reopen(in)
-	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil || !postRunOn() {
+	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil {
 		return prev, commit
 	}
 	keep, _ := ccrKeep() // a successful call: only full CCR stores it
@@ -112,7 +111,7 @@ func wouldPreWrap(harness string, raw []byte) func(string) bool {
 // DOWNSHIFT_POST_COMPACT=0, and off whenever the Compactor itself is off
 // (DOWNSHIFT_EXEC=0 or "exec": false).
 func postRunOn() bool {
-	return os.Getenv(postrun.Env) != "0" && os.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()
+	return hookGetenv(postrun.Env) != "0" && hookGetenv(execEnvKillSwitch) != "0" && execConfigEnabled()
 }
 
 // recordPostRun appends the exec row of one post-run compaction: family, byte

@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -62,35 +63,74 @@ func (l *limitedWriter) Write(p []byte) (int, error) {
 // sign-in, and handing them the keys of other products only widens what a
 // compromised binary on PATH could read.
 var cliEnvAllow = map[string]bool{
-	"PATH": true, "HOME": true, "USER": true, "LOGNAME": true, "SHELL": true, "TMPDIR": true,
+	"PATH": true, "HOME": true, "USER": true, "LOGNAME": true, "SHELL": true,
+	"TMPDIR": true, "TEMP": true, "TMP": true,
 	"LANG": true, "LC_ALL": true, "LC_CTYPE": true, "TERM": true,
 	"XDG_CONFIG_HOME": true, "XDG_DATA_HOME": true, "XDG_CACHE_HOME": true, "XDG_STATE_HOME": true, "XDG_RUNTIME_DIR": true,
-	"SSL_CERT_FILE": true, "SSL_CERT_DIR": true,
+	"DBUS_SESSION_BUS_ADDRESS": true,
+	"SSL_CERT_FILE":            true, "SSL_CERT_DIR": true,
 	"HTTPS_PROXY": true, "HTTP_PROXY": true, "NO_PROXY": true, "https_proxy": true, "http_proxy": true, "no_proxy": true,
 	"SystemRoot": true, "APPDATA": true, "LOCALAPPDATA": true, "USERPROFILE": true,
+	"HOMEDRIVE": true, "HOMEPATH": true, "PATHEXT": true, "ComSpec": true,
 }
 
-// cliOwnPrefix is the variable prefix a given CLI may read for itself.
-func cliOwnPrefix(bin string) string {
-	switch strings.TrimSuffix(filepath.Base(bin), ".exe") {
-	case "kiro-cli", "kiro-cli-chat":
-		return "KIRO_"
-	case "cursor-agent", "agent":
-		return "CURSOR_"
+var cliEnvAllowUpper = func() map[string]bool {
+	m := make(map[string]bool, len(cliEnvAllow))
+	for k := range cliEnvAllow {
+		m[strings.ToUpper(k)] = true
 	}
-	return ""
+	return m
+}()
+
+// cliOwnPrefixes are the variable prefixes a given CLI may read for itself.
+func cliOwnPrefixes(bin string) []string {
+	name := strings.ToLower(filepath.Base(bin))
+	for _, ext := range []string{".exe", ".cmd", ".bat"} {
+		if trimmed, ok := strings.CutSuffix(name, ext); ok {
+			name = trimmed
+			break
+		}
+	}
+	switch name {
+	case "kiro-cli", "kiro-cli-chat":
+		return []string{"KIRO_"}
+	case "cursor-agent", "agent":
+		return []string{"CURSOR_"}
+	case "agy":
+		return []string{"AGY_", "ANTIGRAVITY_"}
+	}
+	return nil
 }
 
 // cliEnv filters environ down to the explicit allowlist plus the CLI's own prefix.
 func cliEnv(environ []string, bin string) []string {
-	prefix := cliOwnPrefix(bin)
+	return cliEnvForOS(environ, bin, runtime.GOOS)
+}
+
+func cliEnvForOS(environ []string, bin, goos string) []string {
+	prefixes := cliOwnPrefixes(bin)
+	windows := goos == "windows"
 	out := make([]string, 0, len(cliEnvAllow))
 	for _, kv := range environ {
 		name, _, ok := strings.Cut(kv, "=")
 		if !ok {
 			continue
 		}
-		if cliEnvAllow[name] || (prefix != "" && strings.HasPrefix(name, prefix)) {
+		allowed := cliEnvAllow[name]
+		key := name
+		if windows {
+			key = strings.ToUpper(name)
+			allowed = cliEnvAllowUpper[key]
+		}
+		if !allowed {
+			for _, prefix := range prefixes {
+				if strings.HasPrefix(key, prefix) {
+					allowed = true
+					break
+				}
+			}
+		}
+		if allowed {
 			out = append(out, kv)
 		}
 	}

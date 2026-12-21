@@ -145,6 +145,7 @@ func runContextStatus(ctx context.Context, reg *contextopt.Registry, w, errW io.
 		switch {
 		case cfg.Companion == c.ID() && installed:
 			fmt.Fprintf(w, "  Companion: %s (v%s, recorded as active; wrap each harness with its own command)\n", c.ID(), ver)
+			writeOwnSavings(ctx, w, c)
 		case cfg.Companion == c.ID():
 			fmt.Fprintf(w, "  Companion: %s recorded but not on PATH (`downshift context disable %s` to clear)\n", c.ID(), c.ID())
 		case installed:

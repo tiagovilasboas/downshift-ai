@@ -471,6 +471,34 @@ can carry text the model reads.
 | cursor, codex | no (not verified) | yes |
 | kirocrew, antigravity, opencode | no | no: the payload carries no agent type |
 
+### Large context
+
+When the orchestrator's context is over `DOWNSHIFT_CONTEXT_PEAK_THRESHOLD` (default 200000 tokens, a heuristic)
+at a spawn, the shared hook runner adds a note suggesting delegation, once per session for each threshold step the
+context reaches. When a subagent's largest turn read more than the threshold, the child-end line gains a note
+suggesting the next such task be split. `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns both off. The size comes from the
+adapter (optional `ContextTokens`, `ChildEnd.PeakContextTokens`); the policy is shared.
+
+| harness | orchestrator note | subagent note |
+|---|---|---|
+| claude-code | yes (`additionalContext` on the spawn's PreToolUse answer) | yes, in the child-end `systemMessage` (shown to the developer) |
+| antigravity | no: context size is read from `transcriptPath` (records band state), but `CanReturnNote` is false | no: no peak reported (`ReportsContextPeak` false) |
+| cursor, codex, kiro, kirocrew, opencode | no: the payload reports no context size | no: no peak reported (`ReportsContextPeak` false) |
+
+The agent panel (`downshift panel`) shows each agent's peak context where the roster reads it: Codex from the child
+rollout's `token_count` events (largest `last_token_usage.input_tokens`, cached tokens already included). Agents
+without a measured peak show none, never a zero.
+
+### Compaction capsule
+
+After a compaction, the session gets back the list of its outputs still stored in CCR (id, program, size, exit,
+age) and how to retrieve them (`internal/capsule`, `CapsuleAfterCompaction`).
+
+| harness | capsule |
+|---|---|
+| claude-code | automatic: SessionStart `additionalContext` for source `compact` |
+| codex, kiro, cursor, opencode, antigravity, kirocrew | `downshift capsule [--session <id>]`: no post-compaction event declared |
+
 ## Spawn state (2026-10-19)
 
 `switched` / `held` / `observed` is computed in `telemetry.SpawnStateOf` and

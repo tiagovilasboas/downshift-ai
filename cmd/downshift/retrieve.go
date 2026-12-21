@@ -61,6 +61,9 @@ func retrieveRun(id, session string, q ccr.Query, stdout, stderr io.Writer) int 
 	if !ccr.ValidID(id) {
 		return retrieveUsage(stderr, "the id must be 12 lowercase hex characters")
 	}
+	if q.Grep == "" {
+		q.Context = 0
+	}
 	store, err := ccr.Default()
 	if err != nil {
 		fmt.Fprintln(stderr, "downshift retrieve: the store is unavailable")

@@ -186,17 +186,6 @@ func SimpleFamily(command string) (Family, []string) {
 	return FamilyOf(normArgv), normArgv
 }
 
-// IsWrapped reports whether command is already a `downshift compact` call (the
-// shell rewrite's form, a direct call, or a chain with one wrapped segment).
-// Its output went through the wrapper, so nothing should compact it again.
-func IsWrapped(command string) bool {
-	if strings.Contains(command, execTail) || strings.Contains(command, " compact --session=") || strings.Contains(command, " compact --harness=") {
-		return true
-	}
-	words := strings.Fields(command)
-	return len(words) > 1 && strings.HasSuffix(words[0], "downshift") && (words[1] == "compact" || words[1] == "exec" || words[1] == "compactor")
-}
-
 // HasMarker reports whether text ends with a line the wrapper writes last (its
 // marker or one of its tail notes), so it already went through the wrapper. A
 // marker quoted anywhere else (a diff of this repository, a grep hit) does not

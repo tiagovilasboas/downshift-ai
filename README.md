@@ -74,7 +74,28 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.37.0
+## New in v0.40.0
+
+- **Verified context peak in the Claude Code pane**: `downshift session --panel` exports each spawn's transcript-measured `peak_context_tokens` and `context_peak_threshold`, and the `downshift-agents` pane displays `ctx 212.4k` (`!` over threshold) in terminal, desktop, and Details views without relying on mod turn estimates.
+- **Antigravity context-peak & `context-budget` parity**: `antigravity.Event.ContextTokens()` reads `PLANNER_RESPONSE` tokens from the bounded tail of `transcript.jsonl` to record 200k band steps, and `context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
+- **Companion stack recommendations, proxy check, and Headroom savings (`#546`)**: `setup` recommends Headroom and a code-graph indexer (text only), `doctor` probes the local Headroom proxy and lists indexers on PATH, and `context status` reports Headroom's own token savings separately.
+
+- **Context peak per agent**: subagents report their peak context, the orchestrator gets a note when its own context passes 200k (adjustable), and `downshift panel` shows each agent's peak.
+- **`review-loop` playbook**: implementer, executable gate, fresh-context reviewer, at most 3 rounds, never merges.
+- **Experimental `context-budget`, compaction capsule and `eval`**: fixed context per harness against a budget, CCR outputs handed back after a Claude Code compaction, and deterministic agent evals with no LLM judge.
+
+
+- **Strict downshift ceiling, future-version effort routing, and pool prefix coverage**: enforces `maxTier` on non-catalog fallbacks in `leastSessionModelAtOrAbove`, strips effort suffixes in `lookupVersionEntry` so future versioned models pass `HarnessOwnsID`, gates `appendCatalogWireModels` by reported provider and uncovered `native_name`, adds `ModelPrefixes` + `EffortMap` effort variants to Antigravity quota pools, and fixes the `.reclaim` TOCTOU race with atomic rename.
+- **Exact `IsWrapped`, `StoreReads`, Cursor pre-run, `missedsavings`, compaction, roster, panel, and `devcheck` fixes**: replaces substring `IsWrapped` with quote-aware segment unwrapping (`UnwrapCommand`), handles `\"` escapes, fd-prefixed redirects (`2>`, `&>`, `2>&1`, `>|`, `<`), and clustered `sed -ni`/`-Ei`/`-ri`, stops Cursor `ccr-direct-unseen` double-counting, ignores `tools.apply_patch(` inside JS strings/comments and bounds `reopenTracker`, preserves trailing `FAIL`/`ERROR` lines in `CutDelimitedTable`, tightens `isJiraExpand` to Jira-only token lists, evicts oldest Codex `metaCache`/`scanCache` entries by mtime, clamps future `Ended` in `agentpanel`, and hardens Windows `.cmd`/`.bat` + `cmd/devcheck`.
+
+- **Antigravity small tier, safe downshift ceiling, and cross-pool catalog fix (`#541`)**: restores `flash_lite` (`TierSmall`) from catalog wire metadata (`appendCatalogWireModels`) with zero hardcoded model IDs in Go, blocks sideways/upward downshifts (`tier >= current.Tier`), and removes cross-provider Gemini `native_name` (`"flash"` / `"pro"`) from Antigravity Claude entries.
+- **Per-pool Antigravity quota scoping and atomic lock reclaim (`#541`)**: maps real `agy -p /usage` group names (`"Gemini Models"`, `"Claude and GPT models"`) to `Scope: "models"` windows with effort-suffixed IDs, evaluates model-scoped windows cleanly when `quota status` is called without `--model`, and guards stale `quota.json.lock` reclamation with a sibling `.reclaim` lock and atomic `os.Rename`.
+- **Reopen parsing, `missedsavings`, compaction, panel, and Windows env fixes (`#541`, `#540`)**: coalesces `>>` redirects and handles long search flags / attached `-e`/`-f` in `execwrap.StoreReads`, supports quoted/`.exe` paths in `IsWrapped`, skips prerun store-read tracking when advised or post-run is disabled, switches `missedsavings` to `StoreReads` with multi-call `call_id` tracking and full `tools.apply_patch(` scanning, preserves order on table byte-budget cuts, narrows generic MCP `expand` pruning to Jira-style lists, evicts half of Codex `metaCache` at capacity, fixes future/zero `Ended` handling in `agentpanel`, hardens Windows/AGY env allowlisting in `cli_exec`, and runs local CI gates once through a shared cache.
+
+- **Exact `| sed -n` / `| nl` pipelines and `git grep` security fix (`#537`)**: stops rewriting producer-only `sed`/`nl` pipelines so downstream line numbering stays exact, and rejects abbreviated `--open-files-in-pager`, `--output`, `--ext-diff`, and `--textconv` prefixes in `git grep` read-only checks.
+- **Catalog, post-run, `missedsavings`, panel, and `retrieve` fixes (`#537`, `#538`)**: stops older unlisted versions from inheriting newer tiers, propagates `explicit_only` across unlisted versions, advances reopen edit generation on subagent/mutating-shell calls with cross-platform locking and a `postRunOn()` gate, unifies CCR store-read netting (`execwrap.StoreReads`, `postrun.StoreReadsAfterRun`), recognizes Codex `apply_patch` in `exec` and deduplicates resumed-session turns, excludes stopped agents from `Active`, and clears `-C` without `--grep` in `retrieve`.
+- **Antigravity hardening, compaction, and CLI fixes (`#538`)**: runs `agy -p /usage` via discovery's env-allowlisted spawner with 2 s `WaitDelay`, stops injecting synthetic aliases in discovery, scopes usage pools per model group, expires stale `quota.json.lock` dirs, keeps error/non-row lines on delimited-table cuts, limits MCP `expand` pruning to Jira strings, scans 30 days in `doctor` (64 MiB cap), throttles `panel` refreshes, and fixes `codex-monitor`/orchestrator docs.
+- **Discovery fixes (`#530`, `#532`)**: recovers automatic discovery after future-dated cache entries and bootstraps Kiro model discovery without a prior KiroCrew cache.
 
 - **Flat Antigravity subagent routing and exec-active `doctor` (`#527`)**: handles flat top-level `invoke_subagent` / `spawn_agent` payloads alongside legacy `Subagents[]` (refusing non-spawn tools via `isSubagentTool`), reads parent `modelName` (`inherit`), `TypeName`, and `transcriptPath`, and scans the bounded tail of `exec-events.jsonl` so active harnesses are not reported as `inactive`.
 - **Automatic `agy` model discovery and catalog coverage (`#527`, `#528`)**: discovers live models via `agy --output-format json models` (trusted binary + effort-variant collapsing), adds `gemini-4-neon`, `gemini-helium`, `gemini-pro-orchestrator`, `claude-sonnet-5-5`, `claude-opus-5-5`, `native_name` mappings, `gemini-3.5-flash-lite`, and `gemini-4-carbon` efforts.
@@ -153,7 +174,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.37.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.37.0.md)
+[v0.40.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.40.0.md)
 
 <details>
 <summary>Earlier releases</summary>
@@ -227,6 +248,10 @@ Even when teams already separate planning from execution or delegate work to sub
 - **Cut noisy bloat without losing the raw trace:** noisy test runs, `git` lists, `WebFetch` (> 4 KiB on Claude Code), `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut > 64 KiB), and large `Read` (> 64 KiB, or > 8 KiB for lock/generated/log files; repeated reads trimmed) outputs stay compact so the model keeps earlier system rules in view, while exit codes stay intact and CCR retains eligible raw output locally for 24 h via `downshift retrieve <id>`.
 - **Spot missed delegation and uncompacted volume:** `downshift report` highlights mechanical tool calls still running directly inside the main frontier session, and `downshift discover --dedup` surfaces shell and non-shell volume per harness.
 - **Zero extra LLM latency plus lightweight skills:** routing and compaction execute in local deterministic Go code (fail-open, prompt-free `events.jsonl`), while `downshift setup --yes` installs concise workflow skills such as `ponytail` across supported harnesses (`SkillsDir`) and tracks 30-day adoption locally.
+
+### Full stack
+
+Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" without file scans, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
 
 [See when to use Downshift](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/when-to-use.md) · [Explore the architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md)
 

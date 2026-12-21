@@ -43,6 +43,7 @@ export function parsePanel(stdout: string, now: number): DownshiftSnapshot {
   const latestRaw = str(raw, 'latest')?.trim()
   const latest = latestRaw ? latestRaw : undefined
   const updateAvailable = raw.update_available === true
+  const contextPeakThreshold = positiveNum(raw, 'context_peak_threshold')
   return {
     status: 'ok',
     at: now,
@@ -56,6 +57,7 @@ export function parsePanel(stdout: string, now: number): DownshiftSnapshot {
     ...(version !== undefined ? { version } : {}),
     ...(latest !== undefined ? { latest } : {}),
     updateAvailable,
+    ...(contextPeakThreshold !== undefined ? { contextPeakThreshold } : {}),
   }
 }
 
@@ -96,6 +98,7 @@ function spawnsOf(spawns: unknown, why: unknown): RoutingSpawn[] {
       continue
     }
     const key = str(s, 'tool_use') ?? ''
+    const peakContextTokens = positiveNum(s, 'peak_context_tokens')
     out.push({
       toolUseKey: key,
       state: str(s, 'state') ?? 'unknown',
@@ -104,6 +107,7 @@ function spawnsOf(spawns: unknown, why: unknown): RoutingSpawn[] {
       observed: str(s, 'observed_model'),
       label: str(s, 'label') ?? '',
       reason: reasons.get(key) || undefined,
+      ...(peakContextTokens !== undefined ? { peakContextTokens } : {}),
     })
   }
   return out.slice(-SPAWNS_KEPT)
@@ -145,6 +149,10 @@ function belowSessionOf(rows: unknown): BelowSessionRow[] {
 const finiteNonNeg = (o: Json, k: string): number | undefined => {
   const v = o[k]
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined
+}
+const positiveNum = (o: Json, k: string): number | undefined => {
+  const n = finiteNonNeg(o, k)
+  return n !== undefined && n > 0 ? n : undefined
 }
 
 function quotaEstimateOf(v: unknown): { session: number; ran: number } | undefined {

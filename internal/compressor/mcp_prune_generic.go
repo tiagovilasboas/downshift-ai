@@ -25,22 +25,20 @@ var genericExtraProtectedKeys = map[string]bool{
 
 var genericBoilerplateKeys = map[string]bool{
 	"_links": true, "node_id": true, "gravatar_id": true, "avatar_url": true, "avatarurls": true,
-	"avatar_urls": true, "expand": true, "_expandable": true, "iconurl": true, "icon_urls": true,
+	"avatar_urls": true, "_expandable": true, "iconurl": true, "icon_urls": true,
 	"gravatar_url": true,
 }
 
 var genericBoilerplateURLKeys = map[string]bool{
-	"followers_url": true, "following_url": true, "gists_url": true, "starred_url": true,
-	"subscriptions_url": true, "organizations_url": true, "repos_url": true, "events_url": true,
-	"received_events_url": true, "labels_url": true, "comments_url": true, "commits_url": true,
-	"git_commits_url": true, "issue_events_url": true, "assignees_url": true, "branches_url": true,
-	"tags_url": true, "blobs_url": true, "git_tags_url": true, "git_refs_url": true,
-	"trees_url": true, "merges_url": true, "downloads_url": true, "deployments_url": true,
-	"statuses_url": true, "hooks_url": true, "teams_url": true, "milestones_url": true,
-	"notifications_url": true, "pulls_url": true, "releases_url": true, "stargazers_url": true,
-	"subscribers_url": true, "contributors_url": true, "collaborators_url": true, "keys_url": true,
-	"compare_url": true, "contents_url": true, "issue_comment_url": true, "issues_url": true,
-	"languages_url": true, "archive_url": true, "mirror_url": true, "icon_url": true, "iconurl": true,
+	"followers_url": true, "following_url": true, "gists_url": true, "starred_url": true, "subscriptions_url": true,
+	"organizations_url": true, "repos_url": true, "events_url": true, "received_events_url": true, "labels_url": true,
+	"comments_url": true, "commits_url": true, "git_commits_url": true, "issue_events_url": true, "assignees_url": true,
+	"branches_url": true, "tags_url": true, "blobs_url": true, "git_tags_url": true, "git_refs_url": true,
+	"trees_url": true, "merges_url": true, "downloads_url": true, "deployments_url": true, "statuses_url": true,
+	"hooks_url": true, "teams_url": true, "milestones_url": true, "notifications_url": true, "pulls_url": true,
+	"releases_url": true, "stargazers_url": true, "subscribers_url": true, "contributors_url": true,
+	"collaborators_url": true, "keys_url": true, "compare_url": true, "contents_url": true, "issue_comment_url": true,
+	"issues_url": true, "languages_url": true, "archive_url": true, "mirror_url": true, "icon_url": true, "iconurl": true,
 }
 
 func pruneGenericMCPPayload(input []byte) ([]byte, bool) {
@@ -125,15 +123,12 @@ func pruneGenericObject(obj map[string]any) (map[string]any, bool) {
 	for k, v := range obj {
 		lower := strings.ToLower(k)
 		if isGenericProtectedKey(lower) {
-			if _, isMap := v.(map[string]any); isMap {
+			switch v.(type) {
+			case map[string]any, []any:
 				pv, childChanged := pruneGenericValue(v)
 				changed = changed || childChanged
 				out[k] = pv
-			} else if _, isArr := v.([]any); isArr {
-				pv, childChanged := pruneGenericValue(v)
-				changed = changed || childChanged
-				out[k] = pv
-			} else {
+			default:
 				out[k] = v
 			}
 			continue
@@ -171,6 +166,26 @@ func pruneGenericArray(arr []any) ([]any, bool) {
 	return out, changed
 }
 
+var jiraExpandTokens = map[string]bool{
+	"renderedFields": true, "names": true, "schema": true, "operations": true,
+	"editmeta": true, "changelog": true, "versionedRepresentations": true, "transitions": true,
+}
+
+func isJiraExpand(v string) bool {
+	if v == "" || strings.ContainsAny(v, " \t\r\n") {
+		return false
+	}
+	if !strings.Contains(v, ",") {
+		return v == "renderedFields" || v == "editmeta" || v == "versionedRepresentations" || v == "changelog"
+	}
+	for _, tok := range strings.Split(v, ",") {
+		if !jiraExpandTokens[tok] {
+			return false
+		}
+	}
+	return true
+}
+
 func isGenericBoilerplateKey(lower string, val any) bool {
 	if genericBoilerplateKeys[lower] {
 		return true
@@ -179,7 +194,7 @@ func isGenericBoilerplateKey(lower string, val any) bool {
 	case nil:
 		return true
 	case string:
-		if strings.TrimSpace(v) == "" {
+		if strings.TrimSpace(v) == "" || (lower == "expand" && isJiraExpand(v)) {
 			return true
 		}
 		if (lower == "self" || lower == "selflink" || lower == "self_link") && (strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://")) {

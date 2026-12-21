@@ -87,6 +87,8 @@ export type RoutingSpawn = {
   observed?: string
   label: string
   reason?: string
+  /** Measured largest single-turn context in tokens from Downshift's transcript usage, if > 0. */
+  peakContextTokens?: number
 }
 
 /** One command family's Compactor figures, as Downshift ranks them (most tokens avoided first). */
@@ -223,6 +225,8 @@ export type DownshiftSnapshot =
       latest?: string
       /** True when Downshift reports a newer release is available. */
       updateAvailable: boolean
+      /** Token count a subagent's peak context must exceed to be flagged, when reported. */
+      contextPeakThreshold?: number
     }
 
 /** Where a gliding figure started and when (ms): the views ease from `from` to the live value. */

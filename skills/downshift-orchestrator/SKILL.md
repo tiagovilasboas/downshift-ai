@@ -53,10 +53,6 @@ downshift shift core        → core squad (coder, coder-back, coder-front, refa
 downshift shift coder       → single agent
 ```
 
-### `downshift agents list` — show available agents (the grid)
-
-List all agents in the grid with their domains and tiers.
-
 ## 1. Implicit routing — detect the right agent automatically
 
 **Every task gets routed.** Before you act on any request, match it against the routing
@@ -129,7 +125,7 @@ Or for complex tasks:
 
 These are the primary activation commands — they read the chat context automatically:
 
-- `downshift full-power` — all agents activation (reads context, coordinates the grid)
+- `downshift full-power` — the squad the task needs, up to 5 agents at once (reads context, coordinates the grid)
 - `downshift shift <squad>` — activate specific squad on current context
 - `potencia-total` — Portuguese alias for full-power
 
@@ -151,7 +147,7 @@ These older syntaxes still work:
 
 When explicit syntax is used, skip context reading and route directly.
 
-## 1. Split the work and decide whether to delegate
+## 2. Split the work and decide whether to delegate
 
 Spawning a subagent is not free: each worker pays for its own system prompt, project context, and return review.
 Evaluate whether delegation saves tokens or adds overhead before splitting.
@@ -183,10 +179,11 @@ Evaluate whether delegation saves tokens or adds overhead before splitting.
    frontier model when you spawn a planner or verifier: a hint never raises a spawn.
 5. Do 1–2 point parts yourself: a spawn pays for its own context.
 6. Read the cap before fanning out: `playbook` (no name) returns `max_parallel[<your harness>]`
-   (default 6). Call `status`: if a provider is `rate_limited` or its headroom is not `ok`, use
+   (default 6, `DefaultMaxParallel` in `internal/routing/policy/parallel.go`: parts per wave). This is not the squad cap: a full-power squad still never exceeds 5 agents. Call `status`: if a provider is `rate_limited` or its headroom is not `ok`, use
    that entry's `when_strained` (the cap halved, minimum 1). A cap you were told directly wins.
+7. Keep your own context small: delegate exploration and ask for short reports. When a change has a test or check command, run it through the `review-loop` playbook (executable gate, fresh-context reviewer, at most 3 rounds).
 
-## 2. Choose the model per spawn
+## 3. Choose the model per spawn
 
 Before every spawn, not once per session, call the Downshift MCP tool `providers` for your harness and read the live list:
 you may only pick a model it shows. Each entry gives the tier (small, mid, frontier), the source and the efforts.
@@ -216,13 +213,13 @@ is missing or prints no list, use the models the harness itself offers and say s
 - Never send a secret, an auth, payment or data-protection change to a small model
   unless you have read the diff yourself. Downshift no longer blocks it for you.
 
-## 3. Check the result
+## 4. Check the result
 
 - `downshift session --why` (or the MCP tool `status`) shows which model each spawn ran on and why.
 - `downshift doctor` shows whether the hooks fired and the last decision.
 - If a spawn failed, decide the next model yourself. Nothing moves it up or down on its own.
 
-## 4. Delegate with an envelope
+## 5. Delegate with an envelope
 
 A worker sees only the task text and its directory, so write the whole brief into each delegated task:
 
@@ -236,7 +233,7 @@ A worker sees only the task text and its directory, so write the whole brief int
 Accept a result only when the verification exits 0 and the diff stays inside the allowed files. You keep the
 decomposition and the design. A worker does not split work or choose the architecture.
 
-## 5. Work with a running worker
+## 6. Work with a running worker
 
 - `collect` reads results; pass the `ack` back. A worker that ran several turns delivers one result per turn.
 - A result with `next` means the same task text failed twice: hand it back to the planner and re-plan it instead

@@ -90,16 +90,21 @@ func isGatewayName(e Entry, slug string) bool {
 
 // IsExplicitOnly implements core.Resolver. Returns true when the model ID is
 // marked routing:"explicit_only" — meaning it is a valid current selection
-// but must never be chosen as an automatic routing target.
+// but must never be chosen as an automatic routing target. When EntryFor misses,
+// it consults version-line resolution so a newer unlisted version of an
+// explicit_only line is never promoted to an automatic target.
 func (c *Catalog) IsExplicitOnly(harness, modelID string) bool {
-	if modelID == "" {
+	if c == nil || modelID == "" {
 		return false
 	}
-	entry, ok := c.EntryFor(harness, modelID)
-	if !ok {
+	if entry, ok := c.EntryFor(harness, modelID); ok {
+		return entry.Routing == "explicit_only" || entry.Routing == RoutingShadow
+	}
+	if _, isGW := gatewaySlug(modelID); isGW {
 		return false
 	}
-	return entry.Routing == "explicit_only" || entry.Routing == RoutingShadow
+	ve, _, ok := c.lookupVersionEntry(harness, modelID)
+	return ok && ve.explicitOnly
 }
 
 // automaticRoutable reports whether a row may be indexed as an automatic

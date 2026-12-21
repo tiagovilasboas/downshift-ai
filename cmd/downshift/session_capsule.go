@@ -1,0 +1,79 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/capsule"
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+)
+
+// compactionCapsule is the capsule text a SessionStart answer carries after a
+// compaction: source "compact" on a harness whose caps declare
+// CapsuleAfterCompaction, with a session hash. "" otherwise, and on any
+// failure: the hook answers without it.
+func compactionCapsule(harness, session, source string, now time.Time) (text string) {
+	defer func() {
+		if recover() != nil {
+			text = ""
+		}
+	}()
+	if source != "compact" || !telemetry.ValidSessionHash(session) {
+		return ""
+	}
+	if caps, ok := core.CapsFor(harness); !ok || !caps.CapsuleAfterCompaction() {
+		return ""
+	}
+	return sessionCapsule(session, now)
+}
+
+// sessionCapsule renders the capsule of a hashed session from the state
+// directory's exec log and CCR store; "" when nothing is stored.
+func sessionCapsule(session string, now time.Time) string {
+	src, err := capsule.DefaultSource()
+	if err != nil {
+		return ""
+	}
+	if session == "" {
+		session = capsule.LatestSession(src)
+	}
+	return capsule.Render(capsule.Build(src, session, now), now)
+}
+
+// runCapsule prints the capsule on demand, for a harness with no
+// post-compaction event: `downshift capsule [--session <id>]`. The id may be
+// the harness's raw session id (hashed here, never stored) or its hash;
+// without one, the session in the environment is used, else the newest run
+// that stored an output (and a line says so).
+func runCapsule(args []string, out, errOut io.Writer) int {
+	return runCapsuleEnv(args, out, errOut, os.Getenv)
+}
+
+func runCapsuleEnv(args []string, out, errOut io.Writer, getenv func(string) string) int {
+	fs := flag.NewFlagSet("capsule", flag.ContinueOnError)
+	fs.SetOutput(errOut)
+	id := fs.String("session", "", "session id or its hash (default: the session in the environment, else the latest with stored output)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	session := sessionHashOf(*id)
+	if session == "" {
+		session = envSessionHashFrom(getenv)
+	}
+	if session == "" {
+		_, _ = fmt.Fprintln(out, "Session not identified: showing the newest session with stored output.")
+	}
+	text := sessionCapsule(session, time.Now())
+	if text == "" {
+		text = "No stored output for this session."
+	}
+	_, _ = fmt.Fprintln(out, text)
+	return 0
+}

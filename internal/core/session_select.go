@@ -111,13 +111,15 @@ func selectSessionTarget(d Decision, res Resolver, session SessionList) (string,
 	return catalogSessionTarget(d, res, session)
 }
 
+const noTierCeiling = TierFrontier + 1
+
 // catalogSessionTarget is the catalog-tier path that chooses the session model.
 func catalogSessionTarget(d Decision, res Resolver, session SessionList) (string, Model, bool, bool) {
 	if session.NativeAvailability || session.Unordered {
 		return nativeSessionTarget(d, res, session)
 	}
 	if session.Blocks(d.Baseline.CurrentModel.ID) || session.Blocks(d.Baseline.RequestedID) {
-		return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier)
+		return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier, noTierCeiling)
 	}
 	switch d.Verdict {
 	case VerdictUpshift:
@@ -130,12 +132,34 @@ func catalogSessionTarget(d Decision, res Resolver, session SessionList) (string
 			floor = d.Baseline.CurrentModel.Tier
 		}
 		return upshiftSessionModel(d.Harness, session, res, d.Tier, floor)
-	case VerdictDownshift, VerdictUnknown:
-		return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier)
+	case VerdictDownshift:
+		return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier, downshiftTierCeiling(d, res))
+	case VerdictUnknown:
+		return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier, noTierCeiling)
 	default:
 		if d.Model.ID == "" && d.Verdict != VerdictOK {
-			return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier)
+			return leastSessionModelAtOrAbove(d.Harness, session, res, d.Tier, noTierCeiling)
 		}
 		return "", Model{}, false, false
 	}
+}
+
+// downshiftTierCeiling returns the exclusive upper tier bound for a downshift:
+// the current model's catalog tier when known, falling back to the baseline
+// current model's tier when > TierSmall, or noTierCeiling otherwise. A
+// downshift never swaps sideways to the same tier or upgrades to a higher one.
+func downshiftTierCeiling(d Decision, res Resolver) Tier {
+	currentID := d.Baseline.RequestedID
+	if currentID == "" {
+		currentID = d.Baseline.CurrentModel.ID
+	}
+	if res != nil && currentID != "" {
+		if cur, ok := res.LookupByID(d.Harness, currentID); ok && cur.ID != "" && cur.Tier >= TierSmall && cur.Tier <= TierFrontier {
+			return cur.Tier
+		}
+	}
+	if d.Baseline.CurrentModel.Tier > TierSmall && d.Baseline.CurrentModel.Tier <= TierFrontier {
+		return d.Baseline.CurrentModel.Tier
+	}
+	return noTierCeiling
 }

@@ -10,6 +10,7 @@ package quotamodel
 import (
 	"errors"
 	"math"
+	"strings"
 	"time"
 )
 
@@ -28,13 +29,14 @@ const (
 
 // Window is a provider-reported budget, never a catalog or session mark.
 // Scope harness is shared across every model of that harness. Scope models
-// applies only to the exact IDs the provider associated with this pool.
+// applies to exact IDs or boundary-checked prefixes associated with this pool.
 type Window struct {
-	ID          string    `json:"id"`
-	Scope       string    `json:"scope"`
-	ModelIDs    []string  `json:"model_ids,omitempty"`
-	UsedPercent *float64  `json:"used_percent,omitempty"`
-	ResetsAt    time.Time `json:"resets_at"`
+	ID            string    `json:"id"`
+	Scope         string    `json:"scope"`
+	ModelIDs      []string  `json:"model_ids,omitempty"`
+	ModelPrefixes []string  `json:"model_prefixes,omitempty"`
+	UsedPercent   *float64  `json:"used_percent,omitempty"`
+	ResetsAt      time.Time `json:"resets_at"`
 }
 
 type Snapshot struct {
@@ -53,7 +55,7 @@ func (s Snapshot) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, w := range s.Windows {
-		if w.ID == "" || seen[w.ID] || (w.Scope != "harness" && w.Scope != "models") || (w.Scope == "models" && len(w.ModelIDs) == 0) || (w.Scope == "harness" && len(w.ModelIDs) > 0) {
+		if w.ID == "" || seen[w.ID] || (w.Scope != "harness" && w.Scope != "models") || (w.Scope == "models" && len(w.ModelIDs) == 0 && len(w.ModelPrefixes) == 0) || (w.Scope == "harness" && (len(w.ModelIDs) > 0 || len(w.ModelPrefixes) > 0)) {
 			return errors.New("quota windows require unique IDs and explicit harness or model coverage")
 		}
 		seen[w.ID] = true
@@ -98,6 +100,8 @@ func SourceName(source string) string {
 
 // Evaluate intersects all applicable windows. A shared exhausted window
 // blocks every covered model, without inventing a balance per model.
+// When model is empty and the snapshot has only model-scoped windows, all
+// windows are evaluated so harness-level status checks do not report unknown.
 func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 	if s.Harness != harness || s.Validate() != nil || s.ObservedAt.After(now) {
 		return Unknown
@@ -105,9 +109,10 @@ func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 	if !now.Before(s.ExpiresAt) {
 		return Stale
 	}
+	includeAllModels := model == "" && !s.hasHarnessScope()
 	matched, unknown, stale, exhausted := false, false, false, false
 	for _, w := range s.Windows {
-		if !w.covers(model) {
+		if !includeAllModels && !w.covers(model) {
 			continue
 		}
 		matched = true
@@ -139,12 +144,31 @@ func (s Snapshot) Evaluate(harness, model string, now time.Time) Status {
 	return Available
 }
 
+func (s Snapshot) hasHarnessScope() bool {
+	for _, w := range s.Windows {
+		if w.Scope == "harness" {
+			return true
+		}
+	}
+	return false
+}
+
 func (w Window) covers(model string) bool {
 	if w.Scope == "harness" {
 		return true
 	}
 	for _, id := range w.ModelIDs {
 		if id != "" && id == model {
+			return true
+		}
+	}
+	if model == "" {
+		return false
+	}
+	lower := strings.ToLower(model)
+	for _, p := range w.ModelPrefixes {
+		stem := strings.TrimSuffix(strings.ToLower(p), "-")
+		if stem != "" && (lower == stem || strings.HasPrefix(lower, stem+"-")) {
 			return true
 		}
 	}

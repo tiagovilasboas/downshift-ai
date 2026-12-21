@@ -120,4 +120,4 @@ MCP server is absent.
 
 ## Worker patterns
 
-Four shipped playbooks describe how to spread one task over cheaper workers: `scout-then-build`, `cascade`, `audit-at-scale` and `best-of-n`. Each states its tier, effort, when to use it, when not to, and what it saves in tokens. List them with `downshift playbook list`; edit them like any other playbook.
+Five shipped playbooks describe how to spread one task over cheaper workers: `scout-then-build`, `cascade`, `audit-at-scale`, `best-of-n` and `review-loop` (implementer, executable gate, fresh-context reviewer, at most 3 rounds). Each states its tier, effort, when to use it, when not to, and what it saves in tokens. List them with `downshift playbook list`; edit them like any other playbook.

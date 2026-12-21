@@ -22,6 +22,41 @@ func TestSweepStaleAndGone(t *testing.T) {
 	}
 }
 
+func TestStoppedAgentNotCountedActive(t *testing.T) {
+	stoppedRunning := agent(Running, 10*time.Second)
+	stoppedRunning.Ended = now.Add(-10 * time.Second)
+	stoppedStale := agent(Stale, 200*time.Second)
+	stoppedStale.Ended = now.Add(-10 * time.Second)
+	stoppedDone := agent(Completed, 10*time.Second)
+	stoppedDone.Ended = now.Add(-10 * time.Second)
+	active := agent(Running, 10*time.Second)
+
+	swept := Sweep([]Agent{stoppedRunning, stoppedStale, stoppedDone, active}, now)
+	if swept[0].live || swept[1].live || swept[2].live {
+		t.Errorf("ended agents should not be live: %+v", swept[:3])
+	}
+	if !swept[3].live {
+		t.Errorf("active running agent without Ended should be live: %+v", swept[3])
+	}
+	c := countOf(swept)
+	if c.Active != 1 || c.Total != 4 || c.Stale != 0 {
+		t.Errorf("counts = %+v, want Active=1 Total=4 Stale=0", c)
+	}
+}
+
+// A running agent silent past StaleAfter (no end seen) is stale: it keeps its
+// live row until GoneAfter but is never counted active, as in the mod.
+func TestSilentAgentIsStaleNotActive(t *testing.T) {
+	swept := Sweep([]Agent{agent(Running, 200*time.Second), agent(Running, 10*time.Second)}, now)
+	if !swept[0].live || swept[0].Status != Stale {
+		t.Fatalf("silent agent = %s live=%v, want stale and live", swept[0].Status, swept[0].live)
+	}
+	c := countOf(swept)
+	if c.Active != 1 || c.Stale != 1 || c.Total != 2 {
+		t.Errorf("counts = %+v, want Active=1 Stale=1 Total=2", c)
+	}
+}
+
 func TestRowsLiveAndFailedFirstCapped(t *testing.T) {
 	list := []Agent{agent(Completed, 0)}
 	list[0].Role = "old"
@@ -153,5 +188,48 @@ func TestRootAndTree(t *testing.T) {
 	}
 	if strings.Join(got, "|") != "◐ rodando · 30s|✓ feito · 25s" || a.Rows[1].Depth != 2 {
 		t.Errorf("rows = %v", got)
+	}
+}
+
+func TestSweepIgnoresFutureEnded(t *testing.T) {
+	activeFuture := agent(Running, 10*time.Second)
+	activeFuture.Ended = now.Add(time.Minute)
+	silentFuture := agent(Running, 200*time.Second)
+	silentFuture.Ended = now.Add(time.Minute)
+
+	swept := Sweep([]Agent{activeFuture, silentFuture}, now)
+	if swept[0].Status != Running || !swept[0].live {
+		t.Errorf("running agent with future Ended = %s live=%v, want running live=true", swept[0].Status, swept[0].live)
+	}
+	if swept[1].Status != Stale || !swept[1].live {
+		t.Errorf("silent agent with future Ended = %s live=%v, want stale live=true", swept[1].Status, swept[1].live)
+	}
+}
+
+func TestStoppedAgentZeroEndedDoesNotTick(t *testing.T) {
+	done := Agent{Role: "worker", Status: Completed, Started: now.Add(-5 * time.Minute), Touched: now}
+	failed := Agent{Role: "worker", Status: Failed, Started: now.Add(-3 * time.Minute), Touched: now}
+
+	v1 := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+	v2 := Build(Input{Snap: snap(t, ""), Now: now.Add(10 * time.Minute), Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+
+	for i, want := range []string{"done · 0s", "failed · 0s"} {
+		if got := v1.Agents.All[i].Right; got != want {
+			t.Errorf("v1 agent %d Right = %q, want %q", i, got, want)
+		}
+		if got := v2.Agents.All[i].Right; got != want {
+			t.Errorf("v2 agent %d Right = %q, want %q", i, got, want)
+		}
+	}
+}
+
+func TestStoppedAgentFutureEndedIgnored(t *testing.T) {
+	done := Agent{Role: "worker", Status: Completed, Started: now.Add(-5 * time.Minute), Ended: now.Add(time.Hour), Touched: now}
+	failed := Agent{Role: "worker", Status: Failed, Started: now.Add(-3 * time.Minute), Ended: now.Add(time.Hour), Touched: now}
+	v := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+	for i, want := range []string{"done · 0s", "failed · 0s"} {
+		if got := v.Agents.All[i].Right; got != want {
+			t.Errorf("agent %d Right = %q, want %q", i, got, want)
+		}
 	}
 }
