@@ -3,11 +3,7 @@
 
 package compressor
 
-import (
-	"bytes"
-	"fmt"
-	"strings"
-)
+import "bytes"
 
 // Delimited tables: rows of `a|b|c` or tab-separated cells printed by a script,
 // a query or `gh`. Each row is a record the agent asked for, so a cut in the
@@ -26,15 +22,31 @@ const (
 // the same delimiter, or more when a free-text cell holds it too. A CI log, whose
 // job and step columns are tabs before a timestamp, is a log, not a table.
 func IsDelimitedTable(text []byte) bool {
-	for _, delim := range []byte{'|', '\t'} {
-		if delimitedRows(text, delim) {
-			return true
-		}
-	}
-	return false
+	_, mode := tableShape(text)
+	return mode > 0
 }
 
-func delimitedRows(text []byte, delim byte) bool {
+// tableShape returns the delimiter of the table text holds and the fewest
+// delimiters a row has (mode); mode 0 means text is not a table.
+func tableShape(text []byte) (byte, int) {
+	for _, delim := range []byte{'|', '\t'} {
+		if mode := delimitedRows(text, delim); mode > 0 {
+			return delim, mode
+		}
+	}
+	return 0, 0
+}
+
+// tableCells is the part of a trimmed, non-blank line whose delimiters count.
+func tableCells(line []byte, delim byte) []byte {
+	line = line[:min(len(line), tableMaxLineRead)]
+	if delim == '\t' {
+		line = trimIndent(line)
+	}
+	return line
+}
+
+func delimitedRows(text []byte, delim byte) int {
 	counts := map[int]int{}
 	lines, logs := 0, 0
 	for line := range bytes.Lines(text) {
@@ -43,19 +55,16 @@ func delimitedRows(text []byte, delim byte) bool {
 			continue
 		}
 		lines++
-		line = line[:min(len(line), tableMaxLineRead)]
-		if delim == '\t' {
-			line = trimIndent(line)
-			if isCILogLine(line) {
-				logs++
-			}
+		line = tableCells(line, delim)
+		if delim == '\t' && isCILogLine(line) {
+			logs++
 		}
 		if n := bytes.Count(line, []byte{delim}); n >= tableMinDelims {
 			counts[n]++
 		}
 	}
 	if lines < tableMinRows || logs*2 > lines {
-		return false
+		return 0
 	}
 	mode := 0
 	for n, c := range counts {
@@ -69,7 +78,10 @@ func delimitedRows(text []byte, delim byte) bool {
 			rows += c
 		}
 	}
-	return mode > 0 && rows*100 >= lines*tableRowPct
+	if mode == 0 || rows*100 < lines*tableRowPct {
+		return 0
+	}
+	return mode
 }
 
 // trimIndent drops the line number of a numbered file read and the code
@@ -90,21 +102,4 @@ func isCILogLine(line []byte) bool {
 	}
 	c := bytes.TrimPrefix(cells[2], []byte("\ufeff"))
 	return len(c) > 10 && c[4] == '-' && c[7] == '-' && c[10] == 'T'
-}
-
-// CutDelimitedTable is the only cut a delimited table gets: nothing up to
-// tableWholeBytes (false), and past it the first rows with a count of the rest,
-// never a gap between two shown rows. The caller must have the raw text stored.
-func CutDelimitedTable(text []byte) ([]byte, bool) {
-	if len(text) <= tableWholeBytes {
-		return text, false
-	}
-	end := bytes.LastIndexByte(text[:tableHeadBytes], '\n') + 1
-	if end == 0 {
-		return text, false // one row over the budget: no whole row to show
-	}
-	var b strings.Builder
-	b.Write(text[:end])
-	fmt.Fprintf(&b, "… %d more lines of this table (downshift retrieve)\n", bytes.Count(bytes.TrimSuffix(text[end:], []byte("\n")), []byte("\n"))+1)
-	return []byte(b.String()), true
 }

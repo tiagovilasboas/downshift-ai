@@ -4,12 +4,7 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
-	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -51,12 +46,15 @@ func activeHarnesses(env doctorEnv, events []telemetry.Event) map[string]bool {
 	return active
 }
 
+// markActiveExecHarnesses scans exec-events.jsonl back to the start of the
+// window (bounded by execwrap.MaxEventsScanBytes), not a fixed tail: a busy
+// harness fills a few MiB in days and would hide one used weeks ago.
 func markActiveExecHarnesses(active map[string]bool, now time.Time) {
 	path, err := execwrap.EventsPath()
 	if err != nil {
 		return
 	}
-	for _, ev := range readExecEventsTail(path, telemetry.DefaultTailBytes) {
+	for _, ev := range execwrap.ReadEventsSince(path, now.Add(-inactiveHarnessWindow), 0) {
 		if ev.Harness == "" || ev.Harness == execwrap.EntryDirect || ev.Harness == execwrap.HarnessUnknown {
 			continue
 		}
@@ -66,44 +64,6 @@ func markActiveExecHarnesses(active map[string]bool, now time.Time) {
 		}
 		active[ev.Harness] = true
 	}
-}
-
-func readExecEventsTail(path string, maxBytes int64) []execwrap.Event {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	fi, err := f.Stat()
-	if err != nil {
-		return nil
-	}
-	var r io.Reader = f
-	if size := fi.Size(); maxBytes > 0 && size > maxBytes {
-		buf := make([]byte, maxBytes)
-		if _, err := f.ReadAt(buf, size-maxBytes); err != nil && err != io.EOF {
-			return nil
-		}
-		i := bytes.IndexByte(buf, '\n')
-		if i < 0 {
-			return nil
-		}
-		r = bytes.NewReader(buf[i+1:])
-	}
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 0, 64<<10), execwrap.MaxLogLine)
-	var out []execwrap.Event
-	for sc.Scan() {
-		line := bytes.TrimSpace(sc.Bytes())
-		if len(line) == 0 {
-			continue
-		}
-		var ev execwrap.Event
-		if json.Unmarshal(line, &ev) == nil {
-			out = append(out, ev)
-		}
-	}
-	return out
 }
 
 // checkLastEvent reports when the hook last logged and what it decided, so a

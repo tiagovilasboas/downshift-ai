@@ -4,17 +4,35 @@
 package quota
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
+	"github.com/tiagovilasboas/downshift-ai/internal/discovery"
 )
+
+// agyCatalogEntries supplies the catalog rows a usage group is mapped onto.
+// Tests replace it; production reads the effective catalog.
+var agyCatalogEntries = func() []catalog.Entry { return catalog.Load().Entries() }
+
+// agyFirstPartyProvider is the catalog provider of Antigravity's own models.
+// The "3p" (third-party) usage group covers every other provider's rows.
+const agyFirstPartyProvider = "google"
+
+type agyBucket struct {
+	id        string
+	used      float64
+	resetUnix int64
+	models    []string // nil: the group maps to no catalog row, so the pool covers the harness
+}
 
 func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 	s.Harness = "antigravity"
-	payload, err := extractUsageJSON(stripANSI(data))
+	payload, err := discovery.AntigravityJSON(data)
 	if err != nil {
 		return s, fmt.Errorf("antigravity usage: %w", err)
 	}
@@ -41,15 +59,12 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 	if env.Status != "SUCCESS" || env.Command.Name != "usage" {
 		return s, errors.New("antigravity usage: invalid usage envelope")
 	}
-	type parsedBucket struct {
-		id        string
-		used      float64
-		resetUnix int64
-	}
-	var parsed []parsedBucket
+	entries := agyCatalogEntries()
+	var parsed []agyBucket
 	hasReset := false
 	seen := map[string]bool{}
 	for _, g := range env.Command.Data.Groups {
+		models := agyGroupModels(g.Name, s.Harness, entries)
 		for _, b := range g.Buckets {
 			if b.ID == "" || seen[b.ID] {
 				return s, errors.New("antigravity usage: empty or duplicate bucket id")
@@ -72,64 +87,74 @@ func parseAntigravityUsage(s Snapshot, data []byte) (Snapshot, error) {
 				resetUnix = t.UTC().Unix()
 				hasReset = true
 			}
-			parsed = append(parsed, parsedBucket{id: b.ID, used: used, resetUnix: resetUnix})
+			parsed = append(parsed, agyBucket{id: b.ID, used: used, resetUnix: resetUnix, models: models})
 		}
 	}
 	if len(parsed) == 0 {
 		return s, errors.New("antigravity usage: no quota buckets")
 	}
 	for _, b := range parsed {
-		// An untouched 0%-used rolling window carries no reset timer yet; skip it
-		// when active windows exist so Evaluate returns Available/Exhausted instead
-		// of Unknown. Used buckets without reset_time stay fail-closed.
-		if hasReset && b.resetUnix == 0 && b.used == 0 {
-			continue
+		if w, keep := agyWindow(b, hasReset, s.ExpiresAt); keep {
+			s.Windows = append(s.Windows, w)
 		}
-		used := b.used
-		s.Windows = append(s.Windows, window(b.id, "harness", nil, &used, b.resetUnix))
 	}
 	return s, s.Validate()
 }
 
-func extractUsageJSON(data []byte) ([]byte, error) {
-	offset := 0
-	for offset < len(data) {
-		nl := bytes.IndexByte(data[offset:], '\n')
-		var line []byte
-		if nl == -1 {
-			line = data[offset:]
-		} else {
-			line = data[offset : offset+nl]
+// agyWindow turns one bucket into a quota window. Each pool is scoped to the
+// catalog models its group covers, so an exhausted Claude pool never holds a
+// Gemini model; a group that maps to no row keeps harness scope (fail-safe).
+//
+// An untouched 0%-used rolling window carries no reset timer yet. When other
+// windows are active it is not evidence of a limit: a harness-scoped one is
+// skipped (as before), and a model-scoped one is kept at 0% for the snapshot's
+// own lifetime so its models read Available instead of uncovered/Unknown.
+// A used bucket without reset_time stays fail-closed (Unknown).
+func agyWindow(b agyBucket, hasReset bool, expires time.Time) (Window, bool) {
+	used := b.used
+	untouched := hasReset && b.resetUnix == 0 && b.used == 0
+	if b.models == nil {
+		if untouched {
+			return Window{}, false
 		}
-		if bytes.HasPrefix(bytes.TrimSpace(line), []byte("{")) {
-			idx := bytes.IndexByte(line, '{')
-			return data[offset+idx:], nil
-		}
-		if nl == -1 {
-			break
-		}
-		offset += nl + 1
+		return window(b.id, "harness", nil, &used, b.resetUnix), true
 	}
-	return nil, errors.New("missing JSON object payload")
+	w := window(b.id, "models", b.models, &used, b.resetUnix)
+	if untouched {
+		w.ResetsAt = expires
+	}
+	return w, true
 }
 
-func stripANSI(b []byte) []byte {
-	if bytes.IndexByte(b, '\x1b') < 0 {
-		return b
+// agyGroupModels returns the catalog ids and aliases of the harness rows a
+// usage group covers: rows whose id or family starts with the group name
+// ("Gemini", "Claude"), or every non-first-party row for "3p". It returns nil
+// when nothing matches, which keeps the pool harness-wide.
+func agyGroupModels(group, harness string, entries []catalog.Entry) []string {
+	name := strings.ToLower(strings.TrimSpace(group))
+	if name == "" {
+		return nil
 	}
-	out := make([]byte, 0, len(b))
-	for i := 0; i < len(b); i++ {
-		if b[i] == '\x1b' && i+1 < len(b) && b[i+1] == '[' {
-			j := i + 2
-			for j < len(b) && b[j] >= 0x20 && b[j] <= 0x3f {
-				j++
-			}
-			if j < len(b) && b[j] >= '@' && b[j] <= '~' {
-				i = j
-				continue
-			}
+	thirdParty := name == "3p" || name == "third-party" || name == "third party"
+	var ids []string
+	for _, e := range entries {
+		if e.Harness != harness || e.ID == "" {
+			continue
 		}
-		out = append(out, b[i])
+		hit := e.Provider != agyFirstPartyProvider
+		if !thirdParty {
+			hit = agyNamePrefix(e.ID, name) || agyNamePrefix(e.Family, name)
+		}
+		if hit {
+			ids = append(ids, e.ID)
+			ids = append(ids, e.Aliases...)
+		}
 	}
-	return out
+	return ids
+}
+
+// agyNamePrefix reports whether s is name or starts with name followed by "-".
+func agyNamePrefix(s, name string) bool {
+	s = strings.ToLower(s)
+	return s == name || strings.HasPrefix(s, name+"-")
 }

@@ -65,7 +65,7 @@ downshift panel
 ```
 
 `--bar` shows the band only, `--all` lists every agent, `--details` expands,
-`--summary` prints once and `--session ID` pins a conversation.
+`--once` prints once and exits, and `--session ID` pins a conversation.
 
 ## Data handling
 

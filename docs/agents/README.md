@@ -120,12 +120,6 @@ downshift shift leadership  # architect, platform, ai
 downshift shift coder       # single agent
 ```
 
-### List available agents (the grid)
-
-```bash
-downshift agents list       # show all agents with domains and tiers
-```
-
 ### Explicit task (optional)
 
 When you want to pass the task directly instead of reading context:

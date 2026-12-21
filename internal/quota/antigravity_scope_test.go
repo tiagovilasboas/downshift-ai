@@ -1,0 +1,107 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package quota
+
+import (
+	"testing"
+	"time"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
+	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+)
+
+// agyGroup builds one usage group; reset "" means the bucket has no reset_time.
+func agyGroup(name, bucket, remaining, reset string) string {
+	r := ""
+	if reset != "" {
+		r = `,"reset_time":"` + reset + `"`
+	}
+	return `{"name":"` + name + `","buckets":[{"id":"` + bucket + `","remaining_fraction":` + remaining + r + `}]}`
+}
+
+func agyUsage(groups ...string) []byte {
+	out := `{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[`
+	for i, g := range groups {
+		if i > 0 {
+			out += ","
+		}
+		out += g
+	}
+	return []byte(out + `]}}}`)
+}
+
+func stubAgyCatalog(t *testing.T) {
+	t.Helper()
+	prev := agyCatalogEntries
+	t.Cleanup(func() { agyCatalogEntries = prev })
+	agyCatalogEntries = func() []catalog.Entry {
+		return []catalog.Entry{
+			{ID: "g-small", Family: "gemini-lite", Provider: "google", Harness: "antigravity"},
+			{ID: "g-pro", Aliases: []string{"g-pro-alias"}, Family: "gemini-premium", Provider: "google", Harness: "antigravity"},
+			{ID: "c-mid", Family: "claude-sonnet", Provider: "anthropic", Harness: "antigravity"},
+			{ID: "foreign", Family: "gemini-x", Provider: "google", Harness: "gemini-cli"},
+		}
+	}
+}
+
+// TestAntigravityPoolScopes: each usage pool holds only the models it covers.
+// Before the fix every bucket had harness scope, so one exhausted Claude pool
+// held every Gemini model too.
+func TestAntigravityPoolScopes(t *testing.T) {
+	stubAgyCatalog(t)
+	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	const reset = "2026-12-15T16:00:00Z"
+	gemini := agyGroup("Gemini", "gemini-5h", "0.7", reset)
+	cases := []struct {
+		name  string
+		raw   []byte
+		model string
+		want  Status
+	}{
+		{"claude exhausted, gemini free", agyUsage(gemini, agyGroup("Claude", "claude-5h", "0", reset)), "g-small", Available},
+		{"claude exhausted, gemini alias free", agyUsage(gemini, agyGroup("Claude", "claude-5h", "0", reset)), "g-pro-alias", Available},
+		{"claude exhausted holds claude", agyUsage(gemini, agyGroup("Claude", "claude-5h", "0", reset)), "c-mid", Exhausted},
+		{"3p exhausted, gemini free", agyUsage(gemini, agyGroup("3p", "3p-5h", "0", reset)), "g-pro", Available},
+		{"3p exhausted holds claude", agyUsage(gemini, agyGroup("3p", "3p-5h", "0", reset)), "c-mid", Exhausted},
+		{"claude used without reset holds only claude", agyUsage(gemini, agyGroup("Claude", "claude-5h", "0.5", "")), "c-mid", Unknown},
+		{"claude used without reset, gemini free", agyUsage(gemini, agyGroup("Claude", "claude-5h", "0.5", "")), "g-small", Available},
+		{"untouched claude pool is available", agyUsage(gemini, agyGroup("Claude", "claude-5h", "1", "")), "c-mid", Available},
+		{"unmapped pool exhausted holds the harness", agyUsage(gemini, agyGroup("Mystery", "m-5h", "0", reset)), "g-small", Exhausted},
+		{"other harness row not covered", agyUsage(gemini), "foreign", Unknown},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s, err := ParseNative("antigravity-usage", tc.raw, now, 5*time.Minute)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := s.Evaluate("antigravity", tc.model, now); got != tc.want {
+				t.Fatalf("Evaluate(%q) = %q, want %q; windows %+v", tc.model, got, tc.want, s.Windows)
+			}
+		})
+	}
+}
+
+// TestAntigravityPoolScopesRealCatalog runs the mapping on the embedded
+// catalog rows: a Claude pool at 100% must not hold the Gemini models.
+func TestAntigravityPoolScopesRealCatalog(t *testing.T) {
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	const reset = "2026-12-15T16:00:00Z"
+	raw := agyUsage(agyGroup("Gemini", "gemini-5h", "0.6", reset), agyGroup("Claude", "claude-5h", "0", reset))
+	s, err := ParseNative("antigravity-usage", raw, now, 5*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []string{"flash_lite", "flash", "pro", "gemini-4-neon", "gemini-4-hydrogen"} {
+		if got := s.Evaluate("antigravity", m, now); got != Available {
+			t.Errorf("Gemini model %q = %q, want %q", m, got, Available)
+		}
+	}
+	for _, m := range []string{"claude-sonnet-5-5", "claude-opus-5-5"} {
+		if got := s.Evaluate("antigravity", m, now); got != Exhausted {
+			t.Errorf("Claude model %q = %q, want %q", m, got, Exhausted)
+		}
+	}
+}
