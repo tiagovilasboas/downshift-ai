@@ -10,6 +10,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -71,10 +72,23 @@ func sessionStartFields(in io.Reader) (session, source string) {
 // context for harness (bytes and the hashed session only). A harness whose
 // payload carries no session id leaves the row's session empty.
 func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
+	// Only a harness that gets the capsule needs the payload before answering;
+	// every other one is answered first, so a stdin left open costs nothing.
+	caps, _ := core.CapsFor(harness)
+	text := sessionStartContext
+	var session, source string
+	if caps.CapsuleAfterCompaction() {
+		session, source = sessionStartFields(in)
+		// After a compaction, the session's stored outputs are listed again
+		// (session_capsule.go); the row's size counts them as added context.
+		if c := compactionCapsule(harness, session, source, time.Now()); c != "" {
+			text += "\n\n" + c
+		}
+	}
 	payload := map[string]any{
 		"hookSpecificOutput": map[string]string{
 			"hookEventName":     "SessionStart",
-			"additionalContext": sessionStartContext,
+			"additionalContext": text,
 		},
 	}
 	b, err := json.Marshal(payload)
@@ -82,8 +96,10 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 		return 0
 	}
 	_, _ = fmt.Fprintln(out, string(b))
-	session, source := sessionStartFields(in)
-	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, session, len(sessionStartContext))
+	if !caps.CapsuleAfterCompaction() {
+		session, source = sessionStartFields(in)
+	}
+	_ = appendAddedRow(execwrap.EntryAddedSessionStart, harness, session, len(text))
 	// After /clear or a compaction the harness rebuilt the context, so the
 	// fixed context is charged again for that rebuild (steering_reload.go); it
 	// also claims the session's marker, so the call below adds nothing more.

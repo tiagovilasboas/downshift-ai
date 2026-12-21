@@ -78,7 +78,7 @@ func TestEnvVarsMatchSource(t *testing.T) {
 // feature in development and maintainer tools. A daily command must never be
 // marked, or the default help would drop it.
 func TestExperimentalSetIsDeliberate(t *testing.T) {
-	want := []string{"context", "context compress", "context enable", "discover", "eval-outcome", "gateway", "learning", "loop", "probe"}
+	want := []string{"capsule", "context", "context compress", "context enable", "context-budget", "discover", "eval", "eval-outcome", "gateway", "learning", "loop", "probe"}
 	if got := ExperimentalNames(); !slices.Equal(got, want) {
 		t.Errorf("ExperimentalNames() = %v, want %v; change this list only with the owner's decision", got, want)
 	}

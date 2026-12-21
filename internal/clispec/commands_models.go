@@ -24,5 +24,8 @@ var modelCommands = []Command{
 	{Name: "context enable", Summary: "Enable the native compactor, or record a companion provider", Flags: f("--exec", "--no-exec"), Experimental: true},
 	{Name: "context compress", Summary: "Compress tool output read from stdin (experimental)", Flags: f("--exit", "--observe", "--safe", "--off"), Experimental: true},
 	{Name: "dci", Summary: "Removed: code intelligence is gone"},
+	{Name: "eval", Summary: "Deterministic eval: your agent command in a throwaway worktree, judged by the task check", Flags: f("--tasks", "--config", "--out", "--repeats"), Experimental: true},
+	{Name: "context-budget", Summary: "Fixed context each session loads (instructions, rules, skill, agent and command listings), est. tokens vs budget", Flags: f("--harness", "--project", "--json"), Experimental: true},
+	{Name: "capsule", Summary: "List this session's stored CCR outputs (id, program, size, exit, age) to read back after a compaction", Flags: f("--session"), Experimental: true},
 	{Name: "eval-outcome", Summary: "Outcome eval: executable checks, small vs frontier pass rate", Flags: f("--verify", "--record", "--tier", "--model", "--solver", "--report", "--write", "--check", "--tasks", "--runs"), Experimental: true},
 }

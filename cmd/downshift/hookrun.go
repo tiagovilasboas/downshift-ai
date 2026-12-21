@@ -177,6 +177,9 @@ func runHookAdapter[E any](
 		wire.failOpen(wireFailOpenNoRoute, correlationID)
 		responded = true
 	} else {
+		if decision.Harness != "" { // a spawn: the large-context note (context_peak_note.go)
+			out = withContextPeakNote(harness, sessionHash, ev, out)
+		}
 		code, err := wire.emit(out, correlationID)
 		if err != nil {
 			return fail("OUTPUT_ENCODE_ERROR")

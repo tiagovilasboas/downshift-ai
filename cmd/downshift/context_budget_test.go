@@ -1,0 +1,92 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/contextbudget"
+)
+
+func contextBudgetHome(t *testing.T) (home, project string) {
+	t.Helper()
+	home, project = t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	files := map[string]string{
+		filepath.Join(home, ".claude", "CLAUDE.md"):                  "global rules\n@extra.md\n",
+		filepath.Join(home, ".claude", "extra.md"):                   strings.Repeat("imported text ", 2000),
+		filepath.Join(home, ".claude", "skills", "s1", "SKILL.md"):   "---\nname: s1\ndescription: first skill\n---\nbody never counted",
+		filepath.Join(project, "CLAUDE.md"):                          "project rules",
+		filepath.Join(project, ".claude", "rules", "always.md"):      "always on",
+		filepath.Join(project, ".claude", "agents", "reviewer.md"):   "---\ndescription: reviews code\n---\n",
+		filepath.Join(project, ".claude", "commands", "ship.md"):     "---\ndescription: ships it\n---\n",
+		filepath.Join(project, ".claude", "rules", "scoped.md"):      "---\npaths: src/**\n---\nscoped",
+		filepath.Join(home, ".codex", "AGENTS.md"):                   "codex rules",
+		filepath.Join(home, ".config", "opencode", "unrelated.json"): "{}",
+	}
+	for path, body := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return home, project
+}
+
+func TestRunContextBudgetJSON(t *testing.T) {
+	_, project := contextBudgetHome(t)
+	var out, errOut bytes.Buffer
+	if code := runContextBudget([]string{"--harness=claude-code", "--project=" + project, "--json"}, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	var doc struct {
+		Reports []contextbudget.Report `json:"reports"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &doc); err != nil || len(doc.Reports) != 1 {
+		t.Fatalf("json = %v, %s", err, out.String())
+	}
+	counts := map[contextbudget.Category]int{}
+	for _, c := range doc.Reports[0].Categories {
+		counts[c.Category] = c.Count
+	}
+	want := map[contextbudget.Category]int{"instructions": 3, "rules": 1, "skills": 1, "agents": 1, "commands": 1}
+	for c, n := range want {
+		if counts[c] != n {
+			t.Fatalf("%s = %d, want %d (all: %v)", c, counts[c], n, counts)
+		}
+	}
+	if strings.Contains(out.String(), "imported text") || strings.Contains(out.String(), "body never counted") {
+		t.Fatal("file contents leaked into the report")
+	}
+}
+
+func TestRunContextBudgetTextFlagsOverBudget(t *testing.T) {
+	_, project := contextBudgetHome(t)
+	var out, errOut bytes.Buffer
+	if code := runContextBudget([]string{"--harness", "claude-code", "--project", project}, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	text := out.String()
+	for _, want := range []string{"est. tokens", "OVER", "~/.claude/extra.md", "Total:", "1 of 5 categories over budget"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("output lacks %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestRunContextBudgetUnknownHarness(t *testing.T) {
+	contextBudgetHome(t)
+	var out, errOut bytes.Buffer
+	if code := runContextBudget([]string{"--harness=nope"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "known:") {
+		t.Fatalf("exit %d, stderr %q", code, errOut.String())
+	}
+}

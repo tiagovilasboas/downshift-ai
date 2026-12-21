@@ -17,6 +17,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
+	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -131,7 +132,8 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time) agentpanel.Vi
 	hash := telemetry.HashSessionID(conv)
 	snap, reason := panelSnapshot(hash, sp)
 	return agentpanel.Build(agentpanel.Input{
-		Harness: f.harness, Session: hash, Snap: snap, Reason: reason,
+		ContextThreshold: contextpeak.Threshold(),
+		Harness:          f.harness, Session: hash, Snap: snap, Reason: reason,
 		Roster: roster, Now: now, Lang: sp.Lang, Columns: terminalColumns(),
 	})
 }
