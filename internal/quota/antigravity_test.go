@@ -25,14 +25,14 @@ func TestParseAntigravityUsageAndHeadroomReadings(t *testing.T) {
 	if s.Harness != "antigravity" || s.Source != "antigravity-usage" {
 		t.Fatalf("metadata = (%q, %q), want (antigravity, antigravity-usage)", s.Harness, s.Source)
 	}
-	if len(s.Windows) != 3 {
-		t.Fatalf("windows = %d, want 3", len(s.Windows))
+	if len(s.Windows) != 2 {
+		t.Fatalf("windows = %d, want 2 (untouched 0%% bucket without reset_time skipped)", len(s.Windows))
 	}
 	if s.Windows[0].ID != "gemini-5h" || s.Windows[0].Scope != "harness" || math.Abs(*s.Windows[0].UsedPercent-85.0) > 1e-9 {
 		t.Fatalf("window[0] = %+v", s.Windows[0])
 	}
-	if s.Windows[2].ID != "claude-5h" || *s.Windows[2].UsedPercent != 0 || math.Signbit(*s.Windows[2].UsedPercent) || !s.Windows[2].ResetsAt.IsZero() {
-		t.Fatalf("window[2] = %+v, want 0 without -0 and zero ResetsAt", s.Windows[2])
+	if got := s.Evaluate("antigravity", "", now); got != Available {
+		t.Fatalf("Evaluate() = %q, want %q", got, Available)
 	}
 
 	readings := Readings(s, 5*time.Minute)
@@ -43,6 +43,20 @@ func TestParseAntigravityUsageAndHeadroomReadings(t *testing.T) {
 	want := []headroom.Verdict{{Harness: "antigravity", Strain: headroom.StrainCritical, Window: contract.WindowShort, UsedPct: 85}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Assess() = %+v, want %+v", got, want)
+	}
+
+	// A partially used bucket without reset_time stays kept and fail-closed Unknown.
+	usedNoReset := `{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"name":"Gemini","buckets":[{"id":"gemini-5h","remaining_fraction":0.5,"reset_time":"2026-12-15T16:00:00Z"}]},{"name":"Claude","buckets":[{"id":"3p-5h","remaining_fraction":0.8}]}]}}}`
+	sUsed, err := ParseNative("antigravity-usage", []byte(usedNoReset), now, 5*time.Minute)
+	if err != nil || len(sUsed.Windows) != 2 || sUsed.Evaluate("antigravity", "", now) != Unknown {
+		t.Fatalf("used bucket without reset_time: snap=%+v err=%v status=%v, want 2 windows and Unknown", sUsed, err, sUsed.Evaluate("antigravity", "", now))
+	}
+
+	// When no bucket has reset_time, keep all buckets and stay Unknown.
+	allNoReset := `{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"name":"Claude","buckets":[{"id":"3p-5h","remaining_fraction":1.0}]}]}}}`
+	sNone, err := ParseNative("antigravity-usage", []byte(allNoReset), now, 5*time.Minute)
+	if err != nil || len(sNone.Windows) != 1 || *sNone.Windows[0].UsedPercent != 0 || math.Signbit(*sNone.Windows[0].UsedPercent) || sNone.Evaluate("antigravity", "", now) != Unknown {
+		t.Fatalf("all-no-reset parse: snap=%+v err=%v", sNone, err)
 	}
 
 	ansiRaw := "\x1b[2mFetching usage...\x1b[0m\n\x1b[32m" +

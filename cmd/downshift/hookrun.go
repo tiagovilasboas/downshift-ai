@@ -45,6 +45,7 @@ func runHookAdapter[E any](
 	// after the panic recovery below. Fail-open, never waits.
 	// Same rule for every harness: a stale model list starts a detached refresh.
 	defer maybeRefreshDiscovery(harness)
+	defer maybeRefreshQuota(harness)
 	// Every write to the harness goes through the tap, so the text that
 	// reaches the model can be measured once the answer is out (hook_wire_tap.go).
 	tap, endTap := beginWireTap()
