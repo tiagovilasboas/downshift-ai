@@ -89,7 +89,11 @@ func setupRun(o setup.Options) int {
 	if o.EnsureSessionModels == nil {
 		o.EnsureSessionModels = setupEnsureSessionModels
 	}
-	return setup.Run(o)
+	code := setup.Run(o)
+	if code == 0 && !o.Undo {
+		recommendCompanions(o)
+	}
+	return code
 }
 
 // reportStateMigration moves legacy state into the new state directory (setup

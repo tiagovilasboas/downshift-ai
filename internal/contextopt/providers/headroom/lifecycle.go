@@ -119,12 +119,13 @@ func (p *Provider) GetDiagnostics(ctx context.Context, targetDir string) (*conte
 		diag.Recommendations = append(diag.Recommendations, "recorded as active; wrap each harness yourself (`headroom wrap claude`, `headroom wrap codex`, ...). Downshift cannot tell whether a session runs through the proxy.")
 	}
 	diag.Recommendations = append(diag.Recommendations, PrivacyNote,
-		"Savings while Headroom is active are not routing savings alone; read `headroom savings` separately from `downshift stats`.")
+		"Savings while Headroom is active are not routing savings alone; read `headroom savings` (also shown apart in `downshift context status`) separately from `downshift stats`.")
 	return diag, nil
 }
 
-// GetMetrics stays unavailable: Headroom keeps its own counters
-// (`headroom savings`, `headroom dashboard`) and Downshift does not parse them.
+// GetMetrics stays unavailable: Headroom's own counters are a separate
+// figure (OwnSavings, shown apart by `downshift context status`), never
+// merged into Downshift's metrics.
 func (p *Provider) GetMetrics(ctx context.Context, projectDir string) (*contextopt.Metrics, error) {
 	return &contextopt.Metrics{
 		ProviderID:  ProviderID,
