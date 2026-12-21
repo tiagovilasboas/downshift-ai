@@ -1,7 +1,9 @@
 # Git hooks for Downshift, run by lefthook (pinned in go.mod as a tool).
 # Install once: make hooks. Skip one run: LEFTHOOK=0 before the git command.
 # The hooks and `make check` check only what a change touches; `make check-full` runs everything.
-#   pre-commit: format, then vet, staticcheck and tests of the staged Go packages.
+#   pre-commit: format, then vet and staticcheck of the staged Go packages (seconds;
+#               no tests: pre-push runs them once, through the same test cache
+#               as make check, so a commit and its push never test twice).
 #   pre-push:   make check (gofmt, vet host/windows/linux and tests of the packages
 #               changed since origin/main and their dependents, selected by
 #               scripts/ci-test-packages.sh like CI), then the mod's tests when
@@ -24,9 +26,6 @@ pre-commit:
     staticcheck:
       glob: "*.go"
       run: make -s staticcheck-staged
-    tests:
-      glob: "*.go"
-      run: make test-staged
     workflows:
       glob: ".github/workflows/*.{yml,yaml}"
       run: make -s lint-workflows-staged

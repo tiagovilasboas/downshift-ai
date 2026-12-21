@@ -7,25 +7,11 @@ package execwrap
 
 import (
 	"bytes"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 )
-
-// fakeBin writes an executable shell script named name into a fresh PATH
-// directory, so Run sees argv[0] == "go" or "git" without the real tools.
-func fakeBin(t *testing.T, name, script string) {
-	t.Helper()
-	dir := t.TempDir()
-	p := filepath.Join(dir, name)
-	if err := os.WriteFile(p, []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-}
 
 func run(t *testing.T, argv []string, compact bool) (Result, string, string) {
 	t.Helper()

@@ -161,7 +161,7 @@ func testPkgs(pkgs []string) (string, bool) {
 	if scale == "" {
 		scale = "4" // the hooks run while other worktrees load the machine
 	}
-	cmd.Env = append(os.Environ(), "DOWNSHIFT_TEST_TIMEOUT_SCALE="+scale)
+	cmd.Env = append(testEnv(os.Environ()), "DOWNSHIFT_TEST_TIMEOUT_SCALE="+scale)
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	err := cmd.Run()
