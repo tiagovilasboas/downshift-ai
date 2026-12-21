@@ -43,6 +43,8 @@ downshift setup --dry-run    # Preview changes
 downshift setup --undo       # Restore previous configuration
 ```
 
+After a run (not `--undo`), setup lists the optional companions whose binary is not on PATH: Headroom (with its install command and its privacy note: its beacon is on by default upstream, `HEADROOM_BEACON=off` or `DO_NOT_TRACK=1` turns it off) and Graphify (`uv tool install graphifyy`), skipped when `graphify` or `serena` is already on PATH. It is text only: setup never installs, wraps or configures them, with or without `--yes`.
+
 ### `downshift update`
 
 Install the latest release over this binary, then refresh every harness.
@@ -98,6 +100,8 @@ downshift doctor [flags]
 - `post-run replacement`: one row per harness, on whether it used the output the post-run hook offered. Over the latest 200 compacted `post_tool_use` rows it counts honored, not found, mismatch and unverified (see [post-run compaction](../design/post-run-compaction.md#honor-check)). Warns only when the harness has checked rows and none was honored; unverified rows (no kept id, no transcript reader, outside the transcript coverage) are never a failure. No such rows, no check
 - `token ratio`: how many bytes of tool output make one input token in your own sessions. It is measured on the newest session logs of 30 days (up to 100, in 3 s) of each harness with a readable log (Claude Code today): consecutive API turns of one chain where only tool results were added (no user text, attachment, image or compact boundary), each step adding at least 4096 bytes; the ratio is the median of bytes / tokens. Valid with at least 30 steps and a ratio within 1.5-6; else token estimates keep saved bytes / 4 and the row says so. The numbers (ratio, steps, source, date) are cached in `token-calibration.json` in the state directory and measured again after 7 days (after a day when it did not calibrate), or with `downshift stats --recalibrate`. The stats, report and session panel token figures divide saved bytes by this ratio and say which one they used. Hooks never measure. Information only, never a failure
 - `ledger writes`: appears only when an append to the exec ledger failed. The cut was delivered but no row counts it, so savings run low. Warns with the count and the time of the last failure, and a fix line. The count is kept as numbers only in `ledger-write-failures.json` in the state directory; delete the file to reset it. Hooks never fail on it.
+- `companion proxy`: when Headroom is recorded (`downshift context enable headroom`) and on PATH, one GET to `http://127.0.0.1:<port>/livez` (port from `HEADROOM_PORT`, else 8787; 750 ms cap, localhost only, no redirect followed). No answer or a non-2xx is a warn with the fix (start it with `headroom wrap <tool>` or `headroom proxy`, or set `HEADROOM_PORT`)
+- `code indexer`: ok either way; the first of `graphify` or `serena` found on PATH always prints. With neither, the row (optional, with `uv tool install graphifyy`) prints only with `--verbose`. Downshift never installs or configures one
 - `mcp servers`: appears only when a Downshift MCP server still in use was started by a binary older than the installed one. Each server writes a stamp at its first `tools/list` (`mcp-instructions/<harness>.<session>` in the state directory, the instructions byte count and, on a release build, its version); the spawn hook refreshes the stamp while its session is used. A stamp touched in the last 24 hours by an older or unversioned binary counts as a live older server (a dev build gives no verdict). Plain files, so it reads the same on every OS and scrapes no process table. Warns with the count and versions, fix: restart the harness sessions so their MCP servers run the new binary. Until then their results and fixed context are not logged and not subtracted.
 
 ---
@@ -780,6 +784,8 @@ only. `downshift doctor` reports the same list as the `available models` check.
 
 Context optimisation status, providers and compression (experimental). Subcommands: `status`, `providers`,
 `doctor`, `enable`, `disable`, `metrics`, `compress` and `benchmark`.
+
+With Headroom recorded and on PATH, `status` adds Headroom's own figure on a separate line, read from the JSON report of Headroom's `savings` command (its local ledger): tokens saved, tokens before and calls. It runs with `HEADROOM_BEACON=off` and `DO_NOT_TRACK=1` added to the environment, a 4 s cap and a 1 MiB output cap. It is Headroom's figure, never added to Downshift's totals, and tokens only (its cost fields are not read).
 
 ### `downshift context enable`
 

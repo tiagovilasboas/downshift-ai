@@ -39,6 +39,7 @@ func checkContext(rep *doctorReport, env doctorEnv) {
 	checkPostRunReplacementFromLog(rep)
 	checkCompanion(rep, env, optCfg)
 	checkAgentDesktop(rep, env)
+	checkGraphify(rep, env)
 	if env.Verbose {
 		if semantic.Enabled() {
 			rep.add(doctorCheck{ID: "semantic boost", Status: doctorOK, Detail: "in-process FNV hash embedder (on by default)"})
@@ -71,6 +72,7 @@ func checkCompanion(rep *doctorReport, env doctorEnv, optCfg contextopt.Config) 
 			rep.add(doctorCheck{ID: "companion", Status: doctorWarn, Detail: err.Error(), Fix: "run `" + id + " --version` by hand, then `downshift context doctor`"})
 		case recorded && installed:
 			rep.add(doctorCheck{ID: "companion", Status: doctorOK, Detail: label + " recorded; wrap each harness with its own command (Downshift cannot see whether a session is wrapped)"})
+			checkCompanionProxy(rep, env, c)
 		case recorded:
 			rep.add(doctorCheck{ID: "companion", Status: doctorWarn, Detail: id + " recorded but not on PATH", Fix: "downshift context disable " + id})
 		case installed:
