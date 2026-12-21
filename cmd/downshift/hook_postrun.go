@@ -38,7 +38,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 		return prev, commit
 	}
 	in, ok := port.ParseToolOutput(raw)
-	if !ok {
+	if !ok || !postRunOn() {
 		return prev, commit
 	}
 	opts := postrun.Options{
@@ -51,7 +51,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 		return func() { postrun.NoteReopen(in, delivered, opts, time.Now()) }
 	}
 	commit = reopen(in)
-	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil || !postRunOn() {
+	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil {
 		return prev, commit
 	}
 	keep, _ := ccrKeep() // a successful call: only full CCR stores it

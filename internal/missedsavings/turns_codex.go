@@ -40,7 +40,11 @@ func codexTurns(line []byte) []turnItem {
 	p := l.Payload
 	switch {
 	case l.Type == "event_msg" && p.Type == "task_started":
-		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp)}}
+		pk := ""
+		if p.TurnID != "" {
+			pk = "turn:" + p.TurnID
+		}
+		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp), promptKey: pk}}
 	case l.Type != "response_item" || p.CallID == "":
 		return nil
 	}
@@ -50,11 +54,11 @@ func codexTurns(line []byte) []turnItem {
 			return execTurnItems(p.CallID, p.Input)
 		}
 		if p.Name == "apply_patch" {
-			return patchEdit(p.Input)
+			return patchEdit(p.CallID, p.Input)
 		}
 	case "function_call":
 		if p.Name == "apply_patch" {
-			return patchEdit(p.Arguments)
+			return patchEdit(p.CallID, p.Arguments)
 		}
 		if codexShellTools[p.Name] && checkcmd.IsCheck(argsCommand(p.Arguments)) {
 			return []turnItem{{kind: itemCheck, id: p.CallID}}
@@ -76,7 +80,7 @@ func execTurnItems(id, src string) []turnItem {
 	var found []at
 	if loc := codexPatchCall.FindStringIndex(src); loc != nil {
 		if code, n := patchCode(src); code {
-			found = append(found, at{loc[0], turnItem{kind: itemEdit, lines: n}})
+			found = append(found, at{loc[0], turnItem{kind: itemEdit, id: id, lines: n}})
 		}
 	}
 	cmds := jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1)
@@ -93,9 +97,9 @@ func execTurnItems(id, src string) []turnItem {
 	return out
 }
 
-func patchEdit(src string) []turnItem {
+func patchEdit(id, src string) []turnItem {
 	if code, n := patchCode(src); code {
-		return []turnItem{{kind: itemEdit, lines: n}}
+		return []turnItem{{kind: itemEdit, id: id, lines: n}}
 	}
 	return nil
 }

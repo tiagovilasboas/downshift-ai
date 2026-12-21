@@ -15,6 +15,7 @@ var claudeEditTools = map[string]bool{"Edit": true, "Write": true, "MultiEdit": 
 
 type claudeTurnLine struct {
 	Type        string `json:"type"`
+	UUID        string `json:"uuid"`
 	Timestamp   string `json:"timestamp"`
 	IsMeta      bool   `json:"isMeta"`
 	IsSidechain bool   `json:"isSidechain"`
@@ -74,7 +75,7 @@ func claudeTurns(line []byte) []turnItem {
 	c := l.Message.Content
 	if c[0] == '"' {
 		if l.Type == "user" {
-			return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp)}}
+			return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp), promptKey: promptDigest(l.UUID, c)}}
 		}
 		return nil
 	}
@@ -97,7 +98,7 @@ func claudeTurns(line []byte) []turnItem {
 			out = append(out, turnItem{kind: itemResult, id: b.ToolUseID, status: st})
 		case b.Type == "tool_use" && claudeEditTools[b.Name]:
 			if isCodePath(b.Input.FilePath + b.Input.NotebookPath) {
-				out = append(out, turnItem{kind: itemEdit, lines: b.Input.added()})
+				out = append(out, turnItem{kind: itemEdit, id: b.ID, lines: b.Input.added()})
 			}
 		case b.Type == "tool_use" && b.Name == "Bash" && checkcmd.IsCheck(b.Input.Command):
 			// A background run's result only says it started.
@@ -105,7 +106,7 @@ func claudeTurns(line []byte) []turnItem {
 		}
 	}
 	if l.Type == "user" && text && !results {
-		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp)}}
+		return []turnItem{{kind: itemPrompt, at: parseTime(l.Timestamp), promptKey: promptDigest(l.UUID, c)}}
 	}
 	return out
 }

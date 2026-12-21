@@ -73,6 +73,48 @@ func TestLookupByID_NewVersionIsNoAutomaticTarget(t *testing.T) {
 	}
 }
 
+func TestLookupByID_OlderUnlistedVersionDoesNotInherit(t *testing.T) {
+	c := versionTestCatalog()
+	for _, id := range []string{
+		"gpt-5.0-sol",        // older than both 5.6-sol (mid) and 6.1-sol (frontier)
+		"gpt-5.5-sol",        // older than 5.6-sol and 6.1-sol
+		"gpt-6.0-sol",        // older than 6.1-sol (newest row on the line)
+		"gpt-5.5-terra",      // older than 5.6-terra (single row on the line)
+		"gpt-5-luna",         // older than 5.6-luna
+		"openai/gpt-5.0-sol", // provider prefix must not bypass version check
+	} {
+		if m, ok := c.LookupByID("codex", id); ok {
+			t.Errorf("LookupByID(codex, %q) = %q tier %v, want not found (older version must not inherit)", id, m.ID, m.Tier)
+		}
+	}
+	// A genuinely newer unlisted version on the same line still inherits.
+	if m, ok := c.LookupByID("codex", "gpt-6.2-sol"); !ok || m.Tier != core.TierFrontier {
+		t.Errorf("LookupByID(codex, gpt-6.2-sol) = %+v ok=%v, want frontier", m, ok)
+	}
+}
+
+func TestIsExplicitOnly_VersionLineResolution(t *testing.T) {
+	c := versionTestCatalog()
+	cases := []struct {
+		id   string
+		want bool
+	}{
+		{"gpt-6-astra", true},                      // exact explicit_only id
+		{"gpt-6.3-astra", true},                    // newer unlisted version of explicit_only line
+		{"openai/gpt-6.3-astra", true},             // provider-prefixed newer unlisted version
+		{"GPT-6.3-ASTRA", true},                    // case-insensitive newer unlisted version
+		{"gpt-5.6-sol", false},                     // exact normal non-explicit id
+		{"gpt-6.1-sol", false},                     // exact normal non-explicit id
+		{"gpt-6.2-sol", false},                     // newer unlisted version of normal line
+		{"openrouter/openai/gpt-6.3-astra", false}, // gateway slug stays separate
+	}
+	for _, tc := range cases {
+		if got := c.IsExplicitOnly("codex", tc.id); got != tc.want {
+			t.Errorf("IsExplicitOnly(codex, %q) = %v, want %v", tc.id, got, tc.want)
+		}
+	}
+}
+
 func TestSplitVersion(t *testing.T) {
 	cases := []struct {
 		id, base string

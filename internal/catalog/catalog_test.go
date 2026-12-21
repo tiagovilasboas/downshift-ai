@@ -169,6 +169,15 @@ func TestIsExplicitOnly_AstraIsExplicitOnly(t *testing.T) {
 	if !c.IsExplicitOnly("codex", "gpt-6-astra") {
 		t.Error("gpt-6-astra should be explicit_only")
 	}
+	if !c.IsExplicitOnly("codex", "gpt-6.3-astra") {
+		t.Error("newer unlisted gpt-6.3-astra on explicit_only line should be explicit_only")
+	}
+	if !c.IsExplicitOnly("antigravity", "gemini-5-carbon") {
+		t.Error("newer unlisted gemini-5-carbon on explicit_only line should be explicit_only")
+	}
+	if c.IsExplicitOnly("codex", "gpt-6.2-sol") {
+		t.Error("newer unlisted gpt-6.2-sol on normal line should not be explicit_only")
+	}
 }
 
 func TestIsExplicitOnly_NormalModelIsNotExplicit(t *testing.T) {

@@ -247,14 +247,20 @@ func gitConfigReadArgs(argv []string) bool {
 
 func gitGrepReadArgs(argv []string) bool {
 	sub, args, ok := gitSubcommand(argv)
-	if !ok || sub != "grep" || namesFlag(args, gitWriteFlags...) || namesFlag(args, "O", "open-files-in-pager") {
+	if !ok || sub != "grep" || namesFlag(args, gitWriteFlags...) || namesFlag(args, "O") {
 		return false
 	}
 	for _, a := range args {
 		if a == "--" {
 			break
 		}
-		if strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.ContainsRune(a[1:], 'O') {
+		if name, _, _ := strings.Cut(strings.TrimPrefix(a, "--"), "="); strings.HasPrefix(a, "--") {
+			// Reject unambiguous git long-option prefixes of pager/write flags (keep --text).
+			if name != "" && (strings.HasPrefix("open-files-in-pager", name) || (len(name) >= 2 && strings.HasPrefix("output", name)) ||
+				(len(name) >= 5 && (strings.HasPrefix("ext-diff", name) || strings.HasPrefix("textconv", name)))) {
+				return false
+			}
+		} else if strings.HasPrefix(a, "-") && strings.ContainsRune(a[1:], 'O') {
 			return false
 		}
 	}
