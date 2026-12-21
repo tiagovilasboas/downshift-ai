@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 //
-// The frame scripts/downshift_panel.py --stream sends: the band and the pane
-// already decided (scripts/codex_view.py ports the Claude Code mod's rules).
-// Swift only draws it, so both harnesses show the same figures and copy.
+// The frame `downshift panel --stream` sends (cmd/downshift/panel.go, built by
+// internal/agentpanel): the band and the pane already decided, ported from the
+// Claude Code mod's rules. Swift only draws it, so both harnesses show the same
+// figures and copy.
 import Foundation
 
 struct Part: Decodable { let text: String; let color: String?; let bold: Bool }

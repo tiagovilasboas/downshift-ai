@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
@@ -84,14 +85,28 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 }
 
+// panelStream draws one view per stdin line. A line of any length counts as
+// one: a bufio.Scanner would stop the stream at its first line over 64 KiB.
 func panelStream(f panelFlags, src rosterSource, stdin io.Reader, stdout io.Writer) int {
-	in := bufio.NewScanner(stdin)
-	for in.Scan() {
+	in := bufio.NewReader(stdin)
+	partial := false
+	for {
+		line, err := in.ReadSlice('\n')
+		if err == bufio.ErrBufferFull {
+			partial = true
+			continue
+		}
+		if err != nil && len(line) == 0 && !partial {
+			return 0
+		}
+		partial = false
 		if writeJSONLine(stdout, buildPanelView(f, src, time.Now())) != 0 {
 			return 1
 		}
+		if err != nil {
+			return 0
+		}
 	}
-	return 0
 }
 
 func writeJSONLine(w io.Writer, v any) int {
@@ -121,21 +136,67 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time) agentpanel.Vi
 	})
 }
 
-// panelSnapshot is `downshift session --panel` for hash, read in process.
+// panelReportTTL is how long the refreshed view reuses the 30-day report
+// (whole logs, readExecView, the update notice): every redraw re-reads only
+// the session tail.
+const panelReportTTL = time.Minute
+
+var (
+	panelWrite = writePanel // a seam for tests
+	panelNow   = time.Now
+	reportMu   sync.Mutex
+	reportAt   time.Time
+	reportHash string
+	reportRaw  map[string]json.RawMessage
+)
+
+// panelSnapshot is `downshift session --panel` for hash, read in process: the
+// session view fresh on each call, the report fields from a copy at most
+// panelReportTTL old.
 func panelSnapshot(hash string, sp agentpanel.Speaker) (*agentpanel.Snapshot, string) {
 	if hash == "" {
 		return nil, sp.T("reason.no-counts")
 	}
 	events, _ := telemetry.ReadEventsTail(telemetry.DefaultTailBytes)
 	var out bytes.Buffer
-	if code := writePanel(events, hash, panelOptions{}, &out, io.Discard); code != 0 {
+	if code := panelWrite(events, hash, panelOptions{NoReport: true}, &out, io.Discard); code != 0 {
 		return nil, sp.T("reason.exited", "code", code)
 	}
+	var fresh map[string]json.RawMessage
+	if json.Unmarshal(out.Bytes(), &fresh) != nil {
+		return nil, sp.T("reason.shape")
+	}
+	merged := map[string]json.RawMessage{}
+	for k, v := range panelReport(events, hash) {
+		merged[k] = v
+	}
+	for k, v := range fresh {
+		merged[k] = v
+	}
+	raw, _ := json.Marshal(merged)
 	var snap agentpanel.Snapshot
-	if json.Unmarshal(out.Bytes(), &snap) != nil {
+	if json.Unmarshal(raw, &snap) != nil {
 		return nil, sp.T("reason.shape")
 	}
 	return &snap, ""
+}
+
+// panelReport is the full panel for hash, rebuilt at most once per
+// panelReportTTL; nil when it cannot be built (also kept for the TTL).
+func panelReport(events []telemetry.Event, hash string) map[string]json.RawMessage {
+	reportMu.Lock()
+	defer reportMu.Unlock()
+	now := panelNow()
+	if !reportAt.IsZero() && reportHash == hash && now.Sub(reportAt) < panelReportTTL {
+		return reportRaw
+	}
+	var out bytes.Buffer
+	var full map[string]json.RawMessage
+	if panelWrite(events, hash, panelOptions{}, &out, io.Discard) != 0 || json.Unmarshal(out.Bytes(), &full) != nil {
+		full = nil
+	}
+	reportAt, reportHash, reportRaw = now, hash, full
+	return full
 }
 
 func firstEnv(names ...string) string {

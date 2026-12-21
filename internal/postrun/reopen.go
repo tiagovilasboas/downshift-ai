@@ -65,27 +65,28 @@ type reopenCut struct {
 	At int64  `json:"at"`
 }
 
-// NoteReopen nets the raw output an agent reads back by a road other than
+// noteReopen nets the raw output an agent reads back by a road other than
 // `downshift retrieve` or Read(offset, limit), so a cut that only moved the
 // bytes to a later call is not counted as saved:
 //
-//   - any tool call whose input names a CCR store file (`cat`, Read or grep of
-//     ccr/<id>.txt) is a retrieval of that id;
+//   - a tool call that reads a CCR store file's content (`cat`, Read or grep
+//     of ccr/<id>.txt, see storeReadIDs) is a retrieval of that id, when
+//     netStore; otherwise the pre-run hook netted it and it is skipped;
 //   - a shell command run again, after its output was cut, with the same
 //     command before its first pipe and no file edit in between, whose new
 //     output was not cut, is a retrieval of the earlier cut.
 //
 // delivered is the result the agent saw. The bytes go to the retrieval log, and
 // the accounting caps every id's reads at what its cut saved. Fail open.
-func NoteReopen(in, delivered hookport.ToolOutput, o Options, now time.Time) {
+func noteReopen(in, delivered hookport.ToolOutput, o Options, now time.Time, netStore bool) {
 	defer func() { _ = recover() }()
 	sess := seenSession(o, in.Session)
 	if sess == "" || isRetrieveTool(in.ToolName) || (in.Category == core.CategoryShell && isRetrieveCommand(in.Command)) {
 		return
 	}
 	seen := int64(len(delivered.Stdout) + len(delivered.Stderr) + len(delivered.Content))
-	if ids := execwrap.StoreIDs(in.Command + "\n" + string(in.ToolInput)); len(ids) > 0 {
-		if seen > 0 {
+	if ids := storeReadIDs(in); len(ids) > 0 {
+		if netStore && seen > 0 {
 			for _, id := range ids {
 				execwrap.RecordRetrievalMeta(id, o.Session, int(seen/int64(len(ids))), execwrap.RetrievalMeta{Tool: reopenToolStore}, now)
 			}
@@ -216,6 +217,9 @@ func updateReopen(sess, agent string, now time.Time, change func(*reopenRecord) 
 		return
 	}
 	defer lock.Unlock()
+	// The lock file's mtime is its last use: pruneLockFile only removes one
+	// unused for a whole TTL, never one that may be held.
+	_ = os.Chtimes(p+".lock", now, now)
 	r, _ := loadReopen(sess, agent)
 	if !change(&r) {
 		return
