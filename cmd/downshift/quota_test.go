@@ -167,3 +167,37 @@ func TestQuotaCollectAutoDiscoversLatestCodexTranscript(t *testing.T) {
 		t.Fatalf("expected newest rollout snapshot (25%%), got %+v", s)
 	}
 }
+
+func TestQuotaStatusAntigravityEmptyAndSpecificModel(t *testing.T) {
+	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
+	reset := time.Now().UTC().Add(time.Hour).Format(time.RFC3339)
+	payload := `{"status":"SUCCESS","command":{"name":"usage","data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-5h","remaining_fraction":0.8,"reset_time":"` + reset + `"}]},{"name":"Claude and GPT models","buckets":[{"id":"3p-5h","remaining_fraction":1.0}]}]}}}`
+	var out, errOut bytes.Buffer
+	if rc := runQuota([]string{"import", "--harness", "antigravity", "--source", "antigravity-usage"}, strings.NewReader(payload), &out, &errOut); rc != 0 {
+		t.Fatalf("import rc=%d %s", rc, errOut.String())
+	}
+
+	out.Reset()
+	if rc := runQuota([]string{"status", "--harness", "antigravity"}, strings.NewReader(""), &out, &errOut); rc != 0 {
+		t.Fatalf("status rc=%d %s", rc, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"status":"available"`) {
+		t.Fatalf("empty --model status = %s, want available", out.String())
+	}
+
+	out.Reset()
+	if rc := runQuota([]string{"status", "--harness", "antigravity", "--model", "gemini-4-neon-medium"}, strings.NewReader(""), &out, &errOut); rc != 0 {
+		t.Fatalf("status with model rc=%d %s", rc, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"status":"available"`) {
+		t.Fatalf("effort-suffixed --model status = %s, want available", out.String())
+	}
+
+	out.Reset()
+	if rc := runQuota([]string{"status", "--harness", "antigravity", "--model", "unknown-model"}, strings.NewReader(""), &out, &errOut); rc != 0 {
+		t.Fatalf("status with unknown model rc=%d %s", rc, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"status":"unknown"`) {
+		t.Fatalf("unlisted --model status = %s, want unknown", out.String())
+	}
+}

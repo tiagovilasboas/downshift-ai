@@ -62,3 +62,29 @@ func TestReadMeta_CacheStaysBounded(t *testing.T) {
 		t.Fatalf("metaCache holds %d entries, cap %d", n, maxCachedRollouts)
 	}
 }
+
+func TestReadMeta_EvictsHalfWithoutWipingExisting(t *testing.T) {
+	dir := t.TempDir()
+	metaMu.Lock()
+	clear(metaCache)
+	metaMu.Unlock()
+	t.Cleanup(func() {
+		metaMu.Lock()
+		clear(metaCache)
+		metaMu.Unlock()
+	})
+	for i := 0; i < maxCachedRollouts+10; i++ {
+		p := filepath.Join(dir, fmt.Sprintf("rollout-%d.jsonl", i))
+		if err := os.WriteFile(p, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		readMeta(p)
+	}
+	metaMu.Lock()
+	n := len(metaCache)
+	metaMu.Unlock()
+	want := maxCachedRollouts/2 + 10
+	if n != want {
+		t.Fatalf("metaCache holds %d entries, want %d (half evicted, not wiped)", n, want)
+	}
+}

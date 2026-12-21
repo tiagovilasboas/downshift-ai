@@ -11,6 +11,8 @@ import (
 	"reflect"
 	"runtime"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 )
 
 const agyModelsFixture = "Fetching available models...\n" +
@@ -113,8 +115,15 @@ func TestAntigravityCLIDiscoverUsesFakeBinaryAndHomeFallback(t *testing.T) {
 	trustedBinaryFn = func(p string) bool { return p == bin }
 
 	got, err := (AntigravityCLI{}).Discover(context.Background())
-	if err != nil || len(got) != 2 {
+	if err != nil {
 		t.Fatalf("Discover = %+v, %v", got, err)
+	}
+	ranked := Order("antigravity", got, catalog.Load())
+	if len(ranked.IDs) == 0 || ranked.IDs[0] != "flash_lite" {
+		t.Fatalf("Order(Discover) = %v, want flash_lite (TierSmall) first", ranked.IDs)
+	}
+	if !contains(ranked.IDs, "gemini-4-neon") || !contains(ranked.IDs, "claude-sonnet-5-5") {
+		t.Fatalf("Order(Discover) missing CLI-reported models: %v", ranked.IDs)
 	}
 }
 
@@ -169,5 +178,55 @@ func TestParseAntigravityModels_OnlyReportedIDs(t *testing.T) {
 		if !reported[m.ID] {
 			t.Errorf("discovered %q, which the CLI never reported", m.ID)
 		}
+	}
+}
+
+func TestAntigravityDiscoverRestoresSmallTierFromCatalog(t *testing.T) {
+	// Parent picker payload omits subagent wire aliases such as flash_lite.
+	parentPicker := `{"status":"SUCCESS","command":{"name":"models","data":{"models":[` +
+		`{"id":"gemini-4-neon-high","label":"Neon High"},` +
+		`{"id":"gemini-4-hydrogen-medium","label":"Hydrogen Medium"},` +
+		`{"id":"gemini-helium-medium","label":"Helium Medium"},` +
+		`{"id":"claude-sonnet-5-5","label":"Claude Sonnet 5.5"},` +
+		`{"id":"claude-opus-5-5","label":"Claude Opus 5.5"}]}}}`
+
+	prevRun := agyRunCLI
+	prevEntries := agyCatalogEntries
+	t.Cleanup(func() {
+		agyRunCLI = prevRun
+		agyCatalogEntries = prevEntries
+	})
+	agyRunCLI = func(context.Context, string, ...string) ([]byte, error) {
+		return []byte(parentPicker), nil
+	}
+	cat := catalog.Load()
+	agyCatalogEntries = cat.Entries
+
+	got, err := (AntigravityCLI{Bin: "/trusted/agy"}).Discover(context.Background())
+	if err != nil {
+		t.Fatalf("Discover failed: %v", err)
+	}
+	ranked := Order("antigravity", got, cat)
+	if !contains(ranked.IDs, "flash_lite") {
+		t.Fatalf("ordered = %v, want flash_lite restored from catalog", ranked.IDs)
+	}
+	if ranked.IDs[0] != "flash_lite" {
+		t.Fatalf("ordered[0] = %q, want small-tier flash_lite first (%v)", ranked.IDs[0], ranked.IDs)
+	}
+}
+
+func TestAppendCatalogWireModels_DedupsAliasesAndSkipsExplicitOnly(t *testing.T) {
+	entries := []catalog.Entry{
+		{ID: "flash_lite", NativeName: "flash_lite", Aliases: []string{"gemini-3.5-flash-lite"}, Harness: "antigravity", Tier: "small"},
+		{ID: "flash", NativeName: "flash", Harness: "antigravity", Tier: "mid"},
+		{ID: "pro_explicit", NativeName: "pro_explicit", Harness: "antigravity", Tier: "frontier", Routing: "explicit_only"},
+		{ID: "claude-sonnet-5-5", Harness: "antigravity", Tier: "mid"},
+		{ID: "haiku", NativeName: "haiku", Harness: "claude-code", Tier: "small"},
+	}
+
+	got := appendCatalogWireModels("antigravity", []Model{{ID: "gemini-3.5-flash-lite"}}, entries)
+	want := []Model{{ID: "gemini-3.5-flash-lite"}, {ID: "flash"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }

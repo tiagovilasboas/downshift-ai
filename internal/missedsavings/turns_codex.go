@@ -78,9 +78,15 @@ func execTurnItems(id, src string) []turnItem {
 		it  turnItem
 	}
 	var found []at
-	if loc := codexPatchCall.FindStringIndex(src); loc != nil {
+	if locs := codexPatchCall.Get().FindAllStringIndex(src, -1); len(locs) > 0 {
 		if code, n := patchCode(src); code {
-			found = append(found, at{loc[0], turnItem{kind: itemEdit, id: id, lines: n}})
+			for i, loc := range locs {
+				lines := 0
+				if i == 0 {
+					lines = n
+				}
+				found = append(found, at{loc[0], turnItem{kind: itemEdit, id: id, lines: lines}})
+			}
 		}
 	}
 	cmds := jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1)

@@ -33,7 +33,7 @@ func netStoreReadsBeforeRun[E any](harness string, ev E, session string, now tim
 }
 
 func netStoreReadsWithCaps[E any](caps core.HarnessCapabilities, ev E, session string, now time.Time) {
-	if postrun.StoreReadsAfterRun(caps) {
+	if !postRunOn() || postrun.StoreReadsAfterRun(caps) {
 		return
 	}
 	sc, ok := any(ev).(interface{ ShellCommand() (string, bool) })

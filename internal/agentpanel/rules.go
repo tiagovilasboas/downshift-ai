@@ -87,13 +87,14 @@ func Sweep(agents []Agent, now time.Time) []Agent {
 		if touched.IsZero() {
 			touched = now
 		}
-		if !a.Ended.IsZero() && (a.Status == Running || a.Status == Stale) {
+		ended := !a.Ended.IsZero() && !a.Ended.After(now)
+		if ended && (a.Status == Running || a.Status == Stale) {
 			a.Status = Completed
 		}
-		if a.Status == Running && a.Ended.IsZero() && now.Sub(touched) > StaleAfter {
+		if a.Status == Running && !ended && now.Sub(touched) > StaleAfter {
 			a.Status = Stale
 		}
-		a.live = a.Ended.IsZero() && (a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter))
+		a.live = !ended && (a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter))
 		out = append(out, a)
 	}
 	return out

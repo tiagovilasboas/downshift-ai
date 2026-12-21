@@ -55,6 +55,7 @@ func tableExtraLines(rest, text []byte) ([][]byte, int) {
 	delim, mode := tableShape(text)
 	var kept [][]byte
 	used, dropped := 0, 0
+	capped := false
 	for line := range bytes.Lines(rest) {
 		line = bytes.TrimRight(line, "\r\n")
 		trim := bytes.TrimSpace(line)
@@ -65,8 +66,13 @@ func tableExtraLines(rest, text []byte) ([][]byte, int) {
 		if isRow && !reKeepLine.Match(trim) {
 			continue
 		}
+		if capped {
+			dropped++
+			continue
+		}
 		line = clipLine(line, tableKeepLineCut)
 		if len(kept) >= tableKeepLines || used+len(line) > tableKeepBytes {
+			capped = true
 			dropped++
 			continue
 		}

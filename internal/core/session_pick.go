@@ -65,27 +65,32 @@ func rejectedSessionModel(harness, id string, res Resolver) bool {
 }
 
 // leastSessionModelAtOrAbove picks the first id, in session order (least to
-// most capable), whose catalog tier is at or above minTier. When any filtered
-// id has no catalog tier (operator ids the catalog does not know), the catalog
-// cannot rank the list and the index mapping applies instead: one model serves
-// every tier; with several, small maps to the first, mid to the midpoint and
+// most capable), whose catalog tier is at or above minTier and strictly below
+// maxTier (use TierFrontier+1 when uncapped). When any filtered id has no
+// catalog tier (operator ids the catalog does not know), the catalog cannot
+// rank the list and the index mapping applies instead: one model serves every
+// tier; with several, small maps to the first, mid to the midpoint and
 // frontier to the last. Both paths skip explicit_only and establish the quality
 // floor before the quota filter, so an exhausted id never lowers the floor.
 // It does not consult names or prices.
-func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolver, minTier Tier) (string, Model, bool, bool) {
+func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolver, minTier, maxTier Tier) (string, Model, bool, bool) {
+	if maxTier <= minTier {
+		return "", Model{}, false, false
+	}
 	ids := selectableSessionIDs(harness, session, res)
 	if len(ids) == 0 {
 		return "", Model{}, false, false
 	}
 	if tiers, ok := catalogTiers(harness, ids, res); ok {
-		// Find the model with the lowest tier that is at or above the floor and
-		// passes quota. The session list is not guaranteed to be sorted by tier
-		// (e.g. KiroCrew may list opus, sonnet, haiku), so scan all candidates.
+		// Find the model with the lowest tier that is at or above the floor,
+		// strictly below any downshift ceiling, and passes quota. The session
+		// list is not guaranteed to be sorted by tier (e.g. KiroCrew may list
+		// opus, sonnet, haiku), so scan all candidates.
 		found := false
 		bestIdx := -1
 		bestTier := TierFrontier + 1 // sentinel above any real tier
 		for i, id := range ids {
-			if tiers[i] < minTier {
+			if tiers[i] < minTier || tiers[i] >= maxTier {
 				continue
 			}
 			found = true
@@ -99,8 +104,8 @@ func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolve
 		if bestIdx >= 0 {
 			return ids[bestIdx], modelForSessionID(harness, ids[bestIdx], res), true, false
 		}
-		// found: every id at or above the floor was refused by the credit gate.
-		// Otherwise nothing in the list reaches the floor: hold, never go below.
+		// found: every eligible id was refused by the credit gate.
+		// Otherwise nothing in the list qualifies: hold, never go below.
 		return "", Model{}, false, found
 	}
 	start := 0

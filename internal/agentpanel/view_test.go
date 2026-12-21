@@ -190,3 +190,35 @@ func TestRootAndTree(t *testing.T) {
 		t.Errorf("rows = %v", got)
 	}
 }
+
+func TestSweepIgnoresFutureEnded(t *testing.T) {
+	activeFuture := agent(Running, 10*time.Second)
+	activeFuture.Ended = now.Add(time.Minute)
+	silentFuture := agent(Running, 200*time.Second)
+	silentFuture.Ended = now.Add(time.Minute)
+
+	swept := Sweep([]Agent{activeFuture, silentFuture}, now)
+	if swept[0].Status != Running || !swept[0].live {
+		t.Errorf("running agent with future Ended = %s live=%v, want running live=true", swept[0].Status, swept[0].live)
+	}
+	if swept[1].Status != Stale || !swept[1].live {
+		t.Errorf("silent agent with future Ended = %s live=%v, want stale live=true", swept[1].Status, swept[1].live)
+	}
+}
+
+func TestStoppedAgentZeroEndedDoesNotTick(t *testing.T) {
+	done := Agent{Role: "worker", Status: Completed, Started: now.Add(-5 * time.Minute), Touched: now}
+	failed := Agent{Role: "worker", Status: Failed, Started: now.Add(-3 * time.Minute), Touched: now}
+
+	v1 := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+	v2 := Build(Input{Snap: snap(t, ""), Now: now.Add(10 * time.Minute), Lang: "en", Roster: Roster{Agents: []Agent{done, failed}}})
+
+	for i, want := range []string{"done · 0s", "failed · 0s"} {
+		if got := v1.Agents.All[i].Right; got != want {
+			t.Errorf("v1 agent %d Right = %q, want %q", i, got, want)
+		}
+		if got := v2.Agents.All[i].Right; got != want {
+			t.Errorf("v2 agent %d Right = %q, want %q", i, got, want)
+		}
+	}
+}

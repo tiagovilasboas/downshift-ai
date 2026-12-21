@@ -90,8 +90,8 @@ func rolloutsFrom(sessions string, start, now time.Time, days int) []string {
 }
 
 // maxCachedRollouts caps metaCache and scanCache for a long-lived reader:
-// past it, entries of deleted files go, and if that is not enough the cache
-// starts over (a re-read costs one pass, never a wrong answer).
+// past it, entries of deleted files go, and if that is not enough half the
+// cache is evicted (a re-read costs one pass, never a wrong answer).
 const maxCachedRollouts = 2048
 
 var (
@@ -136,7 +136,7 @@ func readMeta(path string) (rolloutMeta, bool) {
 	return m, ok
 }
 
-// pruneMissing drops the entries of files that no longer exist and empties
+// pruneMissing drops the entries of files that no longer exist and evicts half
 // the cache when it is still at the cap. The caller holds its lock.
 func pruneMissing[V any](cache map[string]V) {
 	for p := range cache {
@@ -144,8 +144,15 @@ func pruneMissing[V any](cache map[string]V) {
 			delete(cache, p)
 		}
 	}
-	if len(cache) >= maxCachedRollouts {
-		clear(cache)
+	if len(cache) < maxCachedRollouts {
+		return
+	}
+	target := maxCachedRollouts / 2
+	for p := range cache {
+		if len(cache) <= target {
+			break
+		}
+		delete(cache, p)
 	}
 }
 
