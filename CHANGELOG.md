@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-21
+
+### Fixed
+
+- Restored Antigravity `TierSmall` (`flash_lite`) via catalog-driven wire metadata (`appendCatalogWireModels`) with no hardcoded model IDs in Go, blocked sideways/upward downshifts (`tier >= current.Tier`) in `internal/core/session_pick.go` and `session_select.go`, and removed cross-provider Gemini `native_name` (`"flash"` / `"pro"`) from Antigravity `claude-sonnet-5-5` and `claude-opus-5-5` (`#541`).
+- Matched real `agy -p /usage` group names (`"Gemini Models"`, `"Claude and GPT models"`) to `Scope: "models"` windows with effort-suffixed model IDs (`id + "-" + effort`), and updated `quotamodel.Snapshot.Evaluate` so empty-model `quota status` evaluates model-scoped windows when no harness-scoped window is present (`#541`).
+- Guarded stale `quota.json.lock` reclamation against concurrent TOCTOU removal via a sibling `.reclaim` directory lock and atomic `os.Rename` before `os.Remove` (`#541`).
+- Coalesced `>>` redirects, added long search flags (`--regexp`, `--after-context`, `--before-context`, `--context`, `--file`, `--expression`) and attached `-e`/`-f` short-flag handling in `execwrap.StoreReads`, handled quoted/`.exe` paths in `IsWrapped`, and skipped prerun store-read tracking when `Advise != ""` or `!postRunOn()` (`#541`).
+- Switched `missedsavings` reopen tracking from `StoreIDs` to `StoreReads`, tracked multiple keys per shared Codex `call_id` with cleanup on store hits, and scanned all `tools.apply_patch(` calls via `FindAllStringIndex` in `turns_codex.go` (`#541`).
+- Preserved line order on delimited-table byte-budget cuts, restricted generic MCP `expand` pruning to Jira-style lists/tokens, evicted half of Codex `metaCache` at capacity instead of wiping all, ignored future `Ended` timestamps and stopped ticking zero-`Ended` finished agents in `agentpanel`, and hardened Windows/AGY env allowlisting in `internal/discovery/cli_exec.go` (`#541`).
+
+### Changed
+
+- Updated local CI gates to run tests once through a shared cache (`#540`).
+
 ## [0.37.1] - 2026-12-21
 
 ### Fixed
