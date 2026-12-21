@@ -17,9 +17,17 @@ func ownProcessGroup(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
-// adoptProcess and releaseProcess are no-ops: a process group needs no handle.
-func adoptProcess(*exec.Cmd)   {}
-func releaseProcess(*exec.Cmd) {}
+// adoptProcess is a no-op here: the process group is set before Start.
+func adoptProcess(*exec.Cmd) {}
+
+// releaseProcess stops what an ended command left running in its group; an
+// empty group is not an error. A child that made its own session (setsid) is
+// out of reach.
+func releaseProcess(cmd *exec.Cmd) {
+	if cmd.Process != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+}
 
 // killGroup kills the whole process group, falling back to the process alone.
 func killGroup(cmd *exec.Cmd) error {

@@ -52,7 +52,8 @@ func checkGraphify(rep *doctorReport, env doctorEnv) {
 }
 
 // checkCompanionProxy warns when a recorded, installed companion serves a
-// local proxy that does not answer. The probe has its own bound, apart from
+// local proxy that does not answer. An answer only proves that something
+// serves the port, so the row does not claim it is the companion. The probe has its own bound, apart from
 // the other companion checks, and fails open: a companion without a probe
 // adds no row.
 func checkCompanionProxy(rep *doctorReport, env doctorEnv, c contextopt.Provider) {
@@ -73,7 +74,7 @@ func checkCompanionProxy(rep *doctorReport, env doctorEnv, c contextopt.Provider
 	case st.Err != nil:
 		rep.add(doctorCheck{ID: "companion proxy", Status: doctorWarn, Detail: c.ID() + " " + st.Err.Error(), Fix: st.Fix})
 	default:
-		rep.add(doctorCheck{ID: "companion proxy", Status: doctorOK, Detail: c.ID() + " proxy answers at " + st.Endpoint})
+		rep.add(doctorCheck{ID: "companion proxy", Status: doctorOK, Detail: "something answers at " + st.Endpoint + ", the " + c.ID() + " proxy port (not verified to be " + c.ID() + ")"})
 	}
 }
 

@@ -4,11 +4,11 @@
 package evalrun
 
 import (
+	"bytes"
 	"context"
 	"errors"
-	"os"
 	"os/exec"
-	"strconv"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -16,68 +16,52 @@ import (
 // gitTimeout bounds every bookkeeping git call (not the agent or the check).
 const gitTimeout = 2 * time.Minute
 
-// gitRunner runs git with repository hooks pointed at a directory that never
-// exists, so worktree add and the diff staging run no user hook.
-type gitRunner struct{ hooks string }
+// gitWaitDelay bounds the wait for a git child (a filter) that keeps the
+// output pipe open after git ended or was killed.
+const gitWaitDelay = 2 * time.Second
+
+// gitRunner runs the runner's own git calls. tmp is the run's temp dir; hooks
+// point at a path in it that never exists, so no user hook runs.
+type gitRunner struct{ tmp string }
+
+// gitCall is one git invocation: global options go before the subcommand.
+type gitCall struct {
+	dir    string
+	stdin  string
+	env    []string
+	global []string
+}
 
 func (g gitRunner) output(ctx context.Context, dir string, args ...string) (string, error) {
+	return g.run(ctx, gitCall{dir: dir}, args...)
+}
+
+// run executes git in its own process group and returns its trimmed stdout.
+// It never fetches missing objects, which would write to a partial clone.
+func (g gitRunner) run(ctx context.Context, c gitCall, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	full := append([]string{"-c", "core.hooksPath=" + g.hooks}, args...)
-	cmd := exec.CommandContext(ctx, "git", full...)
-	cmd.Dir = dir
-	cmd.Env = processEnv(dir)
-	out, err := cmd.Output()
-	if err != nil {
+	full := append([]string{"-c", "core.hooksPath=" + filepath.Join(g.tmp, "no-hooks"), "-c", "core.fsmonitor=false"}, c.global...)
+	cmd := exec.CommandContext(ctx, "git", append(full, args...)...)
+	cmd.Dir = c.dir
+	cmd.Env = append(processEnv(c.dir, g.tmp), "GIT_NO_LAZY_FETCH=1", "GIT_OPTIONAL_LOCKS=0")
+	cmd.Env = append(cmd.Env, c.env...)
+	if c.stdin != "" {
+		cmd.Stdin = strings.NewReader(c.stdin)
+	}
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.WaitDelay = gitWaitDelay
+	ownProcessGroup(cmd)
+	cmd.Cancel = func() error { return killGroup(cmd) }
+	defer releaseProcess(cmd)
+	err := cmd.Start()
+	if err == nil {
+		adoptProcess(cmd)
+		err = cmd.Wait()
+	}
+	if err != nil && !errors.Is(err, exec.ErrWaitDelay) { // ErrWaitDelay: git itself exited 0
 		return "", errors.New("git " + args[0] + ": " + err.Error())
 	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-// removeWorktree removes the worktree even when the run failed or ctx was
-// cancelled, then deletes the temp dir and prunes a stale entry. It reports
-// whether the worktree directory is gone.
-func (g gitRunner) removeWorktree(repo, wt, tmp string) bool {
-	bg := context.Background()
-	if _, err := os.Stat(wt); err == nil {
-		_, _ = g.output(bg, repo, "worktree", "remove", "--force", wt)
-	}
-	_ = os.RemoveAll(tmp)
-	_, _ = g.output(bg, repo, "worktree", "prune")
-	_, err := os.Stat(wt)
-	return errors.Is(err, os.ErrNotExist)
-}
-
-type diffStat struct{ files, ins, del int }
-
-// diffSize stages everything in the throwaway worktree (new files count too,
-// and commits the agent made are included) and sums git diff --numstat
-// against the base commit. Binary files count as changed with no lines.
-func (g gitRunner) diffSize(ctx context.Context, wt, base string) (diffStat, error) {
-	if _, err := g.output(ctx, wt, "add", "-A"); err != nil {
-		return diffStat{}, err
-	}
-	out, err := g.output(ctx, wt, "diff", "--cached", "--numstat", base)
-	if err != nil {
-		return diffStat{}, err
-	}
-	return parseNumstat(out), nil
-}
-
-func parseNumstat(out string) diffStat {
-	var d diffStat
-	for _, line := range strings.Split(out, "\n") {
-		f := strings.Fields(line)
-		if len(f) < 3 {
-			continue
-		}
-		d.files++
-		if n, err := strconv.Atoi(f[0]); err == nil {
-			d.ins += n
-		}
-		if n, err := strconv.Atoi(f[1]); err == nil {
-			d.del += n
-		}
-	}
-	return d
+	return strings.TrimSpace(out.String()), nil
 }

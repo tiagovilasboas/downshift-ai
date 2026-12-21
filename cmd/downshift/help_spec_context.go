@@ -50,7 +50,7 @@ Next: downshift retrieve <id>, to read one output back
 Usage:
   downshift eval --tasks=<file> --config=<file> [--out=<file>] [--repeats=N]
 
-Runs each task x repeat in a throwaway git worktree (repo at commit), runs
+Runs each task x repeat in a throwaway git checkout (repo at commit), runs
 your agent command there ({prompt_file} and {workdir} are replaced), then the
 task's check. Pass = check exit 0. Downshift makes no model call; your agent
 command does. Prints pass rate, consistency (all-pass / flaky / all-fail) and
@@ -62,7 +62,7 @@ Flags:
   --out      write the JSON results (runs and summary) to this file
   --repeats  repeats per task (overrides the config)
 
-Exit: 0 all runs passed, 1 any failed, 2 usage or input error.
+Exit: 0 all runs passed, 1 any failed, 2 usage or input error, 130 interrupted.
 
 Examples:
   downshift eval --tasks=tasks.json --config=run.json --repeats=3 --out=results.json

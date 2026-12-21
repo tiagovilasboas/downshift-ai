@@ -78,8 +78,9 @@ compression. That is not measured yet.
 
 - It does not install, launch, wrap, unwrap or configure a third-party tool.
   `downshift context enable headroom` writes one field in Downshift's own
-  `context-optimization.json`; it runs no `headroom` command and touches no
-  harness settings. (An earlier integration ran the companion's own
+  `context-optimization.json` and touches no harness settings. The only
+  `headroom` commands Downshift runs are the read-only `headroom --version`
+  and `headroom savings --json`, with Headroom's beacon off. (An earlier integration ran the companion's own
   `init`; it was removed in #71 and this rule comes from that.)
 - It does not bundle third-party skills, rules or agent files in `skills/`.
   Most are single-harness, they add always-loaded context to every session,
@@ -119,15 +120,16 @@ text; routing decisions do not change. Downshift's native provider keeps
 recording observe-mode compaction counts. Nothing in either tool needs to
 know about the other.
 
-**What Downshift does with it** (all read-only against Headroom):
+**What Downshift does with it** (all read-only against Headroom; detecting it
+runs `headroom --version`):
 
 | Command | Effect |
 |---|---|
-| `downshift context status` | prints `Companion available: headroom vX detected` when the binary is on PATH and not recorded, or `Companion: headroom (recorded as active)` |
+| `downshift context status` | prints `Companion available: headroom vX detected` when the binary is on PATH and not recorded, or `Companion: headroom (recorded as active)`. When recorded, it also runs `headroom savings --json` and prints Headroom's own token figure on a separate line |
 | `downshift context enable` | enables the native provider and, if Headroom is detected, records it as companion (prints the wrap command per harness) |
-| `downshift context enable headroom` | records the companion only; refuses with the install command when the binary is absent |
+| `downshift context enable headroom` | runs `headroom --version` and records the companion only; refuses with the install command when the binary is absent |
 | `downshift context disable headroom` | clears the companion record; native compact stays on |
-| `downshift doctor` | a `companion` row: ok when recorded and present; warn with the exact fix when detected but not recorded, or recorded but missing; silent (verbose: ok) when absent |
+| `downshift doctor` | a `companion` row: ok when recorded and present; warn with the exact fix when detected but not recorded, or recorded but missing; silent (verbose: ok) when absent. When recorded and present, a `companion proxy` row: one GET to `http://127.0.0.1:<port>/livez` (`HEADROOM_PORT`, else 8787), which shows that something answers on the port, not that it is Headroom |
 | `downshift context providers` / `context doctor` | capability and per-harness table below, plus the privacy note |
 
 **Per harness** (Headroom README compatibility table, read 2026-10-17; the

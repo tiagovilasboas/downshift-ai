@@ -26,7 +26,7 @@ func TestCheckProxyDoesNotFollowRedirects(t *testing.T) {
 	defer redirector.Close()
 	u, _ := url.Parse(redirector.URL)
 	st := (&Provider{HTTPGet: defaultHTTPGet}).CheckProxy(context.Background(), func(string) string { return u.Port() })
-	if st.Err == nil || !strings.Contains(st.Err.Error(), "HTTP 302") {
+	if st.Err == nil || !strings.Contains(st.Err.Error(), "something at") || !strings.Contains(st.Err.Error(), "HTTP 302") {
 		t.Fatalf("a 3xx must be not up, got %v", st.Err)
 	}
 	if hits.Load() != 0 {

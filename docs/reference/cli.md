@@ -100,7 +100,7 @@ downshift doctor [flags]
 - `post-run replacement`: one row per harness, on whether it used the output the post-run hook offered. Over the latest 200 compacted `post_tool_use` rows it counts honored, not found, mismatch and unverified (see [post-run compaction](../design/post-run-compaction.md#honor-check)). Warns only when the harness has checked rows and none was honored; unverified rows (no kept id, no transcript reader, outside the transcript coverage) are never a failure. No such rows, no check
 - `token ratio`: how many bytes of tool output make one input token in your own sessions. It is measured on the newest session logs of 30 days (up to 100, in 3 s) of each harness with a readable log (Claude Code today): consecutive API turns of one chain where only tool results were added (no user text, attachment, image or compact boundary), each step adding at least 4096 bytes; the ratio is the median of bytes / tokens. Valid with at least 30 steps and a ratio within 1.5-6; else token estimates keep saved bytes / 4 and the row says so. The numbers (ratio, steps, source, date) are cached in `token-calibration.json` in the state directory and measured again after 7 days (after a day when it did not calibrate), or with `downshift stats --recalibrate`. The stats, report and session panel token figures divide saved bytes by this ratio and say which one they used. Hooks never measure. Information only, never a failure
 - `ledger writes`: appears only when an append to the exec ledger failed. The cut was delivered but no row counts it, so savings run low. Warns with the count and the time of the last failure, and a fix line. The count is kept as numbers only in `ledger-write-failures.json` in the state directory; delete the file to reset it. Hooks never fail on it.
-- `companion proxy`: when Headroom is recorded (`downshift context enable headroom`) and on PATH, one GET to `http://127.0.0.1:<port>/livez` (port from `HEADROOM_PORT`, else 8787; 750 ms cap, localhost only, no redirect followed). No answer or a non-2xx is a warn with the fix (start it with `headroom wrap <tool>` or `headroom proxy`, or set `HEADROOM_PORT`)
+- `companion proxy`: when Headroom is recorded (`downshift context enable headroom`) and on PATH, one GET to `http://127.0.0.1:<port>/livez` (port from `HEADROOM_PORT`, else 8787; 750 ms cap, localhost only, no redirect followed). An answer means that something serves the port; the row does not verify that it is Headroom. No answer or a non-2xx is a warn with the fix (start it with `headroom wrap <tool>` or `headroom proxy`, or set `HEADROOM_PORT`)
 - `code indexer`: ok either way; the first of `graphify` or `serena` found on PATH always prints. With neither, the row (optional, with `uv tool install graphifyy`) prints only with `--verbose`. Downshift never installs or configures one
 - `mcp servers`: appears only when a Downshift MCP server still in use was started by a binary older than the installed one. Each server writes a stamp at its first `tools/list` (`mcp-instructions/<harness>.<session>` in the state directory, the instructions byte count and, on a release build, its version); the spawn hook refreshes the stamp while its session is used. A stamp touched in the last 24 hours by an older or unversioned binary counts as a live older server (a dev build gives no verdict). Plain files, so it reads the same on every OS and scrapes no process table. Warns with the count and versions, fix: restart the harness sessions so their MCP servers run the new binary. Until then their results and fixed context are not logged and not subtracted.
 
@@ -836,19 +836,23 @@ downshift eval-outcome --report [--write=FILE | --check=FILE]
 
 ### `downshift eval`
 
-Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git worktree at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. Downshift makes no model call; your agent command does.
+Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git checkout at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. Downshift makes no model call; your agent command does.
 
 ```bash
 downshift eval --tasks=tasks.json --config=run.json [--out=results.json] [--repeats=N]
 ```
 
 **Flags:**
-- `--tasks` — JSON list of `{id, repo, commit, prompt_file, check, timeout_s}`
+- `--tasks` — JSON list of `{id, repo, commit, prompt_file, check, timeout_s}`; `timeout_s` bounds the agent and the check separately, 0 (default, 10 minutes) to 86400
 - `--config` — JSON `{agent_cmd, repeats}`; `{prompt_file}` and `{workdir}` are replaced in `agent_cmd`
-- `--out` — Write runs and summary (pass rate, all-pass / flaky / all-fail, median time) as JSON
+- `--out` — Write runs and summary (pass rate, all-pass / flaky / all-fail, median time) as JSON; checked for write access before the first run
 - `--repeats` — Repeats per task (overrides the config)
 
-Exit 0 when every run passed, 1 when any failed, 2 on a usage or input error. Runs your commands with your privileges, no sandbox.
+Exit 0 when every run passed, 1 when any failed, 2 on a usage or input error, 130 when interrupted. An interrupted eval says so (`"interrupted": true` in the JSON); the run it cut short is marked `cancelled`, and neither it nor the runs that never started count as failures.
+
+The checkout is a separate repository that borrows the source's objects and copies its tags. It has no remote, branches, hooks or local config of the source, so the agent's commits, branches and `git config` stay in it and go away with it (`worktree_removed` in the JSON). Submodules and Git LFS objects are not fetched. A shallow clone works when it has the commit; a partial clone that lacks its files fails with an error. The agent and the check do not inherit `GIT_*` variables.
+
+Limits: your commands run with your privileges, no sandbox. A timeout or cancel stops the command's process group (the Job Object on Windows); on Linux and macOS a child that starts its own session (`setsid`) escapes it and keeps running.
 
 ### `downshift context-budget`
 

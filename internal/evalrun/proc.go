@@ -22,27 +22,25 @@ type step struct {
 
 // runStep runs argv directly (no shell) in dir with its output discarded, in
 // its own process group, and kills the whole group when timeout or ctx ends.
-func runStep(ctx context.Context, dir string, argv []string, timeout time.Duration) step {
+func runStep(ctx context.Context, dir string, env, argv []string, timeout time.Duration) step {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	cmd.Env = processEnv(dir)
+	cmd.Env = env
 	ownProcessGroup(cmd)
+	// On every return, what the command left running in its group (a watcher, a
+	// dev server) is stopped, so it cannot keep writing while the check runs or
+	// hold the checkout open.
+	defer releaseProcess(cmd)
 	if err := cmd.Start(); err != nil {
-		releaseProcess(cmd)
 		return step{Exit: -1, Err: err}
 	}
 	adoptProcess(cmd)
-	defer releaseProcess(cmd)
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 	select {
 	case err := <-done:
-		// The command exited, but anything it started in its group (a watcher,
-		// a dev server) must not keep writing while the check runs or hold the
-		// worktree open; killing an empty group is harmless.
-		_ = killGroup(cmd)
 		return exitOf(err)
 	case <-timer.C:
 		_ = killGroup(cmd)

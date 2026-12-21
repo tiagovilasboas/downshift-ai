@@ -72,7 +72,7 @@ func TestCheckCompanionProxy(t *testing.T) {
 		want   string
 	}{
 		{"no probe wired", nil, "", 0, "", ""},
-		{"answers", func(context.Context, string) (int, error) { return 200, nil }, "", 1, doctorOK, "127.0.0.1:8787"},
+		{"answers", func(context.Context, string) (int, error) { return 200, nil }, "", 1, doctorOK, "127.0.0.1:8787/livez, the headroom proxy port (not verified to be headroom)"},
 		{"down", func(context.Context, string) (int, error) { return 0, errors.New("refused") }, "", 1, doctorWarn, "does not answer"},
 		{"configured port", func(context.Context, string) (int, error) { return 0, errors.New("refused") }, "9100", 1, doctorWarn, "127.0.0.1:9100"},
 	}

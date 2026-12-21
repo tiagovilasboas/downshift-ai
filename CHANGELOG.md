@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so (`#547`).
+- `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
+- `downshift eval` passes no `GIT_*` variable to the agent or the check, and a deleted `.git` no longer resolves to a repository around the temp dir.
+- `downshift eval` measures the diff in a private index, so a check such as `git diff --exit-code` sees the agent's own state; a failed measurement is reported in `error` instead of as zero changes.
+- `downshift eval` stops at Ctrl-C, reports `interrupted`, exits 130 and does not count cancelled or unstarted runs as failures; a git filter that hangs no longer delays the stop.
+- `downshift eval` on Windows stops a command's whole tree with a Job Object instead of `taskkill` on an ended pid.
+- `downshift eval` removes read-only directories, warns when a temp dir stays, checks `--out` before the first run, always prints the summary, and rejects an empty check command and a `timeout_s` outside 0-86400.
+- `downshift doctor`'s `companion proxy` row says that something answers on the port, not that it is Headroom; the companions guide lists every `headroom` command Downshift runs.
+
 ## [0.40.0] - 2026-12-21
 
 ### Added
@@ -19,10 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Companions guide: "The full stack" (routing, compact, code indexer, Headroom) and a code-graph indexer section; combined savings pending a benchmark (`#546`).
 - `downshift session --panel` exports `peak_context_tokens` per spawn and `context_peak_threshold`, and the `downshift-agents` Claude Code pane renders the verified peak (`ctx 212.4k`, `!` over threshold) in terminal, desktop, and Details views (refreshing `toolUseKey` on resumed agents and hiding the inline badge on ultra-narrow terminals).
 - Antigravity `Event.ContextTokens()` reads `PLANNER_RESPONSE` token counts from the bounded tail of `transcript.jsonl` to track 200k context-peak bands without undocumented wire fields, and `downshift context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
-
-### Fixed
-
-- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so.
 
 ## [0.39.0] - 2026-12-21
 
