@@ -48,7 +48,7 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 	// Reads of cut output back into context are netted on every harness whose
 	// adapter exposes the finished call, whether or not it can replace it.
 	reopen := func(delivered hookport.ToolOutput) func() {
-		return func() { postrun.NoteReopen(in, delivered, opts, time.Now()) }
+		return func() { postrun.NoteReopenFor(caps, in, delivered, opts, time.Now()) }
 	}
 	commit = reopen(in)
 	if len(caps.ReplacesToolOutput) == 0 || port.ReplaceToolOutput == nil {

@@ -33,4 +33,58 @@ func TestStoreIDs(t *testing.T) {
 	if ids := StoreIDs("cat ccr/notanid.txt README.md"); len(ids) != 0 {
 		t.Fatalf("StoreIDs matched %v", ids)
 	}
+	if ids := StoreIDs("cat ccr/0123456789ab.txt; wc -c ccr/0123456789ab.txt"); len(ids) != 1 {
+		t.Fatalf("StoreIDs = %v, want one unique id", ids)
+	}
+}
+
+// Only a command that prints the store file's content reads it back; one that
+// only names the path does not, and a file read twice counts once.
+func TestStoreReads(t *testing.T) {
+	const p = "~/.downshift/ccr/0123456789ab.txt"
+	reads := []string{
+		"cat " + p,
+		"cat " + p + " | head -50",
+		"head -n 40 " + p,
+		"tail -5 " + p,
+		"sed -n 1,40p " + p,
+		"less " + p,
+		"grep -n error " + p,
+		"grep -A 3 -E 'fail|panic' " + p,
+		"rg -e foo " + p,
+		"cat < " + p,
+		"cd /repo && LC_ALL=C cat '" + p + "' 2>&1",
+		"'/usr/bin/downshift' compact -- cat " + p,
+		`type C:\Users\u\.downshift\ccr\0123456789ab.txt`,
+		"Get-Content -Path " + p + " -TotalCount 40",
+		"cat " + p + "; wc -c " + p,
+	}
+	for _, c := range reads {
+		if got := StoreReads(c); len(got) != 1 || got[0] != "0123456789ab" {
+			t.Errorf("StoreReads(%q) = %v, want [0123456789ab]", c, got)
+		}
+	}
+	names := []string{
+		"ls -l " + p,
+		"rm " + p,
+		"stat " + p,
+		"wc -c " + p,
+		"test -f " + p,
+		"echo " + p,
+		`git commit -m "drop cat ` + p + `; it was big"`,
+		"grep -rn '" + p + "' docs/",
+		"grep ccr/0123456789ab.txt notes.md",
+		"sed -i s/a/b/ " + p,
+		"echo hi > " + p,
+		"cat notes.md > " + p,
+		"cat README.md",
+	}
+	for _, c := range names {
+		if got := StoreReads(c); len(got) != 0 {
+			t.Errorf("StoreReads(%q) = %v, want none", c, got)
+		}
+	}
+	if got := StoreReads("cat " + p + " ~/.downshift/ccr/abcdef012345.txt " + p); len(got) != 2 {
+		t.Errorf("StoreReads of two files = %v, want two unique ids", got)
+	}
 }
