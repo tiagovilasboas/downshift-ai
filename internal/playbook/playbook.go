@@ -64,6 +64,7 @@ func shipped() []Set {
 		"cascade",
 		"audit-at-scale",
 		"best-of-n",
+		"review-loop",
 	}
 	out := make([]Set, 0, len(order))
 	for _, id := range order {

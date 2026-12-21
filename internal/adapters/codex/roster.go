@@ -262,6 +262,7 @@ func agentOf(m rolloutMeta, path string, depth int) agentpanel.Agent {
 	a := agentpanel.Agent{
 		ID: m.ID, Parent: m.Parent, Role: m.Role, Model: s.model, Effort: s.effort,
 		Status: s.status, Depth: depth, Started: s.start, Ended: s.finish, Touched: s.touched,
+		PeakContext: s.peak,
 	}
 	if i := strings.LastIndexByte(strings.TrimRight(m.Path, "/"), '/'); i >= 0 {
 		a.Task = strings.TrimRight(m.Path, "/")[i+1:]

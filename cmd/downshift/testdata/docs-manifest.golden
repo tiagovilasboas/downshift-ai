@@ -39,6 +39,16 @@
       "summary": "Antigravity PreToolUse hook: rewrites a subagent's model"
     },
     {
+      "name": "capsule",
+      "summary": "List this session's stored CCR outputs (id, program, size, exit, age) to read back after a compaction",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--session"
+        }
+      ]
+    },
+    {
       "name": "claude-code",
       "summary": "Claude Code PreToolUse hook: rewrites a subagent's model"
     },
@@ -152,6 +162,22 @@
       ]
     },
     {
+      "name": "context-budget",
+      "summary": "Fixed context each session loads (instructions, rules, skill, agent and command listings), est. tokens vs budget",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--harness"
+        },
+        {
+          "name": "--project"
+        },
+        {
+          "name": "--json"
+        }
+      ]
+    },
+    {
       "name": "cursor",
       "summary": "Cursor preToolUse hook: rewrites a subagent's model"
     },
@@ -228,6 +254,25 @@
     {
       "name": "end",
       "summary": "Child-end observation: marks a subagent as finished"
+    },
+    {
+      "name": "eval",
+      "summary": "Deterministic eval: your agent command in a throwaway worktree, judged by the task check",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--tasks"
+        },
+        {
+          "name": "--config"
+        },
+        {
+          "name": "--out"
+        },
+        {
+          "name": "--repeats"
+        }
+      ]
     },
     {
       "name": "eval-outcome",
@@ -804,6 +849,8 @@
     "DOWNSHIFT_CCR",
     "DOWNSHIFT_CCR_FAILURES",
     "DOWNSHIFT_CCR_SAMPLES",
+    "DOWNSHIFT_CONTEXT_PEAK_NUDGE",
+    "DOWNSHIFT_CONTEXT_PEAK_THRESHOLD",
     "DOWNSHIFT_CURSOR_NATIVE_FILE",
     "DOWNSHIFT_DESKTOP_DELTA",
     "DOWNSHIFT_DISCOVERED",

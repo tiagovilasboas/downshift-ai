@@ -181,6 +181,7 @@ Evaluate whether delegation saves tokens or adds overhead before splitting.
 6. Read the cap before fanning out: `playbook` (no name) returns `max_parallel[<your harness>]`
    (default 6, `DefaultMaxParallel` in `internal/routing/policy/parallel.go`: parts per wave). This is not the squad cap: a full-power squad still never exceeds 5 agents. Call `status`: if a provider is `rate_limited` or its headroom is not `ok`, use
    that entry's `when_strained` (the cap halved, minimum 1). A cap you were told directly wins.
+7. Keep your own context small: delegate exploration and ask for short reports. When a change has a test or check command, run it through the `review-loop` playbook (executable gate, fresh-context reviewer, at most 3 rounds).
 
 ## 3. Choose the model per spawn
 

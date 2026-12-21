@@ -17,13 +17,15 @@ import (
 )
 
 // scanned is what the panel needs from one rollout: the last turn's model and
-// effort, its lifecycle, and the latest plan. Message and tool text is never kept.
+// effort, its lifecycle, the latest plan and the peak context. Message and
+// tool text is never kept.
 type scanned struct {
 	model, effort string
 	status        string
 	start, finish time.Time
 	touched       time.Time
 	plan          []agentpanel.Task
+	peak          int64 // the largest last_token_usage.input_tokens; 0 = none seen
 }
 
 // scanCache lets a long-lived reader (`downshift panel --stream`) read only
@@ -101,6 +103,7 @@ func pruneMissing[V any](cache map[string]V) {
 var lifecycleMarks = [][]byte{
 	[]byte(`"turn_context"`), []byte(`"task_started"`), []byte(`"task_complete"`),
 	[]byte(`"turn_aborted"`), []byte(`"task_failed"`), []byte(`"update_plan"`),
+	[]byte(`"token_count"`),
 }
 
 func readFrom(path string, entry scanEntry) scanEntry {
@@ -167,6 +170,11 @@ func apply(s *scanned, line []byte) {
 			Arguments string `json:"arguments"`
 			Model     string `json:"model"`
 			Effort    string `json:"effort"`
+			Info      *struct {
+				Last struct {
+					Input int64 `json:"input_tokens"`
+				} `json:"last_token_usage"`
+			} `json:"info"`
 		} `json:"payload"`
 	}
 	if json.Unmarshal(line, &rec) != nil {
@@ -189,6 +197,10 @@ func apply(s *scanned, line []byte) {
 		} else {
 			s.finish = at
 		}
+	case rec.Type == "event_msg" && p.Type == "token_count" && p.Info != nil:
+		// Codex's input_tokens already counts the cached part
+		// (cached_input_tokens is a subset), so it is the whole context sent.
+		s.peak = max(s.peak, p.Info.Last.Input)
 	case p.Type == "function_call" && p.Name == "update_plan":
 		if plan, ok := planOf(p.Arguments); ok {
 			s.plan = plan

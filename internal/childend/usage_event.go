@@ -126,6 +126,17 @@ func markGatewayRun(ev *telemetry.Event, slug string) {
 	ev.ToModel = telemetry.ModelOrUnknown(slug)
 }
 
+// setPeakContext copies the child's largest per-turn context onto a usage
+// record. A count only; a zero or negative peak (not reported) stays absent.
+// The peak is the transcript's whole-run maximum, so a later stop of the same
+// agent carries the current maximum, not growth.
+func setPeakContext(ev *telemetry.Event, ce hookport.ChildEnd) {
+	if ce.PeakContextTokens > 0 {
+		v := ce.PeakContextTokens
+		ev.PeakContextTokens = &v
+	}
+}
+
 // addUsage sums two token counts field by field.
 func addUsage(a, b telemetry.TokenUsage) telemetry.TokenUsage {
 	return telemetry.TokenUsage{

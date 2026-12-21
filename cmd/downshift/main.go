@@ -134,6 +134,12 @@ func main() {
 		os.Exit(runWatch(args[1:], os.Stdout, os.Stderr, catalog))
 	case "eval-outcome":
 		os.Exit(runEvalOutcome(args[1:], os.Stdout, os.Stderr))
+	case "eval":
+		os.Exit(runEval(args[1:], os.Stdout, os.Stderr))
+	case "context-budget":
+		os.Exit(runContextBudget(args[1:], os.Stdout, os.Stderr))
+	case "capsule":
+		os.Exit(runCapsule(args[1:], os.Stdout, os.Stderr))
 	case "context":
 		os.Exit(runContext(args[1:], os.Stdout, os.Stderr))
 	case "dci":

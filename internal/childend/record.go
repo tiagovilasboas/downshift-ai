@@ -161,6 +161,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	ev.AgentHash = agentHash
 	ev.Advisor = advisor
 	ev.Verification = ce.Verification
+	setPeakContext(&ev, ce)
 	if ce.Effort != "" {
 		ev.FinalEffort = telemetry.EffortOrUnknown(ce.Effort)
 	}
@@ -170,7 +171,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	telemetry.Record(ev)
 	res.Usage = &ev
 	if ce.IsChild && !priced {
-		res.Line = telemetry.ChildEndLine(ev)
+		res.Line = withPeakNote(telemetry.ChildEndLine(ev), ce)
 	}
 	if target != nil {
 		res.Note, res.Linked = "usage linked to "+target.Verdict+" decision", true

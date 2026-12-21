@@ -13,10 +13,12 @@ exit: 0
   Cascade        default    1011 chars
   Audit at Scale default    1082 chars
   Best of N      default    1073 chars
+  Review Loop    default    1634 chars
   tdd-verification removed        
   docs           removed        
   incident-rescue removed        
   scout-then-build removed        
   audit-at-scale removed        
   best-of-n      removed        
+  review-loop    removed        
 --- stderr ---

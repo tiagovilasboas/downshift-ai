@@ -81,6 +81,10 @@ type AgentLine struct {
 	Right  string   `json:"right"`
 	Depth  int      `json:"depth"`
 	Detail []string `json:"detail"`
+	// PeakContext is the agent's largest one-turn context in tokens, absent
+	// when not measured; OverContext is set when it passed the threshold.
+	PeakContext int64 `json:"peak_context,omitempty"`
+	OverContext bool  `json:"over_context,omitempty"`
 }
 
 // CountsJSON is Counts with the app's keys.
@@ -101,6 +105,9 @@ type Input struct {
 	Now     time.Time
 	Lang    string
 	Columns int // the terminal width the band is fitted to
+	// ContextThreshold flags an agent whose peak context passed it, in
+	// tokens; 0 flags none. The caller decides it (a heuristic, not a limit).
+	ContextThreshold int64
 }
 
 // Build decides everything the band and pane show.
@@ -174,8 +181,8 @@ func agentsCard(sp Speaker, in Input, agents, shown []Agent, hidden int, c Count
 		Summary: sp.TN("agents.active", c.Active) + " · " + sp.T("agents.total", "n", c.Total),
 		Empty:   sp.T("agents.noneRunning"),
 		Root:    RootLine{Label: sp.T("agents.orchestrator"), State: sp.T("report.idle"), Active: busy},
-		Rows:    lines(sp, shown, in.Now),
-		All:     lines(sp, agents, in.Now),
+		Rows:    lines(sp, shown, in.Now, in.ContextThreshold),
+		All:     lines(sp, agents, in.Now, in.ContextThreshold),
 		Counts:  CountsJSON(c),
 	}
 	if c.Total == 0 {
@@ -194,7 +201,7 @@ func agentsCard(sp Speaker, in Input, agents, shown []Agent, hidden int, c Count
 	return card
 }
 
-func lines(sp Speaker, agents []Agent, now time.Time) []AgentLine {
+func lines(sp Speaker, agents []Agent, now time.Time, threshold int64) []AgentLine {
 	out := make([]AgentLine, 0, len(agents))
 	for _, a := range agents {
 		l := LookOf(a.Status)
@@ -212,12 +219,28 @@ func lines(sp Speaker, agents []Agent, now time.Time) []AgentLine {
 		if role == "" {
 			role = "agent"
 		}
-		out = append(out, AgentLine{
+		line := AgentLine{
 			Mark: l.Mark, Color: l.Color, Type: role, Task: Clean(a.Task, 80), Model: model,
 			Effort: Clean(a.Effort, 20), Depth: min(max(a.Depth, 1), 4),
 			Right:  fmt.Sprintf("%s · %s", sp.T("status."+a.Status), Elapsed(end.Sub(start))),
 			Detail: []string{sp.T("detail.models", "requested", model, "effective", model)},
-		})
+		}
+		withContext(sp, &line, a.PeakContext, threshold)
+		out = append(out, line)
 	}
 	return out
+}
+
+// withContext adds the peak context to a row: "ctx 212.4k" after the time,
+// "ctx 212.4k!" past the threshold. An unmeasured peak (0) adds nothing.
+func withContext(sp Speaker, line *AgentLine, peak, threshold int64) {
+	if peak <= 0 {
+		return
+	}
+	line.PeakContext = peak
+	line.OverContext = threshold > 0 && peak > threshold
+	line.Right += " · ctx " + sp.Tokens(peak)
+	if line.OverContext {
+		line.Right += "!"
+	}
 }

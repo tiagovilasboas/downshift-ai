@@ -828,6 +828,38 @@ downshift eval-outcome --report [--write=FILE | --check=FILE]
 
 `--verify` runs the task and solution Go code with your privileges and no sandbox.
 
+### `downshift eval`
+
+Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git worktree at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. Downshift makes no model call; your agent command does.
+
+```bash
+downshift eval --tasks=tasks.json --config=run.json [--out=results.json] [--repeats=N]
+```
+
+**Flags:**
+- `--tasks` — JSON list of `{id, repo, commit, prompt_file, check, timeout_s}`
+- `--config` — JSON `{agent_cmd, repeats}`; `{prompt_file}` and `{workdir}` are replaced in `agent_cmd`
+- `--out` — Write runs and summary (pass rate, all-pass / flaky / all-fail, median time) as JSON
+- `--repeats` — Repeats per task (overrides the config)
+
+Exit 0 when every run passed, 1 when any failed, 2 on a usage or input error. Runs your commands with your privileges, no sandbox.
+
+### `downshift context-budget`
+
+Estimates the fixed context a harness loads into every session: instruction files and their imports, always-on rules, and the skill, agent and command listings, per category against a review budget. The estimate is bytes / 4, not calibrated; MCP tool descriptions are not measured.
+
+```bash
+downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
+```
+
+### `downshift capsule`
+
+Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
+
+```bash
+downshift capsule [--session=<id>]
+```
+
 ### `downshift dci`
 
 Removed: code intelligence is gone. The command stays only so a harness configured by an older setup keeps
@@ -903,6 +935,8 @@ Maintainer tool: `downshift probe <event>` records a hook payload's field names 
 | `DOWNSHIFT_NO_NETWORK` | Set to `1` to disable background `latest_release.json` cache refreshes from `downshift session --panel` | unset |
 | `DOWNSHIFT_MAINWORK_NUDGE` | `0` disables the one-time `additionalContext` nudge when a frontier main session runs mechanical read/search/shell calls without delegating | `1` |
 | `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD` | Mechanical tool-call count threshold before a frontier main session with zero subagent delegations is nudged | `25` |
+| `DOWNSHIFT_CONTEXT_PEAK_NUDGE` | `0` turns off the context-size notes: the spawn-time note to an orchestrator whose context is over the threshold (once per threshold step per session, where the harness can return a note) and the note added to the child-end line of a subagent whose context peaked over it | `1` |
+| `DOWNSHIFT_CONTEXT_PEAK_THRESHOLD` | Token count a context must exceed before those notes appear; a heuristic, not a hard limit. Unset, invalid or `<= 0` uses the default | `200000` |
 
 ---
 

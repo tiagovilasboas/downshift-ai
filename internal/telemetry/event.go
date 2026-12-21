@@ -68,6 +68,9 @@ type Event struct {
 	OutputTokens     *int64 `json:"output_tokens,omitempty"`      // provider-reported output tokens
 	CachedTokens     *int64 `json:"cached_tokens,omitempty"`      // provider-reported cached input tokens
 	CacheWriteTokens *int64 `json:"cache_write_tokens,omitempty"` // cache-creation part of cached_tokens, billed at the cache-write price
+	// PeakContextTokens is the largest context one assistant turn of the child
+	// read (input + cache read + cache write), on "usage" records. A count only.
+	PeakContextTokens *int64 `json:"peak_context_tokens,omitempty"`
 	// Advisor is what the child's calls to an advisor model cost (advisor.go),
 	// per advisor model. It is never part of the token fields above.
 	Advisor []AdvisorUsage `json:"advisor,omitempty"`

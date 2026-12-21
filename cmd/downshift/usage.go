@@ -55,6 +55,9 @@ Maintainer (needs labelled data, which lives in downshift-labs)
   downshift models pull          Write user catalog.json under the state dir
 
 Experimental (kept, not part of the routing pitch; may change or move)
+  downshift eval --tasks=<f> --config=<f>  Your agent command in a throwaway worktree, judged by the task check
+  downshift context-budget       Fixed context each session loads, est. tokens vs budget
+  downshift capsule              This session's stored outputs to read back after a compaction
   downshift context status       Show context optimization status and active provider
   downshift context providers    List supported context optimization companion providers
   downshift context doctor       Run diagnostics on context optimization providers
