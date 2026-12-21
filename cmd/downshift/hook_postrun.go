@@ -6,7 +6,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"os"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -112,7 +111,7 @@ func wouldPreWrap(harness string, raw []byte) func(string) bool {
 // DOWNSHIFT_POST_COMPACT=0, and off whenever the Compactor itself is off
 // (DOWNSHIFT_EXEC=0 or "exec": false).
 func postRunOn() bool {
-	return os.Getenv(postrun.Env) != "0" && os.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()
+	return hookGetenv(postrun.Env) != "0" && hookGetenv(execEnvKillSwitch) != "0" && execConfigEnabled()
 }
 
 // recordPostRun appends the exec row of one post-run compaction: family, byte

@@ -90,7 +90,7 @@ func jsCalls(id, src string) []call {
 			found = append(found, at{m[0], call{id: id, command: cmd}})
 		}
 	}
-	for _, loc := range codexPatchCall.Get().FindAllStringIndex(src, -1) {
+	for _, loc := range findCodexPatchCalls(src) {
 		found = append(found, at{loc[0], call{id: id, nonBash: true, edit: true}})
 	}
 	sort.SliceStable(found, func(i, j int) bool { return found[i].pos < found[j].pos })
@@ -144,4 +144,96 @@ func argsCommand(args string) string {
 		return argv[2]
 	}
 	return strings.Join(argv, " ")
+}
+
+const patchCallPrefix = "tools.apply_patch("
+
+// findCodexPatchCalls returns byte [start, end] spans of tools.apply_patch(
+// invocations in JS source, ignoring occurrences inside strings and comments.
+func findCodexPatchCalls(src string) [][]int {
+	var locs [][]int
+	var tmplStack []int
+	for i := 0; i < len(src); {
+		c := src[i]
+		switch {
+		case c == '"' || c == '\'':
+			i = skipJSString(src, i, c)
+		case c == '`':
+			var entered bool
+			i, entered = skipJSTemplate(src, i+1)
+			if entered {
+				tmplStack = append(tmplStack, 1)
+			}
+		case c == '/' && i+1 < len(src) && src[i+1] == '/':
+			i += 2
+			for i < len(src) && src[i] != '\n' {
+				i++
+			}
+		case c == '/' && i+1 < len(src) && src[i+1] == '*':
+			i += 2
+			for i+1 < len(src) && (src[i] != '*' || src[i+1] != '/') {
+				i++
+			}
+			if i+1 < len(src) {
+				i += 2
+			} else {
+				i = len(src)
+			}
+		case len(tmplStack) > 0 && c == '{':
+			tmplStack[len(tmplStack)-1]++
+			i++
+		case len(tmplStack) > 0 && c == '}':
+			tmplStack[len(tmplStack)-1]--
+			if tmplStack[len(tmplStack)-1] == 0 {
+				tmplStack = tmplStack[:len(tmplStack)-1]
+				var entered bool
+				i, entered = skipJSTemplate(src, i+1)
+				if entered {
+					tmplStack = append(tmplStack, 1)
+				}
+				continue
+			}
+			i++
+		case strings.HasPrefix(src[i:], patchCallPrefix) && (i == 0 || !isJSIdentByte(src[i-1])):
+			locs = append(locs, []int{i, i + len(patchCallPrefix)})
+			i += len(patchCallPrefix)
+		default:
+			i++
+		}
+	}
+	return locs
+}
+
+func skipJSString(src string, i int, quote byte) int {
+	for i++; i < len(src); i++ {
+		if src[i] == '\\' {
+			i++
+			continue
+		}
+		if src[i] == quote {
+			return i + 1
+		}
+	}
+	return len(src)
+}
+
+func skipJSTemplate(src string, i int) (int, bool) {
+	for i < len(src) {
+		if src[i] == '\\' {
+			i += 2
+			continue
+		}
+		if src[i] == '$' && i+1 < len(src) && src[i+1] == '{' {
+			return i + 2, true
+		}
+		if src[i] == '`' {
+			return i + 1, false
+		}
+		i++
+	}
+	return len(src), false
+}
+
+func isJSIdentByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_' || b == '$'
 }

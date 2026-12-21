@@ -137,3 +137,35 @@ func TestPreRun_StoreReadSkippedWhenPostRunOffOrAdvised(t *testing.T) {
 		}
 	})
 }
+
+// Cursor sends both preToolUse (Shell) and beforeShellExecution for the same
+// shell call; the store read must be netted once (on preToolUse), never twice
+// by the duplicate advise pass.
+func TestPreRun_CursorDoesNotDoubleCountStoreRead(t *testing.T) {
+	dir := keptStoreFile(t, "0123456789ab", 5000)
+	cmd := "cat ~/.downshift/ccr/0123456789ab.txt | head -50"
+	rc1, _ := runCursorHook(t, cursorShellPayload(t, "Shell", cmd))
+	rc2, out2 := runCursorShellExec(t, cursorShellExecPayload(t, cmd), nil)
+	if rc1 != 0 || rc2 != 0 || out2 != `{}` {
+		t.Fatalf("rc1=%d rc2=%d out2=%q", rc1, rc2, out2)
+	}
+	if got := storeReads(dir); got[toolStoreUnseen+"/0123456789ab"] != 5000 || len(got) != 1 {
+		t.Fatalf("retrievals = %v, want exactly one 5000-byte entry", got)
+	}
+}
+
+func TestPostRunOnUsesHookGetenv(t *testing.T) {
+	prev := hookGetenv
+	t.Cleanup(func() { hookGetenv = prev })
+	t.Setenv(postrun.Env, "1")
+	t.Setenv(execEnvKillSwitch, "1")
+	hookGetenv = func(k string) string {
+		if k == postrun.Env {
+			return "0"
+		}
+		return ""
+	}
+	if postRunOn() {
+		t.Fatal("postRunOn() = true when hookGetenv sets DOWNSHIFT_POST_COMPACT=0")
+	}
+}

@@ -136,26 +136,6 @@ func readMeta(path string) (rolloutMeta, bool) {
 	return m, ok
 }
 
-// pruneMissing drops the entries of files that no longer exist and evicts half
-// the cache when it is still at the cap. The caller holds its lock.
-func pruneMissing[V any](cache map[string]V) {
-	for p := range cache {
-		if _, err := os.Stat(p); err != nil {
-			delete(cache, p)
-		}
-	}
-	if len(cache) < maxCachedRollouts {
-		return
-	}
-	target := maxCachedRollouts / 2
-	for p := range cache {
-		if len(cache) <= target {
-			break
-		}
-		delete(cache, p)
-	}
-}
-
 func decodeMeta(path string) (rolloutMeta, bool) {
 	f, err := os.Open(path)
 	if err != nil {

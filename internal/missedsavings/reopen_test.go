@@ -125,3 +125,56 @@ func TestScanReopenUsesStoreReadsAndMultiCallExec(t *testing.T) {
 		t.Fatalf("tracker after store match: keys=%v store=%v s=%+v", rt.keys, rt.store, s)
 	}
 }
+
+func TestReopenTracker_MaxPendingAndSameSecondAndLiteralPatch(t *testing.T) {
+	t.Run("does not stall at maxPending", func(t *testing.T) {
+		rt := newReopenTracker()
+		t0 := time.Unix(1_800_000_000, 0)
+		for i := 0; i < maxPending+25; i++ {
+			rt.call(call{id: fmt.Sprintf("pending-%d", i), command: fmt.Sprintf("echo %d", i)}, t0)
+		}
+		rt.call(call{id: "cut", command: "go test ./..."}, t0)
+		var s Reopen
+		rt.result(result{id: "cut", compacted: true, bytes: 20}, t0.Add(time.Second), &s)
+		rt.call(call{id: "rerun", command: "go test ./... | head"}, t0.Add(2*time.Second))
+		rt.result(result{id: "rerun", bytes: 15}, t0.Add(3*time.Second), &s)
+		if s.Reruns != 1 || s.RerunBytes != 15 {
+			t.Fatalf("reopen after maxPending overflow = %+v, want Reruns=1 RerunBytes=15", s)
+		}
+	})
+
+	t.Run("same-second edit before cut keeps rerun counted", func(t *testing.T) {
+		rt := newReopenTracker()
+		t0 := time.Unix(1_800_000_000, 0)
+		rt.call(call{id: "e1", edit: true}, t0)
+		rt.call(call{id: "c1", command: "go test ./..."}, t0)
+		var s Reopen
+		rt.result(result{id: "c1", compacted: true, bytes: 20}, t0, &s)
+		rt.call(call{id: "c2", command: "go test ./... | head"}, t0)
+		rt.result(result{id: "c2", bytes: 9}, t0, &s)
+		if s.Reruns != 1 || s.RerunBytes != 9 {
+			t.Fatalf("same-second edit before cut = %+v, want Reruns=1 RerunBytes=9", s)
+		}
+	})
+
+	t.Run("same-second cut before edit suppresses rerun", func(t *testing.T) {
+		rt := newReopenTracker()
+		t0 := time.Unix(1_800_000_000, 0)
+		rt.call(call{id: "c1", command: "go test ./..."}, t0)
+		var s Reopen
+		rt.result(result{id: "c1", compacted: true, bytes: 20}, t0, &s)
+		rt.call(call{id: "e1", edit: true}, t0)
+		rt.call(call{id: "c2", command: "go test ./... | head"}, t0.Add(time.Second))
+		rt.result(result{id: "c2", bytes: 9}, t0.Add(time.Second), &s)
+		if s.Reruns != 0 {
+			t.Fatalf("same-second cut before edit = %+v, want Reruns=0", s)
+		}
+	})
+
+	t.Run("grep mentioning tools.apply_patch( is not an edit", func(t *testing.T) {
+		calls := jsCalls("c1", `await tools.exec_command({cmd: "grep 'tools.apply_patch(' internal/"}); // tools.apply_patch(x)`)
+		if len(calls) != 1 || calls[0].edit || calls[0].nonBash {
+			t.Fatalf("calls = %+v, want one shell grep call without edit", calls)
+		}
+	})
+}

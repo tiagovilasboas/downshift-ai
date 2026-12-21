@@ -115,13 +115,34 @@ func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolve
 	case TierFrontier:
 		start = len(ids) - 1
 	}
-	for _, id := range ids[start:] {
+	end := len(ids)
+	if res == nil && maxTier <= TierFrontier {
+		switch maxTier {
+		case TierMid:
+			end = len(ids) / 2
+		case TierFrontier:
+			end = len(ids) - 1
+		default:
+			end = 0
+		}
+	}
+	found := false
+	for i := start; i < end; i++ {
+		id := ids[i]
+		if res != nil {
+			if m, ok := res.LookupByID(harness, id); ok && m.ID != "" && m.Tier >= TierSmall && m.Tier <= TierFrontier {
+				if m.Tier < minTier || m.Tier >= maxTier {
+					continue
+				}
+			}
+		}
+		found = true
 		if session.QuotaAllows(harness, id) {
 			return id, modelForSessionID(harness, id, res), true, false
 		}
 	}
-	// Every id in the tier window was refused by the credit gate.
-	return "", Model{}, false, true
+	// found: every eligible id in the tier window was refused by the credit gate.
+	return "", Model{}, false, found
 }
 
 // catalogTiers returns the catalog tier of every id, or ok=false when any id

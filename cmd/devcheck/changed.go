@@ -80,12 +80,22 @@ func greenKey(base string) (string, string) {
 	if err != nil {
 		return "", ""
 	}
-	key, err := treeKey(base, strings.Fields(untracked))
+	key, err := treeKey(base, splitLines(untracked))
 	path, perr := stampPath()
 	if err != nil || perr != nil {
 		return "", ""
 	}
 	return path, key
+}
+
+func splitLines(s string) []string {
+	var out []string
+	for _, line := range strings.Split(s, "\n") {
+		if line = strings.TrimRight(line, "\r"); line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
 }
 
 func describe(pkgs []string) string {

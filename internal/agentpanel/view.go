@@ -204,7 +204,7 @@ func lines(sp Speaker, agents []Agent, now time.Time) []AgentLine {
 		}
 		if a.Status == Running || a.Status == Stale {
 			end = now
-		} else if end.IsZero() {
+		} else if end.IsZero() || end.After(now) {
 			end = start
 		}
 		model := Clean(sp.ModelName(a.Model), 60)

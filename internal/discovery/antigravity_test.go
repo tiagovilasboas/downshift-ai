@@ -230,3 +230,49 @@ func TestAppendCatalogWireModels_DedupsAliasesAndSkipsExplicitOnly(t *testing.T)
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestAppendCatalogWireModels_ProviderGatingAndCoveredNative(t *testing.T) {
+	entries := catalog.Load().Entries()
+
+	t.Run("gemini-less account receives no gemini wire models", func(t *testing.T) {
+		got := appendCatalogWireModels("antigravity", []Model{
+			{ID: "claude-sonnet-5-5"},
+			{ID: "claude-opus-5-5"},
+		}, entries)
+		want := []Model{{ID: "claude-sonnet-5-5"}, {ID: "claude-opus-5-5"}}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("covered native names flash and pro are not duplicated while flash_lite is restored", func(t *testing.T) {
+		got := appendCatalogWireModels("antigravity", []Model{
+			{ID: "gemini-4-hydrogen"},
+			{ID: "gemini-4-neon"},
+			{ID: "claude-sonnet-5-5"},
+		}, entries)
+		want := []Model{
+			{ID: "gemini-4-hydrogen"},
+			{ID: "gemini-4-neon"},
+			{ID: "claude-sonnet-5-5"},
+			{ID: "flash_lite"},
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("future gemini model still enables google wire restoration", func(t *testing.T) {
+		got := appendCatalogWireModels("antigravity", []Model{
+			{ID: "gemini-5-neon"},
+			{ID: "claude-sonnet-5-5"},
+		}, entries)
+		var ids []string
+		for _, m := range got {
+			ids = append(ids, m.ID)
+		}
+		if !contains(ids, "flash_lite") {
+			t.Fatalf("got %v, want flash_lite restored for google provider", ids)
+		}
+	})
+}

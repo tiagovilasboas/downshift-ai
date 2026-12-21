@@ -71,7 +71,7 @@ var cliEnvAllow = map[string]bool{
 	"SSL_CERT_FILE":            true, "SSL_CERT_DIR": true,
 	"HTTPS_PROXY": true, "HTTP_PROXY": true, "NO_PROXY": true, "https_proxy": true, "http_proxy": true, "no_proxy": true,
 	"SystemRoot": true, "APPDATA": true, "LOCALAPPDATA": true, "USERPROFILE": true,
-	"HOMEDRIVE": true, "HOMEPATH": true,
+	"HOMEDRIVE": true, "HOMEPATH": true, "PATHEXT": true, "ComSpec": true,
 }
 
 var cliEnvAllowUpper = func() map[string]bool {
@@ -84,7 +84,14 @@ var cliEnvAllowUpper = func() map[string]bool {
 
 // cliOwnPrefixes are the variable prefixes a given CLI may read for itself.
 func cliOwnPrefixes(bin string) []string {
-	switch strings.TrimSuffix(strings.ToLower(filepath.Base(bin)), ".exe") {
+	name := strings.ToLower(filepath.Base(bin))
+	for _, ext := range []string{".exe", ".cmd", ".bat"} {
+		if trimmed, ok := strings.CutSuffix(name, ext); ok {
+			name = trimmed
+			break
+		}
+	}
+	switch name {
 	case "kiro-cli", "kiro-cli-chat":
 		return []string{"KIRO_"}
 	case "cursor-agent", "agent":
