@@ -14,6 +14,23 @@ import (
 	"strings"
 )
 
+// execDepthEnv is execwrap.DepthEnv, set by `downshift compact` for its child.
+const execDepthEnv = "DOWNSHIFT_EXEC_DEPTH"
+
+// testEnv is base without execDepthEnv. A gate run under `downshift compact`
+// (a harness hook wraps git push) would otherwise test with it set, which CI
+// never does, and, as the tests read it, keep a Go test cache apart from a
+// direct run, so the same tree was tested again.
+func testEnv(base []string) []string {
+	env := make([]string, 0, len(base))
+	for _, kv := range base {
+		if !strings.HasPrefix(kv, execDepthEnv+"=") {
+			env = append(env, kv)
+		}
+	}
+	return env
+}
+
 // testParallelism is the -p for go test: half the CPUs, between 2 and 6, so
 // parallel worktrees share the machine. DOWNSHIFT_HOOK_TEST_P overrides it.
 func testParallelism() int {
