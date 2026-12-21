@@ -6,11 +6,20 @@ package discovery
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
+
+type failingKiroSource struct{}
+
+func (failingKiroSource) Harness() string { return "kirocrew" }
+func (failingKiroSource) Name() string    { return "test" }
+func (failingKiroSource) Discover(context.Context) ([]Model, error) {
+	return nil, errors.New("listing unavailable")
+}
 
 func TestKiroFromKiroCrew_Harness(t *testing.T) {
 	src := KiroFromKiroCrew{}
@@ -50,7 +59,7 @@ func TestKiroFromKiroCrew_Discover_Fresh(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src := KiroFromKiroCrew{CachePath: path, Now: func() time.Time { return now }}
+	src := KiroFromKiroCrew{CachePath: path, Now: func() time.Time { return now }, Fallback: failingKiroSource{}}
 	models, err := src.Discover(context.Background())
 	if err != nil {
 		t.Fatalf("Discover() error = %v", err)
@@ -85,7 +94,7 @@ func TestKiroFromKiroCrew_Discover_Stale(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src := KiroFromKiroCrew{CachePath: path, Now: func() time.Time { return now }}
+	src := KiroFromKiroCrew{CachePath: path, Now: func() time.Time { return now }, Fallback: failingKiroSource{}}
 	_, err := src.Discover(context.Background())
 	if err == nil {
 		t.Error("expected error for stale cache, got nil")
@@ -103,7 +112,7 @@ func TestKiroFromKiroCrew_Discover_Missing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src := KiroFromKiroCrew{CachePath: path}
+	src := KiroFromKiroCrew{CachePath: path, Fallback: failingKiroSource{}}
 	_, err := src.Discover(context.Background())
 	if err == nil {
 		t.Error("expected error for missing kirocrew entry, got nil")
@@ -131,9 +140,18 @@ func TestKiroFromKiroCrew_Discover_CustomMaxAge(t *testing.T) {
 	}
 
 	// MaxAge = 1 hour, so 2-hour-old cache is stale
-	src := KiroFromKiroCrew{CachePath: path, MaxAge: 1 * time.Hour, Now: func() time.Time { return now }}
+	src := KiroFromKiroCrew{CachePath: path, MaxAge: 1 * time.Hour, Now: func() time.Time { return now }, Fallback: failingKiroSource{}}
 	_, err := src.Discover(context.Background())
 	if err == nil {
 		t.Error("expected error for custom MaxAge exceeded, got nil")
+	}
+}
+
+func TestKiroFromKiroCrew_BootstrapsMissingCache(t *testing.T) {
+	fallback := &countingSource{harness: "kirocrew"}
+	src := KiroFromKiroCrew{CachePath: filepath.Join(t.TempDir(), "missing.json"), Fallback: fallback}
+	models, err := src.Discover(context.Background())
+	if err != nil || len(models) != 2 || fallback.calls.Load() != 1 {
+		t.Fatalf("discovery did not use fallback: models=%v err=%v calls=%d", models, err, fallback.calls.Load())
 	}
 }
