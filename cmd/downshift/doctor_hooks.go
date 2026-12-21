@@ -25,6 +25,7 @@ type doctorHook struct {
 	Wrapper string // stem of a script that carries the subcommand (setup.Hook.Wrapper)
 	// Rewrites is setup.Hook.Rewrites: what the hook changes in the input it answers.
 	Rewrites string
+	Flat     bool // flat {"type":"command","command":...} handler (no matcher/hooks wrapper)
 	// Required: routing does not work without it. The first hook of a harness
 	// is the routing hook; the rest only observe (honor, usage).
 	Required bool
@@ -54,7 +55,7 @@ func doctorWiringFor(harness string) (doctorWiring, bool) {
 		w := doctorWiring{File: t.File, Nested: t.Nested, Group: t.Group, Setup: true, Plugin: t.Plugin, Registry: t.Registry,
 			FeatureFlags: t.FeatureFlags, Activate: t.Activate}
 		for i, h := range t.Hooks {
-			w.Hooks = append(w.Hooks, doctorHook{Event: h.Event, Matcher: h.Matcher, Args: h.Args, Wrapper: h.Wrapper, Rewrites: h.Rewrites, Required: i == 0})
+			w.Hooks = append(w.Hooks, doctorHook{Event: h.Event, Matcher: h.Matcher, Args: h.Args, Wrapper: h.Wrapper, Rewrites: h.Rewrites, Flat: h.Flat, Required: i == 0})
 		}
 		return w, true
 	}
@@ -102,12 +103,21 @@ func underEvent(path []string, event string) bool {
 }
 
 // namedHookCommands keeps the commands sitting at <name>.<event>[].hooks[],
-// the only place a harness with named hooks reads them from.
-func namedHookCommands(cmds []foundCommand) []foundCommand {
+// plus flat command handlers at <name>.<event>[] when a hook spec declares Flat.
+func namedHookCommands(cmds []foundCommand, hooks []doctorHook) []foundCommand {
 	var out []foundCommand
 	for _, c := range cmds {
 		if len(c.Path) == 3 && c.Path[2] == "hooks" {
 			out = append(out, c)
+			continue
+		}
+		if len(c.Path) == 2 {
+			for _, h := range hooks {
+				if h.Flat && strings.EqualFold(c.Path[1], h.Event) {
+					out = append(out, c)
+					break
+				}
+			}
 		}
 	}
 	return out
@@ -140,6 +150,9 @@ type wiredHook struct {
 }
 
 func hookSnippet(w doctorWiring, h doctorHook, command string) string {
+	if h.Flat {
+		return fmt.Sprintf(`{"type":"command","command":%q}`, command)
+	}
 	if w.Nested {
 		inner := fmt.Sprintf(`{"type":"command","command":%q}`, command)
 		if h.Matcher != "" {
@@ -169,7 +182,7 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	var cmds []foundCommand
 	collectCommands(raw, nil, &cmds)
 	if w.Group != "" {
-		cmds = namedHookCommands(cmds)
+		cmds = namedHookCommands(cmds, w.Hooks)
 	}
 	checkMainPolicy(add, h, raw)
 	checkModelForce(add, nc.Caps, raw, file, env.Getenv)

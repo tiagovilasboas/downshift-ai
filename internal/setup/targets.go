@@ -227,6 +227,7 @@ var Targets = []Target{
 		Hooks: []Hook{
 			{Event: "PreToolUse", Matcher: "invoke_subagent", Args: "antigravity", Rewrites: RewritesModel},
 			{Event: "PreToolUse", Matcher: "run_command", Args: "antigravity", Rewrites: RewritesShell},
+			{Event: "PreInvocation", Args: "antigravity", Flat: true},
 		},
 		Steering: &Steering{Path: ".gemini/AGENTS.md", Content: HarnessSteering, Managed: true},
 		// invoke_subagent takes the child model from the agent definition.

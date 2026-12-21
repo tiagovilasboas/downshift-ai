@@ -28,6 +28,25 @@ type contextPeakEntry struct {
 	UpdatedAt int64 `json:"updated_at,omitempty"`
 }
 
+// contextPeakNoteFor computes the orchestrator context-peak note for ev when
+// contextpeak.NudgeOn() is true, tokens exceed the threshold, and the band
+// (tokens / threshold) has not yet been recorded for harness/sessionHash.
+// Fail-open: returns "" on any miss.
+func contextPeakNoteFor[E any](harness, sessionHash string, ev E) string {
+	sized, ok := any(ev).(interface{ ContextTokens() (int64, bool) })
+	if !ok || sessionHash == "" || !contextpeak.NudgeOn() {
+		return ""
+	}
+	n, ok := sized.ContextTokens()
+	if !ok || !contextpeak.Over(n) {
+		return ""
+	}
+	if !contextPeakBandIsNew(harness+"/"+sessionHash, n/contextpeak.Threshold()) {
+		return ""
+	}
+	return contextpeak.OrchestratorNote(n)
+}
+
 // withContextPeakNote adds the orchestrator context note to a spawn answer. The
 // adapter only exposes the context size (optional ContextTokens method) and the
 // wire form of a note (optional WithNote method on its answer); the policy is
@@ -36,18 +55,10 @@ type contextPeakEntry struct {
 // on every harness that reports the size; it reaches the model only where the
 // harness can return a note (CanReturnNote). Fail-open: any miss returns out.
 func withContextPeakNote[E any](harness, sessionHash string, ev E, out any) any {
-	sized, ok := any(ev).(interface{ ContextTokens() (int64, bool) })
-	if !ok || sessionHash == "" || !contextpeak.NudgeOn() {
+	note := contextPeakNoteFor(harness, sessionHash, ev)
+	if note == "" {
 		return out
 	}
-	n, ok := sized.ContextTokens()
-	if !ok || !contextpeak.Over(n) {
-		return out
-	}
-	if !contextPeakBandIsNew(harness+"/"+sessionHash, n/contextpeak.Threshold()) {
-		return out
-	}
-	note := contextpeak.OrchestratorNote(n)
 	caps, _ := core.CapsFor(harness)
 	noted, ok := out.(interface{ WithNote(string) any })
 	if !caps.CanReturnNote || !ok {

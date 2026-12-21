@@ -61,7 +61,11 @@ func TestSetupAntigravityNamedHookShape(t *testing.T) {
 		return `{"matcher":"` + matcher + `","command":` + string(c) + `}`
 	}
 	route, shell := entry("invoke_subagent", cmd), entry("run_command", cmd)
-	ours := `"downshift-model-router":{"PreToolUse":[` + route + `,` + shell + `]}`
+	preInv := func(command string) string {
+		c, _ := json.Marshal(command)
+		return `{"type":"command","command":` + string(c) + `}`
+	}
+	ours := `"downshift-model-router":{"PreToolUse":[` + route + `,` + shell + `],"PreInvocation":[` + preInv(cmd) + `]}`
 	foreign := `"mine":{"PreToolUse":[` + flat("run_command", "/x/guard") + `]}`
 	timed := strings.Replace(route, "}]}", `,"timeout":5}]}`, 1)
 
@@ -69,7 +73,7 @@ func TestSetupAntigravityNamedHookShape(t *testing.T) {
 		{"fresh", "", `{` + ours + `}`},
 		{"existing named group",
 			`{"downshift-model-router":{"enabled":true,"PreToolUse":[` + entry("invoke_subagent|spawn_agent", oldCmd) + `]},"other":{"Stop":[{"command":"/x/s"}]}}`,
-			`{"downshift-model-router":{"enabled":true,"PreToolUse":[` + entry("invoke_subagent|spawn_agent", cmd) + `,` + shell + `]},"other":{"Stop":[{"command":"/x/s"}]}}`},
+			`{"downshift-model-router":{"enabled":true,"PreToolUse":[` + entry("invoke_subagent|spawn_agent", cmd) + `,` + shell + `],"PreInvocation":[` + preInv(cmd) + `]},"other":{"Stop":[{"command":"/x/s"}]}}`},
 		{"old top level",
 			`{"PreToolUse":[` + flat("invoke_subagent", oldCmd) + `,` + flat("run_command", oldCmd) + `]}`,
 			`{` + ours + `}`},
@@ -80,8 +84,11 @@ func TestSetupAntigravityNamedHookShape(t *testing.T) {
 			`{"PreToolUse":[` + flat("invoke_subagent|spawn_agent", oldCmd) + `],"downshift-model-router":{"PreToolUse":[` + route + `]}}`,
 			`{` + ours + `}`},
 		{"flat entry inside the group keeps its fields",
-			`{"downshift-model-router":{"PreToolUse":[{"matcher":"invoke_subagent","command":"/old/downshift antigravity","timeout":5}]}}`,
-			`{"downshift-model-router":{"PreToolUse":[` + timed + `,` + shell + `]}}`},
+			`{"downshift-model-router":{"PreToolUse":[{"matcher":"invoke_subagent","command":"/old/downshift antigravity","timeout":5}],"PreInvocation":[{"type":"command","command":"/old/downshift antigravity","timeout":5}]}}`,
+			`{"downshift-model-router":{"PreToolUse":[` + timed + `,` + shell + `],"PreInvocation":[{"type":"command","command":` + func() string { c, _ := json.Marshal(cmd); return string(c) }() + `,"timeout":5}]}}`},
+		{"top-level PreInvocation moves into named group without wrapper",
+			`{"PreInvocation":[{"type":"command","command":"/old/downshift antigravity","timeout":5}]}`,
+			`{"downshift-model-router":{"PreToolUse":[` + route + `,` + shell + `],"PreInvocation":[{"type":"command","command":` + func() string { c, _ := json.Marshal(cmd); return string(c) }() + `,"timeout":5}]}}`},
 		{"foreign hook", `{` + foreign + `}`, `{` + foreign + `,` + ours + `}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
