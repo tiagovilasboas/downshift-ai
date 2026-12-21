@@ -16,7 +16,7 @@ import (
 type failingKiroSource struct{}
 
 func (failingKiroSource) Harness() string { return "kirocrew" }
-func (failingKiroSource) Name() string { return "test" }
+func (failingKiroSource) Name() string    { return "test" }
 func (failingKiroSource) Discover(context.Context) ([]Model, error) {
 	return nil, errors.New("listing unavailable")
 }
