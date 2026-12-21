@@ -74,7 +74,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.38.1
+## New in v0.39.0
+
+- **Context peak per agent**: subagents report their peak context, the orchestrator gets a note when its own context passes 200k (adjustable), and `downshift panel` shows each agent's peak.
+- **`review-loop` playbook**: implementer, executable gate, fresh-context reviewer, at most 3 rounds, never merges.
+- **Experimental `context-budget`, compaction capsule and `eval`**: fixed context per harness against a budget, CCR outputs handed back after a Claude Code compaction, and deterministic agent evals with no LLM judge.
+
 
 - **Strict downshift ceiling, future-version effort routing, and pool prefix coverage**: enforces `maxTier` on non-catalog fallbacks in `leastSessionModelAtOrAbove`, strips effort suffixes in `lookupVersionEntry` so future versioned models pass `HarnessOwnsID`, gates `appendCatalogWireModels` by reported provider and uncovered `native_name`, adds `ModelPrefixes` + `EffortMap` effort variants to Antigravity quota pools, and fixes the `.reclaim` TOCTOU race with atomic rename.
 - **Exact `IsWrapped`, `StoreReads`, Cursor pre-run, `missedsavings`, compaction, roster, panel, and `devcheck` fixes**: replaces substring `IsWrapped` with quote-aware segment unwrapping (`UnwrapCommand`), handles `\"` escapes, fd-prefixed redirects (`2>`, `&>`, `2>&1`, `>|`, `<`), and clustered `sed -ni`/`-Ei`/`-ri`, stops Cursor `ccr-direct-unseen` double-counting, ignores `tools.apply_patch(` inside JS strings/comments and bounds `reopenTracker`, preserves trailing `FAIL`/`ERROR` lines in `CutDelimitedTable`, tightens `isJiraExpand` to Jira-only token lists, evicts oldest Codex `metaCache`/`scanCache` entries by mtime, clamps future `Ended` in `agentpanel`, and hardens Windows `.cmd`/`.bat` + `cmd/devcheck`.
@@ -165,7 +170,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.38.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.38.1.md)
+[v0.39.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.39.0.md)
 
 <details>
 <summary>Earlier releases</summary>
