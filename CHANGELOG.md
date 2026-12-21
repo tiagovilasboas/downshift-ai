@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-20
+
+### Added
+
+- Automatic Antigravity model discovery via `agy --output-format json models` (`internal/discovery/antigravity.go`, registered in `discovery.Defaults()`) with trusted-binary checks and effort-variant collapsing into family IDs (`#527`).
+- Antigravity catalog entries and metadata: `gemini-4-neon`, `gemini-pro-orchestrator`, `claude-sonnet-5-5`, `claude-opus-5-5`, `native_name` mappings, `gemini-3.5-flash-lite` alias, `gemini-4-carbon` efforts (`#527`), and `gemini-helium` (`tier: mid`, `native_name: flash`, `efforts: low/medium/high/xhigh`, `#528`).
+- Fail-closed `antigravity-usage` quota parser for `agy -p /usage --output-format json` with `gemini-5h` / `gemini-weekly` headroom window roles (`#527`).
+- CLI quota collector `quota.CollectAntigravity`, `downshift quota collect --harness antigravity` (`cmd/downshift/quota_collect.go`), and fail-open detached background quota refresh (`maybeRefreshQuota` in `cmd/downshift/quota_refresh.go`, deferred from `runHookAdapter`) (`#528`).
+- Antigravity transcript token calibration reader `antigravity.ReadTokenSteps` (`antigravity-jsonl` under `.gemini/antigravity/brain`) with `Model` attribution, model-switch off-chain detection, `transcript_full.jsonl` deduplication, symlink rejection, and 8 MiB line cap, plus `ParseShellEvent` wiring and parity updates (`compaction: partial`) (`#527`).
+
+### Fixed
+
+- Antigravity hook now routes flat top-level `invoke_subagent` / `spawn_agent` payloads alongside legacy `Subagents[]`, refuses non-spawn tools carrying a `Subagents` array via `isSubagentTool`, and reads parent `modelName`, `TypeName`, and `transcriptPath` (`#527`).
+- `downshift doctor` now treats harnesses with recent `exec-events.jsonl` hook rows as active instead of reporting them `inactive` (`#527`).
+- `parseAntigravityUsage` skips untouched `0%`-used rolling windows without `reset_time` when active windows carry a `reset_time`, so `quota status` reports `available` / `exhausted` instead of `unknown` while keeping partially used buckets without `reset_time` fail-closed (`#528`).
+
 ## [0.36.0] - 2026-12-20
 
 ### Added
