@@ -26,6 +26,7 @@ func (g gitRunner) output(ctx context.Context, dir string, args ...string) (stri
 	full := append([]string{"-c", "core.hooksPath=" + g.hooks}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
 	cmd.Dir = dir
+	cmd.Env = processEnv(dir)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", errors.New("git " + args[0] + ": " + err.Error())

@@ -25,6 +25,7 @@ type step struct {
 func runStep(ctx context.Context, dir string, argv []string, timeout time.Duration) step {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
+	cmd.Env = processEnv(dir)
 	ownProcessGroup(cmd)
 	if err := cmd.Start(); err != nil {
 		releaseProcess(cmd)
