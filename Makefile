@@ -47,8 +47,10 @@ STAGED_PKGS = pkgs=$$(bash scripts/staged-packages.sh) || exit 1
 STATICCHECK = GOTOOLCHAIN="$$(go env GOVERSION)" go run honnef.co/go/tools/cmd/staticcheck@2026.2.2
 ACTIONLINT = GOTOOLCHAIN="$$(go env GOVERSION)" go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 # Subprocess deadlines in tests stretch by this factor (internal/testenv); the hooks
-# run while other worktrees load the machine.
-HOOK_ENV = DOWNSHIFT_TEST_TIMEOUT_SCALE=$${DOWNSHIFT_TEST_TIMEOUT_SCALE:-4}
+# run while other worktrees load the machine. DOWNSHIFT_EXEC_DEPTH is dropped: a run
+# under `downshift compact` would test with it set (CI never does) and, as the tests
+# read it, keep a test cache apart from a direct run. cmd/devcheck drops it too.
+HOOK_ENV = env -u DOWNSHIFT_EXEC_DEPTH DOWNSHIFT_TEST_TIMEOUT_SCALE=$${DOWNSHIFT_TEST_TIMEOUT_SCALE:-4}
 # At most 4 test binaries at once per hook run, so parallel worktrees share the CPUs.
 # Through the Go test cache: a package whose inputs (code, env it reads, files it opens)
 # did not change keeps its last result. CI and make check-full still run uncached.
@@ -77,7 +79,7 @@ test-mods:
 	if ! command -v claude >/dev/null 2>&1; then echo "[test-mods] claude CLI not on PATH; skipped"; exit 0; fi; \
 	claude plugin test mods/downshift-agents
 
-## test-staged: go test (cached) on the packages of the staged .go files only (fast); run by the pre-commit hook
+## test-staged: go test (cached) on the packages of the staged .go files only (fast); manual (the pre-push hook runs make check)
 test-staged:
 	@$(STAGED_PKGS); \
 	if [ -z "$$pkgs" ]; then echo "[test-staged] no staged Go packages"; exit 0; fi; \
