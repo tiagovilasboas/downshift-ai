@@ -74,7 +74,12 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.37.0
+## Novo na v0.37.1
+
+- **Pipelines `| sed -n` / `| nl` exatos e correção de segurança no `git grep` (`#537`)**: para de reescrever só o produtor em pipelines com `sed`/`nl` para preservar numeração e conteúdo exatos, e recusa prefixos abreviados de `--open-files-in-pager`, `--output`, `--ext-diff` e `--textconv` na checagem somente leitura do `git grep`.
+- **Correções de catálogo, pós-execução, `missedsavings`, painel e `retrieve` (`#537`, `#538`)**: impede versão antiga não listada de herdar tier mais novo, propaga `explicit_only` para novas versões não listadas, atualiza a checagem de reexecução em chamadas de subagente/shell mutante com trava cross-OS e gate `postRunOn()`, unifica o desconto de leitura CCR (`execwrap.StoreReads`, `postrun.StoreReadsAfterRun`), reconhece `apply_patch` em `exec` no Codex e deduplica turnos em sessões retomadas, exclui agentes parados de `Active` e zera `-C` sem `--grep` no `retrieve`.
+- **Endurecimento do Antigravity, compactação e CLI (`#538`)**: executa `agy -p /usage` com allowlist de ambiente e `WaitDelay` de 2 s, remove aliases sintéticos da descoberta, escopa pools de cota por modelo, expira `quota.json.lock` antigo, preserva linhas de erro/não-tabela no corte de tabelas, restringe poda de `expand` ao formato Jira, varre 30 dias no `doctor` (teto 64 MiB), limita refresh completo do `panel` e atualiza docs do `codex-monitor`/orquestrador.
+- **Correções na descoberta (`#530`, `#532`)**: recupera a descoberta automática após entradas de cache com data futura e inicializa a descoberta de modelos do Kiro sem cache prévio do KiroCrew.
 
 - **Roteamento flat de subagentes no Antigravity e `doctor` ativo (`#527`)**: trata payloads flat de `invoke_subagent` / `spawn_agent` junto ao formato legado `Subagents[]` (recusando ferramentas que não são spawn via `isSubagentTool`), lê `modelName` do pai (`inherit`), `TypeName` e `transcriptPath`, e consulta a cauda limitada de `exec-events.jsonl` para não marcar harnesses ativos como `inactive`.
 - **Descoberta automática via `agy` e catálogo Antigravity atualizado (`#527`, `#528`)**: descobre modelos ao vivo via `agy --output-format json models` (validação de binário confiável + colapso de variantes de esforço) e adiciona `gemini-4-neon`, `gemini-helium`, `gemini-pro-orchestrator`, `claude-sonnet-5-5`, `claude-opus-5-5`, mapeamentos `native_name`, alias `gemini-3.5-flash-lite` e esforços de `gemini-4-carbon`.
@@ -153,7 +158,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.37.0](../releases/v0.37.0.md)
+[Notas da v0.37.1](../releases/v0.37.1.md)
 
 <details>
 <summary>Versões anteriores</summary>

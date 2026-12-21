@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-21
+
+### Fixed
+
+- Stopped rewriting producer-only pipelines containing `sed` or `nl` in `internal/execwrap/policy_pipe_text.go` so downstream line selection/numbering reads full producer stdout verbatim and keeps markers intact (`#537`).
+- Rejected unambiguous abbreviated long-option prefixes of `--open-files-in-pager`, `--output` (len >= 2), `--ext-diff` (len >= 5), and `--textconv` (len >= 5, keeping `--text`) in `gitGrepReadArgs` before `--`, alongside `-O` / `-O*` (`#537`).
+- Prevented older unlisted model versions from inheriting a newer line's tier via `compareVersion(version, best.version) <= 0` in `internal/catalog/catalog_version.go` (`#537`).
+- Made `Catalog.IsExplicitOnly` consult `lookupVersionEntry` when `EntryFor` misses (non-gateway IDs) so new unlisted versions of `explicit_only` lines remain protected (`#537`).
+- Advanced `r.Edit` on subagent tools and non-read-only shell commands, protected `updateReopen` with `sync.Mutex`, `paths.PrivateDir`, and cross-platform `telemetry.LockFile`, and gated `reopen(in)` behind `postRunOn()` (`#537`).
+- Recognized Codex `tools.apply_patch(...)` inside `exec` JS and shell `apply_patch` commands as edits in `internal/missedsavings`, and deduplicated closed turns in resumed sessions under `--dedup` (`#537`).
+- Transitioned agents with a non-zero `Ended` timestamp from `Running`/`Stale` to `Completed` and excluded them from `live` / `Active` in `internal/agentpanel/rules.go` (`#537`).
+- Cleared `q.Context = 0` when `downshift retrieve` is called with `-C N` and no `--grep` so output stays verbatim and the 32 KiB unfiltered hint fires (`#537`).
+- Ran `agy -p /usage` through discovery's spawner with an env allowlist and 2 s `WaitDelay`, stopped appending synthetic `flash_lite`/`flash`/`pro` aliases in Antigravity discovery, scoped Antigravity usage pools to catalog models (`Scope: "models"`), and pruned stale `quota.json.lock` directories older than 30 s (`#538`).
+- Added `execwrap.StoreReads` and shared `postrun.StoreReadsAfterRun(caps)` so each CCR store read is netted once across harnesses, and pruned orphaned `.json.lock` files in `reopen-cuts/` (`#538`).
+- Preserved non-row and error lines (up to 50 lines / 4 KB) on delimited-table cuts and restricted generic MCP `expand` pruning to Jira's string field (`#538`).
+- Extended `doctor` exec-event scanning to the full 30-day window (bounded to 64 MiB), throttled `panel` full reports to once per minute with >64 KiB `--stream` lines, made Codex roster re-read grown rollouts with bounded caches, and cleaned up `codex-monitor`/orchestrator docs (`#538`).
+- Bootstrapped Kiro model discovery without requiring a prior KiroCrew cache (`#532`).
+- Fixed automatic discovery recovery after future-dated cache entries (`#530`).
+- Updated all CodeQL analysis steps to `v4.39.7` together (`#531`).
+
 ## [0.37.0] - 2026-12-20
 
 ### Added
