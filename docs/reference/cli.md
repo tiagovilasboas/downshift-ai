@@ -860,7 +860,7 @@ downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
 
 ### `downshift capsule`
 
-Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
+Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). Without `--session` it uses the session in the environment (the variable a harness declares for its session id, such as `CLAUDE_CODE_SESSION_ID`); only when none is set does it fall back to the newest session with stored output, and it says so on a first line. Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
 
 ```bash
 downshift capsule [--session=<id>]

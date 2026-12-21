@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `downshift session --panel` exports `peak_context_tokens` per spawn and `context_peak_threshold`, and the `downshift-agents` Claude Code pane renders the verified peak (`ctx 212.4k`, `!` over threshold) in terminal, desktop, and Details views (refreshing `toolUseKey` on resumed agents and hiding the inline badge on ultra-narrow terminals).
 - Antigravity `Event.ContextTokens()` reads `PLANNER_RESPONSE` token counts from the bounded tail of `transcript.jsonl` to track 200k context-peak bands without undocumented wire fields, and `downshift context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
 
+### Fixed
+
+- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so.
+
 ## [0.39.0] - 2026-12-21
 
 ### Added

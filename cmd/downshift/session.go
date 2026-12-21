@@ -143,23 +143,6 @@ func selectSession(flagVal string, events []telemetry.Event) (string, error) {
 	return readout.LatestSessionHash(events), nil
 }
 
-// envSessionHash is the hashed session id from the environment variable some
-// harness declares (HarnessCapabilities.SessionEnv), or "" when none is set.
-// The raw id is never returned.
-func envSessionHash() string {
-	for _, n := range core.AllHarnessCaps() {
-		if n.Caps.SessionEnv == "" {
-			continue
-		}
-		if raw := os.Getenv(n.Caps.SessionEnv); raw != "" {
-			if h := telemetry.HashSessionID(raw); h != "" {
-				return h
-			}
-		}
-	}
-	return ""
-}
-
 // envHarness returns the harness name whose SessionEnv or ShellEnv is set in
 // the current process environment, or "unknown" when none is detected. It is used to tag
 // exec events so per-harness stats are attributable without storing prompts or
