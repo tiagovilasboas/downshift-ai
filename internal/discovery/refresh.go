@@ -91,11 +91,14 @@ func (r Refresher) hasSource(harness string) bool {
 	return false
 }
 
-// stale reports a missing entry, or one older than TTL. A future-dated entry
-// is not stale here; LoadDiscoveredSession already rejects it on the hook path.
+// stale reports a missing, future-dated, or expired entry. The hook rejects
+// future timestamps, so they must trigger a refresh even when TTL is zero.
 func (r Refresher) stale(harness string) bool {
 	e, ok := Read(r.CachePath).Harnesses[harness]
 	if !ok {
+		return true
+	}
+	if e.FetchedAt.After(r.now()) {
 		return true
 	}
 	if r.TTL == 0 {

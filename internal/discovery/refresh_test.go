@@ -101,6 +101,21 @@ func TestRefresherZeroTTLNeverExpires(t *testing.T) {
 	}
 }
 
+func TestRefresherFutureEntryTriggersRefresh(t *testing.T) {
+	now := time.Now()
+	for _, ttl := range []time.Duration{0, 24 * time.Hour} {
+		t.Run(ttl.String(), func(t *testing.T) {
+			src := &countingSource{harness: "codex"}
+			cache := freshCache(t, "codex", now.Add(time.Hour))
+			var sc spawnCounter
+			r := Refresher{CachePath: cache, Sources: []Source{src}, TTL: ttl, Now: func() time.Time { return now }, Spawn: sc.spawn}
+			if started, err := r.Trigger("codex"); !started || err != nil || sc.n.Load() != 1 {
+				t.Fatalf("future entry must refresh: started=%v err=%v spawns=%d", started, err, sc.n.Load())
+			}
+		})
+	}
+}
+
 func TestRefresherMissingCacheDoesNotRunTheSourceInTheCallersPath(t *testing.T) {
 	src := &countingSource{harness: "kirocrew"}
 	cache := filepath.Join(t.TempDir(), "discovered.json")
