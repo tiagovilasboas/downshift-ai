@@ -136,3 +136,19 @@ func TestRetrieveChargesOnlyWrittenBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestRetrieveContextWithoutGrepLargeHint(t *testing.T) {
+	payload := strings.Repeat("0123456789abcdef\n", 2100) // > 32 KiB
+	id := keepForTest(t, payload)
+
+	code, out, errb := retrieve(id, "-C", "3")
+	if code != 0 {
+		t.Fatalf("code=%d err=%q", code, errb)
+	}
+	if out != payload {
+		t.Fatalf("expected verbatim payload without line prefixes; got len=%d prefix=%q", len(out), out[:min(len(out), 32)])
+	}
+	if !strings.Contains(errb, "large unfiltered retrieve") {
+		t.Fatalf("expected 32 KiB unfiltered hint on stderr, got %q", errb)
+	}
+}

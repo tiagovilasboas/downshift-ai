@@ -5,9 +5,13 @@ package missedsavings
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // addedLines counts the lines of next that are not in prev, as a line diff
@@ -73,4 +77,36 @@ func readLine(r *bufio.Reader, dst []byte, max int) (line []byte, over bool, err
 		}
 		return dst, over, e
 	}
+}
+
+// markTurnSeen reports whether the current turn should be counted, recording
+// its deduplication key when dedup is enabled.
+func (tt *turnTracker) markTurnSeen() bool {
+	if tt.dd == nil || !tt.dd.enabled {
+		return true
+	}
+	var key string
+	switch {
+	case len(tt.itemIDs) > 0:
+		key = "ids:" + tt.at.UTC().Format(time.RFC3339Nano) + "\x00" + tt.promptKey + "\x00" + strings.Join(tt.itemIDs, "\x00")
+	case strings.HasPrefix(tt.promptKey, "uuid:"), strings.HasPrefix(tt.promptKey, "turn:"):
+		key = tt.promptKey
+	default:
+		base := tt.at.UTC().Format(time.RFC3339Nano) + "\x00" + tt.promptKey
+		tt.promptSeq[base]++
+		key = fmt.Sprintf("p:%s#%d", base, tt.promptSeq[base])
+	}
+	if _, dup := tt.dd.seenTurns[key]; dup {
+		return false
+	}
+	tt.dd.seenTurns[key] = struct{}{}
+	return true
+}
+
+func promptDigest(uuid string, raw []byte) string {
+	if uuid != "" {
+		return "uuid:" + uuid
+	}
+	sum := sha256.Sum256(raw)
+	return "h:" + hex.EncodeToString(sum[:12])
 }

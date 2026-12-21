@@ -48,6 +48,7 @@ type dedupState struct {
 	enabled     bool
 	seenCalls   map[string]struct{}
 	seenResults map[string]struct{}
+	seenTurns   map[string]struct{}
 }
 
 type source struct {
@@ -114,6 +115,7 @@ func Scan(o Options) (Report, error) {
 		if o.Dedup {
 			dd.seenCalls = map[string]struct{}{}
 			dd.seenResults = map[string]struct{}{}
+			dd.seenTurns = map[string]struct{}{}
 		}
 		for _, root := range s.roots {
 			_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -158,7 +160,7 @@ func scanFile(path string, parse parser, turns turnParser, cutoff time.Time, t *
 		return
 	}
 	defer f.Close()
-	tt := newTurnTracker(cutoff)
+	tt := newTurnTracker(cutoff, dd)
 	t.reopen = newReopenTracker()
 	defer tt.flush(&t.stat.Turns)
 	pending := map[string][]Class{}
@@ -269,6 +271,7 @@ func apply(ev event, pending map[string][]Class, nonBash map[string]struct{}, t 
 		t.reopen.result(r, ev.at, &t.stat.Reopen)
 		if cs := pending[r.id]; len(cs) > 0 {
 			delete(pending, r.id)
+			delete(nonBash, r.id)
 			for _, c := range cs {
 				t.add(c, r.bytes/int64(len(cs)), r.compacted)
 			}
