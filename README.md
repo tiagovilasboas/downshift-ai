@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.37.1
+## New in v0.38.0
+
+- **Antigravity small tier, safe downshift ceiling, and cross-pool catalog fix (`#541`)**: restores `flash_lite` (`TierSmall`) from catalog wire metadata (`appendCatalogWireModels`) with zero hardcoded model IDs in Go, blocks sideways/upward downshifts (`tier >= current.Tier`), and removes cross-provider Gemini `native_name` (`"flash"` / `"pro"`) from Antigravity Claude entries.
+- **Per-pool Antigravity quota scoping and atomic lock reclaim (`#541`)**: maps real `agy -p /usage` group names (`"Gemini Models"`, `"Claude and GPT models"`) to `Scope: "models"` windows with effort-suffixed IDs, evaluates model-scoped windows cleanly when `quota status` is called without `--model`, and guards stale `quota.json.lock` reclamation with a sibling `.reclaim` lock and atomic `os.Rename`.
+- **Reopen parsing, `missedsavings`, compaction, panel, and Windows env fixes (`#541`, `#540`)**: coalesces `>>` redirects and handles long search flags / attached `-e`/`-f` in `execwrap.StoreReads`, supports quoted/`.exe` paths in `IsWrapped`, skips prerun store-read tracking when advised or post-run is disabled, switches `missedsavings` to `StoreReads` with multi-call `call_id` tracking and full `tools.apply_patch(` scanning, preserves order on table byte-budget cuts, narrows generic MCP `expand` pruning to Jira-style lists, evicts half of Codex `metaCache` at capacity, fixes future/zero `Ended` handling in `agentpanel`, hardens Windows/AGY env allowlisting in `cli_exec`, and runs local CI gates once through a shared cache.
 
 - **Exact `| sed -n` / `| nl` pipelines and `git grep` security fix (`#537`)**: stops rewriting producer-only `sed`/`nl` pipelines so downstream line numbering stays exact, and rejects abbreviated `--open-files-in-pager`, `--output`, `--ext-diff`, and `--textconv` prefixes in `git grep` read-only checks.
 - **Catalog, post-run, `missedsavings`, panel, and `retrieve` fixes (`#537`, `#538`)**: stops older unlisted versions from inheriting newer tiers, propagates `explicit_only` across unlisted versions, advances reopen edit generation on subagent/mutating-shell calls with cross-platform locking and a `postRunOn()` gate, unifies CCR store-read netting (`execwrap.StoreReads`, `postrun.StoreReadsAfterRun`), recognizes Codex `apply_patch` in `exec` and deduplicates resumed-session turns, excludes stopped agents from `Active`, and clears `-C` without `--grep` in `retrieve`.
@@ -158,7 +162,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.37.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.37.1.md)
+[v0.38.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.38.0.md)
 
 <details>
 <summary>Earlier releases</summary>
