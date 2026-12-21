@@ -74,6 +74,10 @@ type ChildEnd struct {
 	// Effort is the reasoning effort the child ran at, as its transcript
 	// reports it; "" when the harness does not say.
 	Effort string
+	// PeakContextTokens is the largest context a single assistant turn of the
+	// child read (input + cache read + cache write), from its transcript. 0 when
+	// the harness does not report per-turn usage.
+	PeakContextTokens int64
 }
 
 // ParseChildEndFunc reads one post-spawn or stop payload. ok is false when the
