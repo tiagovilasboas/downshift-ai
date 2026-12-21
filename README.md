@@ -74,7 +74,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.36.0
+## New in v0.37.0
+
+- **Flat Antigravity subagent routing and exec-active `doctor` (`#527`)**: handles flat top-level `invoke_subagent` / `spawn_agent` payloads alongside legacy `Subagents[]` (refusing non-spawn tools via `isSubagentTool`), reads parent `modelName` (`inherit`), `TypeName`, and `transcriptPath`, and scans the bounded tail of `exec-events.jsonl` so active harnesses are not reported as `inactive`.
+- **Automatic `agy` model discovery and catalog coverage (`#527`, `#528`)**: discovers live models via `agy --output-format json models` (trusted binary + effort-variant collapsing), adds `gemini-4-neon`, `gemini-helium`, `gemini-pro-orchestrator`, `claude-sonnet-5-5`, `claude-opus-5-5`, `native_name` mappings, `gemini-3.5-flash-lite`, and `gemini-4-carbon` efforts.
+- **Automatic `agy` quota collection and status accuracy (`#527`, `#528`)**: parses `agy -p /usage --output-format json` (`antigravity-usage`), skips untouched `0%`-used rolling windows without `reset_time` when active windows exist, wires `quota collect --harness antigravity`, and adds fail-open detached background refresh in hooks.
+- **Antigravity transcript token calibration (`#527`)**: adds `antigravity.ReadTokenSteps` (`antigravity-jsonl`) with `Model` attribution, model-switch off-chain detection, and `transcript_full.jsonl` deduplication, plus `ParseShellEvent` wiring and parity matrix updates.
 
 - **`WebFetch`/`Fetch` pruning, dedup, and base64 elision (`#525`)**: `compressor.PruneFetch` and `VerboseKindFetch` (`postrun/verbose.go`, unified via `dedupVerbose`) semantically compact and deduplicate HTML, Markdown, JSON, and plain-text fetch outputs while preserving structure, and `elideBase64` (`>= minBase64Run`) strips embedded base64 blobs in both `fetch_prune.go` and generic MCP payloads (`mcp_prune_generic.go`).
 - **Rare-MCP fixed-context audit (`#525`)**: `fixedcontext.RareMCP` and `StepRareMCP` (`internal/accounting/next_steps.go`, wired in `cmd/downshift/next_steps_*.go`) surface heavy MCP tool definitions rarely called across sessions, sharing `collectMCPUsage` and `sortMCPByChars` with `UnusedMCP` (unused `MCPServerUsage.Calls` removed).
@@ -148,7 +153,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.36.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.36.0.md)
+[v0.37.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.37.0.md)
 
 <details>
 <summary>Earlier releases</summary>
