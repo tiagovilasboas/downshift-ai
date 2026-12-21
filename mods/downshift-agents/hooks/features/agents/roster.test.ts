@@ -3,7 +3,11 @@
 
 import { expect, test } from 'claude-code/testing'
 
-import type { Agent } from '../../../types'
+import type { Agent, DownshiftSnapshot } from '../../../types'
+import { PANEL_JSON } from '../downshift/panel.fixture'
+import { parsePanel } from '../downshift/panel'
+import { peakContextOf } from '../metrics/agent-row'
+import { setLanguage } from '../../shared/i18n/i18n'
 import {
   MAX_AGENTS,
   provisionalId,
@@ -93,6 +97,26 @@ test('a resumed agent runs again under its id', () => {
   expect(list.length).toBe(1)
   expect(list[0]?.status).toBe('running')
   expect(list[0]?.runs).toBe(2)
+})
+
+test('a resumed agent updates toolUseId and toolUseKey so peakContextOf reads the new run, never the stale run 1 peak', () => {
+  setLanguage('en')
+  let list = spawnSettled(spawnStarted([], spawn('t1', { toolUseKey: 'k1' })), 't1', 'a1', undefined)
+  list = turnCompleted(list, { agentId: 'a1', turnId: 'u1', reason: 'answer', now: 2000 })
+  list = spawnStarted(list, spawn('t2', { toolUseKey: 'k2', resumeId: 'a1' }))
+  expect(list[0]?.toolUseId).toBe('t2')
+  expect(list[0]?.toolUseKey).toBe('k2')
+
+  const snap = parsePanel(PANEL_JSON, 0) as Extract<DownshiftSnapshot, { status: 'ok' }>
+  // k1 has 48.2k and k2 has 212.4k in PANEL_JSON: resumed agent reads k2, not k1
+  expect(peakContextOf(list[0]!, snap)).toEqual({ text: 'ctx 212.4k!', value: '212.4k!', over: true })
+
+  // if run 2 has no measured peak yet (or no key), never fall back to run 1's peak
+  const withoutRun2Peak: DownshiftSnapshot = {
+    ...snap,
+    routing: { ...snap.routing, spawns: snap.routing.spawns.filter(s => s.toolUseKey === 'k1') },
+  }
+  expect(peakContextOf(list[0]!, withoutRun2Peak)).toBeUndefined()
 })
 
 test('a denied spawn leaves no agent', () => {

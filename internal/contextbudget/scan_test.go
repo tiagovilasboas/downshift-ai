@@ -149,3 +149,18 @@ func TestEveryDeclaredHarnessScansAnEmptyHome(t *testing.T) {
 		t.Fatal("no harness declares ContextFiles")
 	}
 }
+
+func TestAntigravityLoadsBothGlobalInstructionFiles(t *testing.T) {
+	home := t.TempDir()
+	write(t, filepath.Join(home, ".gemini", "AGENTS.md"), "agents rules")
+	write(t, filepath.Join(home, ".gemini", "config", "GEMINI.md"), "gemini rules")
+	files, ok := core.ContextFilesFor("antigravity")
+	if !ok {
+		t.Fatal("antigravity ContextFiles missing")
+	}
+	got := category(Scan("antigravity", files, Options{Home: home}), CatInstructions)
+	want := int64(len("agents rules") + len("gemini rules"))
+	if got.Count != 2 || got.Bytes != want {
+		t.Fatalf("antigravity instructions = %d items, %d bytes; want 2, %d", got.Count, got.Bytes, want)
+	}
+}

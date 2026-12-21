@@ -9,6 +9,7 @@ import type { Agent, DownshiftSnapshot } from '../../../types'
 import { t } from '../../shared/i18n/i18n'
 import { modelName, tokens } from '../../shared/ui/format'
 import { modelClaim, spawnOf, workTokens } from './normalize'
+import { peakContextOf } from './agent-row'
 
 /**
  * "haiku-5-5 (decided)": the model and how it is known. The tier is not
@@ -21,6 +22,7 @@ export function agentDetail(agent: Agent, snapshot: DownshiftSnapshot): string[]
   const claim = modelClaim(agent, spawn)
   const requested = agent.requestedModel ?? spawn?.requested
   const work = workTokens(agent)
+  const peak = peakContextOf(agent, snapshot)
   const reason = spawn?.reason
   return [
     t('detail.models', {
@@ -31,6 +33,7 @@ export function agentDetail(agent: Agent, snapshot: DownshiftSnapshot): string[]
       ? [t('detail.tools', { n: agent.tools, last: agent.lastTool === undefined ? '' : t('agents.lastTool', { tool: agent.lastTool }) })]
       : []),
     ...(work === undefined ? [] : [t('detail.tokens', { value: t('agents.tokens', { work: tokens(work), cache: tokens(agent.tokens?.cacheRead ?? 0) }) })]),
+    ...(peak === undefined ? [] : [t('detail.contextPeak', { value: peak.value })]),
     ...(reason === undefined || reason === '' ? [] : [t('detail.why', { reason })]),
   ]
 }

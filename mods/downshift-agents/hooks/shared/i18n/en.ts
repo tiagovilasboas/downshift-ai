@@ -191,6 +191,7 @@ export const en = {
   'detail.models': 'Requested {requested} · effective {effective}',
   'detail.tools': 'Tools {n}{last}',
   'detail.tokens': 'Tokens {value}',
+  'detail.contextPeak': 'Context peak {value}',
   'detail.why': 'Why {reason}',
 
   // Details · desktop

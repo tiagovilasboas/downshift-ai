@@ -100,6 +100,12 @@ func (ev Event) TranscriptRoot() string {
 	return filepath.Dir(p)
 }
 
+// ContextTokens returns the orchestrator's current context size from the
+// transcript path the payload carries, if present and readable.
+func (ev Event) ContextTokens() (int64, bool) {
+	return TranscriptContextTokens(ev.TranscriptPath)
+}
+
 func (ev Event) TaskText() string {
 	var ti map[string]any
 	if err := json.Unmarshal(ev.ToolCall.Args, &ti); err != nil {
