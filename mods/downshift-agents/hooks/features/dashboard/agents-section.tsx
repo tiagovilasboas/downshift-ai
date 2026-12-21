@@ -14,10 +14,10 @@ import type { Agent } from '../../../types'
 import { agentDetail } from '../metrics/agent-detail'
 import { agentCounts, modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents } from '../metrics/normalize'
 import type { Orchestrator } from '../metrics/normalize'
-import { agentRows, claimText, wasMoved } from '../metrics/agent-row'
+import { agentRows, claimText, peakContextOf, wasMoved } from '../metrics/agent-row'
 import { treeRows } from '../metrics/agent-tree'
 import { t, tn } from '../../shared/i18n/i18n'
-import { ACCENT, MUTED, elapsed, fit, modelName } from '../../shared/ui/format'
+import { ACCENT, MUTED, WARN, elapsed, fit, modelName } from '../../shared/ui/format'
 import { lookOf } from '../../shared/ui/status'
 import { card, innerColumns } from './card'
 import { isExpanded, showsAll } from './shown'
@@ -52,11 +52,15 @@ export function agentsSection(ui: Ui, s: Shown, columns: number) {
       const look = lookOf(agent.status)
       const indent = '  '.repeat(Math.min(depth, 4))
       const right = `${look.label} · ${elapsed((agent.endedAt ?? s.now) - agent.startedAt)}`
+      const peak = peakContextOf(agent, s.snapshot)
+      const rightWithPeak = peak === undefined ? right.length : right.length + 3 + peak.text.length
+      const showPeak = peak !== undefined && inner - indent.length - rightWithPeak - 5 >= 8
+      const rightWidth = showPeak ? rightWithPeak : right.length
       const name = `└ ${agent.type}`
       const task = taskOf(agent)
       const claim = ` ${claimText(modelClaim(agent, spawnOf(agent, s.snapshot)))}`
       // one line per agent: type, then the model claim and the task (muted) in what the status leaves free
-      const nameWidth = Math.min(name.length, Math.max(8, inner - indent.length - right.length - 5))
+      const nameWidth = Math.min(name.length, Math.max(8, inner - indent.length - rightWidth - 5))
       const detail = isDetailed ? agentDetail(agent, s.snapshot) : []
       return [
         i > 0 && (
@@ -75,6 +79,7 @@ export function agentsSection(ui: Ui, s: Shown, columns: number) {
           </Text>
           <Box flexShrink={0}>
             <Text color={look.color}>{right}</Text>
+            {showPeak && peak !== undefined && <Text color={peak.over ? WARN : MUTED}>{` · ${peak.text}`}</Text>}
           </Box>
         </Box>,
         ...detail.map(text => (

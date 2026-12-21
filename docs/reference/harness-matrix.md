@@ -482,7 +482,8 @@ adapter (optional `ContextTokens`, `ChildEnd.PeakContextTokens`); the policy is 
 | harness | orchestrator note | subagent note |
 |---|---|---|
 | claude-code | yes (`additionalContext` on the spawn's PreToolUse answer) | yes, in the child-end `systemMessage` (shown to the developer) |
-| others | no: the payload reports no context size | no: no peak reported (`ReportsContextPeak` false) |
+| antigravity | no: context size is read from `transcriptPath` (records band state), but `CanReturnNote` is false | no: no peak reported (`ReportsContextPeak` false) |
+| cursor, codex, kiro, kirocrew, opencode | no: the payload reports no context size | no: no peak reported (`ReportsContextPeak` false) |
 
 The agent panel (`downshift panel`) shows each agent's peak context where the roster reads it: Codex from the child
 rollout's `token_count` events (largest `last_token_usage.input_tokens`, cached tokens already included). Agents
