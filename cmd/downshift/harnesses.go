@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/opencode"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // harnessEntry is everything the CLI needs to know about one harness. Adding
@@ -42,9 +44,27 @@ type harnessEntry struct {
 var harnessRegistry = map[string]harnessEntry{
 	"antigravity": {
 		Hook: func(in io.Reader, catalog core.Resolver) int {
+			const maxHookPayloadBytes = 1 << 20
+			raw, err := readHookPayload(in, maxHookPayloadBytes+1)
+			if err != nil {
+				fmt.Fprintln(wireStdout(), `{"decision":"allow"}`)
+				return 0
+			}
+			var ev antigravity.Event
+			if len(raw) <= maxHookPayloadBytes && json.Unmarshal(raw, &ev) == nil && antigravity.IsPreInvocation(ev) {
+				sessionHash := telemetry.HashSessionID(ev.SessionIdentifier())
+				note := contextPeakNoteFor("antigravity", sessionHash, ev)
+				encoded, err := json.Marshal(antigravity.PreInvocationWithNote(note))
+				if err != nil {
+					fmt.Fprintln(wireStdout(), `{}`)
+					return 0
+				}
+				fmt.Fprintf(wireStdout(), "%s\n", encoded)
+				return 0
+			}
 			return runHookAdapter(
 				"antigravity",
-				in,
+				bytes.NewReader(raw),
 				func(b []byte) (antigravity.Event, error) { var e antigravity.Event; return e, json.Unmarshal(b, &e) },
 				func(e antigravity.Event) (any, string, core.Decision) { return antigravity.Handle(e, catalog) },
 				rewriteWire(func() { fmt.Fprintln(wireStdout(), `{"decision":"allow"}`) }),

@@ -227,3 +227,77 @@ func TestContextPeakNote_AntigravityRecordsBandWithoutWireFields(t *testing.T) {
 		t.Fatalf("next step: band = %d, want 2", b)
 	}
 }
+
+func TestContextPeakNote_AntigravityPreInvocation(t *testing.T) {
+	decidertest.Use(t, decidertest.Keep())
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
+	t.Setenv(contextpeak.ThresholdEnv, "1000")
+	t.Setenv(contextpeak.NudgeEnv, "")
+
+	runPreInvocation := func(session string, invocationNum, inputTokens, cacheReadTokens int) string {
+		t.Helper()
+		row, _ := json.Marshal(map[string]any{
+			"type": "PLANNER_RESPONSE", "input_tokens": inputTokens, "cache_read_tokens": cacheReadTokens,
+		})
+		transcript := filepath.Join(t.TempDir(), "transcript.jsonl")
+		if err := os.WriteFile(transcript, append(row, '\n'), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		stdin, _ := json.Marshal(map[string]any{
+			"hookEventName":  "PreInvocation",
+			"invocationNum":  invocationNum,
+			"conversationId": session,
+			"transcriptPath": transcript,
+			"modelName":      "gemini-4-hydrogen",
+		})
+		var rc int
+		stdout := captureStdout(func() {
+			rc = harnessRegistry["antigravity"].Hook(bytes.NewReader(stdin), cmdCat)
+		})
+		if rc != 0 {
+			t.Fatalf("Hook returned exit %d, want 0", rc)
+		}
+		return strings.TrimSpace(stdout)
+	}
+
+	assertEmpty := func(label, out string) {
+		t.Helper()
+		if out != "{}" {
+			t.Fatalf("%s: got %s, want {}", label, out)
+		}
+	}
+	assertInjectedNote := func(label, out string) {
+		t.Helper()
+		var wire map[string]any
+		if err := json.Unmarshal([]byte(out), &wire); err != nil {
+			t.Fatalf("%s: invalid JSON %q: %v", label, out, err)
+		}
+		if len(wire) != 1 {
+			t.Fatalf("%s: unexpected top-level keys in %s", label, out)
+		}
+		steps, ok := wire["injectSteps"].([]any)
+		if !ok || len(steps) != 1 {
+			t.Fatalf("%s: injectSteps = %v", label, wire["injectSteps"])
+		}
+		step := steps[0].(map[string]any)
+		msgObj, ok := step["systemMessage"].(map[string]any)
+		if !ok {
+			t.Fatalf("%s: systemMessage is not an object: %v", label, step["systemMessage"])
+		}
+		note, _ := msgObj["systemMessage"].(string)
+		if !strings.Contains(note, peakNoteMark) {
+			t.Fatalf("%s: note %q missing %q", label, note, peakNoteMark)
+		}
+	}
+
+	assertEmpty("under threshold", runPreInvocation("ag-pre-1", 1, 500, 400))
+	assertInjectedNote("over threshold", runPreInvocation("ag-pre-1", 2, 700, 800))
+	assertEmpty("repeat in same band", runPreInvocation("ag-pre-1", 3, 900, 900))
+	assertInjectedNote("next band", runPreInvocation("ag-pre-1", 4, 1000, 1100))
+
+	t.Setenv(contextpeak.NudgeEnv, "0")
+	assertEmpty("opt-out", runPreInvocation("ag-pre-off", 1, 2000, 2000))
+}

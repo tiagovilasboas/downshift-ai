@@ -21,7 +21,9 @@ type ToolCall struct {
 }
 
 type Event struct {
-	ToolCall ToolCall `json:"toolCall"`
+	HookEventName string   `json:"hookEventName,omitempty"`
+	InvocationNum int      `json:"invocationNum,omitempty"`
+	ToolCall      ToolCall `json:"toolCall"`
 	// ConversationID is the Antigravity hook field for the conversation /
 	// session; SessionID and SessionIDSnake accept optional fallback keys.
 	ConversationID string `json:"conversationId,omitempty"`

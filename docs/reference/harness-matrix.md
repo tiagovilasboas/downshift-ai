@@ -194,7 +194,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `UnknownUserRules` | no | yes | yes | yes | no | yes | no | The user's deny/ask rules cannot be read, so only one read-only command is rewritten (a rule on the original text could miss the wrapped form). |
 | `ShellDialect` | yes | yes | yes | yes | no | yes | yes | The shell is declared POSIX (`posix`). Only then are the compound (a `tail -N` pipe, a `cd d &&` prefix) and chain (`&&`, `;`) shapes rewritten; a harness with an empty or other dialect keeps them as written, and one plain command is wrapped either way (KiroCrew declares none, so its advise path skips those shapes too). |
 | `CanAdviseShellWrap` | no | yes | no | no | yes | no | no | The hook can advise a wrapped shell command (exit 2). |
-| `AgentTypeHints` | yes | no | no | no | no | no | no | Subagent type names map to a tier. |
+| `AgentTypeHints` | yes | no | no | no | no | yes | no | Subagent type names map to a tier. |
 | `SquadAgentPrefix` | yes | no | no | no | no | no | no | Squad agents arrive with a type prefix. |
 | `MainToolEvent` | yes | no | no | yes | no | no | no | An event reports main-session tool calls. |
 | `MaxParallel` | no | no | no | no | no | no | no | A parallel subagent cap is known. |
@@ -429,7 +429,8 @@ same way; the table is data.
 | claude-code | `tool_input.subagent_type` | `Explore` small, `Plan` mid | from the built-in types' documented jobs; pinned built-ins carry none |
 | cursor | `tool_input.subagent_type` | none | field read, no stable names observed yet (lowercase `explore` seen); add only from evidence |
 | codex | `tool_input.agent_type` | none | field read (seen in spawn inputs); no hint names until evidence |
-| kirocrew, antigravity, opencode | not read | none | no type field in the adapter payload |
+| antigravity | `TypeName` (`typeName`, `subagent_type`) | `research` small, `downshift-economy` small, `downshift-strong` frontier | built-in/custom spawn types mapped when model is inherited (`inherit` or empty) |
+| kirocrew, opencode | not read | none | no type field in the adapter payload |
 
 ## Agent default tier (`default_tier`)
 
@@ -449,7 +450,8 @@ the squad's type is data (`HarnessCapabilities.SquadAgentPrefix`).
 | claude-code | `subagent_type` | `downshift:<agent>` | Task or payload model, definition pin, subagent env | yes (rewrites `model`) | |
 | cursor | `subagent_type` | bare name | `tool_input.model` empty or `inherit` | yes (rewrites `model`) | |
 | codex | `agent_type` | bare name | `tool_input.model` empty | yes (rewrites `model`) | |
-| kirocrew, antigravity, opencode | none in the payload | n/a | n/a | | not reached: use the `[tier=small]` hint |
+| antigravity | `TypeName` (`typeName`, `subagent_type`) | bare name | `Model` empty or `inherit` | yes (rewrites `Model`) | |
+| kirocrew, opencode | none in the payload | n/a | n/a | | not reached: use the `[tier=small]` hint |
 
 A harness whose protocol cannot write the model still gets the decision and the `AGENT_DEFAULT_TIER` reason code
 from the shared decider (tested over `core.AllHarnessCaps()`). A harness that sends no agent type gets the benefit
@@ -482,11 +484,12 @@ adapter (optional `ContextTokens`, `ChildEnd.PeakContextTokens`); the policy is 
 | harness | orchestrator note | subagent note |
 |---|---|---|
 | claude-code | yes (`additionalContext` on the spawn's PreToolUse answer) | yes, in the child-end `systemMessage` (shown to the developer) |
-| antigravity | no: context size is read from `transcriptPath` (records band state), but `CanReturnNote` is false | no: no peak reported (`ReportsContextPeak` false) |
+| antigravity | yes (`PreInvocation` `injectSteps[].systemMessage.systemMessage`, read from `transcriptPath`, once per threshold band) | no: no child-end hook reported (`ReportsContextPeak` false) |
 | cursor, codex, kiro, kirocrew, opencode | no: the payload reports no context size | no: no peak reported (`ReportsContextPeak` false) |
 
 The agent panel (`downshift panel`) shows each agent's peak context where the roster reads it: Codex from the child
-rollout's `token_count` events (largest `last_token_usage.input_tokens`, cached tokens already included). Agents
+rollout's `token_count` events (largest `last_token_usage.input_tokens`, cached tokens already included), and Antigravity
+from each child's `transcript.jsonl` (`PLANNER_RESPONSE` `input_tokens + cache_read_tokens`). Agents
 without a measured peak show none, never a zero.
 
 ### Compaction capsule
