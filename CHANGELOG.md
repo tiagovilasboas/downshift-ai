@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-21
+
+### Added
+
+- Context peak per agent: Claude Code subagents report their peak context on the child-end line and in telemetry (`peak_context_tokens`), and the orchestrator gets one note per 200k band when its own transcript grows past the threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000; `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns the note off) (`#544`).
+- `downshift panel` shows each agent's peak context (`ctx 212.4k`, `!` over the threshold); Codex reads it from the rollout `token_count` (`#544`).
+- `review-loop` playbook: implementer, an executable gate, then a fresh-context reviewer, a critic only for high risk, at most 3 rounds, never merges (`#544`).
+- Experimental `downshift context-budget`: the fixed context each harness loads per session (instructions, rules, skills, agents, commands), against per-kind budgets (`#544`).
+- Experimental compaction capsule: after a Claude Code compaction, SessionStart hands the model back the CCR outputs it still holds (`downshift capsule` prints it) (`#544`).
+- Experimental `downshift eval`: deterministic agent evaluation in a throwaway worktree, gated by commands, with no LLM judge (`#544`).
+
 ## [0.38.1] - 2026-12-21
 
 ### Fixed
