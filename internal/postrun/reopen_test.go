@@ -176,6 +176,35 @@ func TestNoteReopen_SubagentAndMutatingShellClearRerun(t *testing.T) {
 			},
 			want: map[string]int64{"rerun/0123456789ab": int64(len(raw))},
 		},
+		{
+			name: "other checks between cut and rerun still discount",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("go vet ./...", "ok\n"),
+				shellOut("go test ./pkg 2>&1 | tail -3", "ok\n"),
+				shellOut("make check", "ok\n"),
+				shellOut("go test ./... | tail -5", raw),
+			},
+			want: map[string]int64{"rerun/0123456789ab": int64(len(raw))},
+		},
+		{
+			name: "check chained with sed -i is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("sed -i 's/a/b/' x.go && go vet ./...", "ok\n"),
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "lint with --fix is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("eslint --fix .", ""),
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -196,6 +225,29 @@ func TestNoteReopen_SubagentAndMutatingShellClearRerun(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMayEditFiles(t *testing.T) {
+	for cmd, want := range map[string]bool{
+		"go vet ./...":                        false,
+		"make check":                          false,
+		"go test ./pkg 2>&1 | tail -3":        false,
+		"go test ./... | grep FAIL | head":    false,
+		"git diff | sed -n 1,5p":              false,
+		"cat x | sort | uniq -c":              false,
+		"git status":                          false,
+		"go test ./... | tee out.txt":         true,
+		"go test ./... || sed -i s/a/b/ x.go": true,
+		"go fmt ./...":                        true,
+		"ruff format .":                       true,
+		"eslint --fix .":                      true,
+		"git checkout -- x.go":                true,
+		"go build ./...":                      true,
+	} {
+		if got := mayEditFiles(cmd); got != want {
+			t.Errorf("mayEditFiles(%q) = %v, want %v", cmd, got, want)
+		}
 	}
 }
 

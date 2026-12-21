@@ -44,6 +44,19 @@ func TestStoppedAgentNotCountedActive(t *testing.T) {
 	}
 }
 
+// A running agent silent past StaleAfter (no end seen) is stale: it keeps its
+// live row until GoneAfter but is never counted active, as in the mod.
+func TestSilentAgentIsStaleNotActive(t *testing.T) {
+	swept := Sweep([]Agent{agent(Running, 200*time.Second), agent(Running, 10*time.Second)}, now)
+	if !swept[0].live || swept[0].Status != Stale {
+		t.Fatalf("silent agent = %s live=%v, want stale and live", swept[0].Status, swept[0].live)
+	}
+	c := countOf(swept)
+	if c.Active != 1 || c.Stale != 1 || c.Total != 2 {
+		t.Errorf("counts = %+v, want Active=1 Stale=1 Total=2", c)
+	}
+}
+
 func TestRowsLiveAndFailedFirstCapped(t *testing.T) {
 	list := []Agent{agent(Completed, 0)}
 	list[0].Role = "old"

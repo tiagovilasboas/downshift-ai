@@ -99,13 +99,14 @@ func Sweep(agents []Agent, now time.Time) []Agent {
 	return out
 }
 
-// Counts of a swept list: live agents are the active ones.
+// Counts of a swept list, as normalize.ts agentCounts: only a running agent
+// is active; a stale one stays live for its row but is counted as stale.
 type Counts struct{ Total, Active, Failed, Stale int }
 
 func countOf(agents []Agent) Counts {
 	c := Counts{Total: len(agents)}
 	for _, a := range agents {
-		if a.live && a.Ended.IsZero() {
+		if a.Status == Running {
 			c.Active++
 		}
 		if a.Status == Failed {
