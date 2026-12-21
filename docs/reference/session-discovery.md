@@ -42,6 +42,7 @@ diagnostics. The default retry interval after an attempt is five minutes.
 |---|---|---|
 | codex | `~/.codex/models_cache.json` | Only entries Codex lists in its picker (`visibility: list`). |
 | kirocrew | `kiro-cli chat --list-models --format json` | `auto` is Kiro's router, skipped. |
+| kiro | KiroCrew cache, then `kiro-cli` | Uses a fresh KiroCrew list when present; otherwise tries the CLI in the background. Availability assumes the CLI and IDE share an account. |
 | grok | `grok models` | Works without login. Grok has no catalog tiers, so nothing is usable for routing yet. |
 | claude-code | Anthropic Models API | Needs `ANTHROPIC_API_KEY`. Subscription-only sessions have no listing endpoint and are skipped. |
 | cursor | `cursor-agent models`, or verified `agent models`; native-file consumer | CLI listing needs its own login. The consumer accepts complete fresh native availability, but the experimental external bridge is blocked by Cursor 3.24.9's built-in-only API and produced no export. Runtime diagnostic (private `downshift-labs/reverse/cursor/findings/F1-cursor-gap-diagnostic.md`). |

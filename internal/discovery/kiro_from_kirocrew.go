@@ -15,9 +15,8 @@ import (
 // without requiring a separate CLI or API call.
 //
 // The source reads the existing KiroCrew discovery cache entry. If KiroCrew has
-// no cache or the cache is stale, it returns an error and the caller keeps the
-// previous Kiro entry (if any). Run `downshift models discover --harness kirocrew`
-// first when using a new account or after model changes.
+// no cache or the cache is stale, it asks the Kiro CLI directly. Errors leave
+// the previous Kiro entry untouched.
 type KiroFromKiroCrew struct {
 	// CachePath overrides the discovery cache path for testing.
 	CachePath string
@@ -25,6 +24,9 @@ type KiroFromKiroCrew struct {
 	MaxAge time.Duration
 	// Now returns the current time. Nil means time.Now.
 	Now func() time.Time
+	// Fallback supplies a KiroCrew-compatible listing when the cache is missing.
+	// Nil uses KiroCLI.
+	Fallback Source
 }
 
 func (KiroFromKiroCrew) Harness() string { return "kiro" }
@@ -43,10 +45,6 @@ func (k KiroFromKiroCrew) Discover(ctx context.Context) ([]Model, error) {
 	}
 	cache := Read(path)
 	entry, ok := cache.Harnesses["kirocrew"]
-	if !ok || len(entry.Models) == 0 {
-		return nil, errKiroCrewCacheStale
-	}
-
 	// Check freshness: default 7 days, configurable for tests.
 	maxAge := k.MaxAge
 	if maxAge == 0 {
@@ -57,8 +55,16 @@ func (k KiroFromKiroCrew) Discover(ctx context.Context) ([]Model, error) {
 		now = time.Now
 	}
 	age := now().Sub(entry.FetchedAt)
-	if age < 0 || age > maxAge {
-		return nil, errKiroCrewCacheStale
+	if !ok || len(entry.Models) == 0 || age < 0 || age > maxAge {
+		source := k.Fallback
+		if source == nil {
+			source = KiroCLI{}
+		}
+		models, err := source.Discover(ctx)
+		if err != nil {
+			return nil, err
+		}
+		entry.Models = models
 	}
 
 	// Copy models, preserving order but not KiroCrew-specific metadata.
