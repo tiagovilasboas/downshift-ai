@@ -47,8 +47,9 @@ type ContextFiles struct {
 // (code.claude.com/docs/en/memory); skill, subagent and command descriptions
 // are listed every session (capabilities_context.go). Codex reads
 // AGENTS.override.md before AGENTS.md in ~/.codex and from the repository root
-// down (setup/targets.go note; codex AGENTS.md guide). OpenCode, Antigravity,
-// Kiro and KiroCrew: the steering and skill paths setup writes; Cursor: project
+// down (setup/targets.go note; codex AGENTS.md guide). Antigravity loads both
+// ~/.gemini/AGENTS.md and ~/.gemini/config/GEMINI.md; OpenCode, Kiro and
+// KiroCrew: the steering and skill paths setup writes; Cursor: project
 // AGENTS.md and .cursor/rules. Paths not listed here are not known.
 var contextFiles = map[string]ContextFiles{
 	"claude-code": {
@@ -85,7 +86,7 @@ var contextFiles = map[string]ContextFiles{
 		RuleExts:  []string{".md"},
 	},
 	"antigravity": {
-		HomeInstructions: [][]string{{".gemini/AGENTS.md"}},
+		HomeInstructions: [][]string{{".gemini/AGENTS.md"}, {".gemini/config/GEMINI.md"}},
 		SkillDirs:        []string{"~/.gemini/config/skills"},
 		AgentDirs:        []string{"~/.gemini/config/agents"},
 	},

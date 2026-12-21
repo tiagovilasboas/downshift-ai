@@ -239,3 +239,25 @@ test('latest and updateAvailable parse cleanly and default off when missing or m
   expect(malformed.latest).toBeUndefined()
   expect(malformed.updateAvailable).toBe(false)
 })
+
+test('contextPeakThreshold and spawn peakContextTokens parse positive finite numbers only', () => {
+  const s = parsePanel(PANEL_JSON, 5)
+  if (s.status !== 'ok') {
+    throw new Error(`expected ok, got ${s.status}`)
+  }
+  expect(s.contextPeakThreshold).toBe(200000)
+  expect(s.routing.spawns[0]?.peakContextTokens).toBe(48200)
+  expect(s.routing.spawns[1]?.peakContextTokens).toBe(212400)
+
+  const raw = JSON.parse(PANEL_JSON) as { spawns: Record<string, unknown>[] } & Record<string, unknown>
+  raw.context_peak_threshold = 0
+  raw.spawns[0].peak_context_tokens = -10
+  raw.spawns[1].peak_context_tokens = '212400'
+  const bad = parsePanel(JSON.stringify(raw), 5)
+  if (bad.status !== 'ok') {
+    throw new Error(`expected ok, got ${bad.status}`)
+  }
+  expect(bad.contextPeakThreshold).toBeUndefined()
+  expect(bad.routing.spawns[0]?.peakContextTokens).toBeUndefined()
+  expect(bad.routing.spawns[1]?.peakContextTokens).toBeUndefined()
+})

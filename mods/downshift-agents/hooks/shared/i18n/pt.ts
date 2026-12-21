@@ -192,6 +192,7 @@ export const pt: Record<keyof typeof en, string> = {
   'detail.models': 'Pedido {requested} · efetivo {effective}',
   'detail.tools': 'Ferramentas {n}{last}',
   'detail.tokens': 'Tokens {value}',
+  'detail.contextPeak': 'Pico de contexto {value}',
   'detail.why': 'Motivo {reason}',
 
   // Details · desktop

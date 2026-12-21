@@ -15,9 +15,10 @@ export const PANEL_JSON = JSON.stringify({
   observed: 0,
   tokens: { spawns: 2, below_spawns: 1, billable: 30000, below_billable: 12000, rewritten_spawns: 1, rewritten_billable: 9000, fallback_spawns: 0, fallback_billable: 0, fallback_below_billable: 0, unobserved_spawns: 0, cache_read: 0 },
   tokens_line: '12.0k of 30.0k billable below the session model (1 of 2 spawns)',
+  context_peak_threshold: 200000,
   spawns: [
-    { tool_use: 'k1', state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: 'opus → haiku (small)' },
-    { tool_use: 'k2', state: 'held', from_model: 'claude-sonnet-5-5', to_model: 'claude-sonnet-5-5', observed_model: 'claude-sonnet-5-5', label: 'held' },
+    { tool_use: 'k1', state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: 'opus → haiku (small)', peak_context_tokens: 48200 },
+    { tool_use: 'k2', state: 'held', from_model: 'claude-sonnet-5-5', to_model: 'claude-sonnet-5-5', observed_model: 'claude-sonnet-5-5', label: 'held', peak_context_tokens: 212400 },
   ],
   routing_why: [{ tool_use: 'k1', requested_model: 'claude-opus-5-5', final_model: 'claude-haiku-5-5', cell: 'TRIVIAL → small' }],
   compactor: {

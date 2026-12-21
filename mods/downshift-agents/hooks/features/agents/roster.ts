@@ -45,6 +45,7 @@ export function spawnStarted(list: readonly Agent[], fact: SpawnFact): Agent[] {
     const isRepeat = (known.status === 'running' || known.status === 'stale') && known.toolUseId === fact.toolUseId
     return replace(list, {
       ...known,
+      ...(isRepeat ? {} : { toolUseId: fact.toolUseId, toolUseKey: fact.toolUseKey }),
       status: 'running',
       touchedAt: fact.now,
       endedAt: undefined,

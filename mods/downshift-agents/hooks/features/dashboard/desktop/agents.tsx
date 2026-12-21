@@ -13,10 +13,10 @@
 import type { Agent, DownshiftSnapshot } from '../../../../types'
 import { agentDetail } from '../../metrics/agent-detail'
 import { agentCounts, modelClaim, orchestratorOf, spawnOf, taskOf, visibleAgents } from '../../metrics/normalize'
-import { agentRows, claimMark, wasMoved } from '../../metrics/agent-row'
+import { agentRows, claimMark, peakContextOf, wasMoved } from '../../metrics/agent-row'
 import { treeRows } from '../../metrics/agent-tree'
 import { t } from '../../../shared/i18n/i18n'
-import { ACCENT, MUTED, elapsed, modelName } from '../../../shared/ui/format'
+import { ACCENT, MUTED, WARN, elapsed, modelName } from '../../../shared/ui/format'
 import { lookOf } from '../../../shared/ui/status'
 import { agentSprite } from '../../../shared/ui/svg/sprite/agent-sprite'
 import { orchestratorSprite } from '../../../shared/ui/svg/sprite/orchestrator'
@@ -91,6 +91,7 @@ function agentRow(ui: GraphicUi, agent: Agent, depth: number, input: Input, isEx
   const look = lookOf(agent.status)
   const task = taskOf(agent)
   const isMoved = wasMoved(agent, input.snapshot)
+  const peak = peakContextOf(agent, input.snapshot)
 
   return (
     <Box flexDirection="column" marginLeft={Math.min(depth, 4) * 2}>
@@ -101,13 +102,22 @@ function agentRow(ui: GraphicUi, agent: Agent, depth: number, input: Input, isEx
           <Text size="footnote" weight="semibold" wrap="truncate-end">
             {task ?? agent.type}
           </Text>
-          {/* line 2: the model claim and the type; the basis is a muted mark, not a word */}
-          <Text size="caption" color={MUTED} wrap="truncate-end">
-            <Text color={claim.basis === 'observed' || claim.basis === 'decided' ? ACCENT : undefined}>{modelName(claim.model)}</Text>
-            {` ${claimMark(claim)}`}
-            {isMoved && <Text color={ACCENT}> ⇄</Text>}
-            {` · ${agent.type}`}
-          </Text>
+          {/* line 2: the model claim and type (truncating), with verified peak context kept unclipped */}
+          <Box flexDirection="row" alignItems="center">
+            <Box flexShrink={1}>
+              <Text size="caption" color={MUTED} wrap="truncate-end">
+                <Text color={claim.basis === 'observed' || claim.basis === 'decided' ? ACCENT : undefined}>{modelName(claim.model)}</Text>
+                {` ${claimMark(claim)}`}
+                {isMoved && <Text color={ACCENT}> ⇄</Text>}
+                {` · ${agent.type}`}
+              </Text>
+            </Box>
+            {peak !== undefined && (
+              <Box flexShrink={0}>
+                <Text size="caption" color={peak.over ? WARN : MUTED}>{` · ${peak.text}`}</Text>
+              </Box>
+            )}
+          </Box>
         </Box>
         <Box flexDirection="row" alignItems="center" gap="sm" flexShrink={0}>
           {art(ui, pill(look.label, look.hue, { pulse: agent.status === 'running' }), look.label)}

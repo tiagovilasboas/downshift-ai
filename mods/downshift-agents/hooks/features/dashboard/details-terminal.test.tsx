@@ -157,3 +157,43 @@ test('terminal details: a Compactor, Routing or Efficiency figure Downshift did 
   expect(await drawn(ui, [/Routing · this session/, /Read the panel/], false)).toEqual([])
   await ui.unmount()
 })
+
+for (const lang of ['en', 'pt'] as const) {
+  test(`terminal (${lang}): verified context peak appears on row and in Details, highlighting over threshold`, async ($, on) => {
+    const key = await toolUseKey('a1')
+    const clock = await withDownshift(on, lang, raw => {
+      raw.context_peak_threshold = 200_000
+      raw.spawns = [{ tool_use: key, state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: '', peak_context_tokens: 212_400 }]
+    })
+    await session($, on, clock, lang, true)
+    await $.command.run(SUMMARY)
+
+    const ui = await $.ui.mount(pane(110))
+    const rowPeak = lang === 'en' ? /· ctx 212\.4k!$/ : /· ctx 212,4 mil!$/
+    const peakNode = (await ui.find({ type: 'Text', text: rowPeak })) as { props?: Record<string, unknown> } | undefined
+    expect(peakNode).toBeDefined()
+    expect(peakNode?.props?.color).toBe('claude')
+
+    const detailLine = lang === 'en' ? /Context peak 212\.4k!$/ : /Pico de contexto 212,4 mil!$/
+    expect(await drawn(ui, [detailLine], true)).toEqual([])
+    await ui.press({ key: 'expand' })
+    expect(await drawn(ui, [detailLine], false)).toEqual([])
+    await ui.unmount()
+  })
+}
+
+test('terminal narrow width: omits inline peak on row when tight, but keeps it in Details', async ($, on) => {
+  const key = await toolUseKey('a1')
+  const clock = await withDownshift(on, 'en', raw => {
+    raw.context_peak_threshold = 200_000
+    raw.spawns = [{ tool_use: key, state: 'switched', from_model: 'claude-opus-5-5', to_model: 'claude-haiku-5-5', label: '', peak_context_tokens: 212_400 }]
+  })
+  await session($, on, clock, 'en', true)
+  await $.command.run(SUMMARY)
+
+  const ui = await $.ui.mount(pane(32))
+  expect(await drawn(ui, [/· ctx 212\.4k!/], true)).toEqual([])
+  await ui.press({ key: 'expand' })
+  expect(await drawn(ui, [/Context peak 212\.4k!/], false)).toEqual([])
+  await ui.unmount()
+})

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -39,7 +40,10 @@ type PanelView struct {
 	TokensLine string     `json:"tokens_line"`
 	// ByAgentType is the same per agent type, with its final text.
 	ByAgentType []PanelAgentType `json:"by_agent_type"`
-	Spawns      []PanelSpawn     `json:"spawns"`
+	// ContextPeakThreshold is the token count a subagent's peak context must
+	// exceed to be flagged (contextpeak.Threshold). A heuristic, not a limit.
+	ContextPeakThreshold int64        `json:"context_peak_threshold,omitempty"`
+	Spawns               []PanelSpawn `json:"spawns"`
 }
 
 // PanelAgentType is one agent type's routing tokens in the session.
@@ -64,6 +68,9 @@ type PanelSpawn struct {
 	// "48k tokens · below the session model" ("" while it runs).
 	Tokens      RoutingRow `json:"tokens"`
 	TokensLabel string     `json:"tokens_label"`
+	// PeakContextTokens is the largest single-turn context measured from the
+	// child's usage records; omitted when unmeasured.
+	PeakContextTokens int64 `json:"peak_context_tokens,omitempty"`
 }
 
 // ToolUseKey is the hash a decision event stores for a harness tool call id
@@ -76,7 +83,11 @@ func ToolUseKey(id string) string {
 
 // BuildPanel folds one session's events into the panel record.
 func BuildPanel(events []telemetry.Event, sessionHash string) PanelView {
-	v := PanelView{Spawns: []PanelSpawn{}, ByAgentType: []PanelAgentType{}}
+	v := PanelView{
+		ContextPeakThreshold: contextpeak.Threshold(),
+		Spawns:               []PanelSpawn{},
+		ByAgentType:          []PanelAgentType{},
+	}
 	if len(sessionHash) >= 8 {
 		v.Session = sessionHash[:8]
 	}
@@ -86,6 +97,7 @@ func BuildPanel(events []telemetry.Event, sessionHash string) PanelView {
 	v.TokensLine = v.Tokens.Line()
 	v.ByAgentType = AgentTypeLines(routing)
 	observed := observedModels(mine)
+	peaks := peakContexts(mine)
 	for _, ev := range mine {
 		if !telemetry.IsDecisionRow(ev) {
 			continue
@@ -113,11 +125,13 @@ func BuildPanel(events []telemetry.Event, sessionHash string) PanelView {
 			v.Observed++
 		}
 		child := routing.Spawn(ev)
+		key := ev.Harness + "\n" + telemetry.DecisionKey(ev)
 		v.Spawns = append(v.Spawns, PanelSpawn{
 			ToolUse: ev.ToolUseHash, State: r.State, FromModel: r.FromModel, ToModel: r.ToModel,
-			ObservedModel: differentModel(observed[ev.Harness+"\n"+telemetry.DecisionKey(ev)], r.ToModel),
+			ObservedModel: differentModel(observed[key], r.ToModel),
 			Label:         PanelLabel(r, ev),
 			Tokens:        child, TokensLabel: ChildTokensLabel(child),
+			PeakContextTokens: peaks[key],
 		})
 	}
 	v.Summary = PanelSummary(v)
@@ -142,6 +156,22 @@ func observedModels(events []telemetry.Event) map[string]string {
 			if _, seen := out[key]; !seen {
 				out[key] = ev.ToModel
 			}
+		}
+	}
+	return out
+}
+
+// peakContexts maps each decision (harness and DecisionKey) to the largest
+// PeakContextTokens reported across its linked usage records.
+func peakContexts(events []telemetry.Event) map[string]int64 {
+	out := map[string]int64{}
+	for _, ev := range events {
+		if ev.LinkedDecision == "" || ev.Outcome != telemetry.OutcomeUsage || ev.PeakContextTokens == nil || *ev.PeakContextTokens <= 0 {
+			continue
+		}
+		key := ev.Harness + "\n" + ev.LinkedDecision
+		if *ev.PeakContextTokens > out[key] {
+			out[key] = *ev.PeakContextTokens
 		}
 	}
 	return out

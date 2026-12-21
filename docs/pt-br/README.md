@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.39.0
+## Novo na v0.40.0
+
+- **Pico de contexto verificado no pane do Claude Code**: `downshift session --panel` exporta `peak_context_tokens` (medido do transcript) e `context_peak_threshold`, e o pane `downshift-agents` exibe `ctx 212.4k` (`!` acima do limite) no terminal, desktop e Details sem depender de estimativas do mod.
+- **Paridade de contexto no Antigravity**: `antigravity.Event.ContextTokens()` lê tokens de `PLANNER_RESPONSE` da cauda limitada de `transcript.jsonl` para registrar faixas de 200 mil tokens, e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
+- **Recomendações da stack complementar, checagem de proxy e economia do Headroom (`#546`)**: `setup` recomenda Headroom e indexador de código (somente texto), `doctor` verifica o proxy local do Headroom e indexadores no PATH, e `context status` mostra a economia própria do Headroom separada.
 
 - **Pico de contexto por agente**: subagentes informam o pico de contexto, o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável) e o `downshift panel` mostra o pico de cada agente.
 - **Playbook `review-loop`**: implementador, portão executável, revisor em contexto limpo, no máximo 3 rodadas, nunca faz merge.
@@ -170,7 +174,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.39.0](../releases/v0.39.0.md)
+[Notas da v0.40.0](../releases/v0.40.0.md)
 
 <details>
 <summary>Versões anteriores</summary>
