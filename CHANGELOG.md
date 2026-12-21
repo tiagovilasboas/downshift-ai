@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `downshift context status` shows Headroom's own savings from `headroom savings --json` on a separate line, tokens only, not added to Downshift's totals.
 - Companions guide: "The full stack" (routing, compact, code indexer, Headroom) and a code-graph indexer section; combined savings pending a benchmark.
 
+### Fixed
+
+- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so.
+
 ## [0.39.0] - 2026-12-21
 
 ### Added
