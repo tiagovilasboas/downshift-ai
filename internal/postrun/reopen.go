@@ -134,12 +134,7 @@ func isSubagentTool(toolName string) bool {
 // lint or type check with no fix or format flag, does not; any other segment
 // (sed -i, go fmt, git checkout, a build) does.
 func mayEditFiles(command string) bool {
-	c := strings.TrimSpace(command)
-	if execwrap.IsWrapped(c) {
-		if _, rest, ok := strings.Cut(c, " -- "); ok {
-			c = rest
-		}
-	}
+	c := execwrap.UnwrapCommand(strings.TrimSpace(command))
 	if execwrap.ReadOnly(c) {
 		return false
 	}

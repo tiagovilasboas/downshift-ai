@@ -125,6 +125,46 @@ func TestCodexTurnVerdicts(t *testing.T) {
 	}
 }
 
+func TestCodexTurns_ApplyPatchLiteralIgnoredAndShellApplyPatchIsEdit(t *testing.T) {
+	home := t.TempDir()
+	line := func(kind, payload string) string {
+		return fmt.Sprintf(`{"timestamp":%q,"type":%q,"payload":%s}`, stamp(time.Hour), kind, payload)
+	}
+	exec := func(id, js string) string {
+		in, _ := json.Marshal(js)
+		return line("response_item", fmt.Sprintf(`{"type":"custom_tool_call","name":"exec","call_id":%q,"input":%s}`, id, in))
+	}
+	fnShell := func(id, cmd string) string {
+		args, _ := json.Marshal(map[string]string{"cmd": cmd})
+		return line("response_item", fmt.Sprintf(`{"type":"function_call","name":"exec_command","call_id":%q,"arguments":%q}`, id, string(args)))
+	}
+	out := func(id, text string) string {
+		txt, _ := json.Marshal(text)
+		return line("response_item", fmt.Sprintf(`{"type":"custom_tool_call_output","call_id":%q,"output":%s}`, id, txt))
+	}
+	started := line("event_msg", `{"type":"task_started"}`)
+	writeLines(t, filepath.Join(home, ".codex", "sessions", "2026", "12", "14", "r.jsonl"),
+		// Turn 1: grep mentioning tools.apply_patch( and a comment must NOT count as an edit turn.
+		started,
+		exec("g1", `await tools.exec_command({cmd: "grep 'tools.apply_patch(' internal/"}); /* tools.apply_patch( */`),
+		out("g1", `{"exit_code":0}`),
+		// Turn 2: shell apply_patch via JS exec_command followed by passing check -> Verified edit turn.
+		started,
+		exec("p1", `await tools.exec_command({cmd: "apply_patch <<'EOF'\n*** Update File: main.go\n+line1\n+line2\n*** End Patch\nEOF"})`),
+		out("p1", `{"exit_code":0}`),
+		exec("t1", `await tools.exec_command({cmd: "go test ./..."})`),
+		out("t1", `{"exit_code":0}`),
+		// Turn 3: shell apply_patch via function_call exec_command without check -> Unchecked edit turn.
+		started,
+		fnShell("p2", "apply_patch <<'EOF'\n*** Update File: app.go\n+x\n*** End Patch\nEOF"),
+	)
+	got := scan(t, home, HarnessCodex, 24*time.Hour).Total.Turns
+	want := Turns{Total: 3, Edit: 2, Verified: 1, Unchecked: 1, VerifiedPct: 50, LinesP50: 1, LinesP90: 2}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("turns = %+v, want %+v", got, want)
+	}
+}
+
 func TestExitStatus(t *testing.T) {
 	cases := map[string]checkStatus{
 		`"{\"exit_code\":0,\"output\":\"ok\"}"`:         statusPassed,

@@ -23,8 +23,13 @@ func treeKey(base string, untracked []string) (string, error) {
 	h := sha256.New()
 	h.Write([]byte(base + "\x00" + diff + "\x00" + string(goVersion)))
 	for _, f := range untracked {
-		data, _ := os.ReadFile(f)
+		data, err := os.ReadFile(f)
 		h.Write([]byte("\x00" + f + "\x00"))
+		if err != nil {
+			h.Write([]byte("\x00err\x00" + err.Error()))
+			continue
+		}
+		h.Write([]byte("\x00ok\x00"))
 		h.Write(data)
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil

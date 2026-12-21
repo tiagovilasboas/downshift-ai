@@ -189,11 +189,18 @@ func lockQuotaCache(lock string) error {
 	}
 }
 
+func staleLockName(base string) string {
+	return fmt.Sprintf("%s.stale.%d.%d", base, os.Getpid(), staleLockSeq.Add(1))
+}
+
 func reclaimStaleLock(lock string) bool {
 	reclaim := lock + ".reclaim"
 	if err := os.Mkdir(reclaim, 0700); err != nil {
 		if info, statErr := os.Stat(reclaim); statErr == nil && time.Since(info.ModTime()) > staleQuotaLock {
-			_ = os.Remove(reclaim)
+			staleReclaim := staleLockName(reclaim)
+			if os.Rename(reclaim, staleReclaim) == nil {
+				_ = os.Remove(staleReclaim)
+			}
 		}
 		return false
 	}
@@ -206,7 +213,7 @@ func reclaimStaleLock(lock string) bool {
 	if time.Since(info.ModTime()) <= staleQuotaLock {
 		return false
 	}
-	stale := fmt.Sprintf("%s.stale.%d.%d", lock, os.Getpid(), staleLockSeq.Add(1))
+	stale := staleLockName(lock)
 	if err := os.Rename(lock, stale); err != nil {
 		return false
 	}

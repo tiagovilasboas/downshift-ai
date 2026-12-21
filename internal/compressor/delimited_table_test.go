@@ -155,3 +155,21 @@ func TestCutDelimitedTableByteBudgetPreservesOrder(t *testing.T) {
 		t.Errorf("want %q in tail:\n%s", want, s[max(0, len(s)-200):])
 	}
 }
+
+// TestCutDelimitedTablePreservesTrailingErrorsPastProse verifies that 4 KB+ of
+// benign non-row prose never crowds out subsequent FAIL/ERROR lines.
+func TestCutDelimitedTablePreservesTrailingErrorsPastProse(t *testing.T) {
+	row := func(i int) string { return fmt.Sprintf("repo#%04d|author|ci=SUCCESS|title", i) }
+	prose := repeatRows(40, func(i int) string {
+		return fmt.Sprintf("info line %02d %s", i, strings.Repeat("p", 120))
+	})
+	raw := repeatRows(1500, row) + prose + "FAIL: auth check broken\nERROR: shard 7 panicked\n"
+	out, ok := CutDelimitedTable([]byte(raw))
+	if !ok {
+		t.Fatal("a large table was not cut")
+	}
+	s := string(out)
+	if !strings.Contains(s, "FAIL: auth check broken\n") || !strings.Contains(s, "ERROR: shard 7 panicked\n") {
+		t.Fatalf("trailing errors dropped after benign prose:\n%s", s[max(0, len(s)-400):])
+	}
+}

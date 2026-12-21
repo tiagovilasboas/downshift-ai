@@ -434,7 +434,16 @@ func TestPruneGenericExpandOnlyJiraString(t *testing.T) {
 	}
 	for _, c := range []struct{ name, in, want string }{
 		{"jira string", `{"expand":"renderedFields,names","key":"X-1"}`, `{"key":"X-1"}`},
-		{"jira string any case", `{"Expand":"schema","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira string any case", `{"Expand":"renderedFields","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single editmeta", `{"expand":"editmeta","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single versionedRepresentations", `{"expand":"versionedRepresentations","key":"X-1"}`, `{"key":"X-1"}`},
+		{"jira single changelog", `{"expand":"changelog","key":"X-1"}`, `{"key":"X-1"}`},
+		{"generic single schema kept", `{"expand":"schema","key":"X-1"}`, `{"expand":"schema","key":"X-1"}`},
+		{"generic single names kept", `{"expand":"names","key":"X-1"}`, `{"expand":"names","key":"X-1"}`},
+		{"generic single operations kept", `{"expand":"operations","key":"X-1"}`, `{"expand":"operations","key":"X-1"}`},
+		{"generic single transitions kept", `{"expand":"transitions","key":"X-1"}`, `{"expand":"transitions","key":"X-1"}`},
+		{"arbitrary comma list customer,invoice kept", `{"expand":"customer,invoice","key":"X-1"}`, `{"expand":"customer,invoice","key":"X-1"}`},
+		{"arbitrary comma list orders,items kept", `{"expand":"orders,items","key":"X-1"}`, `{"expand":"orders,items","key":"X-1"}`},
 		{"non-jira string all", `{"expand":"all","key":"X-1"}`, `{"expand":"all","key":"X-1"}`},
 		{"prose with comma", `{"expand":"cannot expand, retry later","key":"X-1"}`, `{"expand":"cannot expand, retry later","key":"X-1"}`},
 		{"error text", `{"expand":"failed to expand tree","key":"X-1"}`, `{"expand":"failed to expand tree","key":"X-1"}`},

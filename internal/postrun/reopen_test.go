@@ -261,6 +261,9 @@ func TestMayEditFiles(t *testing.T) {
 		"eslint --fix .":                      true,
 		"git checkout -- x.go":                true,
 		"go build ./...":                      true,
+		"sed -i 's/a/b/' x.go && '/bin/downshift' compact -- go test ./...":                   true,
+		"cat /h/.downshift/ccr/0123456789ab.txt && '/bin/downshift' compact -- go test ./...": false,
+		"'/bin/downshift' compact -- sed -i 's/a/b/' x.go":                                    true,
 	} {
 		if got := mayEditFiles(cmd); got != want {
 			t.Errorf("mayEditFiles(%q) = %v, want %v", cmd, got, want)

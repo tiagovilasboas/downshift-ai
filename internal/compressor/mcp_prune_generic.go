@@ -30,17 +30,15 @@ var genericBoilerplateKeys = map[string]bool{
 }
 
 var genericBoilerplateURLKeys = map[string]bool{
-	"followers_url": true, "following_url": true, "gists_url": true, "starred_url": true,
-	"subscriptions_url": true, "organizations_url": true, "repos_url": true, "events_url": true,
-	"received_events_url": true, "labels_url": true, "comments_url": true, "commits_url": true,
-	"git_commits_url": true, "issue_events_url": true, "assignees_url": true, "branches_url": true,
-	"tags_url": true, "blobs_url": true, "git_tags_url": true, "git_refs_url": true,
-	"trees_url": true, "merges_url": true, "downloads_url": true, "deployments_url": true,
-	"statuses_url": true, "hooks_url": true, "teams_url": true, "milestones_url": true,
-	"notifications_url": true, "pulls_url": true, "releases_url": true, "stargazers_url": true,
-	"subscribers_url": true, "contributors_url": true, "collaborators_url": true, "keys_url": true,
-	"compare_url": true, "contents_url": true, "issue_comment_url": true, "issues_url": true,
-	"languages_url": true, "archive_url": true, "mirror_url": true, "icon_url": true, "iconurl": true,
+	"followers_url": true, "following_url": true, "gists_url": true, "starred_url": true, "subscriptions_url": true,
+	"organizations_url": true, "repos_url": true, "events_url": true, "received_events_url": true, "labels_url": true,
+	"comments_url": true, "commits_url": true, "git_commits_url": true, "issue_events_url": true, "assignees_url": true,
+	"branches_url": true, "tags_url": true, "blobs_url": true, "git_tags_url": true, "git_refs_url": true,
+	"trees_url": true, "merges_url": true, "downloads_url": true, "deployments_url": true, "statuses_url": true,
+	"hooks_url": true, "teams_url": true, "milestones_url": true, "notifications_url": true, "pulls_url": true,
+	"releases_url": true, "stargazers_url": true, "subscribers_url": true, "contributors_url": true,
+	"collaborators_url": true, "keys_url": true, "compare_url": true, "contents_url": true, "issue_comment_url": true,
+	"issues_url": true, "languages_url": true, "archive_url": true, "mirror_url": true, "icon_url": true, "iconurl": true,
 }
 
 func pruneGenericMCPPayload(input []byte) ([]byte, bool) {
@@ -125,15 +123,12 @@ func pruneGenericObject(obj map[string]any) (map[string]any, bool) {
 	for k, v := range obj {
 		lower := strings.ToLower(k)
 		if isGenericProtectedKey(lower) {
-			if _, isMap := v.(map[string]any); isMap {
+			switch v.(type) {
+			case map[string]any, []any:
 				pv, childChanged := pruneGenericValue(v)
 				changed = changed || childChanged
 				out[k] = pv
-			} else if _, isArr := v.([]any); isArr {
-				pv, childChanged := pruneGenericValue(v)
-				changed = changed || childChanged
-				out[k] = pv
-			} else {
+			default:
 				out[k] = v
 			}
 			continue
@@ -180,7 +175,15 @@ func isJiraExpand(v string) bool {
 	if v == "" || strings.ContainsAny(v, " \t\r\n") {
 		return false
 	}
-	return strings.Contains(v, ",") || jiraExpandTokens[v]
+	if !strings.Contains(v, ",") {
+		return v == "renderedFields" || v == "editmeta" || v == "versionedRepresentations" || v == "changelog"
+	}
+	for _, tok := range strings.Split(v, ",") {
+		if !jiraExpandTokens[tok] {
+			return false
+		}
+	}
+	return true
 }
 
 func isGenericBoilerplateKey(lower string, val any) bool {

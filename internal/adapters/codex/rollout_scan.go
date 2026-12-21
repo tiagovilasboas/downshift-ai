@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"sort"
 	"sync"
 	"time"
 
@@ -53,11 +54,48 @@ func scan(path string) scanned {
 	if st.Size() > entry.offset {
 		entry = readFrom(path, entry)
 		scanMu.Lock()
+		if len(scanCache) >= maxCachedRollouts {
+			pruneMissing(scanCache)
+		}
 		scanCache[path] = entry
 		scanMu.Unlock()
 	}
 	entry.state.touched = st.ModTime()
 	return entry.state
+}
+
+// pruneMissing drops the entries of files that no longer exist and evicts the
+// oldest entries by modification time down to half the cap. The caller holds its lock.
+func pruneMissing[V any](cache map[string]V) {
+	type item struct {
+		path string
+		mod  time.Time
+	}
+	var live []item
+	for p := range cache {
+		st, err := os.Stat(p)
+		if err != nil {
+			delete(cache, p)
+			continue
+		}
+		live = append(live, item{p, st.ModTime()})
+	}
+	if len(cache) < maxCachedRollouts {
+		return
+	}
+	sort.Slice(live, func(i, j int) bool {
+		if !live[i].mod.Equal(live[j].mod) {
+			return live[i].mod.Before(live[j].mod)
+		}
+		return live[i].path < live[j].path
+	})
+	target := maxCachedRollouts / 2
+	for _, it := range live {
+		if len(cache) <= target {
+			break
+		}
+		delete(cache, it.path)
+	}
 }
 
 var lifecycleMarks = [][]byte{

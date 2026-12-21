@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -117,5 +118,30 @@ func TestRunStagesWithoutGoPackagesRunsOnlyGofmt(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "vet/test skipped") {
 		t.Errorf("output %q does not name the skipped stages", out.String())
+	}
+}
+
+func TestSplitLinesPreservesSpaces(t *testing.T) {
+	got := splitLines("a.go\ndir/my file.txt\r\n\n")
+	want := []string{"a.go", "dir/my file.txt"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("splitLines = %q, want %q", got, want)
+	}
+}
+
+func TestTreeKeyHashesReadErrorDistinctFromEmpty(t *testing.T) {
+	dir := t.TempDir()
+	empty := filepath.Join(dir, "empty.txt")
+	if err := os.WriteFile(empty, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(dir, "missing file.txt")
+	kEmpty, err1 := treeKey("HEAD", []string{empty})
+	kMissing, err2 := treeKey("HEAD", []string{missing})
+	if err1 != nil || err2 != nil {
+		t.Fatalf("treeKey errors: %v, %v", err1, err2)
+	}
+	if kEmpty == kMissing {
+		t.Fatal("treeKey produced identical hash for unreadable file and empty file")
 	}
 }

@@ -145,22 +145,21 @@ func catalogSessionTarget(d Decision, res Resolver, session SessionList) (string
 }
 
 // downshiftTierCeiling returns the exclusive upper tier bound for a downshift:
-// the current model's catalog tier when known, or noTierCeiling otherwise. A
+// the current model's catalog tier when known, falling back to the baseline
+// current model's tier when > TierSmall, or noTierCeiling otherwise. A
 // downshift never swaps sideways to the same tier or upgrades to a higher one.
 func downshiftTierCeiling(d Decision, res Resolver) Tier {
-	if res == nil {
-		return noTierCeiling
-	}
 	currentID := d.Baseline.RequestedID
 	if currentID == "" {
 		currentID = d.Baseline.CurrentModel.ID
 	}
-	if currentID == "" {
-		return noTierCeiling
+	if res != nil && currentID != "" {
+		if cur, ok := res.LookupByID(d.Harness, currentID); ok && cur.ID != "" && cur.Tier >= TierSmall && cur.Tier <= TierFrontier {
+			return cur.Tier
+		}
 	}
-	cur, ok := res.LookupByID(d.Harness, currentID)
-	if !ok || cur.ID == "" || cur.Tier < TierSmall || cur.Tier > TierFrontier {
-		return noTierCeiling
+	if d.Baseline.CurrentModel.Tier > TierSmall && d.Baseline.CurrentModel.Tier <= TierFrontier {
+		return d.Baseline.CurrentModel.Tier
 	}
-	return cur.Tier
+	return noTierCeiling
 }

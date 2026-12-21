@@ -55,15 +55,29 @@ func (c *Catalog) lookupVersionless(harness, modelID string) (core.Model, bool) 
 
 // lookupVersionEntry finds the newest catalog row on the same model line when
 // modelID carries a strictly newer version than that row, returning the
-// matched versionEntry and the normalised model ID.
+// matched versionEntry and the normalised model ID. When the exact ID does not
+// match, a trailing effort suffix (-low, -medium, -high, -xhigh) is stripped
+// and the base ID is retried so picker variants of future models resolve too.
 func (c *Catalog) lookupVersionEntry(harness, modelID string) (versionEntry, string, bool) {
 	if c == nil {
 		return versionEntry{}, "", false
 	}
 	id := normaliseModelID(modelID)
+	if ve, ok := c.matchVersionEntry(harness, id); ok {
+		return ve, id, true
+	}
+	if baseID, stripped := stripVersionEffort(id); stripped {
+		if ve, ok := c.matchVersionEntry(harness, baseID); ok {
+			return ve, baseID, true
+		}
+	}
+	return versionEntry{}, "", false
+}
+
+func (c *Catalog) matchVersionEntry(harness, id string) (versionEntry, bool) {
 	base, version := splitVersion(strings.ToLower(id))
 	if version == nil {
-		return versionEntry{}, "", false
+		return versionEntry{}, false
 	}
 	var best *versionEntry
 	for i, ve := range c.byBase[harness] {
@@ -75,9 +89,19 @@ func (c *Catalog) lookupVersionEntry(harness, modelID string) (versionEntry, str
 		}
 	}
 	if best == nil || compareVersion(version, best.version) <= 0 {
-		return versionEntry{}, "", false
+		return versionEntry{}, false
 	}
-	return *best, id, true
+	return *best, true
+}
+
+func stripVersionEffort(id string) (string, bool) {
+	lower := strings.ToLower(id)
+	for _, suf := range []string{"-xhigh", "-high", "-medium", "-low"} {
+		if strings.HasSuffix(lower, suf) && len(id) > len(suf) {
+			return id[:len(id)-len(suf)], true
+		}
+	}
+	return id, false
 }
 
 // splitVersion drops every "-"-separated segment made only of digits and dots

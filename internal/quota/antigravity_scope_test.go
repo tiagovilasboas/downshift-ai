@@ -106,14 +106,28 @@ func TestAntigravityPoolScopesRealCatalog(t *testing.T) {
 			t.Fatalf("window %q has scope %q, want models", w.ID, w.Scope)
 		}
 	}
-	for _, m := range []string{"flash_lite", "flash", "pro", "gemini-4-neon", "gemini-4-neon-medium", "gemini-helium-xhigh", "gemini-4-hydrogen"} {
+	for _, m := range []string{
+		"flash_lite", "flash_lite-low", "flash_lite-high",
+		"flash", "flash-medium",
+		"pro", "pro-high",
+		"gemini-4-argon", "gemini-4-argon-low",
+		"gemini-4-neon", "gemini-4-neon-medium",
+		"gemini-helium-xhigh", "gemini-4-hydrogen",
+		"gemini-pro-orchestrator", "gemini-pro-orchestrator-high",
+		"gemini-pro-orchestrator-neon", "gemini-5-neon", "gemini-5-neon-medium",
+	} {
 		if got := s.Evaluate("antigravity", m, now); got != Available {
 			t.Errorf("Gemini model %q = %q, want %q", m, got, Available)
 		}
 	}
-	for _, m := range []string{"claude-sonnet-5-5", "claude-sonnet-5-5-high", "claude-opus-5-5", "claude-opus-5-5-low"} {
+	for _, m := range []string{
+		"claude-sonnet-5-5", "claude-sonnet-5-5-high",
+		"claude-opus-5-5", "claude-opus-5-5-low",
+		"claude-sonnet-5-6", "claude-opus-5-6-high",
+		"gpt-5.4", "gpt-6-codex",
+	} {
 		if got := s.Evaluate("antigravity", m, now); got != Exhausted {
-			t.Errorf("Claude model %q = %q, want %q", m, got, Exhausted)
+			t.Errorf("Claude/GPT model %q = %q, want %q", m, got, Exhausted)
 		}
 	}
 }

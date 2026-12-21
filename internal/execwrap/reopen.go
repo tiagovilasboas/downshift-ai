@@ -6,10 +6,10 @@ package execwrap
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 	"strings"
 	"time"
-	"unicode"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
 // The roads by which an agent reads cut output back without `downshift
@@ -80,12 +80,7 @@ func StorePathID(path string) (string, bool) {
 // redirect target, sed -i) reads nothing back. Both netting paths, pre-run and
 // post-run, use this one rule.
 func StoreReads(command string) []string {
-	c := strings.TrimSpace(command)
-	if IsWrapped(c) {
-		if _, rest, ok := strings.Cut(c, " -- "); ok {
-			c = rest
-		}
-	}
+	c := UnwrapCommand(command)
 	var ids []string
 	for _, words := range shellSegments(c) {
 		ids = append(ids, segmentStoreReads(words)...)
@@ -103,24 +98,32 @@ func segmentStoreReads(words []string) []string {
 		return nil
 	}
 	verb := strings.ToLower(words[0][strings.LastIndexAny(words[0], `/\`)+1:])
-	v, ok := storeReadVerbs[strings.TrimSuffix(verb, ".exe")]
+	baseVerb := strings.TrimSuffix(verb, ".exe")
+	v, ok := storeReadVerbs[baseVerb]
 	if !ok {
 		return nil
 	}
+	isSed := baseVerb == "sed"
 	var ids []string
-	pattern, flags, skip := v.pattern, true, false
+	pattern, flags, skip, inRedir := v.pattern, true, false, false
 	for _, w := range words[1:] {
 		lw := strings.ToLower(w)
 		switch {
-		case w == ">" || w == ">>":
-			skip = true // the redirect target is written, not read
+		case w == ">" || w == ">>" || w == "<<":
+			skip = true // the redirect target is written or a heredoc/fd, not read
 		case skip:
 			skip = false
 		case w == "<":
+			inRedir = true
+		case inRedir:
+			inRedir = false
+			if id, ok := StorePathID(w); ok {
+				ids = append(ids, id)
+			}
 		case flags && w == "--":
 			flags = false
 		case flags && len(w) > 1 && w[0] == '-':
-			if strings.TrimSuffix(verb, ".exe") == "sed" && (strings.HasPrefix(lw, "-i") || strings.HasPrefix(lw, "--in-place")) {
+			if isSed && strings.HasPrefix(lw, "--in-place") {
 				return nil
 			}
 			if v.fold {
@@ -135,6 +138,9 @@ func segmentStoreReads(words []string) []string {
 			} else {
 				for i := 1; i < len(w); i++ {
 					opt := "-" + w[i:i+1]
+					if isSed && opt == "-i" {
+						return nil
+					}
 					if v.pattern && (opt == "-e" || opt == "-f") {
 						pattern = false
 					}
@@ -155,58 +161,6 @@ func segmentStoreReads(words []string) []string {
 	return ids
 }
 
-// shellSegments splits a command line into simple commands at unquoted ; & |
-// newline and parentheses, each a list of words with quotes removed. < and >
-// stand as their own words. Backslash is literal, so Windows paths survive.
-func shellSegments(s string) [][]string {
-	var segs [][]string
-	var words []string
-	var cur strings.Builder
-	inWord, quote := false, rune(0)
-	flushWord := func() {
-		if inWord {
-			words = append(words, cur.String())
-			cur.Reset()
-			inWord = false
-		}
-	}
-	for _, r := range s {
-		switch {
-		case quote != 0:
-			if r == quote {
-				quote = 0
-			} else {
-				cur.WriteRune(r)
-			}
-		case r == '\'' || r == '"':
-			quote, inWord = r, true
-		case strings.ContainsRune(";&|\n()", r):
-			flushWord()
-			if len(words) > 0 {
-				segs = append(segs, words)
-				words = nil
-			}
-		case r == '<' || r == '>':
-			flushWord()
-			if r == '>' && len(words) > 0 && words[len(words)-1] == ">" {
-				words[len(words)-1] = ">>"
-			} else {
-				words = append(words, string(r))
-			}
-		case unicode.IsSpace(r):
-			flushWord()
-		default:
-			cur.WriteRune(r)
-			inWord = true
-		}
-	}
-	flushWord()
-	if len(words) > 0 {
-		segs = append(segs, words)
-	}
-	return segs
-}
-
 func uniqueStoreIDs(ids []string) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -225,12 +179,7 @@ func uniqueStoreIDs(ids []string) []string {
 // print the same text before any filter the agent added. "" when nothing is
 // left. Only the hash leaves this function.
 func RerunKey(command string) string {
-	c := strings.TrimSpace(command)
-	if IsWrapped(c) {
-		if _, rest, ok := strings.Cut(c, " -- "); ok {
-			c = rest
-		}
-	}
+	c := UnwrapCommand(command)
 	c = cdPrefixRe.ReplaceAllString(c, "")
 	words := strings.Fields(c)
 	for len(words) > 0 && strings.Contains(words[0], "=") && isEnvName(words[0][:strings.IndexByte(words[0], '=')]) {

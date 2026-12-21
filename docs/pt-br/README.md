@@ -74,7 +74,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.38.0
+## Novo na v0.38.1
+
+- **Teto estrito de downshift, versões futuras com esforço e cobertura de pool por prefixo**: aplica `maxTier` no fallback não-catálogo de `leastSessionModelAtOrAbove`, remove sufixos de esforço em `lookupVersionEntry` para modelos futuros passarem em `HarnessOwnsID`, condiciona `appendCatalogWireModels` ao provedor reportado e `native_name` descoberto, adiciona `ModelPrefixes` e variantes de `EffortMap` às janelas de cota do Antigravity e elimina a corrida TOCTOU no `.reclaim` via rename atômico.
+- **Correções em `IsWrapped`, `StoreReads`, pré-run do Cursor, `missedsavings`, compactação, roster, painel e `devcheck`**: troca a checagem por substring em `IsWrapped` por parsing de segmentos com aspas (`UnwrapCommand`), trata escapes `\"`, redirecionamentos com fd (`2>`, `&>`, `2>&1`, `>|`, `<`) e `sed -ni`/`-Ei`/`-ri`, elimina contagem dupla no Cursor, ignora `tools.apply_patch(` em strings/comentários JS e limita `reopenTracker`, reserva budget para `FAIL`/`ERROR` no `CutDelimitedTable`, restringe `isJiraExpand` a listas estritamente Jira, evicta entradas mais antigas por mtime no `metaCache`/`scanCache` do Codex, limita `Ended` futuro no `agentpanel` e endurece wrappers `.cmd`/`.bat` e `cmd/devcheck`.
 
 - **Tier `small` no Antigravity, teto seguro de downshift e catálogo sem mistura de pool (`#541`)**: restaura `flash_lite` (`TierSmall`) a partir dos metadados wire do catálogo (`appendCatalogWireModels`) sem IDs hardcoded em Go, bloqueia trocas laterais/ascendentes (`tier >= current.Tier`) e remove `native_name` Gemini (`"flash"` / `"pro"`) das entradas Claude no Antigravity.
 - **Cota por pool real no Antigravity e reclaim atômico de lock (`#541`)**: mapeia os grupos reais de `agy -p /usage` (`"Gemini Models"`, `"Claude and GPT models"`) para janelas `Scope: "models"` com sufixos de esforço, avalia janelas por modelo quando `quota status` roda sem `--model` e protege a limpeza de `quota.json.lock` expirado com guarda `.reclaim` e `os.Rename` atômico.
@@ -162,7 +165,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.38.0](../releases/v0.38.0.md)
+[Notas da v0.38.1](../releases/v0.38.1.md)
 
 <details>
 <summary>Versões anteriores</summary>

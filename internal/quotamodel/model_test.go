@@ -156,3 +156,34 @@ func TestEvaluateEmptyModelAggregatesModelScopedWindows(t *testing.T) {
 		t.Fatalf("targeted exact-model = %s, want %s", got, Exhausted)
 	}
 }
+
+func TestWindowModelPrefixesBoundaryAndValidation(t *testing.T) {
+	now := time.Now().UTC()
+	snap := func(w Window) Snapshot {
+		return Snapshot{
+			Version:    1,
+			Harness:    "antigravity",
+			Source:     "antigravity-usage",
+			ObservedAt: now.Add(-time.Minute),
+			ExpiresAt:  now.Add(time.Minute),
+			Windows:    []Window{w},
+		}
+	}
+
+	s := snap(Window{ID: "gemini-5h", Scope: "models", ModelPrefixes: []string{"gemini-"}, UsedPercent: number(20), ResetsAt: now.Add(time.Hour)})
+	for _, m := range []string{"gemini-5-neon", "Gemini-Pro-Orchestrator-Neon", "gemini"} {
+		if got := s.Evaluate("antigravity", m, now); got != Available {
+			t.Errorf("Evaluate(%q) = %s, want %s", m, got, Available)
+		}
+	}
+	for _, m := range []string{"geminix", "claude-sonnet-5-6"} {
+		if got := s.Evaluate("antigravity", m, now); got != Unknown {
+			t.Errorf("Evaluate(%q) = %s, want %s", m, got, Unknown)
+		}
+	}
+
+	harnessWithPrefixes := snap(Window{ID: "h", Scope: "harness", ModelPrefixes: []string{"gemini-"}, UsedPercent: number(20), ResetsAt: now.Add(time.Hour)})
+	if err := harnessWithPrefixes.Validate(); err == nil {
+		t.Fatal("harness-scoped window with ModelPrefixes passed Validate")
+	}
+}
