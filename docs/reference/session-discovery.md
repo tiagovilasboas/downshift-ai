@@ -15,7 +15,11 @@ downshift models discover --harness=codex,kirocrew --json
 ```
 
 Hooks never call the network or run a CLI. They read the cache this command writes,
-so the routing hot path stays offline and deterministic.
+so the routing hot path stays offline and deterministic. The shared hook runner
+also checks the current harness's discovery cache after answering: if its entry
+is missing, expired, or future-dated, it starts a detached discovery process.
+The current decision does not wait for the result; a later hook can use it.
+Concurrent refreshes and retries after failure are throttled per harness.
 
 ## Order of precedence
 
@@ -28,7 +32,9 @@ so the routing hot path stays offline and deterministic.
 Environment: `DOWNSHIFT_DISCOVERY=off` disables the discovered cache (layer 3); `DOWNSHIFT_DISCOVERY_TTL`
 (Go duration, default `24h`, `0` = never expires) bounds how old an entry may be;
 `DOWNSHIFT_DISCOVERED` overrides the path. An expired entry is an unknown session,
-so run `discover` on a schedule (cron, launchd, or a session-start hook).
+so the hook initiates a background refresh. Refresh requires a registered,
+working source and a hook invocation; manual discovery remains available for
+diagnostics. The default retry interval after an attempt is five minutes.
 
 ## Where each harness is discovered from
 
