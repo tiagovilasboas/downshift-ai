@@ -22,6 +22,28 @@ func TestSweepStaleAndGone(t *testing.T) {
 	}
 }
 
+func TestStoppedAgentNotCountedActive(t *testing.T) {
+	stoppedRunning := agent(Running, 10*time.Second)
+	stoppedRunning.Ended = now.Add(-10 * time.Second)
+	stoppedStale := agent(Stale, 200*time.Second)
+	stoppedStale.Ended = now.Add(-10 * time.Second)
+	stoppedDone := agent(Completed, 10*time.Second)
+	stoppedDone.Ended = now.Add(-10 * time.Second)
+	active := agent(Running, 10*time.Second)
+
+	swept := Sweep([]Agent{stoppedRunning, stoppedStale, stoppedDone, active}, now)
+	if swept[0].live || swept[1].live || swept[2].live {
+		t.Errorf("ended agents should not be live: %+v", swept[:3])
+	}
+	if !swept[3].live {
+		t.Errorf("active running agent without Ended should be live: %+v", swept[3])
+	}
+	c := countOf(swept)
+	if c.Active != 1 || c.Total != 4 || c.Stale != 0 {
+		t.Errorf("counts = %+v, want Active=1 Total=4 Stale=0", c)
+	}
+}
+
 func TestRowsLiveAndFailedFirstCapped(t *testing.T) {
 	list := []Agent{agent(Completed, 0)}
 	list[0].Role = "old"

@@ -61,6 +61,8 @@ type turnItem struct {
 	kind itemKind
 	at   time.Time // the prompt's time
 	id   string
+	// promptKey is a privacy-safe hash or identifier of the prompt starting a turn.
+	promptKey string
 	// ambiguous marks a check whose call result does not show how the check
 	// ended: it shares the call with other commands, or it ran in the background.
 	ambiguous bool
@@ -74,19 +76,29 @@ type turnParser func(line []byte) []turnItem
 
 // turnTracker follows the turns of one transcript in order.
 type turnTracker struct {
-	cutoff  time.Time
-	open    bool
-	at      time.Time
-	edited  bool
-	added   int    // lines the turn's edits added
-	lastID  string // the last check called after the last edit
-	checks  map[string]bool
-	results map[string]checkStatus
-	out     Turns
+	cutoff    time.Time
+	dd        *dedupState
+	open      bool
+	at        time.Time
+	promptKey string
+	itemIDs   []string
+	promptSeq map[string]int
+	edited    bool
+	added     int    // lines the turn's edits added
+	lastID    string // the last check called after the last edit
+	checks    map[string]bool
+	results   map[string]checkStatus
+	out       Turns
 }
 
-func newTurnTracker(cutoff time.Time) *turnTracker {
-	return &turnTracker{cutoff: cutoff, checks: map[string]bool{}, results: map[string]checkStatus{}}
+func newTurnTracker(cutoff time.Time, dd *dedupState) *turnTracker {
+	return &turnTracker{
+		cutoff:    cutoff,
+		dd:        dd,
+		promptSeq: map[string]int{},
+		checks:    map[string]bool{},
+		results:   map[string]checkStatus{},
+	}
 }
 
 // mainTurns returns parse for a main-session transcript and nil for a
@@ -117,7 +129,7 @@ func (tt *turnTracker) flush(into *Turns) {
 func (tt *turnTracker) add(it turnItem) {
 	if it.kind == itemPrompt {
 		tt.close()
-		tt.open, tt.at = true, it.at
+		tt.open, tt.at, tt.promptKey = true, it.at, it.promptKey
 		return
 	}
 	tt.open = true
@@ -125,10 +137,14 @@ func (tt *turnTracker) add(it turnItem) {
 	case itemEdit:
 		tt.edited, tt.lastID = true, ""
 		tt.added += it.lines
+		if it.id != "" {
+			tt.itemIDs = append(tt.itemIDs, it.id)
+		}
 	case itemCheck:
 		if it.id != "" && len(tt.checks) < maxPending {
 			tt.checks[it.id] = it.ambiguous
 			tt.lastID = it.id
+			tt.itemIDs = append(tt.itemIDs, it.id)
 		}
 	case itemResult:
 		if _, ok := tt.checks[it.id]; ok {
@@ -142,7 +158,7 @@ func (tt *turnTracker) close() {
 	if !tt.open {
 		return
 	}
-	if tt.at.IsZero() || !tt.at.Before(tt.cutoff) {
+	if (tt.at.IsZero() || !tt.at.Before(tt.cutoff)) && tt.markTurnSeen() {
 		tt.out.Total++
 		if tt.edited {
 			tt.out.Edit++
@@ -161,7 +177,8 @@ func (tt *turnTracker) close() {
 			}
 		}
 	}
-	tt.open, tt.edited, tt.added, tt.lastID, tt.at = false, false, 0, "", time.Time{}
+	tt.open, tt.edited, tt.added, tt.lastID, tt.promptKey, tt.at = false, false, 0, "", "", time.Time{}
+	tt.itemIDs = nil
 	clear(tt.checks)
 	clear(tt.results)
 }

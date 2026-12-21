@@ -87,10 +87,13 @@ func Sweep(agents []Agent, now time.Time) []Agent {
 		if touched.IsZero() {
 			touched = now
 		}
-		if a.Status == Running && now.Sub(touched) > StaleAfter {
+		if !a.Ended.IsZero() && (a.Status == Running || a.Status == Stale) {
+			a.Status = Completed
+		}
+		if a.Status == Running && a.Ended.IsZero() && now.Sub(touched) > StaleAfter {
 			a.Status = Stale
 		}
-		a.live = a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter)
+		a.live = a.Ended.IsZero() && (a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter))
 		out = append(out, a)
 	}
 	return out
@@ -102,7 +105,7 @@ type Counts struct{ Total, Active, Failed, Stale int }
 func countOf(agents []Agent) Counts {
 	c := Counts{Total: len(agents)}
 	for _, a := range agents {
-		if a.live {
+		if a.live && a.Ended.IsZero() {
 			c.Active++
 		}
 		if a.Status == Failed {

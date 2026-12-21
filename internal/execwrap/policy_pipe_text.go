@@ -63,7 +63,10 @@ var trLongFlags = map[string]string{
 }
 
 // validTextPipeSpec reports whether prog + args is a safe stdin-only text
-// filter (`sort`, `uniq`, `wc`, `cut`, `cat`, `tr`, `sed -n`, or `nl`).
+// filter (`sort`, `uniq`, `wc`, `cut`, `cat`, or `tr`).
+// Line-selecting (`sed -n`) and line-numbering (`nl`) stages depend on the
+// producer's exact line numbers, so rewriting only the producer would feed them
+// folded/truncated output and break their line numbers or drop markers.
 // Positional file operands and file/process/memory flags (-o, --output,
 // --files0-from, --compress-program, -S/--buffer-size, ...) are strictly refused.
 func validTextPipeSpec(prog string, args []string) bool {
@@ -80,10 +83,6 @@ func validTextPipeSpec(prog string, args []string) bool {
 		return validTextFilterArgs(args, catPipeSpec)
 	case "tr":
 		return validTrPipeArgs(args)
-	case "sed":
-		return ValidSedPipeRange(args)
-	case "nl":
-		return ValidNlPipeArgs(args)
 	default:
 		return false
 	}

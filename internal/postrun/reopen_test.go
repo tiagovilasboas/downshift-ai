@@ -5,7 +5,9 @@ package postrun
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -101,5 +103,153 @@ func TestNoteReopen_ScopedBySession(t *testing.T) {
 	NoteReopen(other, other, Options{Session: "b"}, now.Add(time.Second))
 	if got := reopenRetrievals(t, dir); len(got) != 0 {
 		t.Fatalf("another session's rerun was netted: %v", got)
+	}
+}
+
+func TestNoteReopen_SubagentAndMutatingShellClearRerun(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	raw := "FAIL\n"
+	cases := []struct {
+		name  string
+		calls []hookport.ToolOutput
+		want  map[string]int64
+	}{
+		{
+			name: "test rerun after Agent subagent completes is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				{Category: core.CategoryOther, ToolName: "Agent", Session: "s1", Content: "fixed", HasContent: true},
+				shellOut("go test ./... | tail -5", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "test rerun after Task subagent completes is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				{Category: core.CategoryOther, ToolName: "Task", Session: "s1"},
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "test rerun after invoke_subagent completes is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				{Category: core.CategoryOther, ToolName: "invoke_subagent", Session: "s1"},
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "test rerun after sed -i with empty output is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("sed -i 's/foo/bar/' main.go", ""),
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "test rerun after go fmt is not discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("go fmt ./...", "main.go\n"),
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{},
+		},
+		{
+			name: "back-to-back identical test rerun with no edit is still discounted",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("go test ./...", raw),
+			},
+			want: map[string]int64{"rerun/0123456789ab": int64(len(raw))},
+		},
+		{
+			name: "read-only shell command between cut and rerun still discounts",
+			calls: []hookport.ToolOutput{
+				shellOut("go test ./...", cutText),
+				shellOut("git status", "clean\n"),
+				shellOut("go test ./... | tail -5", raw),
+			},
+			want: map[string]int64{"rerun/0123456789ab": int64(len(raw))},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Setenv(paths.EnvStateDir, dir)
+			at := now
+			for _, c := range tc.calls {
+				at = at.Add(time.Second)
+				NoteReopen(c, c, Options{Session: "hashed-s1"}, at)
+			}
+			got := reopenRetrievals(t, dir)
+			if len(got) != len(tc.want) {
+				t.Fatalf("retrievals = %v, want %v", got, tc.want)
+			}
+			for k, v := range tc.want {
+				if got[k] != v {
+					t.Fatalf("retrievals = %v, want %v", got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+func TestNoteReopen_ConcurrentUpdatesNotLost(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(paths.EnvStateDir, dir)
+	const n = 55
+	now := time.Unix(1_800_000_000, 0)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			cmd := fmt.Sprintf("go test ./pkg%02d", i)
+			c := shellOut(cmd, cutText)
+			NoteReopen(c, c, Options{Session: "concurrent-s1"}, now.Add(time.Duration(i)*time.Millisecond))
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	rec, ok := loadReopen("concurrent-s1", "")
+	if !ok {
+		t.Fatal("loadReopen returned ok=false after concurrent updates")
+	}
+	if len(rec.Cuts) != n {
+		t.Fatalf("cuts recorded = %d, want %d (lost updates under concurrency)", len(rec.Cuts), n)
+	}
+
+	// Parallel edits and cuts on the same session must never drop edits or corrupt state.
+	start2 := make(chan struct{})
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start2
+			if i%2 == 0 {
+				NoteReopen(hookport.ToolOutput{Category: core.CategoryEdit, Session: "s2"}, hookport.ToolOutput{}, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
+			} else {
+				c := shellOut(fmt.Sprintf("git show HEAD~%d", i), cutText)
+				NoteReopen(c, c, Options{Session: "concurrent-s2"}, now.Add(time.Duration(i)*time.Millisecond))
+			}
+		}(i)
+	}
+	close(start2)
+	wg.Wait()
+
+	rec2, ok := loadReopen("concurrent-s2", "")
+	if !ok {
+		t.Fatal("loadReopen returned ok=false after concurrent edit/cut updates")
+	}
+	if rec2.Edit == 0 || len(rec2.Cuts) != n/2 {
+		t.Fatalf("edit=%d cuts=%d, want Edit>0 and %d cuts", rec2.Edit, len(rec2.Cuts), n/2)
 	}
 }

@@ -10,12 +10,15 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 const (
@@ -27,9 +30,25 @@ const (
 	// Retrieval tools of the reads this file nets.
 	reopenToolRerun = "rerun"
 	reopenToolStore = "ccr-direct"
+	reopenLockWait  = time.Second
 )
 
-var hintIDRe = lazyre.New(`downshift retrieve ([0-9a-f]{12})`)
+var (
+	hintIDRe = lazyre.New(`downshift retrieve ([0-9a-f]{12})`)
+	reopenMu sync.Mutex
+	// reopenSubagentTools names subagent spawn/delegation tools whose
+	// completion may have changed files outside main-session edit tools.
+	reopenSubagentTools = map[string]bool{
+		"agent":            true,
+		"task":             true,
+		"invoke_subagent":  true,
+		"invoke_sub_agent": true,
+		"spawn_agent":      true,
+		"spawn_run":        true,
+		"spawn_sub_agents": true,
+		"subagent":         true,
+	}
+)
 
 // reopenRecord is a session's cut commands: hashed command key to cut, and
 // the time of the session's last file edit. No command text, no path.
@@ -70,33 +89,50 @@ func NoteReopen(in, delivered hookport.ToolOutput, o Options, now time.Time) {
 		}
 		return
 	}
-	switch in.Category {
-	case core.CategoryEdit:
+	if in.Category == core.CategoryEdit || isSubagentTool(in.ToolName) {
 		updateReopen(sess, o.Agent, now, func(r *reopenRecord) bool { r.Edit = now.UnixNano(); return true })
-	case core.CategoryShell:
-		key := execwrap.RerunKey(in.Command)
-		if key == "" {
-			return
-		}
-		text := delivered.Stdout + "\n" + delivered.Stderr
-		if m := hintIDRe.FindStringSubmatch(text); m != nil {
-			updateReopen(sess, o.Agent, now, func(r *reopenRecord) bool {
-				r.Cuts[key] = reopenCut{ID: m[1], At: now.UnixNano()}
-				trimCuts(r)
-				return true
-			})
-			return
-		}
-		if seen <= 0 {
-			return
-		}
-		r, ok := loadReopen(sess, o.Agent)
-		cut, hit := r.Cuts[key]
-		if !ok || !hit || cut.At <= r.Edit || now.Sub(time.Unix(0, cut.At)) > execwrap.ReopenWindow {
-			return
-		}
-		execwrap.RecordRetrievalMeta(cut.ID, o.Session, int(seen), execwrap.RetrievalMeta{Tool: reopenToolRerun}, now)
+		return
 	}
+	if in.Category != core.CategoryShell {
+		return
+	}
+	key := execwrap.RerunKey(in.Command)
+	if key == "" {
+		return
+	}
+	text := delivered.Stdout + "\n" + delivered.Stderr
+	if m := hintIDRe.FindStringSubmatch(text); m != nil {
+		updateReopen(sess, o.Agent, now, func(r *reopenRecord) bool {
+			r.Cuts[key] = reopenCut{ID: m[1], At: now.UnixNano()}
+			trimCuts(r)
+			return true
+		})
+		return
+	}
+	if seen > 0 {
+		r, ok := loadReopen(sess, o.Agent)
+		if cut, hit := r.Cuts[key]; ok && hit && cut.At > r.Edit && now.Sub(time.Unix(0, cut.At)) <= execwrap.ReopenWindow {
+			execwrap.RecordRetrievalMeta(cut.ID, o.Session, int(seen), execwrap.RetrievalMeta{Tool: reopenToolRerun}, now)
+			return
+		}
+	}
+	if !isReadOnlyShell(in.Command) {
+		updateReopen(sess, o.Agent, now, func(r *reopenRecord) bool { r.Edit = now.UnixNano(); return true })
+	}
+}
+
+func isSubagentTool(toolName string) bool {
+	return reopenSubagentTools[strings.ToLower(toolName)]
+}
+
+func isReadOnlyShell(command string) bool {
+	c := strings.TrimSpace(command)
+	if execwrap.IsWrapped(c) {
+		if _, rest, ok := strings.Cut(c, " -- "); ok {
+			c = rest
+		}
+	}
+	return execwrap.ReadOnly(c)
 }
 
 func reopenPath(sess, agent string) (string, error) {
@@ -132,6 +168,16 @@ func updateReopen(sess, agent string, now time.Time, change func(*reopenRecord) 
 	if err != nil {
 		return
 	}
+	reopenMu.Lock()
+	defer reopenMu.Unlock()
+	if paths.PrivateDir(filepath.Dir(p)) != nil {
+		return
+	}
+	lock, err := telemetry.LockFile(p, reopenLockWait)
+	if err != nil {
+		return
+	}
+	defer lock.Unlock()
 	r, _ := loadReopen(sess, agent)
 	if !change(&r) {
 		return

@@ -4,6 +4,8 @@
 package missedsavings
 
 import (
+	"path"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -43,7 +45,7 @@ func newReopenTracker() *reopenTracker {
 // call notes one tool call: an edit, or a shell command awaiting its result.
 func (rt *reopenTracker) call(c call, at time.Time) {
 	switch {
-	case c.edit:
+	case c.edit || isApplyPatchCommand(c.command):
 		rt.edit = at
 	case c.nonBash || c.id == "" || len(rt.keys) >= maxPending:
 	case len(execwrap.StoreIDs(c.command)) > 0:
@@ -53,6 +55,19 @@ func (rt *reopenTracker) call(c call, at time.Time) {
 			rt.keys[c.id] = k
 		}
 	}
+}
+
+func isApplyPatchCommand(command string) bool {
+	for _, seg := range strings.FieldsFunc(command, func(r rune) bool { return r == ';' || r == '&' || r == '|' }) {
+		words := strings.Fields(seg)
+		for len(words) > 0 && strings.Contains(words[0], "=") {
+			words = words[1:]
+		}
+		if len(words) > 0 && path.Base(strings.ReplaceAll(words[0], "\\", "/")) == "apply_patch" {
+			return true
+		}
+	}
+	return false
 }
 
 // result pairs a result with its call and counts a read back into s.

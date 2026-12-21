@@ -149,3 +149,88 @@ func TestIsCodePath(t *testing.T) {
 		}
 	}
 }
+
+func TestScanDedupResumedSessionTurns(t *testing.T) {
+	t.Run("claude resumed session", func(t *testing.T) {
+		home := t.TempDir()
+		m := time.Minute
+		turn1 := []string{
+			claudeUserText(30*m, "explain the bug"),
+			claudeUserText(20*m, "fix the parser"),
+			claudeEdit(20*m, "e1", "Edit", "/r/parse.go"),
+			claudeUse(20*m, "t1", "go test ./..."),
+			claudeResult(20*m, "t1", "ok"),
+			claudeUserText(10*m, "update flag"),
+			claudeEdit(10*m, "e2", "Edit", "/r/flag.go"),
+			claudeUse(10*m, "t2", "go test ./..."),
+			claudeError(10*m, "t2"),
+		}
+		resumed := append([]string{}, turn1...)
+		resumed = append(resumed,
+			claudeUserText(5*m, "add final comment"),
+			claudeEdit(5*m, "e3", "Edit", "/r/final.go"),
+		)
+		writeLines(t, filepath.Join(home, ".claude", "projects", "p", "s1.jsonl"), turn1...)
+		writeLines(t, filepath.Join(home, ".claude", "projects", "p", "s2.jsonl"), resumed...)
+
+		noDedup, err := Scan(Options{Home: home, Harness: HarnessClaudeCode, Since: 24 * time.Hour, Label: "1d", Top: 10, Now: testNow})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if noDedup.Total.Turns.Total != 7 || noDedup.Total.Turns.Edit != 5 {
+			t.Fatalf("without dedup: turns = %+v, want Total=7 Edit=5", noDedup.Total.Turns)
+		}
+
+		dedup, err := Scan(Options{Home: home, Harness: HarnessClaudeCode, Since: 24 * time.Hour, Label: "1d", Top: 10, Dedup: true, Now: testNow})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := Turns{Total: 4, Edit: 3, Verified: 1, Failed: 1, Unchecked: 1, VerifiedPct: 33.3}
+		if !reflect.DeepEqual(dedup.Total.Turns, want) {
+			t.Fatalf("with dedup: turns = %+v, want %+v", dedup.Total.Turns, want)
+		}
+	})
+
+	t.Run("codex resumed session", func(t *testing.T) {
+		home := t.TempDir()
+		m := time.Minute
+		line := func(ago time.Duration, kind, payload string) string {
+			return fmt.Sprintf(`{"timestamp":%q,"type":%q,"payload":%s}`, stamp(ago), kind, payload)
+		}
+		exec := func(ago time.Duration, id, js string) string {
+			in, _ := json.Marshal(js)
+			return line(ago, "response_item", fmt.Sprintf(`{"type":"custom_tool_call","name":"exec","call_id":%q,"input":%s}`, id, in))
+		}
+		out := func(ago time.Duration, id, text string) string {
+			b, _ := json.Marshal(text)
+			return line(ago, "response_item", fmt.Sprintf(`{"type":"custom_tool_call_output","call_id":%q,"output":[{"type":"input_text","text":%s}]}`, id, b))
+		}
+		patch := `await tools.apply_patch("*** Begin Patch\n*** Update File: src/a.go\n+x\n*** End Patch")`
+		first := []string{
+			line(20*m, "event_msg", `{"type":"task_started"}`),
+			exec(20*m, "c1", patch),
+			out(20*m, "c1", `{"exit_code":0}`),
+			exec(20*m, "c2", `await tools.exec_command({cmd:"go test ./..."})`),
+			out(20*m, "c2", `{"exit_code":0}`),
+		}
+		resumed := append([]string{}, first...)
+		resumed = append(resumed,
+			line(10*m, "event_msg", `{"type":"task_started"}`),
+			exec(10*m, "c3", patch),
+			out(10*m, "c3", `{"exit_code":0}`),
+			exec(10*m, "c4", `await tools.exec_command({cmd:"go test ./..."})`),
+			out(10*m, "c4", `Process exited with code 1`),
+		)
+		writeLines(t, filepath.Join(home, ".codex", "sessions", "2026", "12", "15", "r1.jsonl"), first...)
+		writeLines(t, filepath.Join(home, ".codex", "sessions", "2026", "12", "15", "r2.jsonl"), resumed...)
+
+		dedup, err := Scan(Options{Home: home, Harness: HarnessCodex, Since: 24 * time.Hour, Label: "1d", Top: 10, Dedup: true, Now: testNow})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := Turns{Total: 2, Edit: 2, Verified: 1, Failed: 1, VerifiedPct: 50, LinesP50: 1, LinesP90: 1}
+		if !reflect.DeepEqual(dedup.Total.Turns, want) {
+			t.Fatalf("codex with dedup: turns = %+v, want %+v", dedup.Total.Turns, want)
+		}
+	})
+}

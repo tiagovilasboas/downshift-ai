@@ -6,6 +6,7 @@ package missedsavings
 import (
 	"bytes"
 	"encoding/json"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,7 @@ type codexLine struct {
 		Type      string          `json:"type"`
 		Name      string          `json:"name"`
 		CallID    string          `json:"call_id"`
+		TurnID    string          `json:"turn_id"`
 		Input     string          `json:"input"`
 		Arguments string          `json:"arguments"`
 		Output    json.RawMessage `json:"output"`
@@ -74,14 +76,27 @@ func parseCodex(line []byte) (event, bool) {
 	return ev, len(ev.calls)+len(ev.results) > 0
 }
 
-// jsCalls extracts every literal exec_command cmd from a JavaScript source.
-// The calls share one id: their joint output is split between them.
+// jsCalls extracts every literal exec_command cmd and tools.apply_patch
+// invocation from a JavaScript source in source order. Calls sharing one id
+// split their joint output.
 func jsCalls(id, src string) []call {
-	var out []call
-	for _, m := range jsCmdRe.FindAllStringSubmatch(src, -1) {
-		if cmd := jsString(m[1]); cmd != "" {
-			out = append(out, call{id: id, command: cmd})
+	type at struct {
+		pos int
+		c   call
+	}
+	var found []at
+	for _, m := range jsCmdRe.Get().FindAllStringSubmatchIndex(src, -1) {
+		if cmd := jsString(src[m[2]:m[3]]); cmd != "" {
+			found = append(found, at{m[0], call{id: id, command: cmd}})
 		}
+	}
+	for _, loc := range codexPatchCall.Get().FindAllStringIndex(src, -1) {
+		found = append(found, at{loc[0], call{id: id, nonBash: true, edit: true}})
+	}
+	sort.SliceStable(found, func(i, j int) bool { return found[i].pos < found[j].pos })
+	out := make([]call, len(found))
+	for i, f := range found {
+		out[i] = f.c
 	}
 	return out
 }
