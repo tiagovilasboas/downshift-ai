@@ -79,6 +79,8 @@ downshift update
 - **Claude Code models are detected without an API key (`#552`)**: discovery asks the `claude` binary running the session, so a new release shows up with the tier of its line, without a Downshift update.
 - **Newer session model, fresh list (`#552`)**: when a session runs a model newer than the detected list, the list is refreshed at that spawn instead of after 24 h.
 - **Your tier floor now works on Claude Code (`#552`)**: with a detected list, a declared `min_tier` can lift a spawn, up to Opus. `only.claude-code` in `session-models.json` still filters the list.
+- **Discovery finds CLIs off `PATH` (`#556`)**: checks OpenCode desktop CLI and default install directories for OpenCode, Cursor, Antigravity, and Claude Code; stops leaving an OpenCode v2 server running; follows `CODEX_HOME`.
+- **Cleaner `downshift doctor` sections (`#555`)**: groups global checks together, prints each harness heading once, and skips orphan `security skill` sections for inactive or not-detected harnesses.
 
 - **Setup wizard honors CLI harness parameter (`#550`)**: `downshift setup antigravity` filters the wizard to only the requested harness(es), skips step 1 (`step 1/5`), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected.
 - **Explicit rejection of unexpected CLI positional arguments (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now exit `2` with actionable stderr hints instead of ignoring positional args or failing silently.

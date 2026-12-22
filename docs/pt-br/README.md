@@ -79,6 +79,8 @@ downshift update
 - **Modelos do Claude Code detectados sem chave de API (`#552`)**: a descoberta pergunta ao `claude` que roda a sessão, então um modelo novo aparece com o tier da sua linha, sem atualizar o Downshift.
 - **Sessão com modelo mais novo, lista renovada (`#552`)**: quando a sessão roda um modelo mais novo que a lista detectada, ela é renovada naquele spawn, e não só após 24 h.
 - **O piso de tier passa a valer no Claude Code (`#552`)**: com a lista detectada, um `min_tier` declarado pode subir o spawn, no máximo até o Opus. `only.claude-code` em `session-models.json` continua filtrando a lista.
+- **Descoberta encontra CLIs fora do `PATH` (`#556`)**: verifica a CLI do app desktop do OpenCode e os diretórios padrão de OpenCode, Cursor, Antigravity e Claude Code; evita deixar servidor v2 do OpenCode em background; respeita `CODEX_HOME`.
+- **Saída agrupada no `downshift doctor` (`#555`)**: agrupa todos os checks globais no topo, exibe cada título de harness uma única vez e omite seções órfãs de `security skill` para harnesses inativos ou não detectados.
 
 - **Assistente de setup respeita o harness passado na CLI (`#550`)**: `downshift setup antigravity` filtra o assistente apenas para o(s) harness(es) pedido(s), pula o passo 1 (`step 1/5`) e esconde componentes exclusivos do Claude Code (`plugin`, `mods`, `session-policy`, `you-should-know`) quando `claude-code` não está selecionado.
 - **Rejeição explícita de argumentos posicionais inesperados na CLI (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome` e `panel` agora saem com código `2` e dicas claras no stderr em vez de ignorar argumentos ou falhar silenciosamente.

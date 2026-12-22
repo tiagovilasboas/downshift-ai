@@ -9,16 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Model detection finds a harness whose CLI is not on PATH: the OpenCode desktop app's own CLI and the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
-- The OpenCode listing no longer leaves a background server running (v2).
-- Codex detection follows `CODEX_HOME`, and Claude Code on Windows asks the binary running the session.
-
 ## [0.41.2] - 2026-12-21
 
 ### Fixed
 
+- `downshift doctor` now groups all global checks first, renders each harness heading once in order of first appearance (preserving internal order and leaving `--json` unmutated), and omits orphan `security skill` sections for harnesses already in `Inactive` or `NotDetected` unless `--harness NAME` is passed explicitly (`#555`).
+- Model detection finds a harness whose CLI is not on PATH: the OpenCode desktop app's own CLI and the default install directories of OpenCode, Cursor, Antigravity and Claude Code (`#556`).
+- The OpenCode listing no longer leaves a background server running (v2) (`#556`).
+- Codex detection follows `CODEX_HOME`, and Claude Code on Windows asks the binary running the session (`#556`).
 - Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update (`#552`). The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
 - On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection (`#552`).
 
