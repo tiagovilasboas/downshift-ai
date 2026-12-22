@@ -20,7 +20,9 @@ header{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
 .tile{gap:2px;align-content:start}.tile b{font-size:19px;font-weight:600}
 h2{margin:0;font-size:13px;font-weight:600}small{font-size:11px}
 .sub{display:block;padding-left:18px}
-.agent{border-top:1px solid var(--edge);padding-top:7px}
+.agent-list{display:grid;gap:3px;min-width:0}
+.agent{border-top:1px solid var(--edge);padding-top:3px;min-width:0}
+.agent:first-child{padding-top:7px}
 .dim{color:var(--dim)}.accent{color:var(--accent)}.warn{color:var(--warn)}.fail{color:var(--fail)}.muted{color:var(--dim)}
 progress{width:100%;height:5px;accent-color:var(--accent)}
 button{font:inherit;color:var(--accent);background:var(--card);border:1px solid var(--edge);border-radius:6px;padding:5px 11px;cursor:pointer}
@@ -65,10 +67,12 @@ function draw() {
   if (!rows.length) agents.append(el("div", "dim", a.empty));
   else {
     agents.append(el("div", "line", el("span", a.root.active ? "accent" : "dim", a.root.active ? "◆" : "◇"), el("b", "", a.root.label), el("span", "dim cut", a.root.model), el("span", "end " + (a.root.active ? "accent" : "dim"), a.root.state)));
+    const list = el("div", "agent-list");
     rows.forEach(r => { const row = el("div", "agent", el("div", "line", el("span", r.color, r.mark), named("span", "cut", r.type), el("span", "end " + r.color, r.right)),
         named("small", "dim cut sub", [r.model, r.task].filter(Boolean).join(" · ")));
       if (details) r.detail.forEach(d => row.append(el("small", "dim sub", d)));
-      row.style.marginLeft = 14 * Math.max(0, r.depth - 1) + "px"; agents.append(row); });
+      row.style.marginLeft = 14 * Math.max(0, r.depth - 1) + "px"; list.append(row); });
+    agents.append(list);
     if (a.more && !all) agents.append(el("div", "dim", a.more));
   }
   out.push(agents);
