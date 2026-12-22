@@ -76,3 +76,15 @@ func TestPlan_NonStrictHarnessFallsBackToID(t *testing.T) {
 		t.Fatalf("want rewrite with the id, got %+v", plan)
 	}
 }
+
+// An operator list of ids the catalog does not know ranks them, but a harness
+// that takes only its own names never gets one of those ids.
+func TestResolveSession_StrictHarnessHoldsUnknownOrderedIDs(t *testing.T) {
+	list := core.KnownSession([]string{"zed-small-1", "zed-mid-1", "zed-big-1"})
+	for harness, want := range map[string]string{"antigravity": "", "claude-code": "", "codex": "zed-mid-1"} {
+		m, ok := core.ResolveSessionModels(harness, list, nil).LookupByID(harness, "zed-mid-1")
+		if !ok || m.Tier != core.TierMid || m.Native != want {
+			t.Errorf("%s: %+v ok=%v, want native %q", harness, m, ok, want)
+		}
+	}
+}

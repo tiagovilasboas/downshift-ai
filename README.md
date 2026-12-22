@@ -74,8 +74,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.4
+## New in v0.41.5
 
+- **Antigravity gets only names it accepts (`#559`)**: a Claude model id is never written into a subagent, which Antigravity would reject.
+- **One model list per Claude Code build (`#559`)**: the desktop app and the terminal no longer replace each other's detected models.
 - **`downshift eval` no longer touches your repository (`#554`)**: each run gets its own throwaway repository; before, an agent's `git config`, branches and commits could reach yours.
 - **The right session (`#554`)**: when the environment names two sessions, `capsule`, `session`, `panel` and `watch` ask for `--session` instead of picking one.
 - **Context size (`#554`)**: the 200k note is no longer lost on Antigravity, and the size resets after a compaction on Claude Code and Codex.
@@ -195,7 +197,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.4.md)
+[v0.41.5 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.5.md)
 
 <details>
 <summary>Earlier releases</summary>
