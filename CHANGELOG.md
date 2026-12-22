@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A spawn stays on its own provider: when a harness lists `provider/model` ids, a tier choice never moves it to another provider's account.
 
+### Fixed
+
+- Model detection finds a harness whose CLI is not on PATH: the OpenCode desktop app's own CLI and the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
+- The OpenCode listing no longer leaves a background server running (v2).
+- Codex detection follows `CODEX_HOME`, and Claude Code on Windows asks the binary running the session.
+
 ## [0.41.2] - 2026-12-21
 
 ### Fixed
