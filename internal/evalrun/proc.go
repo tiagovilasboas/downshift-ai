@@ -34,7 +34,10 @@ func runStep(ctx context.Context, dir string, env, argv []string, timeout time.D
 	if err := cmd.Start(); err != nil {
 		return step{Exit: -1, Err: err}
 	}
-	adoptProcess(cmd)
+	if err := adoptProcess(cmd); err != nil {
+		_ = cmd.Wait()
+		return step{Exit: -1, Err: err}
+	}
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	timer := time.NewTimer(timeout)

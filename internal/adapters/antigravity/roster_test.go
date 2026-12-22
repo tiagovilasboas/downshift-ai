@@ -264,7 +264,8 @@ func TestReadRosterHandlesHugeLinesOver64KiB(t *testing.T) {
 func TestScanTranscriptReadsOnlyTheGrowth(t *testing.T) {
 	brain := t.TempDir()
 	first := plannerLine("2026-12-21T19:00:00Z", "m1", 100, 0)
-	path := writeRosterTranscript(t, brain, "conv", time.Time{}, first)
+	filler := strings.Repeat("y", scanMarkSize) // keeps the first line out of the rewrite check
+	path := writeRosterTranscript(t, brain, "conv", time.Time{}, first, filler)
 	scan := func() transcriptInfo {
 		f, st, ok := openRegularTranscript(brain, "conv")
 		if !ok {
@@ -287,7 +288,7 @@ func TestScanTranscriptReadsOnlyTheGrowth(t *testing.T) {
 		t.Fatalf("first read = %+v", got)
 	}
 	// Same length, other text: a second read of the old bytes would show it.
-	if err := os.WriteFile(path, []byte(strings.Replace(first, "m1", "xx", 1)+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(strings.Replace(first, "m1", "xx", 1)+"\n"+filler+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	child := subagentLine("2026-12-21T19:01:00Z", "child-1")

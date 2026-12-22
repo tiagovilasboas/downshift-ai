@@ -836,7 +836,7 @@ downshift eval-outcome --report [--write=FILE | --check=FILE]
 
 ### `downshift eval`
 
-Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git checkout at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. Downshift makes no model call; your agent command does.
+Deterministic eval runner for the non-regression rule: for each task and repeat it creates a throwaway git checkout at the task's commit, runs your agent command there, then the task's check. Pass means the check exits 0. A diff that cannot be measured is reported in the run's `error` and does not change the verdict. Downshift makes no model call; your agent command does.
 
 ```bash
 downshift eval --tasks=tasks.json --config=run.json [--out=results.json] [--repeats=N]

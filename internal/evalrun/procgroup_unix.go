@@ -18,7 +18,7 @@ func ownProcessGroup(cmd *exec.Cmd) {
 }
 
 // adoptProcess is a no-op here: the process group is set before Start.
-func adoptProcess(*exec.Cmd) {}
+func adoptProcess(*exec.Cmd) error { return nil }
 
 // releaseProcess stops what an ended command left running in its group; an
 // empty group is not an error. A child that made its own session (setsid) is

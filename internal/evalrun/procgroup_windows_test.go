@@ -37,7 +37,9 @@ func TestReleaseEndsTheTree(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer syscall.CloseHandle(h)
-	adoptProcess(cmd)
+	if err := adoptProcess(cmd); err != nil {
+		t.Error(err)
+	}
 	releaseProcess(cmd)
 	if ev, _ := syscall.WaitForSingleObject(h, 10_000); ev != syscall.WAIT_OBJECT_0 {
 		_ = cmd.Process.Kill()

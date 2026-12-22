@@ -6,6 +6,7 @@
 package evalrun
 
 import (
+	"fmt"
 	"os/exec"
 	"strconv"
 	"sync"
@@ -100,20 +101,21 @@ func newKillOnCloseJob() (syscall.Handle, error) {
 }
 
 // adoptProcess puts the started command in its Job Object, then resumes it. A
-// suspended command that cannot be opened or resumed is killed, so the step
-// fails instead of hanging.
-func adoptProcess(cmd *exec.Cmd) {
+// suspended command that cannot be opened or resumed is killed and reported, so
+// the step fails instead of hanging or passing for a normal exit.
+func adoptProcess(cmd *exec.Cmd) error {
 	v, ok := jobs.Load(cmd)
 	if !ok || cmd.Process == nil {
-		return
+		return nil
 	}
 	job := v.(*stepJob)
 	ph, err := syscall.OpenProcess(processSetQuota|processTerminate|processSuspendResume, false, uint32(cmd.Process.Pid))
 	if err != nil {
-		if job.suspended {
-			_ = cmd.Process.Kill()
+		if !job.suspended {
+			return nil
 		}
-		return
+		_ = cmd.Process.Kill()
+		return fmt.Errorf("open the started process: %w", err)
 	}
 	defer syscall.CloseHandle(ph)
 	if r, _, _ := procAssignProcessToJob.Call(uintptr(job.handle), uintptr(ph)); r != 0 {
@@ -122,8 +124,10 @@ func adoptProcess(cmd *exec.Cmd) {
 	if job.suspended {
 		if status, _, _ := procNtResumeProcess.Call(uintptr(ph)); int32(uint32(status)) < 0 {
 			_ = cmd.Process.Kill()
+			return fmt.Errorf("resume the started process: status %#x", uint32(status))
 		}
 	}
+	return nil
 }
 
 // releaseProcess closes the command's Job Object, which ends anything an

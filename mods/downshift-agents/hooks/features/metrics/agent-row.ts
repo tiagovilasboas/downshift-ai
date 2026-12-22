@@ -68,7 +68,7 @@ export function peakContextOf(agent: Agent, snapshot: DownshiftSnapshot): PeakCo
   if (snapshot.status !== 'ok') {
     return undefined
   }
-  const keys = [agent.toolUseKey, ...(agent.pastToolUseKeys ?? [])]
+  const keys = [agent.toolUseKey, ...(agent.pastToolUseKeys ?? [])].filter(k => k !== undefined)
   const peaks = snapshot.routing.spawns.filter(s => keys.includes(s.toolUseKey)).map(s => s.peakContextTokens ?? 0)
   const peak = Math.max(0, ...peaks.filter(Number.isFinite))
   if (peak === 0) {

@@ -57,8 +57,10 @@ func (g gitRunner) run(ctx context.Context, c gitCall, args ...string) (string, 
 	defer releaseProcess(cmd)
 	err := cmd.Start()
 	if err == nil {
-		adoptProcess(cmd)
-		err = cmd.Wait()
+		adoptErr := adoptProcess(cmd)
+		if err = cmd.Wait(); adoptErr != nil {
+			err = adoptErr
+		}
 	}
 	if err != nil && !errors.Is(err, exec.ErrWaitDelay) { // ErrWaitDelay: git itself exited 0
 		return "", errors.New("git " + args[0] + ": " + err.Error())

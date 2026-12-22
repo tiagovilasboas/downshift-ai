@@ -85,7 +85,7 @@ func TestGitCallDoesNotWaitForAPipeHolder(t *testing.T) {
 		t.Errorf("cancelled git call took %v", el)
 	}
 	if _, err := exec.LookPath("perl"); err != nil {
-		return // no portable setsid
+		t.Skip("no perl: no portable setsid for the second half")
 	}
 	// This child leaves git's process group, so only WaitDelay ends the wait.
 	git(t, repo, "config", "alias.escape", `!perl -e 'use POSIX; exit 0 if fork; setsid; sleep 20'`)
