@@ -42,6 +42,9 @@ type latestLookup struct {
 	URL       string
 	CacheFile string
 	Now       func() time.Time
+	// Installed is the running version. A cached tag older than it was read
+	// before that version came out, so it is out of date whatever its age.
+	Installed string
 }
 
 type latestCache struct {
@@ -51,16 +54,20 @@ type latestCache struct {
 
 func defaultLatestLookup(cacheFile string) latestLookup {
 	return latestLookup{Client: &http.Client{Timeout: latestTimeout},
-		URL: latestReleaseURL, CacheFile: cacheFile, Now: time.Now}
+		URL: latestReleaseURL, CacheFile: cacheFile, Now: time.Now, Installed: telemetryVersion()}
 }
 
 // cachedLatest returns the cached release tag if present and still fresh.
 // It never makes a network request.
 func (l latestLookup) cachedLatest() (string, bool) {
-	if c, ok := l.readCache(); ok && fresh(l.Now().Sub(c.CheckedAt)) {
-		return c.Tag, true
+	c, ok := l.readCache()
+	if !ok || !fresh(l.Now().Sub(c.CheckedAt)) {
+		return "", false
 	}
-	return "", false
+	if cmp, comparable := compareVersions(l.Installed, c.Tag); comparable && cmp > 0 {
+		return "", false
+	}
+	return c.Tag, true
 }
 
 // Latest returns the newest release tag and whether it is known.

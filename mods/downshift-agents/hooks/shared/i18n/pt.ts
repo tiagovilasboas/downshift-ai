@@ -47,6 +47,8 @@ export const pt: Record<keyof typeof en, string> = {
   'pane.live': '● ativo',
   'pane.waiting': '○ aguardando',
   'pane.update': 'Atualização disponível: {to}',
+  'pane.binaryReplaced': 'O Downshift {to} está instalado; este painel ainda roda a {from}. Feche e abra de novo.',
+  'pane.binaryBroken': 'O Downshift instalado não abre; este painel ainda roda a {from}. Instale de novo com o install.sh.',
   'pane.current': 'atual',
   'button.refresh': 'Atualizar',
   'button.all': 'Todos os agentes',

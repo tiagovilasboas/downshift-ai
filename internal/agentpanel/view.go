@@ -104,7 +104,8 @@ type Input struct {
 	Roster  Roster
 	Now     time.Time
 	Lang    string
-	Columns int // the terminal width the band is fitted to
+	Columns int    // the terminal width the band is fitted to
+	Notice  string // shown instead of the release notice when set
 	// ContextThreshold flags an agent whose peak context passed it, in
 	// tokens; 0 flags none. The caller decides it (a heuristic, not a limit).
 	ContextThreshold int64
@@ -123,6 +124,8 @@ func Build(in Input) View {
 		status, pill = "unavailable", sp.T("pill.na")
 		n := sp.T("note.unavailable", "reason", in.Reason)
 		notice = &n
+	} else if in.Notice != "" {
+		notice = &in.Notice
 	} else if in.Snap.UpdateAvailable && in.Snap.Latest != "" {
 		n := sp.T("pane.update", "to", in.Snap.Latest)
 		notice = &n
