@@ -9,14 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-22
+
 ### Changed
 
 - `downshift setup` says that the Downshift tab of the Codex app joins the shortcuts once you open it, instead of asking you to pin it (`#571`).
-- The Codex tab uses the colors of the Claude Code panel: its green for what is live, Claude's orange for savings and warnings. The light theme has darker shades of them, so text stays readable.
+- The Codex tab uses the colors of the Claude Code panel: its green for what is live, Claude's orange for savings and warnings. The light theme has darker shades of them, so text stays readable (`#572`).
 
 ### Removed
 
-- `mods/codex-monitor`, the macOS app with a band in the menu bar and a floating pane beside Codex: the tab inside the Codex app replaces it. If you built it, quit it and delete `dist/Downshift Monitor.app`. `downshift panel` stays for the terminal.
+- `mods/codex-monitor`, the macOS app with a band in the menu bar and a floating pane beside Codex: the tab inside the Codex app replaces it. If you built it, quit it and delete `dist/Downshift Monitor.app`. `downshift panel` stays for the terminal (`#572`).
 
 ## [0.42.0] - 2026-12-22
 

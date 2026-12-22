@@ -74,7 +74,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.42.0
+## New in v0.42.1
+
+- **One panel for the Codex app, in the Claude Code colors (`#572`)**: the tab uses the same green and orange as the Claude Code panel, readable in the light theme too, and replaces the floating pane and the menu bar band on macOS.
 
 - **The panel inside the Codex app (`#570`)**: agents, tasks and tokens saved open as a tab of the conversation, refreshed every 3 seconds. The MCP server `downshift setup` registers brings it, at no cost in context.
 
@@ -209,7 +211,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.42.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.0.md)
+[v0.42.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.1.md)
 
 <details>
 <summary>Earlier releases</summary>
