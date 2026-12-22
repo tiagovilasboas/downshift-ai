@@ -19,11 +19,13 @@ export const pt: Record<keyof typeof en, string> = {
   'reason.not-json': 'o Downshift respondeu algo que não é JSON',
   'reason.shape': 'o Downshift respondeu num formato inesperado',
   'reason.no-counts': 'o painel do Downshift veio sem as contagens da sessão',
+  'reason.no-conversation': 'esta aba ainda não tem uma conversa',
   'reason.exited': 'o downshift saiu com código {code}',
   'reason.missing': 'o downshift não está no PATH ou não respondeu',
 
   'note.estimate': '* estimativa',
   'note.updated': 'Atualizado {time}',
+  'note.offline': 'O Downshift não respondeu. Estes são os números de {time}; tentando de novo.',
   'note.estimateLong': '* estimativa: bytes cortados ÷ 4',
   'note.routing': 'Mesmo trabalho num modelo mais leve: poupa a cota do modelo principal.',
   'note.unavailable': 'Métricas do Downshift indisponíveis: {reason}.',
@@ -193,6 +195,7 @@ export const pt: Record<keyof typeof en, string> = {
   'report.directScope': 'Chamadas diretas, sem sessão · últimos 30 dias',
   // Details · terminal
   'detail.models': 'Pedido {requested} · efetivo {effective}',
+  'detail.effective': 'Modelo efetivo {effective}',
   'detail.tools': 'Ferramentas {n}{last}',
   'detail.tokens': 'Tokens {value}',
   'detail.contextPeak': 'Pico de contexto {value}',

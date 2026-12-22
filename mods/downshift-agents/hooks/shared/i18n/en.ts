@@ -18,11 +18,13 @@ export const en = {
   'reason.not-json': 'Downshift answered something that is not JSON',
   'reason.shape': 'Downshift answered an unexpected shape',
   'reason.no-counts': 'Downshift panel is missing its session counts',
+  'reason.no-conversation': 'this tab has no conversation yet',
   'reason.exited': 'downshift exited {code}',
   'reason.missing': 'downshift is not on PATH or did not answer',
 
   'note.estimate': '* estimate',
   'note.updated': 'Updated {time}',
+  'note.offline': 'Downshift did not answer. These are the figures of {time}; trying again.',
   'note.estimateLong': '* estimate: bytes cut ÷ 4',
   'note.routing': "Same work on a lighter model: it spares the top model's quota.",
   'note.unavailable': 'Downshift metrics unavailable: {reason}.',
@@ -192,6 +194,7 @@ export const en = {
   'report.directScope': 'Direct calls, no session · last 30 days',
   // Details · terminal
   'detail.models': 'Requested {requested} · effective {effective}',
+  'detail.effective': 'Effective model {effective}',
   'detail.tools': 'Tools {n}{last}',
   'detail.tokens': 'Tokens {value}',
   'detail.contextPeak': 'Context peak {value}',

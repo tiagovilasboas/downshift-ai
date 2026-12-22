@@ -58,7 +58,7 @@ func TestMcpPanelTabShowsItsOwnConversation(t *testing.T) {
 	newThread := writeCodexPlan(t, home, "newer work", time.Now().Add(-time.Minute))
 
 	s := startMcp(t, t.TempDir())
-	now := func(thread string) string {
+	view := func(thread string) agentpanel.View {
 		t.Helper()
 		id := ""
 		if thread != "" {
@@ -75,26 +75,26 @@ func TestMcpPanelTabShowsItsOwnConversation(t *testing.T) {
 			raw, _ := json.Marshal(m)
 			var r struct {
 				Result struct {
-					StructuredContent struct {
-						View struct {
-							Tasks struct{ Now string }
-						}
-					}
+					StructuredContent struct{ View *agentpanel.View }
 				}
 			}
-			if err := json.Unmarshal(raw, &r); err != nil || r.Result.StructuredContent.View.Tasks.Now == "" {
-				t.Fatalf("no task in %s (%v)", raw, err)
+			if err := json.Unmarshal(raw, &r); err != nil || r.Result.StructuredContent.View == nil {
+				t.Fatalf("no view in %s (%v)", raw, err)
 			}
-			return r.Result.StructuredContent.View.Tasks.Now
+			return *r.Result.StructuredContent.View
 		case <-time.After(mcpWait):
 			t.Fatal("no answer from the server")
 		}
-		return ""
+		return agentpanel.View{}
 	}
-	for thread, want := range map[string]string{oldThread: "older work", newThread: "newer work", "": "newer work"} {
-		if got := now(thread); !strings.Contains(got, want) {
-			t.Errorf("thread %q shows %q, want %q", thread, got, want)
+	for thread, want := range map[string]string{oldThread: "older work", newThread: "newer work"} {
+		if got := view(thread).Tasks.Now; got == nil || !strings.Contains(*got, want) {
+			t.Errorf("thread %q shows %v, want %q", thread, got, want)
 		}
+	}
+	none := view("")
+	if none.Tasks.Now != nil || none.Status != "unavailable" || none.Notice == nil || !strings.Contains(*none.Notice, "no conversation yet") {
+		t.Errorf("without a thread: status %q, notice %v, task %v", none.Status, none.Notice, none.Tasks.Now)
 	}
 }
 

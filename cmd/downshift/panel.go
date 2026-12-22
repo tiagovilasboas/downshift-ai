@@ -152,12 +152,15 @@ func writeJSONLine(w io.Writer, v any) int {
 func buildPanelView(f panelFlags, src rosterSource, now time.Time, change binaryChange) agentpanel.View {
 	sp := agentpanel.Speaker{Lang: agentpanel.Language()}
 	conv := f.session
-	if conv == "" {
+	if conv == "" && !f.tab { // a tab never shows another conversation
 		conv = src.latest(now)
 	}
 	roster, _ := src.read(conv, now)
 	hash := telemetry.HashSessionID(conv)
 	snap, reason := panelSnapshot(hash, sp)
+	if conv == "" && f.tab {
+		reason = sp.T("reason.no-conversation")
+	}
 	if snap != nil && change != (binaryChange{}) {
 		snap.Latest, snap.UpdateAvailable = "", false
 	}

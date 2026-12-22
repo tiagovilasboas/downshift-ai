@@ -74,6 +74,22 @@ func TestDoctorVerify_MissingEventsAndInstructions(t *testing.T) {
 			},
 		},
 		{
+			name:    "a command wrapped by hand is no hook",
+			harness: "codex",
+			execs: []execwrap.Event{
+				{Harness: "codex", Family: execwrap.FamilyGitStatus, ExitClass: "ok", Compacted: true, Entry: execwrap.EntryDirect, TS: now.Add(-time.Minute).Format(time.RFC3339)},
+			},
+			wantText: []string{"✗ shell/exec", "but not by the hook"},
+		},
+		{
+			name:    "a shell output cut after the run is the hook",
+			harness: "codex",
+			execs: []execwrap.Event{
+				{Harness: "codex", Family: execwrap.FamilyGitStatus, ExitClass: "ok", Compacted: true, Entry: execwrap.EntryPostToolUse, TS: now.Add(-time.Minute).Format(time.RFC3339)},
+			},
+			wantText: []string{"✓ shell/exec"},
+		},
+		{
 			name:    "kiro uses direct compact instruction when missing",
 			harness: "kiro",
 			execs: []execwrap.Event{
@@ -136,6 +152,7 @@ func TestDoctorVerify_BothEventsArrived_TempStateDir(t *testing.T) {
 		Family:    execwrap.FamilyGitStatus,
 		ExitClass: "ok",
 		Compacted: true,
+		Entry:     execwrap.EntryHook,
 		Harness:   "claude-code",
 	})
 	if err != nil {

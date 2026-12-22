@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/fromcore"
 )
 
@@ -35,6 +36,11 @@ func TestMain(m *testing.M) {
 	}
 	for _, k := range []string{"DOWNSHIFT_STATE_DIR", "DOWNSHIFT_EVENT_LOG"} {
 		os.Unsetenv(k)
+	}
+	// The suite also runs inside a harness, whose session must not reach a test.
+	for _, h := range core.AllHarnessCaps() {
+		os.Unsetenv(h.Caps.SessionEnv)
+		os.Unsetenv(h.Caps.ShellEnv)
 	}
 	os.Setenv("HOME", root)
 	// No real harness CLI (grok, claude, codex...) may run from a test: PATH is

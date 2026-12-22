@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Codex tab no longer shows another conversation when the app names none: it says that it has no conversation yet.
+- The Codex tab finds the agents of a conversation resumed more than a week after it began.
+- When a refresh fails, the Codex tab stops saying `LIVE` and gives the time of the figures it still shows. A failed start is tried again.
+- The details of an agent in the Codex panel name only the model that ran. They also gave it as the requested model, which Codex's logs do not say.
+- `downshift doctor --verify` no longer takes a command wrapped by hand as proof of the shell hook, where the harness has one.
+- The test suite passes when it runs inside Codex or another harness.
+
 ## [0.42.2] - 2026-12-22
 
 ### Changed
