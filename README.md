@@ -74,7 +74,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.6
+## New in v0.41.7
+
+- **`downshift doctor` finds older hook events (`#565`)**: a harness you use rarely is no longer reported as one whose hook never ran, and a period without model changes is no longer a warning.
 
 - **Subagent usage counted once (`#561`)**: when two hooks report the end of the same subagent at the same moment, its tokens are no longer recorded twice.
 
@@ -200,7 +202,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.6 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.6.md)
+[v0.41.7 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.7.md)
 
 <details>
 <summary>Earlier releases</summary>
