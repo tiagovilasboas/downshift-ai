@@ -9,14 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.5] - 2026-12-21
+
+### Fixed
+
+- Antigravity: a subagent never gets a model name Antigravity rejects. Its field takes `flash_lite`, `flash`, `pro` or a display name, and Downshift could write a Claude model id there; that spawn now runs unchanged (`#559`).
+- Antigravity and Claude Code: an id from your own `session-models.json` that the catalog does not know is no longer written into a spawn, since both harnesses reject it (`#559`).
+- Claude Code: the desktop app and the terminal keep separate lists of detected models, so an older build no longer replaces the models of a newer one. A build that has no list yet is detected at its first spawn, and a manual `downshift models discover` still reaches every build (`#559`).
+
 ## [0.41.4] - 2026-12-21
 
 ### Fixed
 
-- Antigravity: a subagent never gets a model name Antigravity rejects. Its field takes `flash_lite`, `flash`, `pro` or a display name, and Downshift could write a Claude model id there; that spawn now runs unchanged.
-- Antigravity and Claude Code: an id from your own `session-models.json` that the catalog does not know is no longer written into a spawn, since both harnesses reject it.
-- Claude Code: the desktop app and the terminal keep separate lists of detected models, so an older build no longer replaces the models of a newer one. A build that has no list yet is detected at its first spawn, and a manual `downshift models discover` still reaches every build.
-- `downshift doctor` groups its checks by harness and skips a security-skill section that is not active (`#555`, shipped in v0.41.3).
 - `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
 - `downshift eval` passes no `GIT_*` variable to the agent or the check, and a deleted `.git` no longer resolves to a repository around the temp dir.
 - `downshift eval` measures the diff in a private index, so a check such as `git diff --exit-code` sees the agent's own state; a failed measurement is reported in `error` instead of as zero changes.
