@@ -74,7 +74,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.42.1
+## Novo na v0.42.2
+
+- **Menos espaço entre os agentes na aba do Codex (`#574`)**: cabem mais agentes no painel sem rolar.
 
 - **Um só painel para o app do Codex, com as cores do Claude Code (`#572`)**: a aba usa o mesmo verde e laranja do painel do Claude Code, legível também no tema claro, e substitui o painel flutuante e o resumo na barra de menus do macOS.
 
@@ -211,7 +213,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.42.1](../releases/v0.42.1.md)
+[Notas da v0.42.2](../releases/v0.42.2.md)
 
 <details>
 <summary>Versões anteriores</summary>
