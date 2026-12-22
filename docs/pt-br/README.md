@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.42.3
+## Novo na v0.42.4
+
+- **Steering sempre carregado 47,8% menor (`#578`)**: `compact-steering.md` e `agent-triggers.md` caem de `3.497 B` para `1.825 B`, corrigindo o texto desatualizado sobre hook de reescrita e preservando todos os invariantes.
+- **Suporte a `go -C <dir>` e `go -C=<dir>` (`#578`)**: o `execwrap` passa a compactar e checar comandos `go -C` somente leitura (`version`, `doc`, `env`, `list`), rejeitando formas malformadas, repetidas ou inseguras.
+- **`gh api` GET somente leitura em modo *fail-closed* (`#578`)**: *allowlist* estrita de flags seguras e validação de um único endpoint REST permitem compactar GETs com segurança, bloqueando flags desconhecidas, `--cache`, `-H`/`--header`, `--hostname`, `--`, métodos não-GET, GraphQL e URLs completas.
 
 - **A aba do Codex mostra só a própria conversa (`#576`)**: ela lista os agentes de uma conversa retomada semanas depois e avisa quando os números são antigos, em vez de continuar `AO VIVO`.
 - **O `downshift doctor --verify` comprova o hook (`#576`)**: um comando compactado à mão não vale mais como prova do hook de shell, nos harnesses que têm um.
@@ -216,7 +220,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.42.3](../releases/v0.42.3.md)
+[Notas da v0.42.4](../releases/v0.42.4.md)
 
 <details>
 <summary>Versões anteriores</summary>
