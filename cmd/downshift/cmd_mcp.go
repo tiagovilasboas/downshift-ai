@@ -136,7 +136,7 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 		recordMCPFixed(client, mcpFixedCharge(client, n, len(instructions), names))
 		stampMCPInstructions(client, len(instructions))
 	}
-	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: instructions, OnFixedContext: onFixed}, all, log)
+	srv, err := transport.New(transport.Info{Name: "downshift", Version: version, Instructions: instructions, OnFixedContext: onFixed, App: panelApp(newBinaryWatch(launchPath()))}, all, log)
 	if err != nil {
 		fmt.Fprintln(errW, "mcp serve:", err)
 		return 1

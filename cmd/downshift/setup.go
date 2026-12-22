@@ -91,6 +91,9 @@ func setupRun(o setup.Options) int {
 	}
 	code := setup.Run(o)
 	if code == 0 && !o.Undo {
+		if targets, code := setup.Select(o); code == 0 {
+			announceTab(o, targets)
+		}
 		recommendCompanions(o)
 	}
 	return code

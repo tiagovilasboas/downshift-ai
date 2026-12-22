@@ -404,6 +404,12 @@ downshift panel
 answers one JSON view per line on stdin. On macOS the menu bar band and the
 floating pane beside Codex are `mods/codex-monitor`.
 
+In the Codex desktop app the same pane is also a tab of the conversation, served
+by [`downshift mcp serve`](#downshift-mcp-serve): in the side panel choose + and
+…, then Downshift. Customize, in the same menu, pins it. It refreshes every 3
+seconds while it is visible. After an update, quit the app and open it again: the
+app keeps the server it started.
+
 ---
 
 ## Output Compaction
@@ -717,7 +723,11 @@ Every successful result is a JSON object with `data` and a `strain` block. The s
 task text; `dir` must be inside the directory the server was started in; string arguments are capped at 256 bytes (`dir`
 at 4096) and a result at 64 KiB.
 
-The server registers 13 MCP tools: the six above and seven worker tools. The worker tools (`delegate`, `collect`, `cancel`, `diff`, `send`, `steer`, `release`) follow the worker mode: `off`, `read` or `write`, from env `DOWNSHIFT_WORKERS` (`off`, `read`, `bypass`), then `orchestration.workers` in the user and project `policy.json` (see [config](../guides/config.md)), then the default (`read` for Claude, `off` on Windows). `status` reports `worker_mode` (mode, agents, source, notes). `delegate` refuses with code `workers_off`, `write_off`, `dir`, `cap`, `quota` or `budget`, with a fix line. `budget` means the workers already spent `orchestration.budget_tokens` (or `DOWNSHIFT_BUDGET_TOKENS`); a `delegate` call may also pass `budget_tokens` for its own wave, after which `send` and `steer` refuse for that wave's workers and `collect` lists it under `waves`. `quota` means a provider is rate limited or at or past the stop line (default 90% of a window used; set `orchestration.quota_stop_pct` in `policy.json` or `DOWNSHIFT_QUOTA_STOP_PCT`, 1 to 100); an unreadable quota is never a refusal. A `send` or `steer` turn waits for a free slot like a new worker, is refused once the CLI's token budget is spent, and a session runs at most 4 follow-up turns per allowed worker (128 by default). Tools declare MCP annotations: `delegate`, `send` and `steer` set `destructiveHint` and `openWorldHint` true (a worker calls a model API and may change files); `release` and `cancel` set `destructiveHint` true (`release` also takes `mark`, `used` or `discarded`, your verdict on the results it lets go; `status` lists a report per ended worker, released ones included: wave, state, result bytes, tokens, `transcript_on_disk` and the mark, never task text or a path); the other tools set both false. A worker runs with `DOWNSHIFT_WORKER=1`, and a server started with it has workers off. A line that is not JSON, or a message above 1 MiB, ends the session.
+To a harness whose app opens MCP screens as tabs (`HarnessCapabilities.MCPTab`: Codex) the server also offers `panel`, the
+screen behind the tab. It is marked for the screen only, so the harness does not give it to the model, and no other client
+hears of it.
+
+The server registers 13 MCP tools for the model: the six above and seven worker tools. The worker tools (`delegate`, `collect`, `cancel`, `diff`, `send`, `steer`, `release`) follow the worker mode: `off`, `read` or `write`, from env `DOWNSHIFT_WORKERS` (`off`, `read`, `bypass`), then `orchestration.workers` in the user and project `policy.json` (see [config](../guides/config.md)), then the default (`read` for Claude, `off` on Windows). `status` reports `worker_mode` (mode, agents, source, notes). `delegate` refuses with code `workers_off`, `write_off`, `dir`, `cap`, `quota` or `budget`, with a fix line. `budget` means the workers already spent `orchestration.budget_tokens` (or `DOWNSHIFT_BUDGET_TOKENS`); a `delegate` call may also pass `budget_tokens` for its own wave, after which `send` and `steer` refuse for that wave's workers and `collect` lists it under `waves`. `quota` means a provider is rate limited or at or past the stop line (default 90% of a window used; set `orchestration.quota_stop_pct` in `policy.json` or `DOWNSHIFT_QUOTA_STOP_PCT`, 1 to 100); an unreadable quota is never a refusal. A `send` or `steer` turn waits for a free slot like a new worker, is refused once the CLI's token budget is spent, and a session runs at most 4 follow-up turns per allowed worker (128 by default). Tools declare MCP annotations: `delegate`, `send` and `steer` set `destructiveHint` and `openWorldHint` true (a worker calls a model API and may change files); `release` and `cancel` set `destructiveHint` true (`release` also takes `mark`, `used` or `discarded`, your verdict on the results it lets go; `status` lists a report per ended worker, released ones included: wave, state, result bytes, tokens, `transcript_on_disk` and the mark, never task text or a path); the other tools set both false. A worker runs with `DOWNSHIFT_WORKER=1`, and a server started with it has workers off. A line that is not JSON, or a message above 1 MiB, ends the session.
 
 ### `downshift models`
 

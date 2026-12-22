@@ -38,6 +38,8 @@ type Info struct {
 	// session), at its first successful tools/list, which every client sends
 	// in both protocol eras.
 	OnFixedContext func(client string, fixedBytes int)
+	// App, when set, is a screen some clients can open beside a conversation.
+	App *App
 }
 
 // Server is an MCP server for a fixed set of tools.
@@ -61,6 +63,9 @@ func New(info Info, ts []tools.Tool, log *slog.Logger) (*Server, error) {
 		&mcp.ServerOptions{Instructions: info.Instructions, Logger: log})
 	for i, t := range ts {
 		s.AddTool(defs[i], adapt(t, log))
+	}
+	if info.App != nil {
+		addApp(s, *info.App)
 	}
 	if info.OnFixedContext != nil {
 		s.AddReceivingMiddleware(fixedContextOnce(FixedBytes(info.Instructions, defs), info.OnFixedContext))

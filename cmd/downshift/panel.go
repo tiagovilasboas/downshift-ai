@@ -46,6 +46,7 @@ type panelFlags struct {
 	harness, session    string
 	bar, asJSON, stream bool
 	all, details, once  bool
+	tab                 bool // a tab of the harness's app, which owns this process
 	interval            time.Duration
 }
 
@@ -160,7 +161,7 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time, change binary
 	if snap != nil && change != (binaryChange{}) {
 		snap.Latest, snap.UpdateAvailable = "", false
 	}
-	notice := change.notice(sp, telemetryVersion())
+	notice := change.notice(sp, telemetryVersion(), f.tab)
 	if f.stream && change.Replaced {
 		notice = "" // the stream moves to the installed binary by itself
 	}
