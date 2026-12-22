@@ -9,14 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.2] - 2026-12-21
+
 ### Fixed
 
-- Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update. The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
-- On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection.
+- Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update (`#552`). The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
+- On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection (`#552`).
 
 ### Changed
 
-- Claude Code now normally has a detected list, as the other harnesses do. Two effects: a tier floor you declared (`min_tier`, `raise_complex`) can lift a spawn, to Opus and not Fable; and the detected list wins over a `claude-code` list in `session-models.json`. To keep some models out, use `only.claude-code` in that file.
+- Claude Code now normally has a detected list, as the other harnesses do (`#552`). Two effects: a tier floor you declared (`min_tier`, `raise_complex`) can lift a spawn, to Opus and not Fable; and the detected list wins over a `claude-code` list in `session-models.json`. To keep some models out, use `only.claude-code` in that file.
 
 ## [0.41.1] - 2026-12-21
 
