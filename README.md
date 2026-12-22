@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.2
+## New in v0.41.3
+
+- **Models found when the CLI is not on PATH (`#556`)**: detection also looks inside the OpenCode desktop app and in the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
+- **Claude and GPT through GitHub Copilot in OpenCode**: these models now have a tier, newer versions included. Fable and Astra stay manual choices.
+- **A spawn stays on its own provider**: a tier choice never moves it to another provider's account.
 
 - **Claude Code models are detected without an API key (`#552`)**: discovery asks the `claude` binary running the session, so a new release shows up with the tier of its line, without a Downshift update.
 - **Newer session model, fresh list (`#552`)**: when a session runs a model newer than the detected list, the list is refreshed at that spawn instead of after 24 h.
@@ -187,7 +191,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.2.md)
+[v0.41.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.3.md)
 
 <details>
 <summary>Earlier releases</summary>
