@@ -145,3 +145,59 @@ func TestDoctorText_WrapsNeverCuts(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctorText_GroupsDuplicateHarnessAndGlobalSections(t *testing.T) {
+	rep := &doctorReport{}
+	rep.add(doctorCheck{ID: "version", Status: doctorOK, Detail: "v1"})
+	rep.add(doctorCheck{ID: "security skill", Harness: "antigravity", Status: doctorOK, Detail: "found"})
+	rep.add(doctorCheck{ID: "workers", Status: doctorOK, Detail: "read"})
+	rep.add(doctorCheck{ID: "fixed context", Harness: "claude-code", Status: doctorOK, Detail: "10K"})
+	rep.add(doctorCheck{ID: "hooks wired", Harness: "antigravity", Status: doctorOK, Detail: "3 of 3"})
+	rep.add(doctorCheck{ID: "hooks wired", Harness: "claude-code", Status: doctorOK, Detail: "10"})
+	rep.add(doctorCheck{ID: "effort_unknown", Status: doctorOK, Detail: "5"})
+	rep.add(doctorCheck{ID: "self-test", Harness: "antigravity", Status: doctorWarn, Detail: "slow"})
+	rep.add(doctorCheck{ID: "mcp servers", Status: doctorWarn, Detail: "old"})
+
+	var b bytes.Buffer
+	rep.writeText(&b, false, false)
+	out := b.String()
+	if n := strings.Count(out, "\nantigravity\n"); n != 1 {
+		t.Fatalf("antigravity heading count = %d, want 1:\n%s", n, out)
+	}
+	if n := strings.Count(out, "\nclaude-code\n"); n != 1 {
+		t.Fatalf("claude-code heading count = %d, want 1:\n%s", n, out)
+	}
+	firstHarness := strings.Index(out, "\nantigravity\n")
+	prev := -1
+	for _, id := range []string{"version", "workers", "effort_unknown", "mcp servers"} {
+		idx := strings.Index(out, id)
+		if idx < 0 || idx > firstHarness || idx < prev {
+			t.Fatalf("global check %q out of order (idx=%d prev=%d firstHarness=%d):\n%s", id, idx, prev, firstHarness, out)
+		}
+		prev = idx
+	}
+	agSec := strings.Index(out, "security skill")
+	agHooks := strings.Index(out[firstHarness:], "hooks wired") + firstHarness
+	agSelf := strings.Index(out, "self-test")
+	if !(agSec < agHooks && agHooks < agSelf) {
+		t.Fatalf("antigravity checks out of order:\n%s", out)
+	}
+	ccStart := strings.Index(out, "\nclaude-code\n")
+	ccFixed := strings.Index(out[ccStart:], "fixed context") + ccStart
+	ccHooks := strings.Index(out[ccStart:], "hooks wired") + ccStart
+	if !(ccFixed < ccHooks) {
+		t.Fatalf("claude-code checks out of order:\n%s", out)
+	}
+
+	b.Reset()
+	rep.writeText(&b, false, true)
+	qout := b.String()
+	qMCP := strings.Index(qout, "mcp servers")
+	qAG := strings.Index(qout, "\nantigravity\n")
+	if qMCP < 0 || qAG < 0 || qMCP > qAG {
+		t.Fatalf("quiet global warning should precede antigravity:\n%s", qout)
+	}
+	if strings.Count(qout, "\nantigravity\n") != 1 || strings.Contains(qout, "claude-code") {
+		t.Fatalf("quiet headings mismatch:\n%s", qout)
+	}
+}
