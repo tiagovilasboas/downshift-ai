@@ -17,3 +17,11 @@ func TestEvalOutcomeRecordRefusedInCI(t *testing.T) {
 		t.Fatalf("code=%d stderr=%q", code, errb.String())
 	}
 }
+
+func TestEvalOutcomeUnexpectedArg(t *testing.T) {
+	var out, errb bytes.Buffer
+	code := runEvalOutcome([]string{"--verify", "extra"}, &out, &errb)
+	if code != 2 || out.Len() != 0 || !strings.Contains(errb.String(), `unexpected argument "extra"`) {
+		t.Fatalf("code=%d out=%q stderr=%q", code, out.String(), errb.String())
+	}
+}

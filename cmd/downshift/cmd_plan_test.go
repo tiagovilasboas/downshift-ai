@@ -96,3 +96,10 @@ func TestPlanWorkersByMode(t *testing.T) {
 		})
 	}
 }
+
+func TestPlanUnexpectedArg(t *testing.T) {
+	code, out, errOut := runPlanT(t, planOK, "extra")
+	if code != 2 || out != "" || !strings.Contains(errOut, `unexpected argument "extra" (reads plan from stdin)`) {
+		t.Fatalf("exit %d, out %q, stderr %q", code, out, errOut)
+	}
+}

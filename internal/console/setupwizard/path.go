@@ -8,7 +8,10 @@ import tea "charm.land/bubbletea/v2"
 // path is the sequence of steps shown for the current choices. Before a
 // preset is picked it is the longest one (the custom path).
 func (m Model) path() []step {
-	p := []step{stepHarnesses}
+	var p []step
+	if !m.o.SkipHarnesses {
+		p = append(p, stepHarnesses)
+	}
 	if m.hasPresets() {
 		p = append(p, stepPreset)
 	}
@@ -20,6 +23,9 @@ func (m Model) path() []step {
 	}
 	return append(p, stepReview, stepConfirm)
 }
+
+// firstStep is the first step on the current path.
+func (m Model) firstStep() step { return m.path()[0] }
 
 // total is the number of steps on the current path.
 func (m Model) total() int { return len(m.path()) }
@@ -38,7 +44,7 @@ func (m Model) ordinal() int {
 // review drops a preview still in flight.
 func (m Model) back() (Model, tea.Cmd) {
 	p := m.path()
-	prev := stepHarnesses
+	prev := p[0]
 	for i, s := range p {
 		if s == m.step && i > 0 {
 			prev = p[i-1]

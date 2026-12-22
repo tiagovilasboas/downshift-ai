@@ -44,6 +44,7 @@ func TestSelectionRoundTripsThroughTheFlagParser(t *testing.T) {
 		"only prune":       {Harnesses: []string{"opencode"}, Components: []string{"prune"}},
 		"you-should-know":  {Harnesses: []string{"claude-code"}, Components: []string{"you-should-know", "mcp"}},
 		"all but steering": {Harnesses: []string{"kirocrew"}, Components: slices.DeleteFunc(allComponentIDs(), func(s string) bool { return s == "steering" })},
+		"antigravity":      {Harnesses: []string{"antigravity"}, Components: []string{"hooks", "mcp", "skills", "steering", "policy"}},
 	}
 	for name, sel := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -77,6 +78,18 @@ func TestSelectionArgs(t *testing.T) {
 	if cmd := setupwizard.EquivalentCommand(sel, selectionArgs); cmd != "downshift setup "+want {
 		t.Errorf("equivalent command = %q", cmd)
 	}
+
+	nonClaude := setupwizard.Selection{Harnesses: []string{"antigravity"}, Components: []string{"hooks", "mcp", "skills", "steering", "policy"}}
+	gotNonClaude := strings.Join(selectionArgs(nonClaude), " ")
+	wantNonClaude := "antigravity --keep-binaries"
+	if gotNonClaude != wantNonClaude {
+		t.Errorf("non-claude args = %q, want %q", gotNonClaude, wantNonClaude)
+	}
+	base := defaultSetupOptions(nil, nil, nil)
+	opts, _ := selectionOptions(base, nonClaude)
+	if opts.NoPlugin || opts.NoMods || opts.NoSessionPolicy || opts.YouShouldKnow {
+		t.Errorf("claude-only flags must stay untouched for non-claude harness: %+v", opts)
+	}
 }
 
 func TestWizardHarnessesListEveryTarget(t *testing.T) {
@@ -95,11 +108,10 @@ func TestWizardHarnessesListEveryTarget(t *testing.T) {
 	if !byID["claude-code"].Detected || byID["cursor"].Detected {
 		t.Errorf("detection wrong: %+v", byID)
 	}
-	o.Names = []string{"cursor"}
-	for _, h := range wizardHarnesses(o) {
-		if h.ID == "claude-code" && !h.Unchecked {
-			t.Error("a detected harness not named on the command line must start unchecked")
-		}
+	o.Names = []string{"antigravity"}
+	filtered := wizardHarnesses(o)
+	if len(filtered) != 1 || filtered[0].ID != "antigravity" || !filtered[0].ForceSelected {
+		t.Errorf("explicit o.Names = %+v, want only antigravity with ForceSelected", filtered)
 	}
 }
 
@@ -133,6 +145,22 @@ func TestWizardComponentsDefaults(t *testing.T) {
 	}
 	if byID["mods"].Default || byID["policy"].Default {
 		t.Error("flags already on the command line must start the component off")
+	}
+
+	o.Names = []string{"antigravity"}
+	nonClaude := map[string]setupwizard.Component{}
+	for _, c := range wizardComponents(o) {
+		nonClaude[c.ID] = c
+	}
+	for _, hidden := range []string{"plugin", "mods", "session-policy", "you-should-know"} {
+		if _, ok := nonClaude[hidden]; ok {
+			t.Errorf("claude-only component %q must be hidden for antigravity", hidden)
+		}
+	}
+	for _, kept := range []string{"hooks", "mcp", "skills", "steering", "policy", "prune"} {
+		if _, ok := nonClaude[kept]; !ok {
+			t.Errorf("shared component %q must remain visible for antigravity", kept)
+		}
 	}
 }
 

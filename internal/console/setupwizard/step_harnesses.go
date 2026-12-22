@@ -20,7 +20,7 @@ func harnessItems(hs []Harness) []pick.Item {
 		if !h.Detected {
 			hint = append(hint, "not detected")
 		}
-		items = append(items, pick.Item{ID: h.ID, Label: h.Label, Hint: strings.Join(hint, " · "), Selected: h.Detected && !h.Unchecked})
+		items = append(items, pick.Item{ID: h.ID, Label: h.Label, Hint: strings.Join(hint, " · "), Selected: h.ForceSelected || (h.Detected && !h.Unchecked)})
 	}
 	return items
 }
