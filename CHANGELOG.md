@@ -9,10 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.8] - 2026-12-22
+
 ### Fixed
 
-- The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once.
-- A cached release older than the installed version counts as out of date and is read again, instead of hiding a newer release for up to 24 hours.
+- The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once (`#567`).
+- A cached release older than the installed version counts as out of date and is read again, instead of hiding a newer release for up to 24 hours (`#567`).
+- Hardened Claude Code discovery: `claudeBin` now gates `CLAUDE_CODE_EXECPATH` and `exeOf(CLAUDE_PID)` on `trustedBinaryFn(p)` and rejects Linux ` (deleted)` paths; `processExe` invokes `/bin/ps` with a 2 s timeout and `LC_ALL=C` env (`#568`).
+- Fixed Antigravity `StrictModelName` downshifts on mixed Claude + Gemini accounts by preferring candidates with non-empty `Native` within the same tier, and kept `ProviderID/` in OpenCode `sessionModelID` on cache miss so `sameProvider` holds across unlisted providers (`#568`).
+- Rejected `AllowlistProvider` and `9router` prefixes in `discovery/inherit.go`, kept provider identity in `groupKey` when `Family` is empty, appended `.exe` on Windows in `resolveAntigravityBin`, normalized `session.ClientKey`, preserved `claude-code@*` cache entries when `CLAUDE_PID` is set, and added `./internal/discovery/` to cross-OS CI `test-os` (`#568`).
+- Closed Codex `ContextTokens()` FIFO/symlink bypass (`SpawnedFromSubagent()` first, `.jsonl` + `Lstat`/`f.Stat` `IsRegular()`), deduped non-transcript `childend.Record` usage by `agentHash`, fixed `mods/downshift-agents` `spawnDenied` deleting settled agents via `pendingResume`, returned `{}` on oversized Antigravity `PreInvocation` payloads, capped panel peak tokens at `contextpeak.MaxTokens`, rejected positional args on `capsule`, and updated `capsule.LatestSession` to check `storedSize` across `Kept` + `KeptIDs` (`#568`).
+- Fixed `playbook.Find` lookup by ID (`review-loop`) and duplicate rows in `playbook list`, fixed `evalrun` Windows `stepJob.assigned` race / read-only file cleanup / cancelled-`ctx` short-circuit, handled inline `#` comments / empty YAML literals / bounded single-open reads / `--project` validation in `contextbudget` (`#568`).
+- Enforced flat `PreInvocation` shape in `setup`/`doctor`, separated `AgentTypeHint` from `AgentDefaultTier` (`AGENT_TYPE_HINT`, after explicit `[tier=...]` hints), rejected extra positional args on `models`/`context`/`learning` no-arg subcommands, extracted `doctor_types.go`, and moved `checkFixedContext`/`checkUnusedTools` after the per-harness loop to suppress orphan sections (`#568`).
 
 ## [0.41.7] - 2026-12-22
 
