@@ -44,6 +44,9 @@ import (
 // than this, the spend almost certainly belongs to a previous session.
 const linkWindow = 24 * time.Hour
 
+// lockWait bounds how long a hook waits for another one that is recording.
+const lockWait = 500 * time.Millisecond
+
 // Result is what Record did, for the caller's stderr note and wire output.
 type Result struct {
 	// Note is the stderr note ("" when no usage was recorded).
@@ -69,7 +72,6 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	sessionHash := telemetry.HashSessionID(ce.SessionID)
 	callHash := telemetry.HashSessionID(ce.ToolUseID)
 	agentHash := telemetry.HashSessionID(ce.AgentKey)
-	now := time.Now().UTC()
 	usage := billableUsage(ce)
 	advisor := ce.Advisor
 	if usage == (telemetry.TokenUsage{}) {
@@ -78,6 +80,13 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	if !needsPrior(ce, usage, sessionHash, callHash, agentHash) {
 		return res // nothing to link or price: do not read the log
 	}
+	// Two hooks can report the same child at the same moment. Without the lock
+	// both read a log that does not have it yet, and both record it. A lock that
+	// cannot be had in time costs a possible duplicate, never the record.
+	if lock, err := telemetry.LockChildEnds(lockWait); err == nil {
+		defer lock.Close()
+	}
+	now := time.Now().UTC()
 	prior := readPrior()
 
 	if ce.Source != hookport.SourceTranscript {

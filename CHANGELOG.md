@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Two hooks that report the end of the same subagent at the same moment no longer record its usage twice.
+
 ## [0.41.5] - 2026-12-21
 
 ### Fixed
