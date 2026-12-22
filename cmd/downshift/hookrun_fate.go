@@ -21,6 +21,9 @@ type spawnFate struct {
 	denied bool
 	// note is the adapter's summary, set only when it rewrote or blocked.
 	note string
+	// contextPeak means the orchestrator's context reached a new threshold step
+	// at this spawn and no answer could carry the note (context_peak_note.go).
+	contextPeak bool
 }
 
 // stderrLine is the one line that says what happened, or "" when the spawn
@@ -41,6 +44,10 @@ func (f spawnFate) stderrLine(correlationID string) string {
 // recordOutcome sets the event outcome and reason codes. A FromDecision event
 // starts as a rewrite; only the fates below change that.
 func (f spawnFate) recordOutcome(event *telemetry.Event) {
+	if f.contextPeak {
+		event.ReasonCodes = append(event.ReasonCodes, telemetry.ReasonContextPeak)
+		sort.Strings(event.ReasonCodes)
+	}
 	switch {
 	case f.paused:
 		event.Outcome = telemetry.OutcomeBaseline

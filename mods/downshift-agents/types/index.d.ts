@@ -17,6 +17,16 @@ export type TokenCounts = {
   cacheWrite: number
 }
 
+/** What a resume replaced, kept until the engine accepts or refuses it. */
+export type BeforeResume = {
+  toolUseId?: string
+  toolUseKey?: string
+  pastToolUseKeys?: string[]
+  status: AgentStatus
+  endedAt?: number
+  runs: number
+}
+
 /** One subagent of the session, keyed by the engine's agent id. */
 export type Agent = {
   id: string
@@ -24,6 +34,8 @@ export type Agent = {
   toolUseId?: string
   /** Downshift's hashed key of toolUseId (telemetry.ToolUseKey). */
   toolUseKey?: string
+  /** The keys of the calls before a resume: Downshift may file a later run's peak under them. */
+  pastToolUseKeys?: string[]
   /** The Agent call's short description (a few words), never the prompt. */
   label: string
   type: string
@@ -42,6 +54,8 @@ export type Agent = {
   touchedAt?: number
   endedAt?: number
   runs: number
+  /** Set while a resume waits for the engine's answer. */
+  beforeResume?: BeforeResume
   tools: number
   lastTool?: string
   tokens?: TokenCounts

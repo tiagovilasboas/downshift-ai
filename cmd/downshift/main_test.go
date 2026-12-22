@@ -49,6 +49,9 @@ func TestMain(m *testing.M) {
 	os.Setenv("PATH", strings.Join(append([]string{empty}, systemPathDirs()...), string(os.PathListSeparator)))
 	os.Setenv("USERPROFILE", root) // Windows: os.UserHomeDir reads this
 	code := m.Run()
+	if binDir != "" { // TestPlainGolden's binary
+		removeTree(binDir)
+	}
 	removeTree(root)
 	os.Exit(code)
 }

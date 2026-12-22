@@ -58,7 +58,8 @@ func ProxyURL(getenv func(string) string) string {
 }
 
 // CheckProxy asks the local proxy's /livez route whether it answers. A nil
-// HTTPGet skips the probe (empty Endpoint). Any 2xx is up.
+// HTTPGet skips the probe (empty Endpoint). Any 2xx is up;
+// it does not prove that the server is Headroom.
 func (p *Provider) CheckProxy(ctx context.Context, getenv func(string) string) contextopt.ProxyStatus {
 	if p.HTTPGet == nil {
 		return contextopt.ProxyStatus{}
@@ -74,7 +75,7 @@ func (p *Provider) CheckProxy(ctx context.Context, getenv func(string) string) c
 		}
 		st.Err = fmt.Errorf("proxy does not answer at %s: %w", url, err)
 	case code < 200 || code > 299:
-		st.Err = fmt.Errorf("proxy at %s answered HTTP %d", url, code)
+		st.Err = fmt.Errorf("proxy port: something at %s answered HTTP %d", url, code)
 	}
 	if st.Err != nil {
 		st.Fix = "start it with `headroom wrap <tool>` or `headroom proxy`; if it runs on another port, set " + PortEnv + "; `headroom doctor` checks the routing"

@@ -53,6 +53,8 @@ check_os os-paths 1 "$PR" internal/paths/paths.go
 check_os os-execwrap 1 "$PR" internal/execwrap/exec.go
 check_os os-contextopt 1 "$PR" internal/contextopt/x.go
 check_os os-hookctx 1 "$PR" internal/hookctx/x.go
+check_os os-workers 1 "$PR" internal/workers/procgroup_windows.go
+check_os os-evalrun 1 "$PR" internal/evalrun/run.go
 check_os os-adapters 1 "$PR" internal/adapters/claudecode/adapter.go
 check_os os-cmd 1 "$PR" cmd/downshift/setup.go
 check_os os-kirocrew-wrapper 1 "$PR" scripts/kirocrew-pre-tool-use.sh

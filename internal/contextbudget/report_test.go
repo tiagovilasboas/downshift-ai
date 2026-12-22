@@ -33,6 +33,18 @@ func TestBuildFlagsOverBudgetAndKeepsLargest(t *testing.T) {
 	}
 }
 
+// The total budget adds every category; a category exactly on its own is not over.
+func TestBuildTotalBudgetAndExactFit(t *testing.T) {
+	budgets := map[Category]int64{CatInstructions: 1, CatRules: 10, CatSkills: 100, CatAgents: 1000, CatCommands: 10000}
+	r := Build("h", []Item{{Category: CatRules, Name: "a", Bytes: 40}}, budgets)
+	if r.Budget != 11111 {
+		t.Fatalf("total budget = %d, want 11111", r.Budget)
+	}
+	if rules := category(r, CatRules); rules.Tokens != 10 || rules.Over || r.OverCount != 0 {
+		t.Fatalf("rules = %+v, over count %d; %d tokens fit a budget of %d", rules, r.OverCount, rules.Tokens, rules.Budget)
+	}
+}
+
 func TestReportJSONShape(t *testing.T) {
 	r := Build("h", []Item{{Category: CatSkills, Name: "s", Path: "/p", Bytes: 8}}, nil)
 	b, err := json.Marshal(r)

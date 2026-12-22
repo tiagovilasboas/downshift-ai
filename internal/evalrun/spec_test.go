@@ -45,6 +45,9 @@ func TestLoadTasksRejectsBadInput(t *testing.T) {
 		"duplicate": `[{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":["x"]},{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":["x"]}]`,
 		"unknown":   `[{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":["x"],"shell":"sh"}]`,
 		"trailing":  `[] []`,
+		"no argv0":  `[{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":[""]}]`,
+		"negative":  `[{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":["x"],"timeout_s":-1}]`,
+		"absurd":    `[{"id":"a","repo":"r","commit":"c","prompt_file":"p","check":["x"],"timeout_s":10000000000}]`,
 	}
 	for name, body := range cases {
 		if _, err := LoadTasks(writeFile(t, filepath.Join(dir, name+".json"), body)); err == nil {

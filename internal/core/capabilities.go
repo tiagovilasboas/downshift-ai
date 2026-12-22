@@ -243,7 +243,7 @@ var (
 	// (a Claude model) is not written: agy rejects it (1.6.1, 2026-12-21).
 	// No effort field. Shell rewrite (run_command) is documented, not live-verified.
 	// No ShellEnv: none is documented (same for Cursor).
-	AntigravityCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, StrictModelName: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, ContextLogDir: ".gemini/antigravity/brain", ContextLogFormat: "antigravity-jsonl", AgentTypeHints: map[string]Tier{"research": TierSmall, "downshift-economy": TierSmall, "downshift-strong": TierFrontier}}
+	AntigravityCaps = HarnessCapabilities{HookContextCaps: HookContextCaps{ContextNoteEvent: "PreInvocation"}, CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, StrictModelName: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, ContextLogDir: ".gemini/antigravity/brain", ContextLogFormat: "antigravity-jsonl", AgentTypeHints: map[string]Tier{"research": TierSmall, "downshift-economy": TierSmall, "downshift-strong": TierFrontier}}
 
 	// OpenCodeCaps — the OpenCode plugin forwards subagent_spawn_intent to
 	// `downshift opencode` and applies a {action:"route", model:{providerID,

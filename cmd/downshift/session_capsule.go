@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/capsule"
@@ -42,16 +43,17 @@ func sessionCapsule(session string, now time.Time) string {
 		return ""
 	}
 	if session == "" {
-		session = capsule.LatestSession(src)
+		return capsule.RenderGuessed(capsule.Build(src, capsule.LatestSession(src), now), now)
 	}
 	return capsule.Render(capsule.Build(src, session, now), now)
 }
 
 // runCapsule prints the capsule on demand, for a harness with no
 // post-compaction event: `downshift capsule [--session <id>]`. The id may be
-// the harness's raw session id (hashed here, never stored) or its hash;
-// without one, the session in the environment is used, else the newest run
-// that stored an output (and a line says so).
+// the harness's raw session id (hashed here, never stored), its hash or a
+// prefix of it, as a cut output's marker prints; a malformed one is exit 2;
+// without one, the session in the environment is used (exit 2 when it names
+// more than one), else the newest run that stored an output (and a line says so).
 func runCapsule(args []string, out, errOut io.Writer) int {
 	return runCapsuleEnv(args, out, errOut, os.Getenv)
 }
@@ -59,13 +61,24 @@ func runCapsule(args []string, out, errOut io.Writer) int {
 func runCapsuleEnv(args []string, out, errOut io.Writer, getenv func(string) string) int {
 	fs := flag.NewFlagSet("capsule", flag.ContinueOnError)
 	fs.SetOutput(errOut)
-	id := fs.String("session", "", "session id or its hash (default: the session in the environment, else the latest with stored output)")
+	id := fs.String("session", "", "session id, its hash or a hash prefix (default: the session in the environment, else the latest with stored output)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	session := sessionHashOf(*id)
-	if session == "" {
-		session = envSessionHashFrom(getenv)
+	var session string
+	var err error
+	if v := strings.TrimSpace(*id); v != "" {
+		var logged []string
+		if src, serr := capsule.DefaultSource(); serr == nil {
+			logged = capsule.Sessions(src)
+		}
+		session, err = sessionFromLogged(v, logged)
+	} else {
+		session, err = envSessionHash(getenv)
+	}
+	if err != nil {
+		_, _ = fmt.Fprintln(errOut, "downshift capsule:", err)
+		return 2
 	}
 	if session == "" {
 		_, _ = fmt.Fprintln(out, "Session not identified: showing the newest session with stored output.")

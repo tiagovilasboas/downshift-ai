@@ -3,6 +3,8 @@
 
 package antigravity
 
+import "github.com/tiagovilasboas/downshift-ai/internal/core"
+
 // PreInvocationOutput is the strict PreInvocationHookResult wire payload for
 // Antigravity. Unknown top-level keys are rejected by the harness, so only
 // injectSteps (omitted when empty) is serialized.
@@ -35,5 +37,5 @@ func PreInvocationWithNote(note string) PreInvocationOutput {
 
 // IsPreInvocation reports whether ev is an Antigravity PreInvocation hook event.
 func IsPreInvocation(ev Event) bool {
-	return ev.HookEventName == "PreInvocation"
+	return ev.HookEventName == core.AntigravityCaps.ContextNoteEvent
 }

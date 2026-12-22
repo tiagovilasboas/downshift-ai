@@ -49,7 +49,7 @@ the other two are companions it recommends and never installs.
       ├── shell command ──> [2] downshift compact ──> short output ──> agent
       │                            └── original kept in CCR (downshift retrieve <id>)
       │
-      ├── "where is X?" ──> [3] code-graph indexer (Graphify) ──> graph answer instead of file scans
+      ├── "where is X?" ──> [3] code-graph indexer (Graphify) ──> graph answer, can save file scans
       │
       └── every request ──> [4] Headroom proxy ──> compressed request ──> model API
 ```
@@ -57,7 +57,7 @@ the other two are companions it recommends and never installs.
 | Layer | Tool | What it saves | Overlap and risk |
 |---|---|---|---|
 | 1. Routing | Downshift hook | Quota: each subagent runs on the model and effort your policy allows, not always the session's frontier model | Another hook that rewrites the subagent `model` drops one rewrite ([hook coexistence](#hook-coexistence-two-hooks-that-rewrite-the-same-input)) |
-| 2. Output cutting | `downshift compact` | Tokens from allowlisted test, build and status commands, cut before the model sees them | None lost: the original stays in CCR for `downshift retrieve` ([ccr.md](ccr.md)) |
+| 2. Output cutting | `downshift compact` | Tokens from allowlisted test, build and status commands, cut before the model sees them | None by default: the original stays in CCR for `downshift retrieve`; not when CCR is off, and secret lines are withheld ([ccr.md](ccr.md)) |
 | 3. Code graph | Graphify (recommended); CodeGraph, Serena, SpannerCG as alternatives | Tokens spent reading and searching files: the agent queries a graph instead | A stale index returns old code; rebuild it. Run one indexer per session |
 | 4. Request compression | Headroom proxy | Tokens in everything that still reaches the API: tool results, files, history | Sees output `compact` already cut, so the two overlap on command output |
 
@@ -78,8 +78,9 @@ compression. That is not measured yet.
 
 - It does not install, launch, wrap, unwrap or configure a third-party tool.
   `downshift context enable headroom` writes one field in Downshift's own
-  `context-optimization.json`; it runs no `headroom` command and touches no
-  harness settings. (An earlier integration ran the companion's own
+  `context-optimization.json` and touches no harness settings. The only
+  `headroom` commands Downshift runs are the read-only `headroom --version`
+  and `headroom savings --json`, with Headroom's beacon off. (An earlier integration ran the companion's own
   `init`; it was removed in #71 and this rule comes from that.)
 - It does not bundle third-party skills, rules or agent files in `skills/`.
   Most are single-harness, they add always-loaded context to every session,
@@ -119,15 +120,16 @@ text; routing decisions do not change. Downshift's native provider keeps
 recording observe-mode compaction counts. Nothing in either tool needs to
 know about the other.
 
-**What Downshift does with it** (all read-only against Headroom):
+**What Downshift does with it** (all read-only against Headroom; detecting it
+runs `headroom --version`):
 
 | Command | Effect |
 |---|---|
-| `downshift context status` | prints `Companion available: headroom vX detected` when the binary is on PATH and not recorded, or `Companion: headroom (recorded as active)` |
+| `downshift context status` | prints `Companion available: headroom vX detected` when the binary is on PATH and not recorded, or `Companion: headroom (recorded as active)`. When recorded, it also runs `headroom savings --json` and prints Headroom's own token figure on a separate line |
 | `downshift context enable` | enables the native provider and, if Headroom is detected, records it as companion (prints the wrap command per harness) |
-| `downshift context enable headroom` | records the companion only; refuses with the install command when the binary is absent |
+| `downshift context enable headroom` | runs `headroom --version` and records the companion only; refuses with the install command when the binary is absent |
 | `downshift context disable headroom` | clears the companion record; native compact stays on |
-| `downshift doctor` | a `companion` row: ok when recorded and present; warn with the exact fix when detected but not recorded, or recorded but missing; silent (verbose: ok) when absent |
+| `downshift doctor` | a `companion` row: ok when recorded and present; warn with the exact fix when detected but not recorded, or recorded but missing; silent (verbose: ok) when absent. When recorded and present, a `companion proxy` row: one GET to `http://127.0.0.1:<port>/livez` (`HEADROOM_PORT`, else 8787), which shows that something answers on the port, not that it is Headroom |
 | `downshift context providers` / `context doctor` | capability and per-harness table below, plus the privacy note |
 
 **Per harness** (Headroom README compatibility table, read 2026-10-17; the

@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"testing"
 
@@ -65,17 +64,7 @@ func TestFlushOutcome(t *testing.T) {
 // TestLaunchPlainFlagMatchesGolden: `session --plain` piped equals the golden
 // for `session`, so handlers never see the flag.
 func TestLaunchPlainFlagMatchesGolden(t *testing.T) {
-	// Own binary: plainBinary's is removed with whichever test built it first.
-	bin := filepath.Join(t.TempDir(), "downshift")
-	if runtime.GOOS == "windows" {
-		bin += ".exe"
-	}
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, out)
-	}
-	saved := binPath // normalisePlain reads the shared path
-	binPath = bin
-	t.Cleanup(func() { binPath = saved })
+	bin := plainBinary(t)
 	home, emptyPath := t.TempDir(), t.TempDir()
 	cmd := exec.Command(bin, "session", "--plain")
 	cmd.Env = plainEnv(home, emptyPath)

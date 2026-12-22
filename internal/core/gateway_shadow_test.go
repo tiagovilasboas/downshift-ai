@@ -27,6 +27,7 @@ func (g gatewayRows) ShadowGateways() []core.Model { return g.rows }
 func useEmptyHome(t *testing.T) {
 	t.Helper()
 	testenv.SetHome(t, t.TempDir())
+	t.Setenv(paths.EnvStateDir, t.TempDir()) // overrides HOME when the caller sets it
 }
 
 func writeStateFileAt(t *testing.T, name func() (string, error), body string) {

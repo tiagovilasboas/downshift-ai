@@ -12,7 +12,7 @@ import (
 )
 
 // Run from a git hook, GIT_DIR names the repository being pushed. The runner,
-// the agent and the check must still act on the throwaway worktree, and the
+// the agent and the check must still act on the throwaway checkout, and the
 // named repository must stay untouched (a stray `git init` there turns it bare).
 func TestRunIgnoresInheritedGitDir(t *testing.T) {
 	decoy := t.TempDir()
@@ -25,7 +25,7 @@ func TestRunIgnoresInheritedGitDir(t *testing.T) {
 	cfg := Config{AgentCmd: []string{"sh", "-c", "echo new > b.txt && git add b.txt"}}
 	res := RunOnce(context.Background(), task(repo, sha, "sh", "-c", "test -f b.txt && git diff --cached --quiet HEAD -- a.txt"), cfg, 1)
 	if !res.Pass || res.FilesChanged != 1 || !res.WorktreeRemoved {
-		t.Fatalf("want a pass on the worktree, got %+v", res)
+		t.Fatalf("want a pass on the checkout, got %+v", res)
 	}
 	if bare := git(t, decoy, "config", "--bool", "core.bare"); bare != "false" {
 		t.Fatalf("decoy repository core.bare = %s, want false", bare)
@@ -35,9 +35,9 @@ func TestRunIgnoresInheritedGitDir(t *testing.T) {
 	}
 }
 
-func TestCleanEnvDropsGitLocationVars(t *testing.T) {
-	got := cleanEnv([]string{"PATH=/bin", "GIT_DIR=/x/.git", "git_work_tree=/x", "GIT_AUTHOR_NAME=t", "HOME=/h"})
-	want := []string{"PATH=/bin", "GIT_AUTHOR_NAME=t", "HOME=/h"}
+func TestCleanEnvDropsGitVars(t *testing.T) {
+	got := cleanEnv([]string{"PATH=/bin", "GIT_DIR=/x/.git", "git_work_tree=/x", "GIT_CONFIG_GLOBAL=/x", "GIT_CONFIG_PARAMETERS='a'", "GITHUB_X=1", "HOME=/h"})
+	want := []string{"PATH=/bin", "GITHUB_X=1", "HOME=/h"}
 	if len(got) != len(want) {
 		t.Fatalf("cleanEnv = %v, want %v", got, want)
 	}

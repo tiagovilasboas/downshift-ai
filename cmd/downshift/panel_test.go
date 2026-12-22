@@ -23,6 +23,8 @@ func TestRunPanelAntigravityIgnoresCodexEnvAndReadsBrain(t *testing.T) {
 	t.Setenv("CODEX_THREAD_ID", "codex-thread-should-not-leak")
 	t.Setenv("CODEX_SESSION_ID", "codex-session-should-not-leak")
 
+	t.Setenv("DOWNSHIFT_CONTEXT_PEAK_THRESHOLD", "1000")
+
 	now := time.Now().UTC()
 	writeAG := func(id string, mod time.Time, body string) {
 		dir := filepath.Join(brain, id, ".system_generated", "logs")
@@ -73,6 +75,10 @@ func TestRunPanelAntigravityIgnoresCodexEnvAndReadsBrain(t *testing.T) {
 	}
 	if view.Agents.Counts.Total != 1 || view.Agents.Counts.Active != 1 {
 		t.Errorf("Counts = %+v, want total=1 active=1", view.Agents.Counts)
+	}
+	// The child's context is past the threshold the panel was given.
+	if len(view.Agents.All) != 1 || !view.Agents.All[0].OverContext {
+		t.Errorf("All = %+v, want the child marked over_context", view.Agents.All)
 	}
 }
 

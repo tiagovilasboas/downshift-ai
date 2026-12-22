@@ -17,25 +17,25 @@ import (
 // plugin's "name:" prefix. Nothing happens when the harness has no registry
 // or either file cannot be read.
 func (s *scanner) plugins(files core.ContextFiles) {
-	if files.PluginRegistry == "" || files.PluginSettings == "" || s.home == "" {
+	if files.PluginRegistry == "" || files.PluginSettings == "" {
 		return
 	}
-	for _, id := range enabledPlugins(s.home, files.PluginSettings) {
-		dir := pluginDir(s.home, files.PluginRegistry, id)
+	for _, id := range enabledPlugins(s.homePath(files.PluginSettings)) {
+		dir := pluginDir(s.homePath(files.PluginRegistry), id)
 		if dir == "" {
 			continue
 		}
 		name, _, _ := strings.Cut(id, "@")
 		prefix := name + ":"
 		s.skills(filepath.Join(dir, "skills"), prefix)
-		s.flat(CatAgents, filepath.Join(dir, "agents"), prefix)
-		s.flat(CatCommands, filepath.Join(dir, "commands"), prefix)
+		s.listed(CatAgents, filepath.Join(dir, "agents"), prefix)
+		s.listed(CatCommands, filepath.Join(dir, "commands"), prefix)
 	}
 }
 
 // enabledPlugins is the sorted ids set to true in the enabledPlugins map.
-func enabledPlugins(home, settings string) []string {
-	b, _, ok := read(filepath.Join(home, filepath.FromSlash(settings)))
+func enabledPlugins(settings string) []string {
+	b, _, ok := read(settings)
 	if !ok || b == nil {
 		return nil
 	}
@@ -57,8 +57,8 @@ func enabledPlugins(home, settings string) []string {
 
 // pluginDir is the first user-scope install path of id in the registry, or ""
 // (a relative installPath is refused: it would resolve against the cwd).
-func pluginDir(home, registry, id string) string {
-	b, _, ok := read(filepath.Join(home, filepath.FromSlash(registry)))
+func pluginDir(registry, id string) string {
+	b, _, ok := read(registry)
 	if !ok || b == nil {
 		return ""
 	}

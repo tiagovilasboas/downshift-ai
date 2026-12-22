@@ -36,7 +36,7 @@ func Recommendation() contextopt.Recommendation {
 		Name:         "Graphify",
 		Binary:       Binary,
 		Alternatives: Indexers[1:],
-		Purpose:      "code-graph indexer; the agent queries the graph and reads fewer files",
+		Purpose:      "code-graph indexer; the agent queries the graph and can read fewer files",
 		Install:      InstallHint,
 		Enable:       EnableHint,
 		Project:      Project,
