@@ -49,6 +49,27 @@ func TestPlaybookListShowsShippedSets(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "General") || !strings.Contains(out, "Frontend") {
 		t.Fatalf("list exit %d:\n%s", code, out)
 	}
+	if strings.Contains(out, "removed") {
+		t.Fatalf("list printed a shipped set as removed:\n%s", out)
+	}
+}
+
+func TestPlaybookShowMatchesByID(t *testing.T) {
+	playbookEnv(t)
+	code, out, errs := runPB(t, "show", "review-loop")
+	if code != 0 || strings.TrimSpace(out) == "" {
+		t.Fatalf("show review-loop exit %d, stderr %q", code, errs)
+	}
+}
+
+func TestPlaybookListAndCheckRejectExtraArgs(t *testing.T) {
+	playbookEnv(t)
+	for _, cmd := range []string{"list", "check"} {
+		code, out, errs := runPB(t, cmd, "extra")
+		if code != 2 || out != "" || !strings.Contains(errs, "usage:") {
+			t.Fatalf("%s extra: exit %d, out %q, stderr %q", cmd, code, out, errs)
+		}
+	}
 }
 
 func TestPlaybookRemovedShowsInTheListing(t *testing.T) {

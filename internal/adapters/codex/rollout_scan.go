@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
+	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 )
 
 // scanned is what the panel needs from one rollout: the last turn's model and
@@ -200,7 +201,9 @@ func apply(s *scanned, line []byte) {
 	case rec.Type == "event_msg" && p.Type == "token_count" && p.Info != nil:
 		// Codex's input_tokens already counts the cached part
 		// (cached_input_tokens is a subset), so it is the whole context sent.
-		s.peak = max(s.peak, p.Info.Last.Input)
+		if n := p.Info.Last.Input; n >= 0 && n <= contextpeak.MaxTokens {
+			s.peak = max(s.peak, n)
+		}
 	case p.Type == "function_call" && p.Name == "update_plan":
 		if plan, ok := planOf(p.Arguments); ok {
 			s.plan = plan

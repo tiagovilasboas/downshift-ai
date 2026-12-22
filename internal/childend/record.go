@@ -159,6 +159,13 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 		if callHash != "" && pricedCall(prior, callHash) {
 			return res // the same spawn was already priced
 		}
+		if agentHash != "" {
+			for i := range prior {
+				if prior[i].AgentHash == agentHash && prior[i].Outcome == telemetry.OutcomeUsage {
+					return res // this agent was already priced
+				}
+			}
+		}
 		target = LinkTargetBy(ce.Harness, prior, sessionHash, callHash, ce.Model, now, telemetry.OutcomeUsage)
 	}
 

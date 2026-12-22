@@ -50,8 +50,16 @@ var harnessRegistry = map[string]harnessEntry{
 				fmt.Fprintln(wireStdout(), `{"decision":"allow"}`)
 				return 0
 			}
+			if len(raw) > maxHookPayloadBytes {
+				if bytes.Contains(raw, []byte(`"hookEventName"`)) && bytes.Contains(raw, []byte(`"PreInvocation"`)) {
+					fmt.Fprintln(wireStdout(), `{}`)
+					return 0
+				}
+				fmt.Fprintln(wireStdout(), `{"decision":"allow"}`)
+				return 0
+			}
 			var ev antigravity.Event
-			if len(raw) <= maxHookPayloadBytes && json.Unmarshal(raw, &ev) == nil && antigravity.IsPreInvocation(ev) {
+			if json.Unmarshal(raw, &ev) == nil && antigravity.IsPreInvocation(ev) {
 				sessionHash := telemetry.HashSessionID(ev.SessionIdentifier())
 				note := noteOrNone(func() string { return contextPeakNoteFor("antigravity", sessionHash, ev) })
 				encoded, err := json.Marshal(antigravity.PreInvocationWithNote(note))

@@ -24,6 +24,14 @@ func runLearning(args []string, stdout, stderr io.Writer) int {
 	}
 
 	switch args[0] {
+	case "suggestions", "suggest", "stats", "export", "clear":
+		if len(args) > 1 {
+			fmt.Fprintf(stderr, "downshift learning: %s takes no arguments\n", args[0])
+			fmt.Fprintln(stderr, "usage: downshift learning [suggestions|stats|export|clear]")
+			return 2
+		}
+	}
+	switch args[0] {
 	case "suggestions", "suggest":
 		return learningShowSuggestions(stdout, stderr)
 	case "stats":

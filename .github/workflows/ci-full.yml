@@ -38,7 +38,7 @@ jobs:
         run: go build -o downshift ./cmd/downshift
 
       - name: Test OS-sensitive packages (all)
-        run: go test -timeout 15m ./internal/paths/ ./internal/execwrap/ ./internal/contextopt/ ./internal/hookctx/ ./internal/workers/ ./internal/evalrun/
+        run: go test -timeout 15m ./internal/paths/ ./internal/execwrap/ ./internal/contextopt/ ./internal/hookctx/ ./internal/workers/ ./internal/evalrun/ ./internal/discovery/
       - name: Compactor guards (bench floor, lossless, raw corpus)
         run: go test -timeout 5m ./internal/compressor/ -run 'BenchGuard|Lossless|CorpusRaw'
 

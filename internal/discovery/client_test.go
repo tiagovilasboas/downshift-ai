@@ -4,7 +4,9 @@
 package discovery
 
 import (
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -160,5 +162,50 @@ func TestClientLists_RetryBackoff(t *testing.T) {
 	trigger("/bin/a/claude", now.Add(61*time.Minute))
 	if runs != 3 {
 		t.Fatalf("%d rounds, want 3", runs)
+	}
+}
+
+func TestClientLists_ClaudePIDDoesNotWipeBuildEntries(t *testing.T) {
+	core.WireSession()
+	cache := filepath.Join(t.TempDir(), "discovered.json")
+	t.Setenv(EnvPath, cache)
+	now := time.Now()
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/apps/claude")
+	if err := Merge(cache, clientEntry("claude initialize", "claude-sonnet-9-8", now.Add(-time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	ownKey := session.ClientKey("claude-code")
+	t.Setenv("CLAUDE_CODE_EXECPATH", "")
+	t.Setenv("CLAUDE_PID", "4242")
+	if err := Merge(cache, clientEntry("claude initialize", "claude-sonnet-9-9", now)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Read(cache).Harnesses[ownKey]; !ok {
+		t.Fatalf("per-build entry %s was wiped while CLAUDE_PID was set", ownKey)
+	}
+}
+
+func TestClientKey_NormalizesSymlinkAndClean(t *testing.T) {
+	core.WireSession()
+	dir := t.TempDir()
+	realBin := filepath.Join(dir, "claude")
+	if err := os.WriteFile(realBin, []byte("x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CLAUDE_CODE_EXECPATH", realBin)
+	want := session.ClientKey("claude-code")
+	t.Setenv("CLAUDE_CODE_EXECPATH", filepath.Join(dir, ".", "sub", "..", "claude"))
+	if got := session.ClientKey("claude-code"); got != want {
+		t.Fatalf("clean path key = %s, want %s", got, want)
+	}
+	if runtime.GOOS != "windows" {
+		link := filepath.Join(t.TempDir(), "claude-link")
+		if err := os.Symlink(realBin, link); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("CLAUDE_CODE_EXECPATH", link)
+		if got := session.ClientKey("claude-code"); got != want {
+			t.Fatalf("symlink key = %s, want %s", got, want)
+		}
 	}
 }

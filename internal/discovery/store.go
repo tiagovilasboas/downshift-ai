@@ -99,7 +99,9 @@ func mergeLocked(path string, updates map[string]Entry) error {
 		f.Harnesses[key] = e
 		// `models discover` run by hand in a plain terminal does not know its
 		// build: every build takes that list, then asks for its own again.
-		if key == h && e.Source != session.SourceMCP {
+		// When CLAUDE_PID is set we are inside a session whose execpath is unset,
+		// so keep per-build entries intact.
+		if key == h && e.Source != session.SourceMCP && !(h == "claude-code" && os.Getenv("CLAUDE_PID") != "") {
 			maps.DeleteFunc(f.Harnesses, func(k string, _ Entry) bool { return strings.HasPrefix(k, h+session.ClientSep) })
 		}
 	}

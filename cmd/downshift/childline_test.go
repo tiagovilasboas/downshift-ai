@@ -189,18 +189,18 @@ func TestChildLine_FailurePathsPrintNothingAndExitZero(t *testing.T) {
 
 func TestChildLine_PostToolUseForegroundChild(t *testing.T) {
 	_, small, _ := childLineEnv(t)
-	post := func(tool string) string {
+	post := func(tool, agent string) string {
 		raw, _ := json.Marshal(map[string]any{
 			"hook_event_name": "PostToolUse", "tool_name": tool, "session_id": childSession,
 			"model": small, "usage": map[string]any{"input_tokens": 3000, "output_tokens": 500},
-			"tool_response": map[string]any{"status": "completed", "agentId": childAgent},
+			"tool_response": map[string]any{"status": "completed", "agentId": agent},
 		})
 		return captureStdout(func() { runHonor(bytes.NewReader(raw), portFor("claude-code"), cmdCat) })
 	}
-	if out := post("Bash"); strings.Contains(out, "systemMessage") {
+	if out := post("Bash", "non-agent-call"); strings.Contains(out, "systemMessage") {
 		t.Errorf("a non-Agent tool got a child line: %s", out)
 	}
-	msg := systemMessage(t, post("Agent"))
+	msg := systemMessage(t, post("Agent", childAgent))
 	t.Logf("post-tool-use line: %s", msg)
 	if !strings.HasPrefix(msg, "↳ downshift: finished on haiku · 3.5k tokens (work 3.5k, cache 0)") {
 		t.Errorf("line = %q", msg)

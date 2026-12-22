@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -111,8 +112,11 @@ type metaEntry struct {
 // readMeta decodes a rollout's first record, its own session_meta, which
 // never changes once written: a long-lived reader decodes each file once.
 func readMeta(path string) (rolloutMeta, bool) {
-	st, err := os.Stat(path)
-	if err != nil {
+	if !strings.HasSuffix(path, ".jsonl") {
+		return rolloutMeta{}, false
+	}
+	st, err := os.Lstat(path)
+	if err != nil || !st.Mode().IsRegular() {
 		return rolloutMeta{}, false
 	}
 	metaMu.Lock()
@@ -137,19 +141,26 @@ func readMeta(path string) (rolloutMeta, bool) {
 }
 
 func decodeMeta(path string) (rolloutMeta, bool) {
+	if !strings.HasSuffix(path, ".jsonl") {
+		return rolloutMeta{}, false
+	}
+	if st, err := os.Lstat(path); err != nil || !st.Mode().IsRegular() {
+		return rolloutMeta{}, false
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return rolloutMeta{}, false
 	}
 	defer f.Close()
+	if st, err := f.Stat(); err != nil || !st.Mode().IsRegular() {
+		return rolloutMeta{}, false
+	}
 	line, err := bufio.NewReaderSize(f, 64<<10).ReadSlice('\n')
 	if err == bufio.ErrBufferFull {
-		f2, err2 := os.Open(path)
-		if err2 != nil {
+		if _, err2 := f.Seek(0, io.SeekStart); err2 != nil {
 			return rolloutMeta{}, false
 		}
-		defer f2.Close()
-		r := bufio.NewReaderSize(f2, maxMetaLine)
+		r := bufio.NewReaderSize(f, maxMetaLine)
 		line, err = r.ReadSlice('\n')
 	}
 	if err != nil && len(line) == 0 {

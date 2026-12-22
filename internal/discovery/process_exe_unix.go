@@ -6,10 +6,12 @@
 package discovery
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // processExe is the executable path of a running process, or "". Linux has it
@@ -21,7 +23,11 @@ func processExe(pid string) string {
 	if p, err := os.Readlink("/proc/" + pid + "/exe"); err == nil {
 		return p
 	}
-	out, err := exec.Command("ps", "-o", "comm=", "-p", pid).Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/bin/ps", "-o", "comm=", "-p", pid)
+	cmd.Env = []string{"LC_ALL=C"}
+	out, err := cmd.Output()
 	if err != nil {
 		return ""
 	}

@@ -105,3 +105,53 @@ func TestRecord_StuckHolderDelaysButDoesNotDropTheRecord(t *testing.T) {
 		t.Errorf("the hook waited %v", waited)
 	}
 }
+
+// When transcript and payload ends for the same agent race concurrently, only
+// one usage record is written.
+func TestRecord_MixedTranscriptAndPayloadAreCountedOnce(t *testing.T) {
+	const harness, session, call, agent = "claude-code", "sess-mix", "toolu_mix", "agent-mix"
+	spent := &hookport.TokenUsage{InputTokens: 1000, OutputTokens: 200}
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+	telemetry.Record(telemetry.Event{
+		CorrelationID: "d-mix", Timestamp: time.Now().UTC().Add(-time.Minute).Format(time.RFC3339Nano),
+		Harness: harness, Outcome: telemetry.OutcomeRewriteEmitted, Verdict: "DOWNSHIFT",
+		FromModel: "claude-opus-5-5", ToModel: "claude-sonnet-5-5",
+		SessionID: telemetry.HashSessionID(session), ToolUseHash: telemetry.HashSessionID(call),
+	})
+	ceTranscript := hookport.ChildEnd{
+		Harness: harness, AgentKey: agent, SessionID: session, Model: "claude-sonnet-5-5", Usage: spent,
+		Cumulative: true, Source: hookport.SourceTranscript, IsChild: true, Status: telemetry.ChildCompleted,
+	}
+	cePayload := hookport.ChildEnd{
+		Harness: harness, AgentKey: agent, SessionID: session, Model: "claude-sonnet-5-5", Usage: spent,
+		Source: hookport.SourcePayload, IsChild: true, Status: telemetry.ChildCompleted,
+	}
+	r := catalog.Load()
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range 6 {
+		ce := ceTranscript
+		if i%2 == 1 {
+			ce = cePayload
+		}
+		wg.Go(func() {
+			<-start
+			childend.Record(ce, "test", r)
+		})
+	}
+	close(start)
+	wg.Wait()
+	events, err := telemetry.ReadEvents()
+	if err != nil {
+		t.Fatal(err)
+	}
+	usage := 0
+	for _, ev := range events {
+		if ev.Outcome == telemetry.OutcomeUsage {
+			usage++
+		}
+	}
+	if usage != 1 {
+		t.Fatalf("usage records = %d, want 1", usage)
+	}
+}

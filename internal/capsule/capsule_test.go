@@ -167,8 +167,25 @@ func TestBuildReadsTheRotatedLog(t *testing.T) {
 	if got := Build(src, "s1", now); len(got) != 2 || got[0].ID != id(2) || got[1].ID != id(1) {
 		t.Fatalf("got %+v", got)
 	}
-	if LatestSession(src) != "s1" {
-		t.Errorf("latest session = %q", LatestSession(src))
+	if LatestSession(src, now) != "s1" {
+		t.Errorf("latest session = %q", LatestSession(src, now))
+	}
+}
+
+func TestLatestSessionSkipsExpiredAndChecksKeptIDs(t *testing.T) {
+	liveViaKeptIDs := run("s-kept-ids", "", 2*time.Hour)
+	liveViaKeptIDs.KeptIDs = []string{id(2)}
+	expired := run("s-expired", id(3), time.Minute)
+	missing := run("s-missing", id(4), 0)
+	src := fixture(t, []execwrap.Event{liveViaKeptIDs, expired, missing}, "")
+	if err := os.Chtimes(filepath.Join(src.CCRDir, id(3)+".txt"), now.Add(-30*time.Hour), now.Add(-30*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(src.CCRDir, id(4)+".txt")); err != nil {
+		t.Fatal(err)
+	}
+	if got := LatestSession(src, now); got != "s-kept-ids" {
+		t.Fatalf("LatestSession = %q, want s-kept-ids", got)
 	}
 }
 

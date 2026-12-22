@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
+	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 )
 
 func writeRosterTranscript(t *testing.T, brain, convID string, mod time.Time, lines ...string) string {
@@ -307,5 +308,18 @@ func TestScanTranscriptReadsOnlyTheGrowth(t *testing.T) {
 	}
 	if got := scan(); got.model != "m3" || got.peak != 7 || len(got.children) != 0 {
 		t.Fatalf("a replaced file kept old state: %+v", got)
+	}
+}
+
+func TestApplyTranscriptLineCapsPeakAndGuardsOverflow(t *testing.T) {
+	var info transcriptInfo
+	applyTranscriptLine(&info, []byte(plannerLine("2026-12-21T19:00:00Z", "m1", contextpeak.MaxTokens, 1)))
+	applyTranscriptLine(&info, []byte(plannerLine("2026-12-21T19:01:00Z", "m1", (1<<62), (1<<62))))
+	if info.peak != 0 {
+		t.Fatalf("peak = %d, want 0 for out-of-range/overflowing counts", info.peak)
+	}
+	applyTranscriptLine(&info, []byte(plannerLine("2026-12-21T19:02:00Z", "m1", 500, 300)))
+	if info.peak != 800 {
+		t.Fatalf("peak = %d, want 800", info.peak)
 	}
 }

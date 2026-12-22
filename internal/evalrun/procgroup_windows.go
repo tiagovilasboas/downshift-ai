@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 )
@@ -60,7 +61,7 @@ type jobExtendedLimits struct {
 
 type stepJob struct {
 	handle    syscall.Handle
-	assigned  bool
+	assigned  atomic.Bool
 	suspended bool // created suspended; adoptProcess must resume it
 }
 
@@ -119,7 +120,7 @@ func adoptProcess(cmd *exec.Cmd) error {
 	}
 	defer syscall.CloseHandle(ph)
 	if r, _, _ := procAssignProcessToJob.Call(uintptr(job.handle), uintptr(ph)); r != 0 {
-		job.assigned = true
+		job.assigned.Store(true)
 	}
 	if job.suspended {
 		if status, _, _ := procNtResumeProcess.Call(uintptr(ph)); int32(uint32(status)) < 0 {
@@ -146,7 +147,7 @@ func killGroup(cmd *exec.Cmd) error {
 	if cmd.Process == nil {
 		return nil
 	}
-	if v, ok := jobs.Load(cmd); ok && v.(*stepJob).assigned {
+	if v, ok := jobs.Load(cmd); ok && v.(*stepJob).assigned.Load() {
 		if r, _, _ := procTerminateJobObject.Call(uintptr(v.(*stepJob).handle), 1); r != 0 {
 			return nil
 		}

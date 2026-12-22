@@ -32,6 +32,9 @@ func checkUnusedTools(rep *doctorReport, env doctorEnv) {
 		return
 	}
 	for _, h := range core.AllHarnessCaps() {
+		if env.Harness == "" && isSkippedHarness(rep, h.Harness) {
+			continue
+		}
 		read, ok := fixedContextReaders[h.Caps.ContextLogFormat]
 		if !ok || h.Caps.ToolDenyKey == "" {
 			continue

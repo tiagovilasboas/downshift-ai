@@ -64,24 +64,30 @@ func gatherInput(req core.Request, cat decide.Catalog, dir string, now time.Time
 		Decisive: cls.Decisive(),
 		// The agent's declared tier (agents/*.md) is data; decide applies it only
 		// when the call named no model.
-		AgentDefaultTier: defaultTierFor(req.Harness, req.AgentType, unsure),
+		AgentDefaultTier: defaultTierFor(req.Harness, req.AgentType),
+		AgentTypeHint:    agentTypeHintFor(req.Harness, req.AgentType, unsure),
 		AgentName:        agenttier.NameOf(req.AgentType, squadPrefix(req.Harness)),
 		// Hooks only: no session outside a hook invocation, so no read.
 		RecentFailure: recentFailedDownshift(hookctx.SessionID(), now),
 	}, true
 }
 
-// defaultTierFor returns the declared default tier of a squad agent (agents/*.md)
-// or, when the prompt is unsure (not decisive, not COMPLEX, and no risk signal),
-// the harness's AgentTypeHints tier for agentType.
-func defaultTierFor(harness, agentType string, unsure bool) contract.Tier {
+// defaultTierFor returns the declared default tier of a squad agent (agents/*.md).
+func defaultTierFor(harness, agentType string) contract.Tier {
 	caps, _ := core.CapsFor(harness)
 	if t := agenttier.Of(agentType, caps.SquadAgentPrefix); t.Valid() {
 		return t
 	}
+	return contract.TierUnknown
+}
+
+// agentTypeHintFor returns the harness's AgentTypeHints tier for agentType when
+// the prompt is unsure (not decisive, not COMPLEX, and no risk signal).
+func agentTypeHintFor(harness, agentType string, unsure bool) contract.Tier {
 	if !unsure {
 		return contract.TierUnknown
 	}
+	caps, _ := core.CapsFor(harness)
 	if hint, ok := caps.AgentTypeHints[agentType]; ok {
 		return contract.TierOf(hint)
 	}
