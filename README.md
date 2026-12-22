@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.1
+## New in v0.41.2
+
+- **Claude Code models are detected without an API key (`#552`)**: discovery asks the `claude` binary running the session, so a new release shows up with the tier of its line, without a Downshift update.
+- **Newer session model, fresh list (`#552`)**: when a session runs a model newer than the detected list, the list is refreshed at that spawn instead of after 24 h.
+- **Your tier floor now works on Claude Code (`#552`)**: with a detected list, a declared `min_tier` can lift a spawn, up to Opus. `only.claude-code` in `session-models.json` still filters the list.
 
 - **Setup wizard honors CLI harness parameter (`#550`)**: `downshift setup antigravity` filters the wizard to only the requested harness(es), skips step 1 (`step 1/5`), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected.
 - **Explicit rejection of unexpected CLI positional arguments (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now exit `2` with actionable stderr hints instead of ignoring positional args or failing silently.
@@ -183,7 +187,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.1.md)
+[v0.41.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.2.md)
 
 <details>
 <summary>Earlier releases</summary>

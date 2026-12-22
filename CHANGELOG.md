@@ -11,8 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update. The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
-- On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection.
 - `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
 - `downshift eval` passes no `GIT_*` variable to the agent or the check, and a deleted `.git` no longer resolves to a repository around the temp dir.
 - `downshift eval` measures the diff in a private index, so a check such as `git diff --exit-code` sees the agent's own state; a failed measurement is reported in `error` instead of as zero changes.
@@ -28,12 +26,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Claude Code now normally has a detected list, as the other harnesses do. Two effects: a tier floor you declared (`min_tier`, `raise_complex`) can lift a spawn, to Opus and not Fable; and the detected list wins over a `claude-code` list in `session-models.json`. To keep some models out, use `only.claude-code` in that file.
 - The context size is read from the end of the transcript and stops at the first valid row, and the Antigravity panel reads only what was added since the last refresh.
 
 ### Added
 
 - Reason code `CONTEXT_PEAK` on the spawn's decision where the context note cannot reach the model (Codex).
+
+## [0.41.2] - 2026-12-21
+
+### Fixed
+
+- Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update (`#552`). The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
+- On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection (`#552`).
+
+### Changed
+
+- Claude Code now normally has a detected list, as the other harnesses do (`#552`). Two effects: a tier floor you declared (`min_tier`, `raise_complex`) can lift a spawn, to Opus and not Fable; and the detected list wins over a `claude-code` list in `session-models.json`. To keep some models out, use `only.claude-code` in that file.
 
 ## [0.41.1] - 2026-12-21
 
