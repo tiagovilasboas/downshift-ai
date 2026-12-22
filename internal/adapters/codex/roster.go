@@ -28,9 +28,10 @@ import (
 // stale rule, live in internal/agentpanel.
 
 const (
-	rosterDays  = 7       // a conversation's subagents are looked for this many days after it began
+	rosterDays  = 7       // a conversation's subagents are looked for this many days after it began, then on the days it was resumed
 	maxLineScan = 1 << 20 // a record longer than this is skipped, not decoded
 	maxMetaLine = 8 << 20 // session_meta carries the instructions; read it whole up to this
+	dayFolder   = "2006/01/02"
 )
 
 var lifecycle = map[string]string{
@@ -82,12 +83,17 @@ func rolloutsFrom(sessions string, start, now time.Time, days int) []string {
 		if day.After(now.AddDate(0, 0, 1)) {
 			break
 		}
-		found, _ := fs.Glob(os.DirFS(sessions), day.Format("2006/01/02")+"/rollout-*.jsonl")
-		for _, f := range found {
-			out = append(out, filepath.Join(sessions, filepath.FromSlash(f)))
-		}
+		out = append(out, rolloutsOn(sessions, day.Format(dayFolder))...)
 	}
 	return out
+}
+
+func rolloutsOn(sessions, day string) []string {
+	found, _ := fs.Glob(os.DirFS(sessions), day+"/rollout-*.jsonl")
+	for i, f := range found {
+		found[i] = filepath.Join(sessions, filepath.FromSlash(f))
+	}
+	return found
 }
 
 // maxCachedRollouts caps metaCache and scanCache for a long-lived reader:
@@ -227,25 +233,31 @@ func ReadRoster(conversation string, now time.Time) (agentpanel.Roster, bool) {
 	var root string
 	var subs []rolloutMeta
 	paths := map[string]string{}
-	for _, p := range rolloutsFrom(sessions, created.AddDate(0, 0, -1), now, rosterDays+1) {
-		if !strings.HasSuffix(p, ".jsonl") {
-			continue
-		}
-		m, ok := readMeta(p)
-		if !ok || (m.SessionID != conversation && m.ID != conversation) {
-			continue
-		}
-		paths[m.ID] = p
-		if m.ID == conversation {
-			root = p
-		} else {
-			subs = append(subs, m)
+	collect := func(rollouts []string) {
+		for _, p := range rollouts {
+			m, ok := readMeta(p)
+			if !ok || (m.SessionID != conversation && m.ID != conversation) {
+				continue
+			}
+			paths[m.ID] = p
+			if m.ID == conversation {
+				root = p
+			} else {
+				subs = append(subs, m)
+			}
 		}
 	}
+	collect(rolloutsFrom(sessions, created.AddDate(0, 0, -1), now, rosterDays+1))
 	if root == "" {
 		return agentpanel.Roster{}, false
 	}
 	rs := scan(root)
+	searched := created.AddDate(0, 0, rosterDays-1).Format(dayFolder)
+	for _, day := range rs.days {
+		if day > searched {
+			collect(rolloutsOn(sessions, day))
+		}
+	}
 	roster.RootModel, roster.RootEffort, roster.Tasks = rs.model, rs.effort, rs.plan
 	sort.SliceStable(subs, func(i, j int) bool { return subs[i].Timestamp < subs[j].Timestamp })
 	children := map[string][]rolloutMeta{}

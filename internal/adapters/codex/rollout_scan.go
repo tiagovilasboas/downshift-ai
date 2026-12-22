@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -26,7 +27,8 @@ type scanned struct {
 	start, finish time.Time
 	touched       time.Time
 	plan          []agentpanel.Task
-	peak          int64 // the largest last_token_usage.input_tokens; 0 = none seen
+	peak          int64    // the largest last_token_usage.input_tokens; 0 = none seen
+	days          []string // the day folders of its turns, oldest first
 }
 
 // scanCache lets a long-lived reader (`downshift panel --stream`) read only
@@ -182,6 +184,9 @@ func apply(s *scanned, line []byte) {
 		return
 	}
 	at, _ := time.Parse(time.RFC3339Nano, rec.Timestamp)
+	if day := at.Local().Format(dayFolder); !at.IsZero() && !slices.Contains(s.days, day) {
+		s.days = append(slices.Clip(s.days), day) // a copy: cached states share it
+	}
 	p := rec.Payload
 	switch {
 	case rec.Type == "turn_context":

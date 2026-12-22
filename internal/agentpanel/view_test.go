@@ -233,3 +233,13 @@ func TestStoppedAgentFutureEndedIgnored(t *testing.T) {
 		}
 	}
 }
+
+// The rollout says which model ran, not which one was asked for.
+func TestAgentDetailNamesOnlyTheModelThatRan(t *testing.T) {
+	for lang, want := range map[string]string{"en": "Effective model m-1", "pt": "Modelo efetivo m-1"} {
+		v := Build(Input{Lang: lang, Roster: Roster{Agents: []Agent{{Task: "a", Model: "m-1", Status: Running}}}})
+		if got := v.Agents.All[0].Detail; len(got) != 1 || got[0] != want {
+			t.Errorf("%s: detail = %q, want %q", lang, got, want)
+		}
+	}
+}

@@ -52,11 +52,11 @@ const theme = c => { if (c && c.theme) document.documentElement.dataset.theme = 
 
 function draw() {
   if (!last) { if (error) app.replaceChildren(el("p", "warn", error)); return; }
-  const v = last, live = v.status === "live", t = v.tasks, a = v.agents, rows = all ? a.all : a.rows;
+  const v = last, live = v.status === "live" && !error, t = v.tasks, a = v.agents, rows = all ? a.all : a.rows;
   document.documentElement.lang = v.lang;
   const out = [el("header", "", el("span", "accent", "◆"), v.band[0] ? v.band[0].text.replace(/^◆\s*/, "") : "Downshift",
-    el("span", "pill " + (live ? "accent" : "warn"), (live ? "● " : "") + v.pill))];
-  if (v.notice || error) out.push(el("div", "warn", error || v.notice));
+    el("span", "pill " + (live ? "accent" : "warn"), error ? v.offline.pill : (live ? "● " : "") + v.pill))];
+  if (v.notice || error) out.push(el("div", "warn", error ? v.offline.note : v.notice));
   const tasks = card(t.title, t.summary, t.percent != null);
   if (t.percent != null) { const p = el("progress"); p.max = 100; p.value = t.percent; p.setAttribute("aria-label", t.title); tasks.append(p); }
   if (t.now) tasks.append(el("div", "line", el("small", "dim", t.now_label), named("span", "cut", t.now)));
@@ -100,9 +100,10 @@ addEventListener("message", ({ source, data: m }) => {
   else if (m.method === "ui/notifications/host-context-changed") theme(m.params);
   else if (m.id != null) parent.postMessage({ jsonrpc: "2.0", id: m.id, result: {} }, "*");
 });
-rpc("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "downshift", version: "0" }, appCapabilities: { availableDisplayModes: ["fullscreen", "inline"] } })
-  .then(r => { theme(r.hostContext); tell("ui/notifications/initialized"); setInterval(refresh, EVERY); })
-  .catch(e => { error = String(e.message || e); draw(); });
+const connect = () => rpc("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "downshift", version: "0" }, appCapabilities: { availableDisplayModes: ["fullscreen", "inline"] } })
+  .then(r => { error = ""; theme(r.hostContext); tell("ui/notifications/initialized"); setInterval(refresh, EVERY); })
+  .catch(e => { error = String(e.message || e); draw(); setTimeout(connect, EVERY); });
+connect();
 </script>
 </body>
 </html>
