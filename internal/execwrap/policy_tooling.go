@@ -167,11 +167,11 @@ func ghFamily(argv []string) Family {
 
 // goToolchainFamily detects Go toolchain commands beyond test.
 func goToolchainFamily(argv []string) Family {
-	if len(argv) < 2 || argv[0] != "go" {
+	cmd, args, ok := goSubcommand(argv)
+	if !ok {
 		return FamilyNone
 	}
 
-	cmd := argv[1]
 	switch cmd {
 	case "build":
 		return FamilyGoBuild
@@ -180,8 +180,8 @@ func goToolchainFamily(argv []string) Family {
 	case "install":
 		return FamilyGoInstall
 	case "mod":
-		if len(argv) >= 3 {
-			switch argv[2] {
+		if len(args) >= 1 {
+			switch args[0] {
 			case "tidy", "download", "verify", "graph", "why":
 				return FamilyGoMod
 			}
@@ -203,8 +203,8 @@ func goToolchainFamily(argv []string) Family {
 	case "get":
 		return FamilyGoGet
 	case "work":
-		if len(argv) >= 3 {
-			switch argv[2] {
+		if len(args) >= 1 {
+			switch args[0] {
 			case "use", "sync", "edit", "init":
 				return FamilyGoWork
 			}
@@ -227,8 +227,8 @@ func goLinterFamily(argv []string) Family {
 	prog := argv[0]
 
 	// Handle go run <linter>@version pattern
-	if prog == "go" && len(argv) >= 3 && argv[1] == "run" {
-		tool := argv[2]
+	if sub, args, ok := goSubcommand(argv); ok && sub == "run" && len(args) >= 1 {
+		tool := args[0]
 		if strings.Contains(tool, "staticcheck") {
 			return FamilyStaticcheck
 		}

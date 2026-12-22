@@ -88,13 +88,11 @@ func backendFamily(argv []string) Family {
 	}
 
 	// Commands with subcommand pattern
-	if len(argv) >= 2 {
-		switch {
-		case argv[0] == "go" && argv[1] == "test":
-			return FamilyGoTest
-		case argv[0] == "cargo" && argv[1] == "test":
-			return FamilyCargoTest
-		}
+	if sub, _, ok := goSubcommand(argv); ok && sub == "test" {
+		return FamilyGoTest
+	}
+	if len(argv) >= 2 && argv[0] == "cargo" && argv[1] == "test" {
+		return FamilyCargoTest
 	}
 
 	// Flutter toolchain

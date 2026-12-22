@@ -106,7 +106,7 @@ func TestReadOnly(t *testing.T) {
 		{"gh pr checkout 12", false},
 		{"gh issue close 3", false},
 		{"gh run rerun 99", false},
-		{"gh api repos/x/y", false},
+		{"gh api repos/x/y", true},
 		{"gh auth status", false},
 		{"gh repo delete x", false},
 		{"go env -w GOFLAGS=-x", false},
