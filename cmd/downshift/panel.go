@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
@@ -24,12 +25,21 @@ import (
 // rosterSource reads one harness's conversations for the band and pane. A
 // harness with a mod API of its own (Claude Code) draws them itself.
 type rosterSource struct {
-	latest func(now time.Time) string
-	read   func(conversation string, now time.Time) (agentpanel.Roster, bool)
+	latest      func(now time.Time) string
+	read        func(conversation string, now time.Time) (agentpanel.Roster, bool)
+	sessionEnvs []string
 }
 
 var rosterSources = map[string]rosterSource{
-	"codex": {latest: codex.LatestConversation, read: codex.ReadRoster},
+	"codex": {
+		latest:      codex.LatestConversation,
+		read:        codex.ReadRoster,
+		sessionEnvs: []string{"CODEX_THREAD_ID", "CODEX_SESSION_ID"},
+	},
+	"antigravity": {
+		latest: antigravity.LatestConversation,
+		read:   antigravity.ReadRoster,
+	},
 }
 
 type panelFlags struct {
@@ -54,7 +64,11 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.BoolVar(&f.details, "details", false, "the task list, each agent's models and the Compactor")
 	fs.BoolVar(&f.once, "once", false, "print once and exit")
 	fs.DurationVar(&f.interval, "interval", 3*time.Second, "redraw interval")
-	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "downshift panel: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
 		return 2
 	}
 	src, ok := rosterSources[f.harness]
@@ -63,7 +77,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if f.session == "" {
-		f.session = firstEnv("CODEX_THREAD_ID", "CODEX_SESSION_ID")
+		f.session = firstEnv(src.sessionEnvs...)
 	}
 	switch {
 	case f.stream:

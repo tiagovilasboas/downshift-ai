@@ -74,6 +74,26 @@ func newNestedGroup(h Hook, cmd string) *configfile.Object {
 	return g
 }
 
+func ensureFlatCommandHook(list []any, h Hook, cmd string) []any {
+	for _, item := range list {
+		e, ok := configfile.AsObject(item)
+		if !ok || !runsHook(HookCommand(e), h, cmd) {
+			continue
+		}
+		if e.Value("type") == nil {
+			e.Set("type", "command")
+		}
+		if HookCommand(e) != cmd {
+			e.Set("command", cmd)
+		}
+		return list
+	}
+	e := configfile.NewObject()
+	e.Set("type", "command")
+	e.Set("command", cmd)
+	return append(list, e)
+}
+
 func ensureFlatHook(list []any, h Hook, cmd string, owned []string) []any {
 	for _, item := range list {
 		e, ok := configfile.AsObject(item)

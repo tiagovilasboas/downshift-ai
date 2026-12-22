@@ -43,6 +43,10 @@ func discoverWith(cat discovery.Catalog, sources []discovery.Source, cachePath s
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(errW, "discover: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
+		return 2
+	}
 	want := map[string]bool{}
 	for _, h := range strings.Split(*only, ",") {
 		if h = strings.TrimSpace(h); h != "" {

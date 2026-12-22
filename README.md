@@ -74,7 +74,16 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.40.0
+## New in v0.41.1
+
+- **Setup wizard honors CLI harness parameter (`#550`)**: `downshift setup antigravity` filters the wizard to only the requested harness(es), skips step 1 (`step 1/5`), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected.
+- **Explicit rejection of unexpected CLI positional arguments (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now exit `2` with actionable stderr hints instead of ignoring positional args or failing silently.
+- **`retrieve` usage text (`#550`)**: updated from `[--context N]` to `[-C|--context N]` to match accepted flags.
+
+- **Antigravity `AgentTypeHints` (doubt-filling)**: routes unsure `research` / `downshift-economy` spawns to `flash_lite` and keeps `downshift-strong`, explicit models, and `COMPLEX` prompts untouched.
+- **Antigravity `PreInvocation` 200k orchestrator note**: emits the strict `injectSteps[].systemMessage.systemMessage` payload once per 200k band per session, wired into `downshift setup` and `downshift doctor`.
+- **`downshift panel --harness antigravity`**: reads `~/.gemini/antigravity/brain` (`DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR`) to display the root session, subagent tree, models, status, and verified `PeakContext` with symlink/traversal guards.
+- **`downshift capsule` session isolation (`#547`)**: resolves the session from the harness environment variable before falling back to the newest stored session on the machine.
 
 - **Verified context peak in the Claude Code pane**: `downshift session --panel` exports each spawn's transcript-measured `peak_context_tokens` and `context_peak_threshold`, and the `downshift-agents` pane displays `ctx 212.4k` (`!` over threshold) in terminal, desktop, and Details views without relying on mod turn estimates.
 - **Antigravity context-peak & `context-budget` parity**: `antigravity.Event.ContextTokens()` reads `PLANNER_RESPONSE` tokens from the bounded tail of `transcript.jsonl` to record 200k band steps, and `context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
@@ -174,7 +183,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.40.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.40.0.md)
+[v0.41.1 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.1.md)
 
 <details>
 <summary>Earlier releases</summary>

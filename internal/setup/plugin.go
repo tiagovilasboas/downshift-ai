@@ -145,7 +145,7 @@ func removeOwnHooks(doc *configfile.Object, t Target) int {
 				kept = append(kept, item)
 				continue
 			}
-			if t.Nested {
+			if t.Nested && !h.Flat {
 				inner, _ := entry.Value("hooks").([]any)
 				var rest []any
 				for _, hk := range inner {

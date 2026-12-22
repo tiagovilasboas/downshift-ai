@@ -74,7 +74,16 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.40.0
+## Novo na v0.41.1
+
+- **Assistente de setup respeita o harness passado na CLI (`#550`)**: `downshift setup antigravity` filtra o assistente apenas para o(s) harness(es) pedido(s), pula o passo 1 (`step 1/5`) e esconde componentes exclusivos do Claude Code (`plugin`, `mods`, `session-policy`, `you-should-know`) quando `claude-code` não está selecionado.
+- **Rejeição explícita de argumentos posicionais inesperados na CLI (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome` e `panel` agora saem com código `2` e dicas claras no stderr em vez de ignorar argumentos ou falhar silenciosamente.
+- **Texto de uso do `retrieve` (`#550`)**: atualizado de `[--context N]` para `[-C|--context N]` para refletir as flags aceitas.
+
+- **`AgentTypeHints` no Antigravity (só em dúvida)**: roteia spawns incertos de `research` / `downshift-economy` para `flash_lite`, preservando `downshift-strong`, modelos explícitos e prompts `COMPLEX`.
+- **Aviso de 200 mil tokens via `PreInvocation` no Antigravity**: emite o payload estrito `injectSteps[].systemMessage.systemMessage` uma vez por faixa de 200 mil tokens por sessão, conectado ao `downshift setup` e ao `downshift doctor`.
+- **`downshift panel --harness antigravity`**: lê `~/.gemini/antigravity/brain` (`DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR`) para exibir a conversa raiz, árvore de subagentes, modelos, status e `PeakContext` verificado com proteção contra symlink e traversal.
+- **Isolamento de sessão no `downshift capsule` (`#547`)**: resolve a sessão pela variável de ambiente do harness antes de cair na sessão mais recente da máquina.
 
 - **Pico de contexto verificado no pane do Claude Code**: `downshift session --panel` exporta `peak_context_tokens` (medido do transcript) e `context_peak_threshold`, e o pane `downshift-agents` exibe `ctx 212.4k` (`!` acima do limite) no terminal, desktop e Details sem depender de estimativas do mod.
 - **Paridade de contexto no Antigravity**: `antigravity.Event.ContextTokens()` lê tokens de `PLANNER_RESPONSE` da cauda limitada de `transcript.jsonl` para registrar faixas de 200 mil tokens, e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
@@ -174,7 +183,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.40.0](../releases/v0.40.0.md)
+[Notas da v0.41.1](../releases/v0.41.1.md)
 
 <details>
 <summary>Versões anteriores</summary>

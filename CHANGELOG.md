@@ -11,7 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so (`#547`).
 - `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
 - `downshift eval` passes no `GIT_*` variable to the agent or the check, and a deleted `.git` no longer resolves to a repository around the temp dir.
 - `downshift eval` measures the diff in a private index, so a check such as `git diff --exit-code` sees the agent's own state; a failed measurement is reported in `error` instead of as zero changes.
@@ -19,6 +18,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `downshift eval` on Windows stops a command's whole tree with a Job Object instead of `taskkill` on an ended pid.
 - `downshift eval` removes read-only directories, warns when a temp dir stays, checks `--out` before the first run, always prints the summary, and rejects an empty check command and a `timeout_s` outside 0-86400.
 - `downshift doctor`'s `companion proxy` row says that something answers on the port, not that it is Headroom; the companions guide lists every `headroom` command Downshift runs.
+- `downshift capsule`, `session`, `session --pause`, `panel` and `watch` refuse an environment that names two different sessions (Codex started from a Claude Code shell) and ask for `--session`, instead of picking one; `capsule --session` accepts the hash prefix the compact marker prints and rejects a malformed id.
+- The 200k context note on Antigravity is no longer lost when a spawn comes before `PreInvocation`; on every harness the context size resets after a compaction, a subagent's own spawn no longer gets the orchestrator's note, and impossible token counts are dropped.
+- `downshift context-budget` follows imports through dot directories and absolute paths, parent directories, `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, nested commands and agents, and the Cursor and Antigravity rule files as documented; a category a harness does not declare prints `unknown` and stays out of the total.
+- A stale context-peak or quota lock has a single new holder, a read-only state directory no longer adds about 200 ms to a spawn, and a FIFO in place of the state file no longer hangs it.
+- The agents pane restores an agent after a denied resume and keeps its highest peak across resumes; the child-end note also appears when the peak first crosses the threshold on a later stop.
+
+### Changed
+
+- The context size is read from the end of the transcript and stops at the first valid row, and the Antigravity panel reads only what was added since the last refresh.
+
+### Added
+
+- Reason code `CONTEXT_PEAK` on the spawn's decision where the context note cannot reach the model (Codex).
+
+## [0.41.1] - 2026-12-21
+
+### Fixed
+
+- `downshift setup <harness>` now honors the harness argument: filters the wizard to the requested harness(es) with `ForceSelected: true`, skips step 1 via `Options.SkipHarnesses` (falling back to the harnesses step if none are selected), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected (`#550`).
+- `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now reject unexpected positional arguments with exit `2` and actionable stderr hints instead of ignoring them or failing silently (`#550`).
+- Updated `downshift retrieve` usage text and plain golden fixture from `[--context N]` to `[-C|--context N]` (`#550`).
+
+## [0.41.0] - 2026-12-21
+
+### Added
+
+- Added doubt-filling `AgentTypeHints` for Antigravity (`research`: small, `downshift-economy`: small, `downshift-strong`: frontier) wired through `defaultTierFor` in `cmd/downshift/apply_core.go` only when a prompt is unsure (`!cls.Decisive() && cls.Complexity != core.Complex && len(risk) == 0`), keeping explicit models and `COMPLEX` prompts untouched.
+- Handled Antigravity `PreInvocation` events in `downshift antigravity` with the strict `injectSteps[].systemMessage.systemMessage` schema for 200k orchestrator context-peak notes (deduplicated once per threshold band per session), and wired flat `PreInvocation` entries into `downshift setup` and `downshift doctor`.
+- Added `downshift panel --harness antigravity` reading `~/.gemini/antigravity/brain` (overrideable with `DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR`) to render the latest root conversation, subagent tree, models, status, and verified `PeakContext` with symlink/traversal guards and isolated `sessionEnvs`.
+
+### Fixed
+
+- `downshift capsule` without `--session` now uses the session id the harness puts in the environment, instead of the newest session with stored output on the machine, which could list another open session's commands. Without any id it still falls back to the newest session and says so (`#547`).
 
 ## [0.40.0] - 2026-12-21
 

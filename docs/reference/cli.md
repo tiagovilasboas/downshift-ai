@@ -945,6 +945,7 @@ Maintainer tool: `downshift probe <event>` records a hook payload's field names 
 | `DOWNSHIFT_NO_NETWORK` | Set to `1` to disable background `latest_release.json` cache refreshes from `downshift session --panel` | unset |
 | `DOWNSHIFT_MAINWORK_NUDGE` | `0` disables the one-time `additionalContext` nudge when a frontier main session runs mechanical read/search/shell calls without delegating | `1` |
 | `DOWNSHIFT_MAINWORK_NUDGE_THRESHOLD` | Mechanical tool-call count threshold before a frontier main session with zero subagent delegations is nudged | `25` |
+| `DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR` | Overrides the Antigravity brain transcript directory read by `downshift panel --harness antigravity` | `~/.gemini/antigravity/brain` |
 | `DOWNSHIFT_CONTEXT_PEAK_NUDGE` | `0` turns off the context-size notes: the spawn-time note to an orchestrator whose context is over the threshold (once per threshold step per session, where the harness can return a note) and the note added to the child-end line of a subagent whose context peaked over it | `1` |
 | `DOWNSHIFT_CONTEXT_PEAK_THRESHOLD` | Token count a context must exceed before those notes appear; a heuristic, not a hard limit. Unset, invalid or `<= 0` uses the default | `200000` |
 

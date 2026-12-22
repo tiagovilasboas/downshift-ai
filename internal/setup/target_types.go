@@ -22,6 +22,10 @@ type Hook struct {
 	// reads it to find another hook on the same tool that rewrites the same
 	// field (docs/guides/companions.md, "Hook coexistence").
 	Rewrites string
+	// Flat writes a command handler directly as {"type":"command","command":...}
+	// without a {"matcher":...,"hooks":[...]} wrapper even when Target.Nested
+	// is true (used by Antigravity PreInvocation).
+	Flat bool
 }
 
 // Values of Hook.Rewrites.

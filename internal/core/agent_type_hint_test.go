@@ -32,7 +32,7 @@ func TestRouteAgent_UntypedEqualsRoute(t *testing.T) {
 // Hints are data: a harness with none ignores the type entirely.
 func TestRouteAgent_HarnessWithoutHintsIgnoresType(t *testing.T) {
 	for _, n := range core.AllHarnessCaps() {
-		if len(n.Caps.AgentTypeHints) != 0 && n.Harness != "claude-code" {
+		if len(n.Caps.AgentTypeHints) != 0 && n.Harness != "claude-code" && n.Harness != "antigravity" {
 			t.Errorf("%s declares hints without evidence", n.Harness)
 		}
 	}
