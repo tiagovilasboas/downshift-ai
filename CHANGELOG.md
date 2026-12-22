@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The OpenCode listing no longer leaves a background server running (v2) (`#556`).
 - Codex detection follows `CODEX_HOME`, and Claude Code on Windows asks the binary running the session (`#556`).
 - An OpenCode spawn on another provider's Claude model is no longer always held on its original model.
+- `downshift doctor` now groups all global checks first, renders each harness heading once in order of first appearance (preserving internal order and leaving `--json` unmutated), and skips orphan `security skill` sections for harnesses already in `Inactive` or `NotDetected` unless `--harness NAME` is passed explicitly (`#555`).
 
 ## [0.41.2] - 2026-12-21
 

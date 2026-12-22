@@ -85,6 +85,7 @@ downshift update
 - **Models found when the CLI is not on PATH (`#556`)**: detection also looks inside the OpenCode desktop app and in the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
 - **Claude and GPT through GitHub Copilot in OpenCode**: these models now have a tier, newer versions included. Fable and Astra stay manual choices.
 - **A spawn stays on its own provider**: a tier choice never moves it to another provider's account.
+- **Cleaner `downshift doctor` sections (`#555`)**: groups all global checks at the top, renders each harness heading only once, and skips orphan `security skill` sections for inactive or not-detected harnesses.
 
 - **Claude Code models are detected without an API key (`#552`)**: discovery asks the `claude` binary running the session, so a new release shows up with the tier of its line, without a Downshift update.
 - **Newer session model, fresh list (`#552`)**: when a session runs a model newer than the detected list, the list is refreshed at that spawn instead of after 24 h.
