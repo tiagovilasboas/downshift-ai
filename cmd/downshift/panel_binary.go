@@ -89,10 +89,12 @@ func sameBinary(a, b os.FileInfo) bool {
 
 // notice says what to do when the panel cannot move to the installed binary by
 // itself; "" when there is nothing to do.
-func (c binaryChange) notice(sp agentpanel.Speaker, running string) string {
+func (c binaryChange) notice(sp agentpanel.Speaker, running string, tab bool) string {
 	switch {
 	case c.Broken:
 		return sp.T("pane.binaryBroken", "from", running)
+	case c.Replaced && tab:
+		return sp.T("pane.binaryReplacedTab", "from", running, "to", c.Version)
 	case c.Replaced:
 		return sp.T("pane.binaryReplaced", "from", running, "to", c.Version)
 	}

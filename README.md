@@ -74,7 +74,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.8
+## New in v0.42.0
+
+- **The panel inside the Codex app (`#570`)**: agents, tasks and tokens saved open as a tab of the conversation, refreshed every 3 seconds. The MCP server `downshift setup` registers brings it, at no cost in context.
 
 - **Floating Codex pane follows updates (`#567`)**: switches to the newly installed binary after an update and invalidates stale cached releases older than the installed version.
 - **Security & routing hardening (`#568`)**: `claudeBin` enforces `trustedBinaryFn` and `/bin/ps` uses a minimal env + timeout; Antigravity `StrictModelName` downshifts cleanly on mixed Claude + Gemini accounts; OpenCode `sameProvider` holds on unlisted providers; `discovery` is now covered by cross-OS `test-os`.
@@ -207,7 +209,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.8 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.8.md)
+[v0.42.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.0.md)
 
 <details>
 <summary>Earlier releases</summary>

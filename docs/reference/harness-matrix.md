@@ -182,7 +182,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `CanReturnNote` | yes | no | no | no | no | no | no | The PreToolUse answer can carry a note the model reads. |
 | `SessionEnv` | yes | no | yes | no | yes | no | no | Env var holding the current session id. |
 | `ShellEnv` | yes | no | yes | no | no | no | yes | Env var the harness sets in agent shells. |
-| `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows. |
+| `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows; Codex only, how to open an MCP screen as a tab of its app (`MCPTab`). |
 | `HookContextCaps` | yes (`additionalContext`; stderr on exit 2) | yes (`agent_message`, documented, unverified live) | yes (`additionalContext`; stderr on block; openai/codex source, 2026-12-12) | no | yes (stderr on exit 2) | yes (`ContextNoteEvent`: `PreInvocation`; the spawn answer itself carries nothing) | no | Which parts of a spawn-time hook answer reach the model: stdout JSON keys (`HookModelFields`) and stderr on a block (`HookStderrOnBlock`). The shared runner logs those bytes as added context. A subagent reloading the steering (`SubagentLoadsSteering`) and Downshift's MCP instructions (`SubagentLoadsMCPInstructions`): claude-code only, charged per spawn. Source traces (2026-12-12): a Codex child thread renders AGENTS.md, and an OpenCode child session loads AGENTS.md and each MCP server's instructions; both may already be charged as their own session (an OpenCode spawn names the child session), so neither is charged per spawn, and OpenCode's MCP instructions stay unsized (no MCP session variable known); `ListsSkillDescriptions` (claude-code only: the name and description of every installed skill, agent and command are in context every session, and Downshift's own are charged once per session as `part: listing`); `ReloadsContextOnClear` (claude-code only: SessionStart fires again with source `clear` or `compact` after the context is rebuilt, so the steering, listing and MCP instructions are charged once more; other harnesses compute it as false and stay once per session); `ContextNoteEvent` (antigravity only: the large-context note, see [Large context](#large-context); its bytes are not logged as added context). See [accounting.md](accounting.md#what-hook-answers-put-in-the-models-context). |
 | `AgentEnv` | no | no | no | no | no | no | yes | Env vars whose presence means an agent runs the command. |
 | `ChildEndEvent` | yes | yes | yes | yes | yes | no | yes | A hook event carries the end of a child spawn. |
@@ -618,8 +618,10 @@ Owner decision: Codex only. The figures, rules and copy are the `downshift-agent
 | Harness | Band and pane |
 | --- | --- |
 | Claude Code | the `downshift-agents` mod, inside Claude Code |
-| Codex | `downshift panel` (terminal, any OS) and `mods/codex-monitor` (menu bar and floating pane beside Codex, macOS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
+| Codex | a tab in the desktop app (`downshift mcp serve`, no configuration), `downshift panel` (terminal, any OS) and `mods/codex-monitor` (menu bar and floating pane beside Codex, macOS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
 | Cursor, Kiro, KiroCrew, OpenCode, Antigravity | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
+
+The Codex tab was opened in the desktop app 26.1215 on macOS on 2026-12-22; Windows was not tested. It names its conversation in each call, so the tab shows that one and not the latest. It does not open by itself when a subagent starts, and only the user can pin it: the pins are private state of the app, which Downshift does not write. With a fake local model endpoint, neither the CLI 0.163.0 nor the app's engine 0.179.0 put the `panel` tool in the model request.
 
 ### Advisor calls (`discover`, 2026-12-15)
 

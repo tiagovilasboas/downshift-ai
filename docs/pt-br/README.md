@@ -74,7 +74,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.41.8
+## Novo na v0.42.0
+
+- **O painel dentro do app do Codex (`#570`)**: agentes, tarefas e tokens economizados abrem como uma aba da conversa, atualizada a cada 3 segundos. Ela vem com o servidor MCP que o `downshift setup` registra, sem custo de contexto.
 
 - **Painel flutuante do Codex acompanha atualizações (`#567`)**: migra para o binário recém-instalado após um update e invalida caches de release mais antigos que a versão instalada.
 - **Endurecimento de segurança e roteamento (`#568`)**: `claudeBin` exige `trustedBinaryFn` e `/bin/ps` usa env mínimo + timeout; downshifts `StrictModelName` no Antigravity funcionam em contas mistas Claude + Gemini; `sameProvider` no OpenCode segura provedores não listados; `internal/discovery/` entrou no `test-os` cross-OS.
@@ -207,7 +209,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.41.8](../releases/v0.41.8.md)
+[Notas da v0.42.0](../releases/v0.42.0.md)
 
 <details>
 <summary>Versões anteriores</summary>

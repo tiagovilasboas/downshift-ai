@@ -90,6 +90,7 @@ func clientEntry(source, id string, at time.Time) map[string]Entry {
 
 func TestClientLists_ManualRoundReachesEveryBuild(t *testing.T) {
 	core.WireSession()
+	t.Setenv("CLAUDE_PID", "") // set when the suite runs inside Claude Code
 	cache := filepath.Join(t.TempDir(), "discovered.json")
 	t.Setenv(EnvPath, cache)
 	now := time.Now()

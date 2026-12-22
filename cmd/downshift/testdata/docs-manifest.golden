@@ -933,6 +933,7 @@
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,
@@ -996,6 +997,7 @@
       ],
       "MCPSessionEnv": "CLAUDE_CODE_SESSION_ID",
       "MCPDefersToolSchemas": true,
+      "MCPTab": "",
       "HookModelFields": [
         "additionalContext"
       ],
@@ -1102,6 +1104,7 @@
       ],
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "the desktop app can show the Downshift panel as a tab. Quit the app and open it again; then, in a conversation's side panel, choose + and …, and pick Downshift. Customize, in the same menu, pins it.",
       "HookModelFields": [
         "additionalContext"
       ],
@@ -1182,6 +1185,7 @@
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "",
       "HookModelFields": [
         "agent_message"
       ],
@@ -1246,6 +1250,7 @@
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,
@@ -1308,6 +1313,7 @@
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "",
       "HookModelFields": null,
       "HookStderrOnBlock": true,
       "SubagentLoadsSteering": false,
@@ -1365,6 +1371,7 @@
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
+      "MCPTab": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,
