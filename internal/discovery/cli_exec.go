@@ -110,6 +110,8 @@ func cliOwnPrefixes(bin string) []string {
 	case "claude":
 		// Only what changes the model list. Never the session's own tokens.
 		return []string{"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_USE_", "ANTHROPIC_DEFAULT_"}
+	case "opencode", "opencode-cli":
+		return []string{"OPENCODE_"}
 	case "agy":
 		return []string{"AGY_", "ANTIGRAVITY_"}
 	}

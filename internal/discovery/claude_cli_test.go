@@ -67,7 +67,7 @@ func TestClaudeCLIReplyWithoutModelsIsAnError(t *testing.T) {
 func TestClaudeBinPrefersTheOneRunningTheSession(t *testing.T) {
 	session := filepath.Join(t.TempDir(), "claude")
 	versioned := filepath.Join(t.TempDir(), "claude", "versions", "9.9.9")
-	t.Setenv("PATH", t.TempDir())
+	emptyPathHome(t)
 	exe := func(path string) func(string) string { return func(string) string { return path } }
 	for _, tc := range []struct {
 		name string
@@ -186,6 +186,8 @@ func TestAClaudePlantedInTheRepositoryIsNotRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
 	t.Setenv("PATH", dir)
 	if p, ok := claudeBin(func(string) string { return "" }, processExe); ok {
 		t.Fatalf("%s would run", p)
