@@ -226,7 +226,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkTokenCalibration(rep, env)
 	checkGateways(rep, env)
 	checkWorkers(rep, env)
-	checkCircuits(rep, events)
+	checkCircuits(rep, events.recent)
 	if env.Harness != "" && env.Harness != "claude-code" {
 		for _, target := range setup.Targets {
 			if target.Name == env.Harness {
@@ -244,7 +244,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 		rep.add(doctorCheck{ID: "model override", Status: doctorWarn, Detail: note, Fix: "unset " + name})
 	}
 
-	active := activeHarnesses(env, events)
+	active := activeHarnesses(env, events.all)
 	for _, nc := range core.AllHarnessCaps() {
 		if env.Harness != "" && nc.Harness != env.Harness {
 			continue
