@@ -31,12 +31,20 @@ func readBounded(path string) ([]byte, error) {
 }
 
 func runCLI(ctx context.Context, bin string, args ...string) ([]byte, error) {
+	return runCLIInput(ctx, bin, "", args...)
+}
+
+// runCLIInput is runCLI with text on the command's stdin.
+func runCLIInput(ctx context.Context, bin, input string, args ...string) ([]byte, error) {
 	if _, err := exec.LookPath(bin); err != nil {
 		return nil, fmt.Errorf("%s not installed", bin)
 	}
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = cliEnv(os.Environ(), bin)
 	cmd.WaitDelay = 2 * time.Second // a child that keeps stdout open must not outlive the timeout
+	if input != "" {
+		cmd.Stdin = strings.NewReader(input)
+	}
 	var stdout bytes.Buffer
 	cmd.Stdout = &limitedWriter{w: &stdout, n: maxOutput}
 	if err := cmd.Run(); err != nil {
@@ -91,11 +99,17 @@ func cliOwnPrefixes(bin string) []string {
 			break
 		}
 	}
+	if isClaudeBinary(bin) {
+		name = "claude"
+	}
 	switch name {
 	case "kiro-cli", "kiro-cli-chat":
 		return []string{"KIRO_"}
 	case "cursor-agent", "agent":
 		return []string{"CURSOR_"}
+	case "claude":
+		// Only what changes the model list. Never the session's own tokens.
+		return []string{"CLAUDE_CONFIG_DIR", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_USE_", "ANTHROPIC_DEFAULT_"}
 	case "agy":
 		return []string{"AGY_", "ANTIGRAVITY_"}
 	}
