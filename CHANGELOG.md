@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-22
+
 ### Changed
 
-- Reduced the vertical spacing between agents in the Codex desktop tab.
+- Reduced the vertical spacing between agents in the Codex desktop tab (`#574`).
 
 ## [0.42.1] - 2026-12-22
 
