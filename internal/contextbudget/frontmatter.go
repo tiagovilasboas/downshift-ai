@@ -3,7 +3,11 @@
 
 package contextbudget
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
+)
 
 // frontmatter returns the top-level keys of the YAML frontmatter that opens
 // doc, each value folded to one line (block and continued scalars joined by a
@@ -71,17 +75,34 @@ func listingBytes(doc []byte, stem string) (name string, n int64) {
 }
 
 // conditional reports whether a rule file loads only on a match or on request:
-// a paths, globs or fileMatchPattern key, an inclusion other than always, or
-// alwaysApply false. A file with none of them is always loaded.
-func conditional(doc []byte) bool {
-	fm := frontmatter(doc)
+// a paths, globs or fileMatchPattern key, or an inclusion other than always. A
+// file with none of them is always loaded.
+func conditional(fm map[string]string) bool {
 	for _, k := range []string{"paths", "globs", "fileMatchPattern"} {
 		if fm[k] != "" {
 			return true
 		}
 	}
-	if v, ok := fm["inclusion"]; ok && v != "always" {
-		return true
+	v, ok := fm["inclusion"]
+	return ok && v != "always"
+}
+
+// ruleBytes is how much of a rule file of size n loads up front: all of it,
+// its description only, or nothing. A nil doc (too large to read) has no
+// frontmatter to go by.
+func ruleBytes(doc []byte, n int64, load core.RuleActivation) int64 {
+	fm := frontmatter(doc)
+	if load.Key == "" {
+		if conditional(fm) {
+			return 0
+		}
+		return n
 	}
-	return fm["alwaysApply"] == "false"
+	if fm[load.Key] == load.Always {
+		return n
+	}
+	if (load.Listed == "" || fm[load.Key] == load.Listed) && (load.ListedUnless == "" || fm[load.ListedUnless] == "") {
+		return int64(len(fm["description"]))
+	}
+	return 0
 }

@@ -27,9 +27,9 @@ type stubResolver struct {
 }
 
 var stubModels = []core.Model{
-	{ID: "flash_lite", Harness: "antigravity", Tier: core.TierSmall},
-	{ID: "flash", Harness: "antigravity", Tier: core.TierMid},
-	{ID: "pro", Harness: "antigravity", Tier: core.TierFrontier},
+	{ID: "flash_lite", Native: "flash_lite", Harness: "antigravity", Tier: core.TierSmall},
+	{ID: "flash", Native: "flash", Harness: "antigravity", Tier: core.TierMid},
+	{ID: "pro", Native: "pro", Harness: "antigravity", Tier: core.TierFrontier},
 	{ID: "inherit", Harness: "antigravity", Tier: core.TierMid},
 }
 

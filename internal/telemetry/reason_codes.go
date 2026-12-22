@@ -51,6 +51,11 @@ const (
 	// ReasonAboveAgentDefault marks a spawn whose call pinned a model above the
 	// tier its agent definition declares. Informational: nothing moves.
 	ReasonAboveAgentDefault = "ABOVE_AGENT_DEFAULT"
+	// ReasonContextPeak marks the spawn at which the orchestrator's context
+	// reached a new step of the context-size threshold (internal/contextpeak) on
+	// a harness that cannot show the note about it. Informational: nothing
+	// moves, and it holds no size.
+	ReasonContextPeak = "CONTEXT_PEAK"
 	// ReasonHeldUnmapped stands for a guardrail rule this version has no code
 	// for, so a hold is never silently dropped from the trace.
 	ReasonHeldUnmapped = "HELD_UNMAPPED_RULE"

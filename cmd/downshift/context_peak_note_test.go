@@ -8,11 +8,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/core/decidertest"
@@ -43,6 +44,13 @@ func contextPeakEnv(t *testing.T, d core.Decider) {
 // parent transcript reports ctx tokens, and returns the decoded answer.
 func spawnWithContext(t *testing.T, session string, ctx int, tier core.Tier) (note string, updated bool) {
 	t.Helper()
+	return spawnFrom(t, "", session, ctx, tier)
+}
+
+// spawnFrom is spawnWithContext for a spawn issued by subagent agentID ("" for
+// the main session): Claude Code hands both the main session's transcript.
+func spawnFrom(t *testing.T, agentID, session string, ctx int, tier core.Tier) (note string, updated bool) {
+	t.Helper()
 	row, _ := json.Marshal(map[string]any{"type": "assistant", "message": map[string]any{
 		"id": "m", "model": "claude-test", "usage": map[string]any{"input_tokens": ctx, "output_tokens": 1},
 	}})
@@ -51,7 +59,7 @@ func spawnWithContext(t *testing.T, session string, ctx int, tier core.Tier) (no
 		t.Fatal(err)
 	}
 	stdin, _ := json.Marshal(map[string]any{
-		"hook_event_name": "PreToolUse", "tool_name": "Agent", "session_id": session, "transcript_path": transcript,
+		"hook_event_name": "PreToolUse", "tool_name": "Agent", "session_id": session, "transcript_path": transcript, "agent_id": agentID,
 		"tool_input": map[string]any{"prompt": "rename the variable a to b", "model": cmdCat.ModelFor("claude-code", tier).ID},
 	})
 	stdout := captureStdout(func() {
@@ -144,24 +152,120 @@ func TestContextPeakNote_SubagentLine(t *testing.T) {
 	}
 }
 
-// Antigravity reads ContextTokens from its transcript and records the peak
-// band state without adding undocumented wire fields (CanReturnNote is false).
-func TestContextPeakNote_AntigravityRecordsBandWithoutWireFields(t *testing.T) {
+// lastReasonCodes is the reason codes of the newest event in the log.
+func lastReasonCodes(t *testing.T) []string {
+	t.Helper()
+	events, err := telemetry.ReadEvents()
+	if err != nil || len(events) == 0 {
+		t.Fatalf("events = %d, %v", len(events), err)
+	}
+	return events[len(events)-1].ReasonCodes
+}
+
+// A subagent's spawn reads the main session's transcript: it gets no note and
+// leaves the step for the orchestrator's own next spawn.
+func TestContextPeakNote_NestedSpawnLeavesTheStep(t *testing.T) {
+	contextPeakEnv(t, decidertest.Keep())
+	if note, _ := spawnFrom(t, "agent-1", "s-nest", 1500, core.TierMid); note != "" {
+		t.Fatalf("a subagent got the orchestrator's note: %q", note)
+	}
+	if slices.Contains(lastReasonCodes(t), telemetry.ReasonContextPeak) {
+		t.Fatal("a nested spawn recorded the orchestrator's crossing")
+	}
+	if note, _ := spawnWithContext(t, "s-nest", 1500, core.TierMid); !strings.Contains(note, peakNoteMark) {
+		t.Fatalf("orchestrator: note %q, want its own note", note)
+	}
+}
+
+// Where the note is shown, the decision event does not repeat it as a code.
+func TestContextPeakNote_ShownNoteLeavesNoCode(t *testing.T) {
+	contextPeakEnv(t, decidertest.Keep())
+	for i, tc := range []struct {
+		ctx  int
+		want bool
+	}{{900, false}, {1500, true}, {1900, false}, {2100, true}} {
+		note, _ := spawnWithContext(t, "s-code", tc.ctx, core.TierMid)
+		if codes := lastReasonCodes(t); (note != "") != tc.want || slices.Contains(codes, telemetry.ReasonContextPeak) {
+			t.Fatalf("spawn %d at %d tokens: note %q, codes %v; want note %v and no code beside it", i, tc.ctx, note, codes, tc.want)
+		}
+	}
+}
+
+// Codex reads its rollout; it returns no note (CanReturnNote is false), so the
+// reason code is what the user can see.
+func TestContextPeakNote_CodexRecordsTheCrossing(t *testing.T) {
+	contextPeakEnv(t, decidertest.Keep())
+	mid := cmdCat.ModelFor("codex", core.TierMid).ID
+	setSessionAllowlist(t, "codex", []string{mid})
+	rollout := filepath.Join(t.TempDir(), "rollout.jsonl")
+	row := `{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1500,"cached_input_tokens":1400}}}}`
+	if err := os.WriteFile(rollout, []byte(row+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(agentID string) string {
+		stdin, _ := json.Marshal(map[string]any{
+			"hook_event_name": "PreToolUse", "tool_name": "spawn_agent", "session_id": "cx", "transcript_path": rollout,
+			"agent_id": agentID, "tool_input": map[string]any{"message": "rename the variable a to b", "model": mid},
+		})
+		return captureStdout(func() {
+			runHookAdapter("codex", bytes.NewReader(stdin),
+				func(b []byte) (codex.Event, error) { var e codex.Event; return e, json.Unmarshal(b, &e) },
+				func(e codex.Event) (any, string, core.Decision) { return codex.Handle(e, cmdCat) },
+				printAllow)
+		})
+	}
+	for i, tc := range []struct {
+		agent string
+		want  bool
+	}{{"child", false}, {"", true}, {"", false}} {
+		if out := run(tc.agent); strings.Contains(out, peakNoteMark) {
+			t.Fatalf("Codex answer carries an unprobed note: %s", out)
+		}
+		if got := slices.Contains(lastReasonCodes(t), telemetry.ReasonContextPeak); got != tc.want {
+			t.Fatalf("spawn %d: crossing recorded = %v, want %v", i, got, tc.want)
+		}
+	}
+}
+
+// Antigravity carries the note on PreInvocation: a spawn that sees the same
+// context first must not use up the step, or the note is never shown.
+func TestContextPeakNote_AntigravitySpawnLeavesTheStepToPreInvocation(t *testing.T) {
+	contextPeakEnv(t, decidertest.Keep())
+	mid := cmdCat.ModelFor("antigravity", core.TierMid).ID
+	setSessionAllowlist(t, "antigravity", []string{mid})
+	transcript := filepath.Join(t.TempDir(), "transcript.jsonl")
+	if err := os.WriteFile(transcript, []byte(`{"type":"PLANNER_RESPONSE","input_tokens":700,"cache_read_tokens":800}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(payload map[string]any) string {
+		payload["conversationId"], payload["transcriptPath"] = "ag-both", transcript
+		stdin, _ := json.Marshal(payload)
+		return captureStdout(func() { harnessRegistry["antigravity"].Hook(bytes.NewReader(stdin), cmdCat) })
+	}
+	spawn := run(map[string]any{"toolCall": map[string]any{"name": "invoke_subagent",
+		"args": map[string]any{"Subagents": []any{map[string]any{"Prompt": "rename the variable a to b", "Model": mid}}}}})
+	if strings.Contains(spawn, peakNoteMark) || slices.Contains(lastReasonCodes(t), telemetry.ReasonContextPeak) {
+		t.Fatalf("the spawn answered with the note or recorded the step: %s", spawn)
+	}
+	pre := map[string]any{"hookEventName": "PreInvocation"}
+	if out := run(pre); !strings.Contains(out, peakNoteMark) {
+		t.Fatalf("PreInvocation after the spawn = %s, want the note", out)
+	}
+	if out := strings.TrimSpace(run(pre)); out != "{}" {
+		t.Fatalf("same step again = %s, want {}", out)
+	}
+}
+
+func TestContextPeakNote_AntigravityPreInvocation(t *testing.T) {
 	decidertest.Use(t, decidertest.Keep())
 	testenv.SetHome(t, t.TempDir())
-	stateDir := t.TempDir()
-	t.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
 	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
 	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
 	t.Setenv(contextpeak.ThresholdEnv, "1000")
 	t.Setenv(contextpeak.NudgeEnv, "")
 
-	small := cmdCat.ModelFor("antigravity", core.TierSmall).ID
-	mid := cmdCat.ModelFor("antigravity", core.TierMid).ID
-	frontier := cmdCat.ModelFor("antigravity", core.TierFrontier).ID
-	setSessionAllowlist(t, "antigravity", []string{small, mid, frontier})
-
-	runAntigravitySpawn := func(session string, inputTokens, cacheReadTokens int) map[string]any {
+	runPreInvocation := func(session string, invocationNum, inputTokens, cacheReadTokens int) string {
 		t.Helper()
 		row, _ := json.Marshal(map[string]any{
 			"type": "PLANNER_RESPONSE", "input_tokens": inputTokens, "cache_read_tokens": cacheReadTokens,
@@ -171,59 +275,66 @@ func TestContextPeakNote_AntigravityRecordsBandWithoutWireFields(t *testing.T) {
 			t.Fatal(err)
 		}
 		stdin, _ := json.Marshal(map[string]any{
+			"hookEventName":  "PreInvocation",
+			"invocationNum":  invocationNum,
 			"conversationId": session,
 			"transcriptPath": transcript,
-			"toolCall": map[string]any{
-				"name": "invoke_subagent",
-				"args": map[string]any{"Subagents": []any{
-					map[string]any{"Prompt": "rename the variable a to b", "Model": mid},
-				}},
-			},
+			"modelName":      "gemini-4-hydrogen",
 		})
+		var rc int
 		stdout := captureStdout(func() {
-			runHookAdapter("antigravity", bytes.NewReader(stdin),
-				func(b []byte) (antigravity.Event, error) { var e antigravity.Event; return e, json.Unmarshal(b, &e) },
-				func(e antigravity.Event) (any, string, core.Decision) { return antigravity.Handle(e, cmdCat) },
-				printAllow)
+			rc = harnessRegistry["antigravity"].Hook(bytes.NewReader(stdin), cmdCat)
 		})
-		var wire map[string]any
-		if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &wire); err != nil {
-			t.Fatalf("answer %q is not JSON: %v", stdout, err)
+		if rc != 0 {
+			t.Fatalf("Hook returned exit %d, want 0", rc)
 		}
-		for k := range wire {
-			if k != "decision" && k != "overwrite" {
-				t.Fatalf("unexpected wire key %q in %v", k, wire)
-			}
-		}
-		return wire
+		return strings.TrimSpace(stdout)
 	}
 
-	readBand := func(session string) int64 {
+	assertEmpty := func(label, out string) {
 		t.Helper()
-		raw, err := os.ReadFile(filepath.Join(stateDir, contextPeakStateFile))
-		if err != nil {
-			if os.IsNotExist(err) {
-				return 0
-			}
-			t.Fatal(err)
+		if out != "{}" {
+			t.Fatalf("%s: got %s, want {}", label, out)
 		}
-		var state map[string]contextPeakEntry
-		if err := json.Unmarshal(raw, &state); err != nil {
-			t.Fatal(err)
+	}
+	assertInjectedNote := func(label, out string) {
+		t.Helper()
+		var wire map[string]any
+		if err := json.Unmarshal([]byte(out), &wire); err != nil {
+			t.Fatalf("%s: invalid JSON %q: %v", label, out, err)
 		}
-		return state["antigravity/"+telemetry.HashSessionID(session)].Band
+		if len(wire) != 1 {
+			t.Fatalf("%s: unexpected top-level keys in %s", label, out)
+		}
+		steps, ok := wire["injectSteps"].([]any)
+		if !ok || len(steps) != 1 {
+			t.Fatalf("%s: injectSteps = %v", label, wire["injectSteps"])
+		}
+		step := steps[0].(map[string]any)
+		msgObj, ok := step["systemMessage"].(map[string]any)
+		if !ok {
+			t.Fatalf("%s: systemMessage is not an object: %v", label, step["systemMessage"])
+		}
+		note, _ := msgObj["systemMessage"].(string)
+		if !strings.Contains(note, peakNoteMark) {
+			t.Fatalf("%s: note %q missing %q", label, note, peakNoteMark)
+		}
 	}
 
-	runAntigravitySpawn("ag-peak", 500, 400) // 900 < 1000
-	if b := readBand("ag-peak"); b != 0 {
-		t.Fatalf("under threshold: band = %d, want 0", b)
+	assertEmpty("under threshold", runPreInvocation("ag-pre-1", 1, 500, 400))
+	assertInjectedNote("over threshold", runPreInvocation("ag-pre-1", 2, 700, 800))
+	assertEmpty("repeat in same band", runPreInvocation("ag-pre-1", 3, 900, 900))
+	assertInjectedNote("next band", runPreInvocation("ag-pre-1", 4, 1000, 1100))
+
+	t.Setenv(contextpeak.NudgeEnv, "0")
+	assertEmpty("opt-out", runPreInvocation("ag-pre-off", 1, 2000, 2000))
+}
+
+func TestNoteOrNoneSurvivesAPanic(t *testing.T) {
+	if got := noteOrNone(func() string { panic("broken transcript") }); got != "" {
+		t.Fatalf("got %q", got)
 	}
-	runAntigravitySpawn("ag-peak", 700, 800) // 1500 -> band 1
-	if b := readBand("ag-peak"); b != 1 {
-		t.Fatalf("over threshold: band = %d, want 1", b)
-	}
-	runAntigravitySpawn("ag-peak", 1000, 1100) // 2100 -> band 2
-	if b := readBand("ag-peak"); b != 2 {
-		t.Fatalf("next step: band = %d, want 2", b)
+	if got := noteOrNone(func() string { return "note" }); got != "note" {
+		t.Fatalf("got %q", got)
 	}
 }

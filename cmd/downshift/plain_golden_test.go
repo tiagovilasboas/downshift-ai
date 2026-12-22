@@ -46,6 +46,7 @@ var plainSkips = map[string]string{
 
 var (
 	buildOnce sync.Once
+	binDir    string // outlives the test that builds it; TestMain removes it
 	binPath   string
 	buildErr  error
 )
@@ -55,8 +56,10 @@ var (
 func plainBinary(t *testing.T) string {
 	t.Helper()
 	buildOnce.Do(func() {
-		dir := t.TempDir() // removed with the calling test, so no stray binary is left behind
-		binPath = filepath.Join(dir, "downshift")
+		if binDir, buildErr = os.MkdirTemp("", "downshift-plain-"); buildErr != nil {
+			return
+		}
+		binPath = filepath.Join(binDir, "downshift")
 		if runtime.GOOS == "windows" {
 			binPath += ".exe"
 		}

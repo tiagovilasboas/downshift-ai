@@ -25,7 +25,7 @@ Concurrent refreshes and retries after failure are throttled per harness.
 
 1. Hook payload (`session_models` / `available_models`). A present `included_models` or `unavailable_models` array is this call's credit report. The operator file is not a credit source.
 2. A configured Cursor native export (`DOWNSHIFT_CURSOR_NATIVE_FILE`) with a complete fresh `available_models` list. A present malformed/stale export holds routing rather than falling back. Provider order is not capability order: this source needs resolver tier metadata and preserves the task's capability floor.
-3. Discovered cache (`discovered.json` in the state dir), the list recovered from that harness. It beats a handwritten allowlist.
+3. Discovered cache (`discovered.json` in the state dir), the list recovered from that harness. It beats a handwritten allowlist. On Claude Code each build (desktop app, terminal) has its own entry.
 4. Operator `session-models.json` only when nothing was recovered. `quota` in that file is not read.
 5. Otherwise the session is unknown and the hook does not rewrite.
 
@@ -44,10 +44,11 @@ diagnostics. The default retry interval after an attempt is five minutes.
 | kirocrew | `kiro-cli chat --list-models --format json` | `auto` is Kiro's router, skipped. |
 | kiro | KiroCrew cache, then `kiro-cli` | Uses a fresh KiroCrew list when present; otherwise tries the CLI in the background. Availability assumes the CLI and IDE share an account. |
 | grok | `grok models` | Works without login. Grok has no catalog tiers, so nothing is usable for routing yet. |
-| claude-code | Anthropic Models API | Needs `ANTHROPIC_API_KEY`. Subscription-only sessions have no listing endpoint and are skipped. |
+| claude-code | `claude` SDK `initialize` request, else the Anthropic Models API | The CLI needs no key and works on a subscription; the API needs `ANTHROPIC_API_KEY` and its result is used only when the CLI cannot answer. |
 | cursor | `cursor-agent models`, or verified `agent models`; native-file consumer | CLI listing needs its own login. The consumer accepts complete fresh native availability, but the experimental external bridge is blocked by Cursor 3.24.9's built-in-only API and produced no export. Runtime diagnostic (private `downshift-labs/reverse/cursor/findings/F1-cursor-gap-diagnostic.md`). |
+| opencode | `opencode models`, run with `--standalone` where it exists so no server is left running | Looks on PATH, then in `~/.opencode/bin`, then inside the macOS desktop app. A provider set up only through its own key variable (for example `ANTHROPIC_API_KEY`) is not listed: Downshift does not pass those keys. |
 | opencode (opt-in) | OpenRouter public `GET /api/v1/models`, no key | Implemented, opt-in. Off unless `DOWNSHIFT_DISCOVERY_OPENROUTER=1`; the default `discover` run makes no new network call. Redirects, plain http and bodies over 8 MiB are refused; prices are reported per million tokens and never used to rank. Ids are ranked only when the catalog knows them. |
-| antigravity | native `agy` can list parent-picker models; no routing discovery integration | The separate native CLI was verified locally and remains outside PATH. Parent-picker IDs are not proven `invoke_subagent` aliases or pool membership; source evidence (private `downshift-labs/reverse/antigravity/findings/F1-antigravity-runtime-source.md`). Explicit hook lists or the operator file remain necessary for the routing namespace. |
+| antigravity | native `agy models` | The separate native CLI was verified locally and remains outside PATH. Parent-picker IDs are not proven `invoke_subagent` aliases or pool membership; source evidence (private `downshift-labs/reverse/antigravity/findings/F1-antigravity-runtime-source.md`). Explicit hook lists or the operator file remain necessary for the routing namespace. |
 
 A source that fails (not installed, offline, no existing login/key), returns no
 models, times out, or emits malformed/incomplete output is reported and leaves

@@ -25,15 +25,15 @@ type HarnessCapabilities struct {
 	// the spawn. A target with no native_name in the catalog is then not
 	// written: the spawn runs unchanged.
 	StrictModelName bool
-	// ModelOverrideEnv names an environment variable that, per a source other
-	// than Downshift's own evidence, can make the harness ignore a hook's model
-	// rewrite. Empty means none is known, which is not the same as none exists.
+	// ModelOverrideEnv names a variable that, per a source other than our own
+	// evidence, can make the harness ignore a rewrite. Empty: none is known.
 	ModelOverrideEnv string
-	// ModelForceEnv names an environment variable that, when on, makes the
-	// harness run every subagent on one model, ignoring both the per-call
-	// model and a hook's rewrite (observed on Claude Code v2.1.310,
-	// 2026-10-29). Empty means none is known.
+	// ModelForceEnv names a variable that, when on, runs every subagent on one
+	// model, ignoring the call and a hook's rewrite (observed on Claude Code
+	// v2.1.310, 2026-10-29). Empty means none is known.
 	ModelForceEnv string
+	// ClientEnv names the variable with the running build's binary: each build has its own models.
+	ClientEnv string
 	// NativeSessionEnv names the environment variable holding the path of the
 	// harness's native session/usage export. Empty means the harness has none.
 	NativeSessionEnv string
@@ -189,7 +189,7 @@ var (
 	// family names (haiku/sonnet/opus/fable); a full id fails schema validation.
 	// The same hook can return updatedInput.command for the Bash tool
 	// (CanRewriteShellCommand, opt-in exec wrapper).
-	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", MCPCaps: claudeCodeMCP, HookContextCaps: claudeCodeHookContext, ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json", OutputCaps: claudeCodeOutputCaps,
+	ClaudeCodeCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: true, RewritePreservesInput: true, StrictModelName: true, ModelOverrideEnv: "CLAUDE_CODE_SUBAGENT_MODEL", ModelForceEnv: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", ClientEnv: "CLAUDE_CODE_EXECPATH", SessionFromCatalog: true, CanShowChildLine: true, CanReturnNote: true, SessionEnv: "CLAUDE_CODE_SESSION_ID", ShellEnv: "CLAUDE_CODE_ENTRYPOINT", MCPCaps: claudeCodeMCP, HookContextCaps: claudeCodeHookContext, ChildEndEvent: "SubagentStop", UsageSource: UsageTranscript, ReportsChildVerification: true, HookEntries: []string{"settings-hook", "mod"}, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, SquadAgentPrefix: "downshift:", WorkerAgent: "claude", WorkerReadOnlyVerified: true, MainToolEvent: "PostToolUse", MainToolCategories: claudeCodeToolCategories, SessionWideTranscript: true, ContextLogDir: ".claude/projects", ContextLogFormat: "claude-jsonl", ToolDenyKey: "permissions.deny", ToolDenyProtected: claudeCodeToolDenyProtected, ToolDenyLocalFile: ".claude/settings.local.json", ToolDenyUserFile: ".claude/settings.json", OutputCaps: claudeCodeOutputCaps,
 		// PostToolUse updatedToolOutput replaces a built-in tool's result when
 		// the value keeps the tool's output shape (hooks reference, 2026-11-10),
 		// and updatedMCPToolOutput replaces an MCP tool's result.
@@ -239,11 +239,11 @@ var (
 
 	// AntigravityCaps — the Antigravity hook accepts a model override on the
 	// subagent payload. The wire format carries tier aliases (flash_lite,
-	// flash, pro), not catalog ids, so the adapter maps the routed tier to
-	// the alias and writes it only when the session plan allows a rewrite.
+	// flash, pro) or display names, never ids, so a target without an alias
+	// (a Claude model) is not written: agy rejects it (1.6.1, 2026-12-21).
 	// No effort field. Shell rewrite (run_command) is documented, not live-verified.
 	// No ShellEnv: none is documented (same for Cursor).
-	AntigravityCaps = HarnessCapabilities{CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, ContextLogDir: ".gemini/antigravity/brain", ContextLogFormat: "antigravity-jsonl"}
+	AntigravityCaps = HarnessCapabilities{HookContextCaps: HookContextCaps{ContextNoteEvent: "PreInvocation"}, CanRewriteModel: true, CanApplyEffort: false, RewritePreservesInput: true, StrictModelName: true, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, UnknownUserRules: true, ContextLogDir: ".gemini/antigravity/brain", ContextLogFormat: "antigravity-jsonl", AgentTypeHints: map[string]Tier{"research": TierSmall, "downshift-economy": TierSmall, "downshift-strong": TierFrontier}}
 
 	// OpenCodeCaps — the OpenCode plugin forwards subagent_spawn_intent to
 	// `downshift opencode` and applies a {action:"route", model:{providerID,

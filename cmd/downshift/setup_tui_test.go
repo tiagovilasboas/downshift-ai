@@ -203,3 +203,31 @@ func TestWantsSetupWizard(t *testing.T) {
 		}
 	}
 }
+
+func TestSetupTUI_ExplicitHarnessSkipsHarnessesAndFiltersComponents(t *testing.T) {
+	var out, errw bytes.Buffer
+	o := tuiOpts(t, strings.NewReader(""), &out, &errw)
+	if err := os.MkdirAll(filepath.Join(o.Home, ".gemini"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	o.Names = []string{"antigravity"}
+	var gotOpts setupwizard.Options
+	withWizard(t, func(wo setupwizard.Options, _ io.Reader, _ io.Writer) (setupwizard.Selection, bool, error) {
+		gotOpts = wo
+		return setupwizard.Selection{Harnesses: []string{"antigravity"}, Components: []string{"hooks"}}, false, nil
+	})
+	if rc := setupTUI(o); rc != 0 {
+		t.Fatalf("rc = %d (stderr: %s)", rc, errw.String())
+	}
+	if !gotOpts.SkipHarnesses {
+		t.Error("SkipHarnesses must be true when o.Names is non-empty")
+	}
+	if len(gotOpts.Harnesses) != 1 || gotOpts.Harnesses[0].ID != "antigravity" || !gotOpts.Harnesses[0].ForceSelected {
+		t.Errorf("Harnesses = %+v, want only antigravity with ForceSelected", gotOpts.Harnesses)
+	}
+	for _, c := range gotOpts.Components {
+		if c.ID == "plugin" || c.ID == "mods" || c.ID == "session-policy" || c.ID == "you-should-know" {
+			t.Errorf("unexpected Claude-only component %q", c.ID)
+		}
+	}
+}

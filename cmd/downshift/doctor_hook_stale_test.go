@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,7 @@ func TestDoctor_StaleHookBlock(t *testing.T) {
 	for _, tc := range []struct{ name, file, matcher, status, missing string }{
 		{"shell hook missing", named, "invoke_subagent", doctorWarn, `matcher "run_command"`},
 		{"wrong routing matcher", named, "run_command", doctorFail, `matcher "invoke_subagent"`},
-		{"old flat shape is not wired", flat, "*", doctorFail, "0 of 2 expected"},
+		{"old flat shape is not wired", flat, "*", doctorFail, "0 of 3 expected"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newDoctorFixture(t)
@@ -31,5 +32,31 @@ func TestDoctor_StaleHookBlock(t *testing.T) {
 				t.Errorf("detail %q fix %q", c.Detail, c.Fix)
 			}
 		})
+	}
+}
+
+func TestDoctor_AntigravityFlatPreInvocationWired(t *testing.T) {
+	f := newDoctorFixture(t)
+	cmd := filepath.ToSlash(f.bin) + " antigravity"
+	body, err := json.Marshal(map[string]any{
+		"downshift-model-router": map[string]any{
+			"PreToolUse": []any{
+				map[string]any{"matcher": "invoke_subagent", "hooks": []any{map[string]any{"type": "command", "command": cmd}}},
+				map[string]any{"matcher": "run_command", "hooks": []any{map[string]any{"type": "command", "command": cmd}}},
+			},
+			"PreInvocation": []any{
+				map[string]any{"type": "command", "command": cmd},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(f.home, ".gemini", "config", "hooks.json"), string(body))
+	f.env.Harness = "antigravity"
+	c := f.check(t, buildDoctorReport(f.env), "antigravity", "hooks wired")
+	wantStatus(t, c, doctorOK)
+	if !strings.Contains(c.Detail, "3 of 3 expected") {
+		t.Errorf("detail = %q, want 3 of 3 expected", c.Detail)
 	}
 }

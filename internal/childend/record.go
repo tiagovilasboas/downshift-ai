@@ -44,6 +44,9 @@ import (
 // than this, the spend almost certainly belongs to a previous session.
 const linkWindow = 24 * time.Hour
 
+// lockWait bounds how long a hook waits for another one that is recording.
+const lockWait = 500 * time.Millisecond
+
 // Result is what Record did, for the caller's stderr note and wire output.
 type Result struct {
 	// Note is the stderr note ("" when no usage was recorded).
@@ -69,7 +72,6 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	sessionHash := telemetry.HashSessionID(ce.SessionID)
 	callHash := telemetry.HashSessionID(ce.ToolUseID)
 	agentHash := telemetry.HashSessionID(ce.AgentKey)
-	now := time.Now().UTC()
 	usage := billableUsage(ce)
 	advisor := ce.Advisor
 	if usage == (telemetry.TokenUsage{}) {
@@ -78,6 +80,13 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	if !needsPrior(ce, usage, sessionHash, callHash, agentHash) {
 		return res // nothing to link or price: do not read the log
 	}
+	// Two hooks can report the same child at the same moment. Without the lock
+	// both read a log that does not have it yet, and both record it. A lock that
+	// cannot be had in time costs a possible duplicate, never the record.
+	if lock, err := telemetry.LockChildEnds(lockWait); err == nil {
+		defer lock.Close()
+	}
+	now := time.Now().UTC()
 	prior := readPrior()
 
 	if ce.Source != hookport.SourceTranscript {
@@ -87,6 +96,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 		recordStopEnd(ce, agentHash, binaryVersion, prior, now)
 	}
 
+	var peakBefore int64
 	priced := false // a later stop of an agent already priced (Cumulative)
 	// A harness whose usage source is not proven (billableUsage) records the
 	// end and the status but never a cost.
@@ -115,6 +125,9 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 				}
 				if firstUsage == nil {
 					firstUsage = ev
+				}
+				if ev.PeakContextTokens != nil {
+					peakBefore = max(peakBefore, *ev.PeakContextTokens)
 				}
 				recorded = addUsage(recorded, ev.TokenUsageOrZero())
 				recordedAdvisor = telemetry.AddAdvisor(recordedAdvisor, ev.Advisor)
@@ -170,8 +183,8 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	}
 	telemetry.Record(ev)
 	res.Usage = &ev
-	if ce.IsChild && !priced {
-		res.Line = withPeakNote(telemetry.ChildEndLine(ev), ce)
+	if ce.IsChild {
+		res.Line = endLine(telemetry.ChildEndLine(ev), peakNote(ce, peakBefore), priced)
 	}
 	if target != nil {
 		res.Note, res.Linked = "usage linked to "+target.Verdict+" decision", true

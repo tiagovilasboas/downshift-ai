@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/cursor"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -96,5 +97,83 @@ func TestHookE2E_CursorEventHasNoAgentType(t *testing.T) {
 	}
 	if strings.Contains(string(raw), "agent_type") {
 		t.Errorf("cursor event should carry no agent_type: %s", raw)
+	}
+}
+
+// Antigravity flat invoke_subagent routes AgentTypeHints when Model is inherited
+// (without any [tier=small] prompt hint), keeps downshift-strong on frontier,
+// and preserves explicit Model choices.
+func TestHookE2E_AntigravityAgentTypeHints(t *testing.T) {
+	smallID := cmdCat.ModelFor("antigravity", core.TierSmall).ID
+	midID := cmdCat.ModelFor("antigravity", core.TierMid).ID
+	frontierID := cmdCat.ModelFor("antigravity", core.TierFrontier).ID
+
+	const unsurePrompt = "inspect how the router is wired"
+	const complexPrompt = "Investigate why the report generation diverges between the EU and US regions, trace the root cause across the scheduler, the cache and the renderer, and weigh the architectural trade-offs of each fix"
+
+	cases := []struct {
+		name      string
+		typeName  string
+		model     string
+		prompt    string
+		wantModel string
+	}{
+		{name: "research with inherit downshifts to flash_lite", typeName: "research", model: "inherit", prompt: unsurePrompt, wantModel: smallID},
+		{name: "downshift-strong with inherit stays on frontier", typeName: "downshift-strong", model: "inherit", prompt: unsurePrompt, wantModel: ""},
+		{name: "research with explicit pro is preserved", typeName: "research", model: frontierID, prompt: unsurePrompt, wantModel: ""},
+		{name: "research with COMPLEX prompt is kept", typeName: "research", model: "inherit", prompt: complexPrompt, wantModel: ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			testenv.SetHome(t, t.TempDir())
+			eventLog := filepath.Join(t.TempDir(), "events.jsonl")
+			t.Setenv("DOWNSHIFT_EVENT_LOG", eventLog)
+
+			stdin, _ := json.Marshal(map[string]any{
+				"session_models": []string{smallID, midID, frontierID},
+				"modelName":      frontierID,
+				"toolCall": map[string]any{
+					"name": "invoke_subagent",
+					"args": map[string]any{
+						"TypeName": tc.typeName,
+						"Role":     "Worker",
+						"Prompt":   tc.prompt,
+						"Model":    tc.model,
+					},
+				},
+			})
+
+			stdout := captureStdout(func() {
+				runHookAdapter(
+					"antigravity",
+					bytes.NewReader(stdin),
+					func(b []byte) (antigravity.Event, error) { var e antigravity.Event; return e, json.Unmarshal(b, &e) },
+					func(e antigravity.Event) (any, string, core.Decision) { return antigravity.Handle(e, cmdCat) },
+					printAllow,
+				)
+			})
+
+			var out antigravity.Output
+			if err := json.Unmarshal([]byte(stdout), &out); err != nil {
+				t.Fatalf("unmarshal stdout %q: %v", stdout, err)
+			}
+			if tc.wantModel == "" {
+				if len(out.Overwrite) != 0 {
+					t.Errorf("expected no overwrite, got %s", out.Overwrite)
+				}
+				return
+			}
+			if len(out.Overwrite) == 0 {
+				t.Fatalf("expected overwrite to %q, got none (stdout=%s)", tc.wantModel, stdout)
+			}
+			var args map[string]any
+			if err := json.Unmarshal(out.Overwrite, &args); err != nil {
+				t.Fatalf("unmarshal overwrite %s: %v", out.Overwrite, err)
+			}
+			if args["Model"] != tc.wantModel {
+				t.Errorf("Model = %v, want %q", args["Model"], tc.wantModel)
+			}
+		})
 	}
 }

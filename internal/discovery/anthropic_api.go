@@ -15,8 +15,7 @@ import (
 )
 
 // AnthropicAPI lists models through the Anthropic Models API. It needs an API
-// key (ANTHROPIC_API_KEY); subscription-only Claude Code sessions have no
-// listing endpoint and are skipped. The API reports created_at, which is how
+// key (ANTHROPIC_API_KEY); a subscription has none and is listed by ClaudeCLI. The API reports created_at, which is how
 // the newest model of a family is chosen without parsing names.
 type AnthropicAPI struct {
 	URL    string // default https://api.anthropic.com/v1/models

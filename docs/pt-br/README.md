@@ -74,13 +74,39 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.40.0
+## Novo na v0.41.6
+
+- **Uso do subagente contado uma vez só (`#561`)**: quando dois hooks avisam ao mesmo tempo que o mesmo subagente terminou, os tokens dele não são mais registrados em dobro.
+
+- **O Antigravity só recebe nomes que aceita (`#559`)**: um id de modelo Claude nunca é escrito num subagente, o que o Antigravity recusaria.
+- **Uma lista de modelos por versão do Claude Code (`#559`)**: o app e o terminal não substituem mais os modelos detectados um do outro.
+- **O `downshift eval` não toca mais no seu repositório (`#554`)**: cada execução ganha um repositório descartável próprio; antes, o `git config`, as branches e os commits do agente podiam chegar ao seu.
+- **A sessão certa (`#554`)**: quando o ambiente indica duas sessões, `capsule`, `session`, `panel` e `watch` pedem `--session` em vez de escolher uma.
+- **Tamanho do contexto (`#554`)**: o aviso de 200 mil tokens não se perde mais no Antigravity, e o tamanho volta ao real depois de uma compactação no Claude Code e no Codex.
+
+- **Modelos detectados mesmo com o CLI fora do PATH (`#556`)**: a descoberta procura também dentro do app do OpenCode e nas pastas padrão de instalação de OpenCode, Cursor, Antigravity e Claude Code.
+- **Claude e GPT via GitHub Copilot no OpenCode**: esses modelos agora têm tier, inclusive versões novas. Fable e Astra continuam só por escolha manual.
+- **O spawn fica no próprio provedor**: a escolha de tier nunca o leva para a conta de outro provedor.
+- **Saída agrupada no `downshift doctor` (`#555`)**: agrupa todos os checks globais no topo, exibe cada título de harness uma única vez e omite seções órfãs de `security skill` para harnesses inativos ou não detectados.
+
+- **Modelos do Claude Code detectados sem chave de API (`#552`)**: a descoberta pergunta ao `claude` que roda a sessão, então um modelo novo aparece com o tier da sua linha, sem atualizar o Downshift.
+- **Sessão com modelo mais novo, lista renovada (`#552`)**: quando a sessão roda um modelo mais novo que a lista detectada, ela é renovada naquele spawn, e não só após 24 h.
+- **O piso de tier passa a valer no Claude Code (`#552`)**: com a lista detectada, um `min_tier` declarado pode subir o spawn, no máximo até o Opus. `only.claude-code` em `session-models.json` continua filtrando a lista.
+
+- **Assistente de setup respeita o harness passado na CLI (`#550`)**: `downshift setup antigravity` filtra o assistente apenas para o(s) harness(es) pedido(s), pula o passo 1 (`step 1/5`) e esconde componentes exclusivos do Claude Code (`plugin`, `mods`, `session-policy`, `you-should-know`) quando `claude-code` não está selecionado.
+- **Rejeição explícita de argumentos posicionais inesperados na CLI (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome` e `panel` agora saem com código `2` e dicas claras no stderr em vez de ignorar argumentos ou falhar silenciosamente.
+- **Texto de uso do `retrieve` (`#550`)**: atualizado de `[--context N]` para `[-C|--context N]` para refletir as flags aceitas.
+
+- **`AgentTypeHints` no Antigravity (só em dúvida)**: roteia spawns incertos de `research` / `downshift-economy` para `flash_lite`, preservando `downshift-strong`, modelos explícitos e prompts `COMPLEX`.
+- **Aviso de 200 mil tokens via `PreInvocation` no Antigravity**: emite o payload estrito `injectSteps[].systemMessage.systemMessage` uma vez por faixa de 200 mil tokens por sessão, conectado ao `downshift setup` e ao `downshift doctor`.
+- **`downshift panel --harness antigravity`**: lê `~/.gemini/antigravity/brain` (`DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR`) para exibir a conversa raiz, árvore de subagentes, modelos, status e `PeakContext` verificado com proteção contra symlink e traversal.
+- **Isolamento de sessão no `downshift capsule` (`#547`)**: resolve a sessão pela variável de ambiente do harness antes de cair na sessão mais recente da máquina.
 
 - **Pico de contexto verificado no pane do Claude Code**: `downshift session --panel` exporta `peak_context_tokens` (medido do transcript) e `context_peak_threshold`, e o pane `downshift-agents` exibe `ctx 212.4k` (`!` acima do limite) no terminal, desktop e Details sem depender de estimativas do mod.
-- **Paridade de contexto no Antigravity**: `antigravity.Event.ContextTokens()` lê tokens de `PLANNER_RESPONSE` da cauda limitada de `transcript.jsonl` para registrar faixas de 200 mil tokens, e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
+- **Tamanho do contexto no Antigravity e `context-budget`**: o Downshift lê o tamanho do contexto do orquestrador em `transcript.jsonl` (o aviso sobre ele chega ao Antigravity a partir da v0.41.0), e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
 - **Recomendações da stack complementar, checagem de proxy e economia do Headroom (`#546`)**: `setup` recomenda Headroom e indexador de código (somente texto), `doctor` verifica o proxy local do Headroom e indexadores no PATH, e `context status` mostra a economia própria do Headroom separada.
 
-- **Pico de contexto por agente**: subagentes informam o pico de contexto, o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável) e o `downshift panel` mostra o pico de cada agente.
+- **Pico de contexto por agente**: os subagentes do Claude Code informam o pico de contexto, e o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável): no próximo spawn ou, no Antigravity, antes da próxima chamada ao modelo. O pico aparece no painel de agentes do Claude Code e no `downshift panel` para Codex e Antigravity.
 - **Playbook `review-loop`**: implementador, portão executável, revisor em contexto limpo, no máximo 3 rodadas, nunca faz merge.
 - **`context-budget`, cápsula pós-compactação e `eval` (experimentais)**: contexto fixo de cada harness contra um orçamento, saídas do CCR devolvidas ao modelo depois de uma compactação do Claude Code e avaliação determinística de agentes sem LLM como juiz.
 
@@ -174,7 +200,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.40.0](../releases/v0.40.0.md)
+[Notas da v0.41.6](../releases/v0.41.6.md)
 
 <details>
 <summary>Versões anteriores</summary>
@@ -251,7 +277,7 @@ Mesmo quando o fluxo já separa planejamento de execução ou usa subagentes, as
 
 ### Pilha completa
 
-O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" sem varrer arquivos, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
+O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" pelo grafo, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
 
 [Quando usar o Downshift](../guides/when-to-use.md) · [Arquitetura](../design/architecture.md)
 

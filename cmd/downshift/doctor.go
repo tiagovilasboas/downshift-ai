@@ -224,7 +224,6 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkLedgerWrites(rep)
 	checkMCPServerVersions(rep, env)
 	checkTokenCalibration(rep, env)
-	checkSecurityAuditSkill(rep, env)
 	checkGateways(rep, env)
 	checkWorkers(rep, env)
 	checkCircuits(rep, events)
@@ -280,6 +279,7 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 		rep.wired++
 		checkHarness(rep, env, nc, wiring, pathBin, events)
 	}
+	checkSecurityAuditSkill(rep, env)
 	checkAnyHooks(rep, env)
 	if env.Cat != nil {
 		unknown := env.Cat.EffortUnknownModels()

@@ -28,32 +28,64 @@ type contextPeakEntry struct {
 	UpdatedAt int64 `json:"updated_at,omitempty"`
 }
 
+// contextPeakNoteFor computes the orchestrator context-peak note for ev when
+// contextpeak.NudgeOn() is true, tokens exceed the threshold, and the band
+// (tokens / threshold) has not yet been recorded for harness/sessionHash. A call
+// made inside a subagent whose hook is handed the main session's transcript says
+// nothing about its caller: it neither gets the note nor uses up the band.
+// Fail-open: returns "" on any miss.
+func contextPeakNoteFor[E any](harness, sessionHash string, ev E) string {
+	sized, ok := any(ev).(interface{ ContextTokens() (int64, bool) })
+	if !ok || sessionHash == "" || !contextpeak.NudgeOn() {
+		return ""
+	}
+	caps, _ := core.CapsFor(harness)
+	if nested, ok := any(ev).(interface{ SpawnedFromSubagent() bool }); ok && !caps.TranscriptNamesSpawner(nested.SpawnedFromSubagent()) {
+		return ""
+	}
+	n, ok := sized.ContextTokens()
+	if !ok || !contextpeak.Over(n) {
+		return ""
+	}
+	if !contextPeakBandIsNew(harness+"/"+sessionHash, n/contextpeak.Threshold()) {
+		return ""
+	}
+	return contextpeak.OrchestratorNote(n)
+}
+
+// noteOrNone runs note for a hook event outside runHookAdapter, which recovers
+// on its own: a panic there must give no note, never a failed model call.
+func noteOrNone(note func() string) (text string) {
+	defer func() {
+		if recover() != nil {
+			text = ""
+		}
+	}()
+	return note()
+}
+
 // withContextPeakNote adds the orchestrator context note to a spawn answer. The
 // adapter only exposes the context size (optional ContextTokens method) and the
 // wire form of a note (optional WithNote method on its answer); the policy is
 // here. The note is due once per session for each threshold step the context
-// reaches (band = tokens / threshold). It is computed, and the step recorded,
-// on every harness that reports the size; it reaches the model only where the
-// harness can return a note (CanReturnNote). Fail-open: any miss returns out.
-func withContextPeakNote[E any](harness, sessionHash string, ev E, out any) any {
-	sized, ok := any(ev).(interface{ ContextTokens() (int64, bool) })
-	if !ok || sessionHash == "" || !contextpeak.NudgeOn() {
-		return out
-	}
-	n, ok := sized.ContextTokens()
-	if !ok || !contextpeak.Over(n) {
-		return out
-	}
-	if !contextPeakBandIsNew(harness+"/"+sessionHash, n/contextpeak.Threshold()) {
-		return out
-	}
-	note := contextpeak.OrchestratorNote(n)
+// reaches (band = tokens / threshold). A harness that carries it on another
+// event (ContextNoteEvent) is left alone here: recording the step at the spawn
+// would silence that event. Where no answer can carry the note, unseen is true
+// and the spawn's decision event says so. Fail-open: any miss returns out.
+func withContextPeakNote[E any](harness, sessionHash string, ev E, out any) (answer any, unseen bool) {
 	caps, _ := core.CapsFor(harness)
+	if caps.ContextNoteEvent != "" {
+		return out, false
+	}
+	note := contextPeakNoteFor(harness, sessionHash, ev)
+	if note == "" {
+		return out, false
+	}
 	noted, ok := out.(interface{ WithNote(string) any })
 	if !caps.CanReturnNote || !ok {
-		return out
+		return out, true
 	}
-	return noted.WithNote(note)
+	return noted.WithNote(note), false
 }
 
 // contextPeakBandIsNew records band for key and reports whether it is above
@@ -64,6 +96,10 @@ func contextPeakBandIsNew(key string, band int64) bool {
 		return false
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return false
+	}
+	// Reading a FIFO or device would hang the hook.
+	if st, err := os.Stat(p); err == nil && !st.Mode().IsRegular() {
 		return false
 	}
 	unlock, locked := lockContextPeakState(p)

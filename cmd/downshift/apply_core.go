@@ -50,23 +50,42 @@ func gatherInput(req core.Request, cat decide.Catalog, dir string, now time.Time
 	// The same classifier the eval gate measures (regex plus the semantic
 	// boost, which only raises), so the routed class is the gated one.
 	cls := core.ClassifyWithSemantic(req.Prompt)
+	risk := core.RiskCategories(req.Prompt)
+	unsure := !cls.Decisive() && cls.Complexity != core.Complex && len(risk) == 0
 	return decide.Input{
 		Request:  contractRequest(req, h),
 		Policy:   pol,
 		Readings: quotaReadings(req.Harness, pol),
 		Now:      now,
-		Risk:     core.RiskCategories(req.Prompt),
+		Risk:     risk,
 		Catalog:  cat,
 		Floor:    floor,
 		Class:    cls.Complexity.String(),
 		Decisive: cls.Decisive(),
 		// The agent's declared tier (agents/*.md) is data; decide applies it only
 		// when the call named no model.
-		AgentDefaultTier: agenttier.Of(req.AgentType, squadPrefix(req.Harness)),
+		AgentDefaultTier: defaultTierFor(req.Harness, req.AgentType, unsure),
 		AgentName:        agenttier.NameOf(req.AgentType, squadPrefix(req.Harness)),
 		// Hooks only: no session outside a hook invocation, so no read.
 		RecentFailure: recentFailedDownshift(hookctx.SessionID(), now),
 	}, true
+}
+
+// defaultTierFor returns the declared default tier of a squad agent (agents/*.md)
+// or, when the prompt is unsure (not decisive, not COMPLEX, and no risk signal),
+// the harness's AgentTypeHints tier for agentType.
+func defaultTierFor(harness, agentType string, unsure bool) contract.Tier {
+	caps, _ := core.CapsFor(harness)
+	if t := agenttier.Of(agentType, caps.SquadAgentPrefix); t.Valid() {
+		return t
+	}
+	if !unsure {
+		return contract.TierUnknown
+	}
+	if hint, ok := caps.AgentTypeHints[agentType]; ok {
+		return contract.TierOf(hint)
+	}
+	return contract.TierUnknown
 }
 
 // squadPrefix is the harness's declared prefix of squad agent types.

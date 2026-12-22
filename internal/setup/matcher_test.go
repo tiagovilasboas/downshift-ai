@@ -48,8 +48,20 @@ func TestSetupCompletesStaleHookBlock(t *testing.T) {
 				}
 			}
 			doc := parseDoc(t, e.read(".gemini/config/hooks.json"))
-			if len(doc) != 1 {
-				t.Fatalf("an entry landed outside the group: %v", doc)
+			wantGroups := 1
+			if tc.group != "downshift-model-router" {
+				wantGroups = 2
+			}
+			if len(doc) != wantGroups {
+				t.Fatalf("unexpected top-level keys (want %d groups): %v", wantGroups, doc)
+			}
+			preInv := doc["downshift-model-router"].(map[string]any)["PreInvocation"].([]any)
+			if len(preInv) != 1 {
+				t.Fatalf("PreInvocation = %v, want 1 entry", preInv)
+			}
+			piEntry := preInv[0].(map[string]any)
+			if piEntry["type"] != "command" || piEntry["command"] != testBin+" antigravity" || piEntry["matcher"] != nil || piEntry["hooks"] != nil {
+				t.Fatalf("PreInvocation entry = %v, want flat command handler", piEntry)
 			}
 			var got []string
 			for _, item := range doc[tc.group].(map[string]any)["PreToolUse"].([]any) {

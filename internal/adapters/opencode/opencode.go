@@ -76,9 +76,10 @@ func Handle(req Request, r ...core.Resolver) (Response, string, core.Decision) {
 	currentModel := sessionModelID(req, session)
 	res = core.ResolveSessionModels(harnessID, session, res)
 	decision := core.Route(req.TaskText, harnessID, currentModel, res)
-	// The requested id is what the payload carried; provenance telemetry
-	// compares it against the catalog allowlist instead of trusting it.
-	decision.Baseline.RequestedID = req.Model.ID
+	// The requested id is what the payload carried, with its provider when the
+	// session list names it so: the plan must know whose model it is. Provenance
+	// telemetry compares it against the catalog allowlist instead of trusting it.
+	decision.Baseline.RequestedID = currentModel
 
 	plan := decision.PlanSession(core.OpenCodeCaps, res, session, currentModel)
 	// A plan the guardrails or the credit gate held is answered "held": the

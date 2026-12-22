@@ -23,3 +23,8 @@ var LoadNativeQuotaHook func(harness string) (*quotamodel.Snapshot, bool)
 // native layer. Presence is authoritative: the bool is true even when the
 // returned list is unknown.
 var LoadNativeSessionHook func(harness string, now time.Time) (SessionList, bool)
+
+// ClientBinHook returns the binary of the harness build this process runs
+// under, or "". core registers it because the variable's name comes from
+// harness capabilities.
+var ClientBinHook func(harness string) string

@@ -52,6 +52,14 @@ func LockFile(path string, timeout time.Duration) (*FileLock, error) {
 	}
 }
 
+// LockChildEnds serializes the hooks that record how a child ended: each one
+// reads the log to see whether the child is already there and then appends. It
+// is not the append's own lock, and its file does not start with the log's name
+// because rotation takes such files for backups.
+func LockChildEnds(timeout time.Duration) (*FileLock, error) {
+	return LockFile(filepath.Join(filepath.Dir(defaultEventPath()), "child-ends"), timeout)
+}
+
 // Unlock releases the lock.
 func (l *FileLock) Unlock() error {
 	if l == nil || l.lockfd == nil {

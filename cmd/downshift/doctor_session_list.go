@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/discovery"
@@ -55,7 +56,8 @@ func inheritedNote(harness string) string {
 	if err != nil {
 		return ""
 	}
-	n := len(discovery.Read(path).Harnesses[harness].Inherited)
+	e, _ := discovery.ReadEntry(path, harness, time.Now())
+	n := len(e.Inherited)
 	if n == 0 {
 		return ""
 	}

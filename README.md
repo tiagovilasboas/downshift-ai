@@ -74,13 +74,39 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.40.0
+## New in v0.41.6
+
+- **Subagent usage counted once (`#561`)**: when two hooks report the end of the same subagent at the same moment, its tokens are no longer recorded twice.
+
+- **Antigravity gets only names it accepts (`#559`)**: a Claude model id is never written into a subagent, which Antigravity would reject.
+- **One model list per Claude Code build (`#559`)**: the desktop app and the terminal no longer replace each other's detected models.
+- **`downshift eval` no longer touches your repository (`#554`)**: each run gets its own throwaway repository; before, an agent's `git config`, branches and commits could reach yours.
+- **The right session (`#554`)**: when the environment names two sessions, `capsule`, `session`, `panel` and `watch` ask for `--session` instead of picking one.
+- **Context size (`#554`)**: the 200k note is no longer lost on Antigravity, and the size resets after a compaction on Claude Code and Codex.
+
+- **Models found when the CLI is not on PATH (`#556`)**: detection also looks inside the OpenCode desktop app and in the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
+- **Claude and GPT through GitHub Copilot in OpenCode**: these models now have a tier, newer versions included. Fable and Astra stay manual choices.
+- **A spawn stays on its own provider**: a tier choice never moves it to another provider's account.
+- **Cleaner `downshift doctor` sections (`#555`)**: groups all global checks at the top, renders each harness heading only once, and skips orphan `security skill` sections for inactive or not-detected harnesses.
+
+- **Claude Code models are detected without an API key (`#552`)**: discovery asks the `claude` binary running the session, so a new release shows up with the tier of its line, without a Downshift update.
+- **Newer session model, fresh list (`#552`)**: when a session runs a model newer than the detected list, the list is refreshed at that spawn instead of after 24 h.
+- **Your tier floor now works on Claude Code (`#552`)**: with a detected list, a declared `min_tier` can lift a spawn, up to Opus. `only.claude-code` in `session-models.json` still filters the list.
+
+- **Setup wizard honors CLI harness parameter (`#550`)**: `downshift setup antigravity` filters the wizard to only the requested harness(es), skips step 1 (`step 1/5`), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected.
+- **Explicit rejection of unexpected CLI positional arguments (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now exit `2` with actionable stderr hints instead of ignoring positional args or failing silently.
+- **`retrieve` usage text (`#550`)**: updated from `[--context N]` to `[-C|--context N]` to match accepted flags.
+
+- **Antigravity `AgentTypeHints` (doubt-filling)**: routes unsure `research` / `downshift-economy` spawns to `flash_lite` and keeps `downshift-strong`, explicit models, and `COMPLEX` prompts untouched.
+- **Antigravity `PreInvocation` 200k orchestrator note**: emits the strict `injectSteps[].systemMessage.systemMessage` payload once per 200k band per session, wired into `downshift setup` and `downshift doctor`.
+- **`downshift panel --harness antigravity`**: reads `~/.gemini/antigravity/brain` (`DOWNSHIFT_ANTIGRAVITY_BRAIN_DIR`) to display the root session, subagent tree, models, status, and verified `PeakContext` with symlink/traversal guards.
+- **`downshift capsule` session isolation (`#547`)**: resolves the session from the harness environment variable before falling back to the newest stored session on the machine.
 
 - **Verified context peak in the Claude Code pane**: `downshift session --panel` exports each spawn's transcript-measured `peak_context_tokens` and `context_peak_threshold`, and the `downshift-agents` pane displays `ctx 212.4k` (`!` over threshold) in terminal, desktop, and Details views without relying on mod turn estimates.
-- **Antigravity context-peak & `context-budget` parity**: `antigravity.Event.ContextTokens()` reads `PLANNER_RESPONSE` tokens from the bounded tail of `transcript.jsonl` to record 200k band steps, and `context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
+- **Antigravity context size & `context-budget`**: Downshift reads the orchestrator's context size from `transcript.jsonl` (the note about it reaches Antigravity from v0.41.0 on), and `context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
 - **Companion stack recommendations, proxy check, and Headroom savings (`#546`)**: `setup` recommends Headroom and a code-graph indexer (text only), `doctor` probes the local Headroom proxy and lists indexers on PATH, and `context status` reports Headroom's own token savings separately.
 
-- **Context peak per agent**: subagents report their peak context, the orchestrator gets a note when its own context passes 200k (adjustable), and `downshift panel` shows each agent's peak.
+- **Context peak per agent**: Claude Code subagents report their peak context, and the orchestrator gets a note when its own context passes 200k (adjustable): at the next spawn, or before the next model call on Antigravity. The peak shows in the agents pane on Claude Code and in `downshift panel` on Codex and Antigravity.
 - **`review-loop` playbook**: implementer, executable gate, fresh-context reviewer, at most 3 rounds, never merges.
 - **Experimental `context-budget`, compaction capsule and `eval`**: fixed context per harness against a budget, CCR outputs handed back after a Claude Code compaction, and deterministic agent evals with no LLM judge.
 
@@ -174,7 +200,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.40.0 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.40.0.md)
+[v0.41.6 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.6.md)
 
 <details>
 <summary>Earlier releases</summary>
@@ -251,7 +277,7 @@ Even when teams already separate planning from execution or delegate work to sub
 
 ### Full stack
 
-Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" without file scans, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
+Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" from the graph, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
 
 [See when to use Downshift](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/when-to-use.md) · [Explore the architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md)
 

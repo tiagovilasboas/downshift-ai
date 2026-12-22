@@ -76,6 +76,14 @@ func splitOwnHooks(list []any, h Hook, cmd string, nested bool) (kept []any, mov
 		}
 		matcher, _ := entry.Value("matcher").(string)
 		if runsHook(HookCommand(entry), h, cmd) {
+			if h.Flat {
+				if !nested {
+					kept = append(kept, item)
+					continue
+				}
+				moved = append(moved, flatCommandEntry(entry))
+				continue
+			}
 			moved = append(moved, wellFormed(matcher, entry))
 			continue
 		}
@@ -99,8 +107,8 @@ func splitOwnHooks(list []any, h Hook, cmd string, nested bool) (kept []any, mov
 	return kept, moved
 }
 
-// wellFormed wraps one hook, keeping its other fields (a timeout, say).
-func wellFormed(matcher string, hook *configfile.Object) *configfile.Object {
+// flatCommandEntry wraps one flat command handler, keeping its extra fields.
+func flatCommandEntry(hook *configfile.Object) *configfile.Object {
 	hk := configfile.NewObject()
 	hk.Set("type", "command")
 	for _, k := range hook.Keys() {
@@ -108,6 +116,12 @@ func wellFormed(matcher string, hook *configfile.Object) *configfile.Object {
 			hk.Set(k, hook.Value(k))
 		}
 	}
+	return hk
+}
+
+// wellFormed wraps one hook, keeping its other fields (a timeout, say).
+func wellFormed(matcher string, hook *configfile.Object) *configfile.Object {
+	hk := flatCommandEntry(hook)
 	g := configfile.NewObject()
 	if matcher != "" {
 		g.Set("matcher", matcher)
@@ -129,6 +143,9 @@ func namedHookTakes(holder *configfile.Object, h Hook, cmd, matcher string) bool
 			entry, ok := configfile.AsObject(item)
 			if !ok {
 				continue
+			}
+			if h.Flat && runsHook(HookCommand(entry), h, cmd) {
+				return true
 			}
 			have, _ := entry.Value("matcher").(string)
 			inner, _ := entry.Value("hooks").([]any)

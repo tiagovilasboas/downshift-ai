@@ -21,6 +21,9 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 		return fallback
 	}
 	r := &sessionResolver{harness: harness, session: session, fallback: fallback, models: map[string]Model{}, efforts: map[string][]string{}, rejected: map[string]bool{}}
+	// A harness that takes only its own names in a spawn never gets a full id:
+	// the family's name stays, and with none the write is held.
+	strict := takesOnlyNativeNames(harness)
 	counts := map[string]int{}
 	for _, descriptor := range session.Metadata {
 		counts[descriptor.ID]++
@@ -41,7 +44,7 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 		m, known := Model{}, false
 		if fallback != nil {
 			m, known = fallback.LookupByID(harness, descriptor.ID)
-			if known && m.ID != descriptor.ID {
+			if known && m.ID != descriptor.ID && !strict {
 				// Family matching can supply a capability fallback, but the
 				// session did not report that older generation's alias.
 				m.Native = descriptor.ID
@@ -52,7 +55,9 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 		}
 		if known {
 			m.ID, m.Harness = descriptor.ID, harness
-			if m.Native == "" {
+			if descriptor.Native != "" {
+				m.Native = descriptor.Native
+			} else if m.Native == "" && !strict {
 				m.Native = descriptor.ID
 			}
 			r.models[m.ID] = m
@@ -90,10 +95,19 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 			} else if index == len(ids)-1 {
 				tier = TierFrontier
 			}
-			r.models[id] = Model{ID: id, Native: id, Harness: harness, Tier: tier}
+			m := Model{ID: id, Native: id, Harness: harness, Tier: tier}
+			if strict {
+				m.Native = "" // an unknown id is not one of the harness's names
+			}
+			r.models[id] = m
 		}
 	}
 	return r
+}
+
+func takesOnlyNativeNames(harness string) bool {
+	caps, _ := CapsFor(harness)
+	return caps.StrictModelName
 }
 
 // RouteForSession resolves model capabilities before classification and guards.
@@ -115,7 +129,9 @@ func (r *sessionResolver) LookupByID(harness, id string) (Model, bool) {
 		if known && harness == r.harness && r.session.Contains(id) && model.ID != id {
 			exact, isExactResolver := r.fallback.(ExactIDResolver)
 			if !isExactResolver || !exact.IsExactID(harness, id) {
-				model.ID, model.Native = id, id
+				if model.ID = id; !takesOnlyNativeNames(harness) {
+					model.Native = id
+				}
 			}
 		}
 		return model, known

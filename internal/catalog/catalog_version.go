@@ -75,7 +75,7 @@ func (c *Catalog) lookupVersionEntry(harness, modelID string) (versionEntry, str
 }
 
 func (c *Catalog) matchVersionEntry(harness, id string) (versionEntry, bool) {
-	base, version := splitVersion(strings.ToLower(id))
+	base, version := splitVersion(strings.ToLower(normaliseModelID(id)))
 	if version == nil {
 		return versionEntry{}, false
 	}

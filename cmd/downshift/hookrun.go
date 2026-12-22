@@ -44,7 +44,8 @@ func runHookAdapter[E any](
 	// Registered first so it runs last: after the response is written and
 	// after the panic recovery below. Fail-open, never waits.
 	// Same rule for every harness: a stale model list starts a detached refresh.
-	defer maybeRefreshDiscovery(harness)
+	sessionModel := ""
+	defer func() { maybeRefreshDiscovery(harness, sessionModel) }()
 	defer maybeRefreshQuota(harness)
 	// Every write to the harness goes through the tap, so the text that
 	// reaches the model can be measured once the answer is out (hook_wire_tap.go).
@@ -178,7 +179,7 @@ func runHookAdapter[E any](
 		responded = true
 	} else {
 		if decision.Harness != "" { // a spawn: the large-context note (context_peak_note.go)
-			out = withContextPeakNote(harness, sessionHash, ev, out)
+			out, fate.contextPeak = withContextPeakNote(harness, sessionHash, ev, out)
 		}
 		code, err := wire.emit(out, correlationID)
 		if err != nil {
@@ -205,6 +206,7 @@ func runHookAdapter[E any](
 		fmt.Fprintf(wireStderr(), "downshift: honor=unobserved quota=%s usage=unobserved\n", readout.ProjectQuota(decision.Session.QuotaStatus, decision.Session.CreditHeld))
 		event := fromcore.FromDecision(decision, correlationID, telemetryVersion())
 		fate.recordOutcome(&event)
+		fate.contextPeak = false // a batch records the crossing once
 		// Provenance is stricter than routing: never replace an absent or
 		// unrecognised requested model with the policy recommendation in the
 		// evidence record. A catalog lookup is the local allowlist.
@@ -246,7 +248,7 @@ func runHookAdapter[E any](
 		if requested, ok := any(ev).(interface{ RequestedReasoningEffort() string }); ok {
 			event.RequestedEffort = telemetry.EffortOrUnknown(requested.RequestedReasoningEffort())
 		}
-		stampParentModel(&event, ev)
+		sessionModel = stampParentModel(&event, ev)
 		telemetry.MarkUnchanged(&event)
 		telemetry.Record(event)
 		// One visible line and one live record per spawn, for every harness:

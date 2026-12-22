@@ -12,34 +12,33 @@ import (
 )
 
 // maxImportDepth is how many "@path" hops are followed from a loaded file.
-const maxImportDepth = 5
+const maxImportDepth = 4
 
 // importRe matches an "@path" token at the start of a line or after a space
-// or an opening bracket; the path is relative, "./", "../" or "~/".
-var importRe = lazyre.New(`(?:^|[\s(\[])@((?:~/|\.{1,2}/)?[A-Za-z0-9_][A-Za-z0-9_./\-]*)`)
+// or an opening bracket; the path is relative, "~/" or absolute, and a target
+// that is no file counts nothing.
+var importRe = lazyre.New(`(?:^|[\s(\[])@((?:~/|/|[A-Za-z]:/)?[A-Za-z0-9_.][A-Za-z0-9_./~\-]*)`)
 
 // instructions counts the home instruction files, then the project ones from
-// the repository root down to the project, following imports when the harness
-// does.
+// the highest directory down to the project, following imports when the
+// harness does.
 func (s *scanner) instructions(files core.ContextFiles, project string) {
 	for _, alts := range files.HomeInstructions {
-		s.firstExisting(alts, s.home, files.FollowsImports)
+		s.firstExisting(alts, s.homePath, files.FollowsImports)
 	}
-	chain := projectChain(project)
+	chain := projectChain(project, files.InstructionsUp)
 	for i := len(chain) - 1; i >= 0; i-- {
+		below := func(rel string) string { return filepath.Join(chain[i], filepath.FromSlash(rel)) }
 		for _, alts := range files.ProjectInstructions {
-			s.firstExisting(alts, chain[i], files.FollowsImports)
+			s.firstExisting(alts, below, files.FollowsImports)
 		}
 	}
 }
 
-// firstExisting counts the first of alts that exists below base.
-func (s *scanner) firstExisting(alts []string, base string, follow bool) {
-	if base == "" {
-		return
-	}
+// firstExisting counts the first of alts that exists; at places an entry.
+func (s *scanner) firstExisting(alts []string, at func(rel string) string, follow bool) {
 	for _, rel := range alts {
-		path := filepath.Join(base, filepath.FromSlash(rel))
+		path := at(rel)
 		if _, _, ok := read(path); ok {
 			s.instruction(path, follow, 0)
 			return
@@ -63,7 +62,7 @@ func (s *scanner) instruction(path string, follow bool, depth int) {
 }
 
 // importPath resolves an import target against the importing file's directory,
-// or home for "~/".
+// or home for "~/"; an absolute one stays.
 func (s *scanner) importPath(from, target string) string {
 	if rest, ok := strings.CutPrefix(target, "~/"); ok {
 		if s.home == "" {
@@ -71,7 +70,11 @@ func (s *scanner) importPath(from, target string) string {
 		}
 		return filepath.Join(s.home, filepath.FromSlash(rest))
 	}
-	return filepath.Join(filepath.Dir(from), filepath.FromSlash(target))
+	path := filepath.FromSlash(target)
+	if strings.HasPrefix(target, "/") || filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(filepath.Dir(from), path)
 }
 
 // importTargets lists the "@path" tokens of doc outside fenced code blocks and

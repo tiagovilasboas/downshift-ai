@@ -752,6 +752,94 @@
       "routing": "explicit_only",
       "effort_scale": "reasoning_effort",
       "effort_map": { "low": "low", "medium": "medium", "high": "high" }
+    },
+
+    { "_section": "opencode — Claude and GPT, as listed through GitHub Copilot on 2026-12-21. Tiers are those of the same lines on the other harnesses; no price is recorded" },
+    {
+      "id": "claude-haiku-5-5",
+      "family": "claude-haiku",
+      "provider": "anthropic",
+      "harness": "opencode",
+      "tier": "small"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "family": "claude-sonnet",
+      "provider": "anthropic",
+      "harness": "opencode",
+      "tier": "mid"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "family": "claude-opus",
+      "provider": "anthropic",
+      "harness": "opencode",
+      "tier": "frontier"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "family": "claude-fable",
+      "provider": "anthropic",
+      "harness": "opencode",
+      "tier": "frontier",
+      "routing": "explicit_only"
+    },
+    {
+      "id": "gpt-6-luna",
+      "family": "gpt-6-luna",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "small"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "family": "gpt-5.6-luna",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "small"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "family": "gpt-6.1-terra",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "mid"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "family": "gpt-6.2-sol",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "frontier"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "family": "gpt-6.1-sol",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "frontier"
+    },
+    {
+      "id": "gpt-6-sol",
+      "family": "gpt-6-sol",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "frontier"
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "family": "gpt-5.6-sol",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "frontier"
+    },
+    {
+      "id": "gpt-6-astra",
+      "family": "gpt-6-astra",
+      "provider": "openai",
+      "harness": "opencode",
+      "tier": "frontier",
+      "routing": "explicit_only"
     }
   ]
 }

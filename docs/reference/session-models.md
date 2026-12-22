@@ -265,6 +265,19 @@ The tier still comes from a catalog row. An `explicit_only`, shadow or untiered 
 
 Within a line, only the newest version is routed; the older ones are listed as superseded. `models discover` and `models available` name each inherited model and the row it took the tier from, and the doctor `session list` row counts them.
 
+### When the list is refreshed
+
+After a hook answers, one background `models discover` runs for that harness when its entry is missing, expired, only a
+hint from the MCP server, or older than the session: a spawn whose parent model is newer than every listed version of
+its line proves a list more than one hour old outdated (every harness whose payload or transcript names the parent model).
+
+Claude Code is asked directly (`claude` with the SDK `initialize` request: no API key, no prompt, no settings or hooks).
+The answer depends on the build and on how it was started, so the binary running the session is used, then `claude` on
+PATH. On Windows, or with an npm install, a hook cannot resolve the running binary and uses PATH. The entry keeps the
+name a spawn takes (`native_name`, for example `opus`) next to the id it resolves to. A `claude` on PATH that sits
+under the working or a temporary directory is not run. The desktop app and the terminal
+share one entry.
+
 ## Reported by the MCP server
 
 The orchestrator may report the model ids it can see through the MCP `providers` tool. Downshift stores them in `discovered.json` as an entry with `"source": "mcp"`, ranked by the catalog like any other entry (the catalog never adds an id). This data is a hint for `providers` only. Routing never reads it (the hook ignores `mcp` entries), it ranks below `session-models.json`, and it never overrides a real detection:
