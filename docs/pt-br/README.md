@@ -74,7 +74,10 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.42.2
+## Novo na v0.42.3
+
+- **A aba do Codex mostra só a própria conversa (`#576`)**: ela lista os agentes de uma conversa retomada semanas depois e avisa quando os números são antigos, em vez de continuar `AO VIVO`.
+- **O `downshift doctor --verify` comprova o hook (`#576`)**: um comando compactado à mão não vale mais como prova do hook de shell, nos harnesses que têm um.
 
 - **Menos espaço entre os agentes na aba do Codex (`#574`)**: cabem mais agentes no painel sem rolar.
 
@@ -213,7 +216,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.42.2](../releases/v0.42.2.md)
+[Notas da v0.42.3](../releases/v0.42.3.md)
 
 <details>
 <summary>Versões anteriores</summary>
