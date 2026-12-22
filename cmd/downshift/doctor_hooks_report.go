@@ -129,7 +129,7 @@ func reportWiring(add func(id, status, detail, fix string), h string, w doctorWi
 // checkEvidence runs the checks that show the wired hooks work: the hook
 // binary, the session list, a held quota snapshot, and the last event,
 // completion and honored rewrites from the shared event log.
-func checkEvidence(add func(id, status, detail, fix string), env doctorEnv, nc core.NamedCaps, file string, found []wiredHook, pathBin string, events []telemetry.Event, activate string) {
+func checkEvidence(add func(id, status, detail, fix string), env doctorEnv, nc core.NamedCaps, file string, found []wiredHook, pathBin string, events doctorEvents, activate string) {
 	h := nc.Harness
 	checkHookBinary(add, env, file, found, pathBin)
 	checkSessionList(add, env, nc)
@@ -137,18 +137,24 @@ func checkEvidence(add func(id, status, detail, fix string), env doctorEnv, nc c
 	checkQuotaHold(add, env, h)
 	checkQuotaSource(add, env, h)
 
-	var mine, fromHooks []telemetry.Event
-	for _, ev := range events {
-		if ev.Harness != h {
-			continue
-		}
-		mine = append(mine, ev)
-		if ev.Source == "hook" {
+	var fromHooks, mine []telemetry.Event
+	nonHook := 0
+	for _, ev := range events.all {
+		switch {
+		case ev.Harness != h:
+		case ev.Source == "hook":
 			fromHooks = append(fromHooks, ev)
+		default:
+			nonHook++
 		}
 	}
-	checkLastEvent(add, env, h, fromHooks, len(mine)-len(fromHooks), activate)
-	checkCompletion(add, h, events)
+	for _, ev := range events.recent {
+		if ev.Harness == h {
+			mine = append(mine, ev)
+		}
+	}
+	checkLastEvent(add, env, h, fromHooks, nonHook, activate)
+	checkCompletion(add, h, events.recent)
 	if nc.Caps.CanRewriteModel && len(mine) > 0 {
 		checkHonored(add, mine)
 	}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
-	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // Per-harness hook checks for `doctor`. Harness facts are data: the expected
@@ -168,7 +167,7 @@ func hookSnippet(w doctorWiring, h doctorHook, command string) string {
 
 // checkHarness is the orchestrator: read the hook file, report how the hooks
 // are wired, then the evidence that they run.
-func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorWiring, pathBin string, events []telemetry.Event) {
+func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorWiring, pathBin string, events doctorEvents) {
 	h := nc.Harness
 	file := filepath.Join(env.Home, w.File)
 	add := func(id, status, detail, fix string) {

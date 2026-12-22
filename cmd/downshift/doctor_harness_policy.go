@@ -71,8 +71,8 @@ func checkHonored(add func(id, status, detail, fix string), mine []telemetry.Eve
 		add("rewrite honored", doctorWarn, fmt.Sprintf("0 of %d rewrites seen honored; the harness may be ignoring them", shifted),
 			"downshift stats --detail  (then see docs/reference/harness-matrix.md)")
 	default:
-		add("rewrite honored", doctorWarn, "no rewrite emitted yet, so none observed",
-			`spawn a subagent task, then run: downshift stats --detail`)
+		// Keeping the model the orchestrator chose is a valid outcome, not a fault.
+		add("rewrite honored", doctorOK, "no rewrite in the recent events, so nothing to observe", "")
 	}
 }
 

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `downshift doctor` finds the last hook event of a harness you use rarely. It read only the end of the event log, so a busy harness pushed the others out and doctor said their hook had never run, or left them out as inactive; it now names the age of the last event.
+- `downshift doctor` no longer warns when Downshift has not changed any model recently (`rewrite honored`): keeping the model that was asked for is not a fault. It still warns when rewrites were made and none was honored.
+
 ## [0.41.6] - 2026-12-21
 
 ### Fixed
