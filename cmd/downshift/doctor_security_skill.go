@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
@@ -18,6 +19,10 @@ const (
 	securityAuditInstall = "npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global"
 )
 
+func isSkippedHarness(rep *doctorReport, name string) bool {
+	return slices.Contains(rep.Inactive, name) || slices.Contains(rep.NotDetected, name)
+}
+
 // checkSecurityAuditSkill reports, for each harness setup knows a skills
 // directory for and whose config directory exists, whether the skill is
 // installed. Both answers are ok: the skill is optional. The directories come
@@ -28,6 +33,9 @@ func checkSecurityAuditSkill(rep *doctorReport, env doctorEnv) {
 	}
 	for _, t := range setup.Targets {
 		if t.SkillsDir == "" || t.ConfigDir == "" {
+			continue
+		}
+		if env.Harness == "" && isSkippedHarness(rep, t.Name) {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(env.Home, filepath.FromSlash(t.ConfigDir))); err != nil {
