@@ -92,10 +92,13 @@ func parseCodexCache(data []byte) ([]Model, error) {
 // call. Failed sources preserve their cache; discovery does not imply
 // included credit.
 //
+// A later source of the same harness wins, so Claude Code itself comes after the
+// API, which lists what the key can call and not what the session offers.
+//
 // KiroFromKiroCrew comes after KiroCLI so KiroCrew is discovered first, then
 // Kiro IDE mirrors it (same AWS/Kiro account, same models).
 func Defaults() []Source {
-	sources := []Source{AnthropicAPI{}, AntigravityCLI{}, CodexCache{}, CursorCLI{}, GrokCLI{}, KiroCLI{}, KiroFromKiroCrew{}, OpenCodeCLI{}}
+	sources := []Source{AnthropicAPI{}, ClaudeCLI{}, AntigravityCLI{}, CodexCache{}, CursorCLI{}, GrokCLI{}, KiroCLI{}, KiroFromKiroCrew{}, OpenCodeCLI{}}
 	if openRouterEnabled() {
 		sources = append(sources, OpenRouterAPI{})
 	}
