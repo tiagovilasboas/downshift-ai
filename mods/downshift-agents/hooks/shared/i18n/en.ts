@@ -47,6 +47,7 @@ export const en = {
   'pane.waiting': '○ waiting',
   'pane.update': 'Update available: {to}',
   'pane.binaryReplaced': 'Downshift {to} is installed; this panel still runs {from}. Close it and open it again.',
+  'pane.binaryReplacedTab': 'Downshift {to} is installed; this tab still runs {from}. Quit the app and open it again.',
   'pane.binaryBroken': 'The installed Downshift does not start; this panel still runs {from}. Install it again with install.sh.',
   'pane.current': 'current',
   'button.refresh': 'Refresh',

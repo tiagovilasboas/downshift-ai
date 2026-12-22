@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Downshift panel opens as a tab inside the Codex desktop app: agents, tasks and tokens saved of the conversation it is open in, refreshed every 3 seconds. It comes with the MCP server `downshift setup` already registers, so there is nothing to configure: open the app again, choose + and … in a conversation's side panel, and pick Downshift. Setup says where it is; pinning it is one step in the app (Customize). The tab adds nothing to the model's context.
+
 ### Fixed
 
 - The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once.
