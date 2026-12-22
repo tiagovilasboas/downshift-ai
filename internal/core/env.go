@@ -44,6 +44,9 @@ import (
 //	                                         DOWNSHIFT_CURSOR_NATIVE_FILE).
 //	                                         Name comes from the capability
 //	                                         table, never a branch.
+//	<HarnessCapabilities.       unset        Binary of the running build
+//	 ClientEnv>                              (Claude Code sets it); keys its
+//	                                         own entry in discovered.json.
 //
 // Only the variables above are read here.
 const (

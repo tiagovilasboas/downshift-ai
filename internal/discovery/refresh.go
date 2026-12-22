@@ -102,7 +102,8 @@ func (r Refresher) hasSource(harness string) bool {
 // stale reports a missing, future-dated, or expired entry. The hook rejects
 // future timestamps, so they must trigger a refresh even when TTL is zero.
 func (r Refresher) stale(harness, sessionModel string) bool {
-	e, ok := Read(r.CachePath).Harnesses[harness]
+	// This build's own entry: another build's list may lack its models.
+	e, ok := Read(r.CachePath).Harnesses[session.ClientKey(harness)]
 	// An MCP hint is not a detection and must not postpone one.
 	if !ok || e.Source == session.SourceMCP {
 		return true
@@ -158,7 +159,12 @@ func (r Refresher) acquire(harness string) (bool, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return false, err
 	}
-	path := filepath.Join(dir, "discovery-"+harness+".refresh")
+	// One marker per build: a round of one must not delay the other's.
+	path := filepath.Join(dir, "discovery-"+session.ClientKey(harness)+".refresh")
+	retry := r.retry()
+	if e, ok := ReadEntry(r.CachePath, harness, r.now()); ok && detectionIsFresh(e, r.now()) {
+		retry = max(retry, outdatedAfter) // the shared list serves meanwhile
+	}
 	for attempt := 0; attempt < 2; attempt++ {
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
@@ -176,7 +182,7 @@ func (r Refresher) acquire(harness string) (bool, error) {
 		if serr != nil {
 			return false, serr
 		}
-		if r.now().Sub(fi.ModTime()) < r.retry() {
+		if r.now().Sub(fi.ModTime()) < retry {
 			return false, nil
 		}
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {

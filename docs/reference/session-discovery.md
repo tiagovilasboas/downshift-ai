@@ -25,7 +25,7 @@ Concurrent refreshes and retries after failure are throttled per harness.
 
 1. Hook payload (`session_models` / `available_models`). A present `included_models` or `unavailable_models` array is this call's credit report. The operator file is not a credit source.
 2. A configured Cursor native export (`DOWNSHIFT_CURSOR_NATIVE_FILE`) with a complete fresh `available_models` list. A present malformed/stale export holds routing rather than falling back. Provider order is not capability order: this source needs resolver tier metadata and preserves the task's capability floor.
-3. Discovered cache (`discovered.json` in the state dir), the list recovered from that harness. It beats a handwritten allowlist.
+3. Discovered cache (`discovered.json` in the state dir), the list recovered from that harness. It beats a handwritten allowlist. On Claude Code each build (desktop app, terminal) has its own entry.
 4. Operator `session-models.json` only when nothing was recovered. `quota` in that file is not read.
 5. Otherwise the session is unknown and the hook does not rewrite.
 
