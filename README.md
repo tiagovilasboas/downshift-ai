@@ -74,7 +74,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.42.2
+## New in v0.42.3
+
+- **The Codex tab shows only its own conversation (`#576`)**: it lists the agents of a conversation resumed weeks later, and says when its figures are old instead of staying `LIVE`.
+- **`downshift doctor --verify` proves the hook (`#576`)**: a command wrapped by hand no longer passes for the shell hook, where the harness has one.
 
 - **Less space between agents in the Codex tab (`#574`)**: more agents fit in the panel without scrolling.
 
@@ -213,7 +216,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.42.2 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.2.md)
+[v0.42.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.3.md)
 
 <details>
 <summary>Earlier releases</summary>
