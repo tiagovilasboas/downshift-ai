@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.4] - 2026-12-22
+
+### Changed
+
+- Trimmed always-loaded steering assets (`compact-steering.md` and `agent-triggers.md`) by 47.8% (`3,497 B` → `1,825 B`) and updated the outdated shell-rewrite hook wording while keeping all required invariants (`#578`).
+
+### Added
+
+- Support for `go -C <dir>` and `go -C=<dir>` in `execwrap`, covering allowlisting and read-only checks for `version`, `doc`, `env`, and `list`, while rejecting malformed, repeated, or unsafe `-C` forms and preserving `go tool`, `-http`, `-w`/`-u`, and write-flag refusals (`#578`).
+- Fail-closed read-only `gh api` GET support using a strict allowlist of safe flags and validation of a single REST endpoint (rejecting unknown flags, `--cache`, `-H`/`--header`, `--hostname`, `--`, non-GET methods, write/field/input/browser flags, GraphQL, full URLs, and double-encoded paths) (`#578`).
+
 ## [0.42.3] - 2026-12-22
 
 ### Fixed
