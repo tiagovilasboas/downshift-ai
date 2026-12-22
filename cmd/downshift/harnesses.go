@@ -53,7 +53,7 @@ var harnessRegistry = map[string]harnessEntry{
 			var ev antigravity.Event
 			if len(raw) <= maxHookPayloadBytes && json.Unmarshal(raw, &ev) == nil && antigravity.IsPreInvocation(ev) {
 				sessionHash := telemetry.HashSessionID(ev.SessionIdentifier())
-				note := contextPeakNoteFor("antigravity", sessionHash, ev)
+				note := noteOrNone(func() string { return contextPeakNoteFor("antigravity", sessionHash, ev) })
 				encoded, err := json.Marshal(antigravity.PreInvocationWithNote(note))
 				if err != nil {
 					fmt.Fprintln(wireStdout(), `{}`)

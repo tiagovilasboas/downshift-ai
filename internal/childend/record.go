@@ -87,6 +87,7 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 		recordStopEnd(ce, agentHash, binaryVersion, prior, now)
 	}
 
+	var peakBefore int64
 	priced := false // a later stop of an agent already priced (Cumulative)
 	// A harness whose usage source is not proven (billableUsage) records the
 	// end and the status but never a cost.
@@ -115,6 +116,9 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 				}
 				if firstUsage == nil {
 					firstUsage = ev
+				}
+				if ev.PeakContextTokens != nil {
+					peakBefore = max(peakBefore, *ev.PeakContextTokens)
 				}
 				recorded = addUsage(recorded, ev.TokenUsageOrZero())
 				recordedAdvisor = telemetry.AddAdvisor(recordedAdvisor, ev.Advisor)
@@ -170,8 +174,8 @@ func Record(ce hookport.ChildEnd, binaryVersion string, r core.Resolver) Result 
 	}
 	telemetry.Record(ev)
 	res.Usage = &ev
-	if ce.IsChild && !priced {
-		res.Line = withPeakNote(telemetry.ChildEndLine(ev), ce)
+	if ce.IsChild {
+		res.Line = endLine(telemetry.ChildEndLine(ev), peakNote(ce, peakBefore), priced)
 	}
 	if target != nil {
 		res.Note, res.Linked = "usage linked to "+target.Verdict+" decision", true

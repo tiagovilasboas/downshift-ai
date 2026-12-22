@@ -29,6 +29,7 @@ var reasonWords = map[string]string{
 	telemetry.ReasonBaselineFromSettings:  "the session model was inferred from the configured model (env or settings), not seen in the transcript",
 	telemetry.ReasonAgentPinsModel:        "the agent definition pins its model, an explicit choice, so the spawn was left unchanged",
 	telemetry.ReasonAboveAgentDefault:     "the call pinned a model above the tier the agent's definition declares; nothing moved, the orchestrator may get a note",
+	telemetry.ReasonContextPeak:           "the orchestrator's own context had just passed a step of the size threshold; nothing moved, and this harness cannot show the note about it: delegate more or compact",
 	telemetry.ReasonAgentDefaultTier:      "the agent's definition declares a default tier and the call named no model, so that tier replaced the inherited model",
 	telemetry.ReasonAgentTypeHint:         "the task text was unsure, so the subagent type (for example Explore or Plan) set the tier",
 	telemetry.ReasonHeldUnmapped:          "a guardrail this version cannot name held the decision",

@@ -27,16 +27,38 @@ type TaskSummary struct {
 }
 
 // Report is the JSON results file: every run plus the per-task summary.
+// Interrupted means a cancel stopped the eval before every planned run ended.
 type Report struct {
-	Runs    []Result      `json:"runs"`
-	Summary []TaskSummary `json:"summary"`
+	Interrupted bool          `json:"interrupted,omitempty"`
+	Runs        []Result      `json:"runs"`
+	Summary     []TaskSummary `json:"summary"`
 }
 
-// Summarize groups results by task, in first-seen order.
+// NewReport builds the report of results out of planned runs.
+func NewReport(results []Result, planned int) Report {
+	return Report{Interrupted: Finished(results) < planned, Runs: results, Summary: Summarize(results)}
+}
+
+// Finished counts the runs that were judged, not cut short by a cancel.
+func Finished(results []Result) int {
+	n := 0
+	for _, r := range results {
+		if !r.Cancelled {
+			n++
+		}
+	}
+	return n
+}
+
+// Summarize groups results by task, in first-seen order. A run cut short by a
+// cancel is neither a pass nor a fail, so it is left out.
 func Summarize(results []Result) []TaskSummary {
 	var order []string
 	byTask := map[string][]Result{}
 	for _, r := range results {
+		if r.Cancelled {
+			continue
+		}
 		if _, ok := byTask[r.TaskID]; !ok {
 			order = append(order, r.TaskID)
 		}

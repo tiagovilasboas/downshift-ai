@@ -48,6 +48,12 @@ func TestNudgeOn(t *testing.T) {
 	}
 }
 
+func TestSubagentNoteRoundsTheFigure(t *testing.T) {
+	if note := SubagentNote(212600); !strings.Contains(note, "~213k") {
+		t.Errorf("note %q lacks ~213k", note)
+	}
+}
+
 func TestNotes(t *testing.T) {
 	sub := SubagentNote(212400)
 	orch := OrchestratorNote(950)

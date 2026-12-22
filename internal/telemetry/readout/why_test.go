@@ -14,7 +14,7 @@ func TestReasonWords_EveryCodeHasWords(t *testing.T) {
 	codes := []string{
 		telemetry.ReasonClassifierConfident, telemetry.ReasonClassifierUnconfident, telemetry.ReasonNoSignal, telemetry.ReasonSemanticBoost, telemetry.ReasonTaskFocus, telemetry.ReasonUnsupportedLanguage,
 		telemetry.ReasonRiskCategory, telemetry.ReasonRiskFloor, telemetry.ReasonNBUpshiftApplied,
-		telemetry.ReasonNBDownshiftApplied, telemetry.ReasonTierFloor, telemetry.ReasonCreditHeld, telemetry.ReasonGuessHeld, telemetry.ReasonPaused, telemetry.ReasonBaselineFromSettings, telemetry.ReasonAgentPinsModel, telemetry.ReasonAgentTypeHint, telemetry.ReasonAgentDefaultTier, telemetry.ReasonAboveAgentDefault, telemetry.ReasonHeldUnmapped,
+		telemetry.ReasonNBDownshiftApplied, telemetry.ReasonTierFloor, telemetry.ReasonCreditHeld, telemetry.ReasonGuessHeld, telemetry.ReasonPaused, telemetry.ReasonBaselineFromSettings, telemetry.ReasonAgentPinsModel, telemetry.ReasonAgentTypeHint, telemetry.ReasonAgentDefaultTier, telemetry.ReasonAboveAgentDefault, telemetry.ReasonContextPeak, telemetry.ReasonHeldUnmapped,
 	}
 	codes = append(codes, telemetry.ReasonHeldUnconfidentDownshift, telemetry.ReasonHeldComplexDownshift, telemetry.ReasonHeldForeignModel, telemetry.ReasonHeldRiskDownshift, telemetry.ReasonHeldUnconfidentUnknownSmall, telemetry.ReasonHeldUnconfidentUnknownFrontier, telemetry.ReasonHeldUnconfidentUpshift, telemetry.ReasonHeldUnconfidentUnknownMid)
 	for _, c := range codes {

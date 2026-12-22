@@ -182,7 +182,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `SessionEnv` | yes | no | yes | no | yes | no | no | Env var holding the current session id. |
 | `ShellEnv` | yes | no | yes | no | no | no | yes | Env var the harness sets in agent shells. |
 | `MCPCaps` | yes | no | yes | no | no | no | no | MCP client name (`MCPClientNames`) and, Claude Code only, session variable (`MCPSessionEnv`) that attribute `added_mcp` rows. |
-| `HookContextCaps` | yes (`additionalContext`; stderr on exit 2) | yes (`agent_message`, documented, unverified live) | yes (`additionalContext`; stderr on block; openai/codex source, 2026-12-12) | no | yes (stderr on exit 2) | no | no | Which parts of a spawn-time hook answer reach the model: stdout JSON keys (`HookModelFields`) and stderr on a block (`HookStderrOnBlock`). The shared runner logs those bytes as added context. A subagent reloading the steering (`SubagentLoadsSteering`) and Downshift's MCP instructions (`SubagentLoadsMCPInstructions`): claude-code only, charged per spawn. Source traces (2026-12-12): a Codex child thread renders AGENTS.md, and an OpenCode child session loads AGENTS.md and each MCP server's instructions; both may already be charged as their own session (an OpenCode spawn names the child session), so neither is charged per spawn, and OpenCode's MCP instructions stay unsized (no MCP session variable known); `ListsSkillDescriptions` (claude-code only: the name and description of every installed skill, agent and command are in context every session, and Downshift's own are charged once per session as `part: listing`); `ReloadsContextOnClear` (claude-code only: SessionStart fires again with source `clear` or `compact` after the context is rebuilt, so the steering, listing and MCP instructions are charged once more; other harnesses compute it as false and stay once per session). See [accounting.md](accounting.md#what-hook-answers-put-in-the-models-context). |
+| `HookContextCaps` | yes (`additionalContext`; stderr on exit 2) | yes (`agent_message`, documented, unverified live) | yes (`additionalContext`; stderr on block; openai/codex source, 2026-12-12) | no | yes (stderr on exit 2) | yes (`ContextNoteEvent`: `PreInvocation`; the spawn answer itself carries nothing) | no | Which parts of a spawn-time hook answer reach the model: stdout JSON keys (`HookModelFields`) and stderr on a block (`HookStderrOnBlock`). The shared runner logs those bytes as added context. A subagent reloading the steering (`SubagentLoadsSteering`) and Downshift's MCP instructions (`SubagentLoadsMCPInstructions`): claude-code only, charged per spawn. Source traces (2026-12-12): a Codex child thread renders AGENTS.md, and an OpenCode child session loads AGENTS.md and each MCP server's instructions; both may already be charged as their own session (an OpenCode spawn names the child session), so neither is charged per spawn, and OpenCode's MCP instructions stay unsized (no MCP session variable known); `ListsSkillDescriptions` (claude-code only: the name and description of every installed skill, agent and command are in context every session, and Downshift's own are charged once per session as `part: listing`); `ReloadsContextOnClear` (claude-code only: SessionStart fires again with source `clear` or `compact` after the context is rebuilt, so the steering, listing and MCP instructions are charged once more; other harnesses compute it as false and stay once per session); `ContextNoteEvent` (antigravity only: the large-context note, see [Large context](#large-context); its bytes are not logged as added context). See [accounting.md](accounting.md#what-hook-answers-put-in-the-models-context). |
 | `AgentEnv` | no | no | no | no | no | no | yes | Env vars whose presence means an agent runs the command. |
 | `ChildEndEvent` | yes | yes | yes | yes | yes | no | yes | A hook event carries the end of a child spawn. |
 | `UsageSource` | yes | no | no | no | no | no | yes | Child token usage is read (payload or transcript). |
@@ -202,7 +202,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `WorkerReadOnlyVerified` | yes | no | no | no | no | no | no | A read-only worker was verified unable to write. |
 | `SessionWideTranscript` | yes (nested spawn, 2026-11-06, Claude Code 2.1.319: transcript_path verified, nested spawn payload unverified) | no | no | no | no | no | no | A hook fired inside a subagent still gets the main session's `transcript_path`, so a nested spawn (a subagent spawning a subagent) cannot read its parent's model from it. With `agent_id` set the baseline is unknown and the spawn is held; no parent model is recorded. Other harnesses: nesting not assessed. See the note below. |
 | `ReplacesToolOutput` | yes (shell, search, read and other: Bash, Grep/Glob, Read >64 KiB, WebFetch and mcp__*) | no | no | no | no | no | no | A hook answer can replace a tool's result after the tool ran, before the model reads it. The shared post-run compaction (`internal/postrun`) runs only where this is declared. See [Replace tool output after the run](#replace-tool-output-after-the-run-2026-11-10). |
-| `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | yes (`codex-jsonl`, token calibration only) | no | no | yes (`antigravity-jsonl`, log dir `.gemini/antigravity/brain`, token calibration only) | no | The session-log reader for token calibration or fixed context. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
+| `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | yes (`codex-jsonl`, token calibration only) | no | no | yes (`antigravity-jsonl`, log dir `.gemini/antigravity/brain`: token calibration; the same transcript gives the orchestrator's context size, see [Large context](#large-context)) | no | The session-log reader for token calibration or fixed context. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
 | `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the doctor row `unused-tools` and `downshift tools deny-unused`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyLocalFile` | yes (`.claude/settings.local.json`, below the project) | no | no | no | no | no | no | The file `downshift tools deny-unused` (scope `local`) appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyUserFile` | yes (`.claude/settings.json`, below home) | no | no | no | no | no | no | The file `downshift tools deny-unused --scope user` appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
@@ -481,11 +481,19 @@ context reaches. When a subagent's largest turn read more than the threshold, th
 suggesting the next such task be split. `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns both off. The size comes from the
 adapter (optional `ContextTokens`, `ChildEnd.PeakContextTokens`); the policy is shared.
 
-| harness | orchestrator note | subagent note |
-|---|---|---|
-| claude-code | yes (`additionalContext` on the spawn's PreToolUse answer) | yes, in the child-end `systemMessage` (shown to the developer) |
-| antigravity | yes (`PreInvocation` `injectSteps[].systemMessage.systemMessage`, read from `transcriptPath`, once per threshold band) | no: no child-end hook reported (`ReportsContextPeak` false) |
-| cursor, codex, kiro, kirocrew, opencode | no: the payload reports no context size | no: no peak reported (`ReportsContextPeak` false) |
+The note travels on the event each harness can answer with text: the spawn itself, or the event named by
+`HookContextCaps.ContextNoteEvent`; on such a harness a spawn does not use up the step. Where neither exists, the spawn
+that reaches a new step carries the reason code `CONTEXT_PEAK` on its decision event (no size, text or path), which
+`downshift session --why` explains for the latest spawn and `downshift stats --export` counts. A spawn made by a
+subagent is skipped: the transcript the hook gets is not its own. A subagent's note comes once, at the stop where its
+peak first passes the threshold.
+
+| harness | orchestrator context read from | orchestrator note | reason code | subagent note |
+|---|---|---|---|---|
+| claude-code | main transcript, after its latest compaction | yes (`additionalContext` on the spawn's PreToolUse answer) | no: the note is shown | yes, in the child-end `systemMessage` (shown to the developer) |
+| antigravity | `transcriptPath`, latest `PLANNER_RESPONSE` | yes (`PreInvocation` `injectSteps[].systemMessage.systemMessage`, before the next model call; no spawn needed) | no: the note is shown | none: no child-end hook is known |
+| codex | the rollout in `transcript_path`, latest `last_token_usage.input_tokens` | none (`CanReturnNote` is false: not probed) | yes | none: the child's rollout is not proven to be the one its end hook names |
+| cursor, kiro, kirocrew, opencode | not read: the payload gives no context size or transcript Downshift can read | none | no | none |
 
 The agent panel (`downshift panel`) shows each agent's peak context where the roster reads it: Codex from the child
 rollout's `token_count` events (largest `last_token_usage.input_tokens`, cached tokens already included), and Antigravity
@@ -501,6 +509,20 @@ age) and how to retrieve them (`internal/capsule`, `CapsuleAfterCompaction`).
 |---|---|
 | claude-code | automatic: SessionStart `additionalContext` for source `compact` |
 | codex, kiro, cursor, opencode, antigravity, kirocrew | `downshift capsule [--session <id>]`: no post-compaction event declared |
+
+## Context budget (`downshift context-budget`, 2026-12-21)
+
+Which files count is data per harness (`internal/core/context_files.go`), from the harness's documentation and the
+paths `downshift setup` writes. A category with no known place prints `unknown` and is in no total.
+
+| harness | instructions | rules | listings (skills, agents, commands) | home override |
+|---|---|---|---|---|
+| claude-code | `~/.claude/CLAUDE.md`; `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` from the working directory and every directory above it; `@path` imports, four hops | `.claude/rules` in the same directories and `~/.claude/rules`, without `paths` | `.claude/` up to the repository root, `~/.claude`, enabled plugins; agents and commands in subdirectories too | `CLAUDE_CONFIG_DIR` |
+| codex | `~/.codex` and each directory up to the repository root: `AGENTS.override.md`, else `AGENTS.md` | unknown | skills in `~/.codex/skills`; agents and commands unknown | `CODEX_HOME` |
+| cursor | `AGENTS.md` up to the repository root | `.cursor/rules/*.mdc`: whole with `alwaysApply: true`; description only without `globs`; a plain `.md` is ignored | skills in `~/.cursor/skills`; agents and commands unknown | none known |
+| antigravity | `AGENTS.md` and `GEMINI.md` in `~/.gemini`, `~/.gemini/config`, and in the workspace and its `.agents/` up to the repository root | `.md` files directly in `~/.gemini/config/rules`, `.agents/rules` and `.agent/rules`: whole with `trigger: always_on`, description only with `model_decision` | skills and agents in `~/.gemini/config`; commands unknown | none known |
+| kiro, kirocrew | unknown | steering files with `inclusion: always` or no `inclusion` | skills in `~/.kiro/skills`; agents and commands unknown | none known |
+| opencode | `~/.config/opencode/AGENTS.md`, `AGENTS.md` up to the repository root | unknown | skills in `~/.config/opencode/skills`; agents and commands unknown | none known |
 
 ## Spawn state (2026-10-19)
 
@@ -519,7 +541,7 @@ the variable a harness exports to commands run from it: Claude Code
 `CLAUDE_CODE_SESSION_ID` (seen set in a Bash tool call on Claude Code 2.1.289)
 and KiroCrew `KIRO_SESSION_ID` (set by the KiroCrew gateway for every agent
 process, PR #559, 2026-10-25); Codex `CODEX_SESSION_ID` (the root session id the hook payload also carries, Codex 0.155 and later; its ShellEnv stays `CODEX_THREAD_ID`, which differs in Codex's child agents); Cursor and Antigravity declare none and
-the command uses the latest session in the log. The hook payload carries a verified session id for Claude Code, Codex, and OpenCode, and `SessionIdentifier()` is also implemented on `cursor`, `kiro`, `kirocrew`, and `antigravity` (`conversationId`/`sessionId`/`session_id`, added in `v0.18.1`) so decisions group and pause when a payload supplies one (live multi-event session correlation outside Claude Code, Codex, and OpenCode remains unverified). KiroCrew's `SessionEnv` does let a
+the command uses the latest session in the log. With only `CODEX_THREAD_ID` set, Codex's thread id is used. When the environment carries two different sessions (Codex started from a Claude Code shell), no session is picked: `session`, `watch` and `capsule` name the harnesses, ask for `--session` and exit 2. The hook payload carries a verified session id for Claude Code, Codex, and OpenCode, and `SessionIdentifier()` is also implemented on `cursor`, `kiro`, `kirocrew`, and `antigravity` (`conversationId`/`sessionId`/`session_id`, added in `v0.18.1`) so decisions group and pause when a payload supplies one (live multi-event session correlation outside Claude Code, Codex, and OpenCode remains unverified). KiroCrew's `SessionEnv` does let a
 command run from the harness (the `downshift compactor`/`exec` shell wrap)
 attribute its exec event to `kirocrew` instead of `unknown`, through
 `envHarness()` reading `KIRO_SESSION_ID`; the tree grouping still needs a
@@ -1108,7 +1130,7 @@ From vendor pages, not a live run. The write-up is in the maintainer's private r
 |---|---|---|
 | claude-code | `~/.claude/projects` (`claude-jsonl`): `api-request-shape`, `api-request` and the usage on assistant records | measured; a session without `api-request-shape` is reported as not logging it |
 | codex | system part in `session_meta` only; tool definitions are not logged | not available yet (partial reader planned) |
-| antigravity | `~/.gemini/antigravity/brain` (`antigravity-jsonl`): `PLANNER_RESPONSE`, `GENERIC`, `USER_INPUT` | token calibration only (no fixed-context request-shape log yet) |
+| antigravity | `~/.gemini/antigravity/brain` (`antigravity-jsonl`): `PLANNER_RESPONSE`, `GENERIC`, `USER_INPUT` | no fixed-context row: the log has no request shape. It is read for token calibration, and before each model call for the orchestrator's context size ([Large context](#large-context)) |
 | cursor, opencode, kiro, kirocrew | no readable request log is known | cannot provide it: empty `ContextLogFormat` |
 
 The same read feeds `downshift report`'s `own_context_estimated`: the estimated cache reads of Downshift's own MCP tool definitions in context, next to the tool-deny estimate. It exists wherever the row above does (claude-code); a harness with an empty `ContextLogFormat` is computed as nothing and prints no line. Skills, MCP instructions and mod agents are not measured on any harness.

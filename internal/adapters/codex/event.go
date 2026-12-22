@@ -35,6 +35,8 @@ type Event struct {
 	UnavailableModels *[]string       `json:"unavailable_models,omitempty"`
 	UsageQuota        *quota.Snapshot `json:"usage_quota,omitempty"`
 	TranscriptPath    string          `json:"transcript_path,omitempty"`
+	// AgentID is set only on a call made inside a subagent.
+	AgentID string `json:"agent_id,omitempty"`
 }
 
 // ToolUseIdentifier returns the harness id of this tool call, if any.

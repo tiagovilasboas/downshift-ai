@@ -3,10 +3,7 @@
 
 package main
 
-import (
-	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
-)
+import "github.com/tiagovilasboas/downshift-ai/internal/core"
 
 // logSteeringForExec charges the installed steering of a harness whose own
 // hooks never reached logInstalledSteeringOnce, from the first compact run
@@ -26,8 +23,8 @@ func logSteeringForExec(harness, session string, getenv func(string) string) {
 }
 
 // harnessEnvSession is the hash of the id harness exports in its declared
-// SessionEnv (data in HarnessCapabilities), or "" when the harness declares
-// none or the variable is empty.
+// SessionEnv (data in HarnessCapabilities), else in its ShellEnv when that one
+// names the session log its reader opens; "" when neither is set.
 func harnessEnvSession(harness string, getenv func(string) string) string {
 	caps, ok := core.CapsFor(harness)
 	if !ok || caps.SessionEnv == "" {
@@ -37,8 +34,5 @@ func harnessEnvSession(harness string, getenv func(string) string) string {
 	if id == "" && execModelReaders[caps.ContextLogFormat] != nil && caps.ShellEnv != "" {
 		id = getenv(caps.ShellEnv)
 	}
-	if id == "" {
-		return ""
-	}
-	return telemetry.HashSessionID(id)
+	return sessionHashOf(id)
 }

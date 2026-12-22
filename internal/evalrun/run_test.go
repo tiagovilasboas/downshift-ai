@@ -16,14 +16,14 @@ import (
 )
 
 // newRepo makes a real git repo with one commit, isolated from the user's
-// git config, and returns its path and the commit sha.
+// git config, and returns its path and the commit sha. The identity comes from
+// a temp HOME, since the runner drops GIT_* variables.
 func newRepo(t *testing.T) (string, string) {
 	t.Helper()
-	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"} {
-		t.Setenv(k, v)
-	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	writeFile(t, filepath.Join(home, ".gitconfig"), "[user]\n\tname = t\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n")
 	repo := t.TempDir()
 	git(t, repo, "init", "-q")
 	if err := os.WriteFile(filepath.Join(repo, "a.txt"), []byte("one\n"), 0o644); err != nil {
@@ -38,7 +38,7 @@ func git(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = processEnv(dir) // a git hook running the tests exports GIT_DIR
+	cmd.Env = processEnv(dir, filepath.Dir(dir)) // a git hook running the tests exports GIT_DIR
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
@@ -46,11 +46,11 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func assertNoWorktrees(t *testing.T, repo string, results []Result) {
+func assertRemoved(t *testing.T, repo string, results []Result) {
 	t.Helper()
 	for _, r := range results {
 		if !r.WorktreeRemoved {
-			t.Errorf("%s #%d: worktree not removed", r.TaskID, r.Repeat)
+			t.Errorf("%s #%d: checkout not removed", r.TaskID, r.Repeat)
 		}
 	}
 	if n := strings.Count(git(t, repo, "worktree", "list", "--porcelain"), "worktree "); n != 1 {
@@ -76,7 +76,7 @@ func TestRunAgentEditsAndCheckPasses(t *testing.T) {
 	if got := git(t, repo, "status", "--porcelain"); got != "" {
 		t.Errorf("source repo changed: %q", got)
 	}
-	assertNoWorktrees(t, repo, []Result{res})
+	assertRemoved(t, repo, []Result{res})
 }
 
 func TestRunCheckFails(t *testing.T) {
@@ -86,11 +86,11 @@ func TestRunCheckFails(t *testing.T) {
 	if res.Pass || res.CheckExit != 3 || res.AgentExit != 0 {
 		t.Fatalf("want check fail with exit 3, got %+v", res)
 	}
-	assertNoWorktrees(t, repo, []Result{res})
+	assertRemoved(t, repo, []Result{res})
 }
 
 // A hung agent (and the child it spawned) is killed at the deadline, the run
-// is a recorded fail with the check skipped, and the worktree is removed.
+// is a recorded fail with the check skipped, and the checkout is removed.
 func TestRunTimeoutKillsAgent(t *testing.T) {
 	repo, sha := newRepo(t)
 	tk := task(repo, sha, "sh", "-c", "exit 0")
@@ -104,11 +104,11 @@ func TestRunTimeoutKillsAgent(t *testing.T) {
 	if !res.AgentTimedOut || res.AgentExit != -1 || res.Pass || res.CheckExit != -1 {
 		t.Fatalf("want recorded timeout, got %+v", res)
 	}
-	assertNoWorktrees(t, repo, []Result{res})
+	assertRemoved(t, repo, []Result{res})
 }
 
 // A missing agent binary and an unknown commit are recorded, not fatal, and
-// leave no worktree behind.
+// leave no checkout behind.
 func TestRunRecordsStartAndCommitErrors(t *testing.T) {
 	repo, sha := newRepo(t)
 	cfg := Config{AgentCmd: []string{filepath.Join(t.TempDir(), "no-such-agent")}}
@@ -120,7 +120,7 @@ func TestRunRecordsStartAndCommitErrors(t *testing.T) {
 	if bad.Pass || !strings.HasPrefix(bad.Error, "resolve commit:") {
 		t.Errorf("bad commit: got %+v", bad)
 	}
-	assertNoWorktrees(t, repo, []Result{res})
+	assertRemoved(t, repo, []Result{res})
 }
 
 // Repeats are classified: an agent that succeeds every other run is flaky.
@@ -140,5 +140,5 @@ func TestRunRepeatsConsistency(t *testing.T) {
 	if pass[0].Consistency != AllPass || fail[0].Consistency != AllFail {
 		t.Errorf("want all-pass and all-fail, got %s and %s", pass[0].Consistency, fail[0].Consistency)
 	}
-	assertNoWorktrees(t, repo, results)
+	assertRemoved(t, repo, results)
 }

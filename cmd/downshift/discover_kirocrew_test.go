@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -37,6 +38,9 @@ func fakeKiroCLI(t *testing.T, listing string, exit int) string {
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	// The first run of a new executable can take seconds on a loaded macOS
+	// runner; pay it here, not inside discovery's sign-in timeout.
+	_ = exec.Command(bin, "whoami").Run()
 	return bin
 }
 

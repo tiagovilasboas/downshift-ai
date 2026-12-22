@@ -86,11 +86,13 @@ func TestSessionStartCompactCarriesTheCapsule(t *testing.T) {
 	}
 }
 
-// Startup, another session, or a harness that does not declare the capsule
-// event: the plain line only.
+// Any source but compact, another session, or a harness that does not declare
+// the capsule event: the plain line only.
 func TestSessionStartWithoutCompactionHasNoCapsule(t *testing.T) {
 	for name, c := range map[string]struct{ harness, payload string }{
 		"startup":       {"claude-code", `{"session_id":"sess-c","source":"startup"}`},
+		"resume":        {"claude-code", `{"session_id":"sess-c","source":"resume"}`},
+		"clear":         {"claude-code", `{"session_id":"sess-c","source":"clear"}`},
 		"other session": {"claude-code", `{"session_id":"sess-x","source":"compact"}`},
 		"codex":         {"codex", `{"session_id":"sess-c","source":"compact"}`},
 	} {

@@ -99,28 +99,72 @@ test('a resumed agent runs again under its id', () => {
   expect(list[0]?.runs).toBe(2)
 })
 
-test('a resumed agent updates toolUseId and toolUseKey so peakContextOf reads the new run, never the stale run 1 peak', () => {
+test('a resumed agent takes the new call and keeps the largest peak of all its calls', () => {
   setLanguage('en')
   let list = spawnSettled(spawnStarted([], spawn('t1', { toolUseKey: 'k1' })), 't1', 'a1', undefined)
   list = turnCompleted(list, { agentId: 'a1', turnId: 'u1', reason: 'answer', now: 2000 })
   list = spawnStarted(list, spawn('t2', { toolUseKey: 'k2', resumeId: 'a1' }))
+  list = spawnSettled(list, 't2', 'a1', undefined)
   expect(list[0]?.toolUseId).toBe('t2')
   expect(list[0]?.toolUseKey).toBe('k2')
 
   const snap = parsePanel(PANEL_JSON, 0) as Extract<DownshiftSnapshot, { status: 'ok' }>
-  // k1 has 48.2k and k2 has 212.4k in PANEL_JSON: resumed agent reads k2, not k1
-  expect(peakContextOf(list[0]!, snap)).toEqual({ text: 'ctx 212.4k!', value: '212.4k!', over: true })
-
-  // if run 2 has no measured peak yet (or no key), never fall back to run 1's peak
-  const withoutRun2Peak: DownshiftSnapshot = {
+  const withPeaks = (k1?: number, k2?: number): DownshiftSnapshot => ({
     ...snap,
-    routing: { ...snap.routing, spawns: snap.routing.spawns.filter(s => s.toolUseKey === 'k1') },
-  }
-  expect(peakContextOf(list[0]!, withoutRun2Peak)).toBeUndefined()
+    routing: {
+      ...snap.routing,
+      spawns: snap.routing.spawns.map(s => ({ ...s, peakContextTokens: { k1, k2 }[s.toolUseKey] })),
+    },
+  })
+  // a foreground resume stops before its own call is recorded: Downshift links
+  // that stop to the first call, and k2 has a decision but no peak
+  expect(peakContextOf(list[0]!, withPeaks(212_400, undefined))?.value).toBe('212.4k!')
+  // a background resume is linked to its own call; the transcript peak only grows
+  expect(peakContextOf(list[0]!, withPeaks(48_200, 212_400))?.value).toBe('212.4k!')
+  expect(peakContextOf(list[0]!, withPeaks())).toBeUndefined()
 })
 
 test('a denied spawn leaves no agent', () => {
   expect(spawnDenied(spawnStarted([], spawn('t1')), 't1')).toEqual([])
+})
+
+test('a denied resume gives the agent back its own call, status and peak', () => {
+  setLanguage('en')
+  let list = spawnSettled(spawnStarted([], spawn('t1', { toolUseKey: 'k1' })), 't1', 'a1', undefined)
+  list = turnCompleted(list, { agentId: 'a1', turnId: 'u1', reason: 'answer', now: 2000 })
+  const before = list[0]!
+  list = spawnDenied(spawnStarted(list, spawn('t2', { toolUseKey: 'k2', resumeId: 'a1', now: 3000 })), 't2')
+  expect(list.length).toBe(1)
+  const { toolUseId, toolUseKey, pastToolUseKeys, status, endedAt, runs, beforeResume } = list[0]!
+  expect({ toolUseId, toolUseKey, pastToolUseKeys, status, endedAt, runs, beforeResume }).toEqual({
+    toolUseId: 't1',
+    toolUseKey: 'k1',
+    pastToolUseKeys: undefined,
+    status: 'completed',
+    endedAt: before.endedAt,
+    runs: 1,
+    beforeResume: undefined,
+  })
+  const snap = parsePanel(PANEL_JSON, 0) as Extract<DownshiftSnapshot, { status: 'ok' }>
+  expect(peakContextOf(list[0]!, snap)?.value).toBe('48.2k')
+})
+
+test('a denied resume keeps an end heard while it waited', () => {
+  let list = spawnSettled(spawnStarted([], spawn('t1')), 't1', 'a1', undefined)
+  list = spawnStarted(list, spawn('t2', { resumeId: 'a1' }))
+  list = turnCompleted(list, { agentId: 'a1', turnId: 'u1', reason: 'answer', now: 2000 })
+  list = spawnDenied(list, 't2')
+  expect(list[0]?.toolUseId).toBe('t1')
+  expect(list[0]?.status).toBe('completed')
+})
+
+test('a denied resume of an agent never heard of lists nothing, and an accepted one is not undone', () => {
+  expect(spawnDenied(spawnStarted([], spawn('t2', { resumeId: 'a9' })), 't2')).toEqual([])
+  let list = spawnSettled(spawnStarted([], spawn('t1')), 't1', 'a1', undefined)
+  list = spawnSettled(spawnStarted(list, spawn('t2', { resumeId: 'a1' })), 't2', 'a1', undefined)
+  list = spawnDenied(spawnStarted(list, spawn('t3', { resumeId: 'a1' })), 't3')
+  expect(list[0]?.toolUseId).toBe('t2')
+  expect(list[0]?.runs).toBe(2)
 })
 
 test('nested agents keep the parent the spawn named', () => {

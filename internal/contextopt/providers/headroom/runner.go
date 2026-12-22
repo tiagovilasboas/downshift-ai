@@ -40,11 +40,13 @@ func (w *capWriter) Write(p []byte) (int, error) {
 }
 
 // runQuiet runs a headroom command with the beacon off, stdout capped at
-// maxOutput, and no child left behind once ctx ends.
+// maxOutput. Once ctx ends headroom is killed and the call returns within
+// WaitDelay; a child headroom started is not killed, it only stops being
+// waited for.
 func runQuiet(ctx context.Context, name string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Env = quietEnv(os.Environ())
-	cmd.WaitDelay = time.Second // a child that keeps stdout open cannot outlive the probe
+	cmd.WaitDelay = time.Second // a child that keeps stdout open cannot hold the caller
 	out := &capWriter{max: maxOutput}
 	cmd.Stdout = out
 	if err := cmd.Run(); err != nil {

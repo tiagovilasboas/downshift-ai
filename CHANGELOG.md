@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
+- `downshift eval` passes no `GIT_*` variable to the agent or the check, and a deleted `.git` no longer resolves to a repository around the temp dir.
+- `downshift eval` measures the diff in a private index, so a check such as `git diff --exit-code` sees the agent's own state; a failed measurement is reported in `error` instead of as zero changes.
+- `downshift eval` stops at Ctrl-C, reports `interrupted`, exits 130 and does not count cancelled or unstarted runs as failures; a git filter that hangs no longer delays the stop.
+- `downshift eval` on Windows stops a command's whole tree with a Job Object instead of `taskkill` on an ended pid.
+- `downshift eval` removes read-only directories, warns when a temp dir stays, checks `--out` before the first run, always prints the summary, and rejects an empty check command and a `timeout_s` outside 0-86400.
+- `downshift doctor`'s `companion proxy` row says that something answers on the port, not that it is Headroom; the companions guide lists every `headroom` command Downshift runs.
+- `downshift capsule`, `session`, `session --pause`, `panel` and `watch` refuse an environment that names two different sessions (Codex started from a Claude Code shell) and ask for `--session`, instead of picking one; `capsule --session` accepts the hash prefix the compact marker prints and rejects a malformed id.
+- The 200k context note on Antigravity is no longer lost when a spawn comes before `PreInvocation`; on Claude Code and Codex the context size resets after a compaction, and on every harness a subagent's own spawn no longer gets the orchestrator's note, and impossible token counts are dropped.
+- `downshift context-budget` follows imports through dot directories and absolute paths, parent directories, `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, nested commands and agents, and the Cursor and Antigravity rule files as documented; a category a harness does not declare prints `unknown` and stays out of the total.
+- A stale context-peak or quota lock has a single new holder, a read-only state directory no longer adds about 200 ms to a spawn, and a FIFO in place of the state file no longer hangs it.
+- The agents pane restores an agent after a denied resume and keeps its highest peak across resumes; the child-end note also appears when the peak first crosses the threshold on a later stop.
+
+### Changed
+
+- The context size is read from the end of the transcript and stops at the first valid row, and the Antigravity panel reads only what was added since the last refresh.
+
+### Added
+
+- Reason code `CONTEXT_PEAK` on the spawn's decision where the context note cannot reach the model (Codex).
+
 ## [0.41.3] - 2026-12-21
 
 ### Added
@@ -72,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Context peak per agent: Claude Code subagents report their peak context on the child-end line and in telemetry (`peak_context_tokens`), and the orchestrator gets one note per 200k band when its own transcript grows past the threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000; `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns the note off) (`#544`).
+- Context peak per agent: Claude Code subagents record their peak context in telemetry (`peak_context_tokens`), and the child-end line carries a note when it passed the threshold, and the orchestrator gets one note per 200k band when its own transcript grows past the threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000; `DOWNSHIFT_CONTEXT_PEAK_NUDGE=0` turns both notes off) (`#544`).
 - `downshift panel` shows each agent's peak context (`ctx 212.4k`, `!` over the threshold); Codex reads it from the rollout `token_count` (`#544`).
 - `review-loop` playbook: implementer, an executable gate, then a fresh-context reviewer, a critic only for high risk, at most 3 rounds, never merges (`#544`).
 - Experimental `downshift context-budget`: the fixed context each harness loads per session (instructions, rules, skills, agents, commands), against per-kind budgets (`#544`).

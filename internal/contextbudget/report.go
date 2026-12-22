@@ -15,6 +15,7 @@
 package contextbudget
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/tokencalib"
@@ -70,6 +71,9 @@ type CategoryReport struct {
 	Budget   int64    `json:"budget_tokens"`
 	Over     bool     `json:"over_budget"`
 	Largest  []Item   `json:"largest"`
+	// Unknown is true when the harness data does not say where these files
+	// are: nothing was measured, so 0 is not a reading and Budget is 0.
+	Unknown bool `json:"unknown,omitempty"`
 }
 
 // Report is the fixed context of one harness for one project.
@@ -87,14 +91,18 @@ type Report struct {
 func EstimateTokens(n int64) int64 { return n / int64(tokencalib.Fallback) }
 
 // Build sums items per category against budgets (DefaultBudgets when nil).
-// Every category appears, empty ones too, so the JSON shape is fixed.
-func Build(harness string, items []Item, budgets map[Category]int64) Report {
+// Every category appears, empty ones too, so the JSON shape is fixed; one of
+// unknown is marked so and has no budget to count toward the total.
+func Build(harness string, items []Item, budgets map[Category]int64, unknown ...Category) Report {
 	if budgets == nil {
 		budgets = DefaultBudgets
 	}
 	r := Report{Harness: harness, Estimate: EstimateLabel}
 	for _, c := range Categories {
 		cr := CategoryReport{Category: c, Budget: budgets[c], Largest: []Item{}}
+		if slices.Contains(unknown, c) {
+			cr.Unknown, cr.Budget = true, 0
+		}
 		var mine []Item
 		for _, it := range items {
 			if it.Category == c {
