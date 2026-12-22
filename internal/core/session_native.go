@@ -101,6 +101,8 @@ func nativeSessionTarget(d Decision, res Resolver, session SessionList) (string,
 	}
 	var best Model
 	found := false
+	bestHasNative := false
+	strict := takesOnlyNativeNames(d.Harness)
 	quotaHeld := false
 	for _, id := range session.IDs {
 		// A closed gate is not a write. Opening it only answers whether this
@@ -129,13 +131,15 @@ func nativeSessionTarget(d Decision, res Resolver, session SessionList) (string,
 			quotaHeld = true
 			continue
 		}
+		hasNative := !strict || m.Native != ""
 		m.ID, m.Harness, m.Native = id, d.Harness, ""
 		// Pick the least-capable id that meets the needed tier. Within one
-		// tier the first id in session order wins; the provider's order is not
-		// a quality or cost signal. An UPSHIFT verdict from the operator floor
+		// tier prefer an id with a native spawn name on strict harnesses, else
+		// the first id in session order wins; the provider's order is not a
+		// quality or cost signal. An UPSHIFT verdict from the operator floor
 		// takes the same least-sufficient target, never the strongest.
-		if !found || m.Tier < best.Tier {
-			best, found = m, true
+		if !found || m.Tier < best.Tier || (m.Tier == best.Tier && hasNative && !bestHasNative) {
+			best, bestHasNative, found = m, hasNative, true
 		}
 	}
 	if !found {

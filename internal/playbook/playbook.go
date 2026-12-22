@@ -150,11 +150,18 @@ func Validate(sets []Set) error {
 	return nil
 }
 
-// Find returns the set whose name matches name after folding.
+// Find returns the set whose name matches name after folding, falling back to
+// its id so shipped ids like "review-loop" resolve too.
 func Find(sets []Set, name string) (Set, bool) {
 	key := fold(name)
 	for _, s := range sets {
 		if fold(s.Name) == key {
+			return s, true
+		}
+	}
+	slug := Slug(name)
+	for _, s := range sets {
+		if s.ID == key || (slug != "" && s.ID == slug) {
 			return s, true
 		}
 	}

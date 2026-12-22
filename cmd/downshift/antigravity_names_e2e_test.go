@@ -24,6 +24,7 @@ func TestAntigravityE2E_WritesOnlyAcceptedNames(t *testing.T) {
 	}{
 		{"new version keeps the alias of its line", "gemini-9-neon", "mid", "flash", []string{"gemini-9-hydrogen", "gemini-9-neon"}},
 		{"claude has no subagent name", "claude-opus-5-5", "mid", "", []string{"claude-sonnet-5-5", "claude-opus-5-5"}},
+		{"mixed claude and gemini picks gemini alias", "gemini-4-neon", "mid", "flash", []string{"claude-sonnet-5-5", "gemini-4-hydrogen", "gemini-4-neon"}},
 		{"known model", "gemini-4-neon", "mid", "flash", []string{"gemini-4-hydrogen", "gemini-4-neon"}},
 	}
 	for _, tc := range cases {

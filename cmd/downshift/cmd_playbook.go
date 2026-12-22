@@ -52,8 +52,16 @@ func runPlaybookIn(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 	}
 	switch args[0] {
 	case "list":
+		if len(args) > 1 {
+			fmt.Fprintf(stderr, "playbook list: unexpected argument %q\n%s", args[1], playbookUsage)
+			return 2
+		}
 		return playbookList(dir, stdout, stderr)
 	case "check":
+		if len(args) > 1 {
+			fmt.Fprintf(stderr, "playbook check: unexpected argument %q\n%s", args[1], playbookUsage)
+			return 2
+		}
 		return playbookCheck(dir, stdout, stderr)
 	case "save":
 		if len(args) < 2 {
@@ -118,7 +126,7 @@ func playbookList(dir string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "  %-14s %-8s %6d chars%s\n", s.Name, s.Source, s.Chars(), sizeNote(s))
 	}
 	for _, id := range playbook.ShippedIDs() {
-		if _, ok := playbook.Find(sets, id); ok {
+		if _, ok := byPlaybookID(sets, id); ok {
 			continue
 		}
 		fmt.Fprintf(stdout, "  %-14s %-8s %6s\n", id, "removed", "")

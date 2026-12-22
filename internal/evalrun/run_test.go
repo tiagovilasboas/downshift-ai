@@ -142,3 +142,33 @@ func TestRunRepeatsConsistency(t *testing.T) {
 	}
 	assertRemoved(t, repo, results)
 }
+
+func TestRunStepCancelledBeforeStart(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	marker := filepath.Join(t.TempDir(), "ran")
+	s := runStep(ctx, t.TempDir(), nil, []string{"sh", "-c", "touch " + marker}, 5*time.Second)
+	if !s.Cancelled || s.Exit != -1 || s.Err != nil {
+		t.Fatalf("want cancelled step, got %+v", s)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("cancelled command ran anyway: %v", err)
+	}
+}
+
+func TestRunOnceCancelledSkipsDiffAndCheck(t *testing.T) {
+	repo, sha := newRepo(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	marker := filepath.Join(t.TempDir(), "checked")
+	tk := task(repo, sha, "sh", "-c", "touch "+marker)
+	cfg := Config{AgentCmd: []string{"true"}}
+	res := RunOnce(ctx, tk, cfg, 1)
+	if !res.Cancelled || res.Pass || res.CheckExit != -1 {
+		t.Fatalf("want cancelled run, got %+v", res)
+	}
+	if _, err := os.Stat(marker); !os.IsNotExist(err) {
+		t.Fatalf("check ran after cancel: %v", err)
+	}
+	assertRemoved(t, repo, []Result{res})
+}

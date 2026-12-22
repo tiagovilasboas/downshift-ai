@@ -49,6 +49,9 @@ func plural(n int, word string) string {
 // the harness's own session log. It never warns and never fails.
 func checkFixedContext(rep *doctorReport, env doctorEnv) {
 	for _, h := range core.AllHarnessCaps() {
+		if env.Harness == "" && isSkippedHarness(rep, h.Harness) {
+			continue
+		}
 		read, ok := fixedContextReaders[h.Caps.ContextLogFormat]
 		if !ok || env.Home == "" {
 			if env.Verbose {

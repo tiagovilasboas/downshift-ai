@@ -19,7 +19,10 @@ func (ev Event) SpawnedFromSubagent() bool { return ev.AgentID != "" }
 // orchestrator's current context, from the rollout transcript_path names.
 // Unknown for a nested spawn, whose rollout is not the orchestrator's.
 func (ev Event) ContextTokens() (int64, bool) {
-	if m, ok := readMeta(ev.TranscriptPath); ev.SpawnedFromSubagent() || (ok && m.subagent()) {
+	if ev.SpawnedFromSubagent() {
+		return 0, false
+	}
+	if m, ok := readMeta(ev.TranscriptPath); ok && m.subagent() {
 		return 0, false
 	}
 	return transcript.LastCount(ev.TranscriptPath, lineContextTokens)

@@ -330,6 +330,30 @@ func TestContextPeakNote_AntigravityPreInvocation(t *testing.T) {
 	assertEmpty("opt-out", runPreInvocation("ag-pre-off", 1, 2000, 2000))
 }
 
+func TestAntigravityOversizedPayloadFailOpenSchema(t *testing.T) {
+	decidertest.Use(t, decidertest.Keep())
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
+	t.Setenv("DOWNSHIFT_EVENT_LOG", filepath.Join(t.TempDir(), "events.jsonl"))
+
+	big := strings.Repeat("x", (1<<20)+1024)
+	prePayload := `{"hookEventName":"PreInvocation","pad":"` + big + `"}`
+	preOut := strings.TrimSpace(captureStdout(func() {
+		harnessRegistry["antigravity"].Hook(strings.NewReader(prePayload), cmdCat)
+	}))
+	if preOut != "{}" {
+		t.Fatalf("oversized PreInvocation output = %q, want {}", preOut)
+	}
+
+	toolPayload := `{"toolCall":{"name":"invoke_subagent"},"pad":"` + big + `"}`
+	toolOut := strings.TrimSpace(captureStdout(func() {
+		harnessRegistry["antigravity"].Hook(strings.NewReader(toolPayload), cmdCat)
+	}))
+	if toolOut != `{"decision":"allow"}` {
+		t.Fatalf("oversized PreToolUse output = %q, want {\"decision\":\"allow\"}", toolOut)
+	}
+}
+
 func TestNoteOrNoneSurvivesAPanic(t *testing.T) {
 	if got := noteOrNone(func() string { panic("broken transcript") }); got != "" {
 		t.Fatalf("got %q", got)

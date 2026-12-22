@@ -167,6 +167,30 @@ test('a denied resume of an agent never heard of lists nothing, and an accepted 
   expect(list[0]?.runs).toBe(2)
 })
 
+test('a late spawnDenied after spawnSettled keeps the settled agent and its resolvedModel', () => {
+  let list = spawnSettled(spawnStarted([], spawn('t1')), 't1', 'a1', 'claude-sonnet-5-5')
+  list = spawnStarted(list, spawn('t2', { resumeId: 'a1' }))
+  list = spawnSettled(list, 't2', 'a1', undefined)
+  list = spawnDenied(list, 't2')
+  expect(list.length).toBe(1)
+  expect(list[0]?.id).toBe('a1')
+  expect(list[0]?.toolUseId).toBe('t2')
+  expect(list[0]?.resolvedModel).toBe('claude-sonnet-5-5')
+  expect(list[0]?.pendingResume).toBeUndefined()
+})
+
+test('overlapping denied resumes do not delete a previously settled agent', () => {
+  let list = spawnSettled(spawnStarted([], spawn('t1')), 't1', 'a1', 'claude-sonnet-5-5')
+  list = spawnStarted(list, spawn('t2', { resumeId: 'a1' }))
+  list = spawnStarted(list, spawn('t3', { resumeId: 'a9' }))
+  list = spawnDenied(list, 't3')
+  expect(list.map(a => a.id)).toEqual(['a1'])
+  list = spawnDenied(list, 't2')
+  expect(list.length).toBe(1)
+  expect(list[0]?.id).toBe('a1')
+  expect(list[0]?.toolUseId).toBe('t1')
+})
+
 test('nested agents keep the parent the spawn named', () => {
   let list = spawnSettled(spawnStarted([], spawn('t1')), 't1', 'a1', undefined)
   list = spawnStarted(list, spawn('t2', { parentId: 'a1' }))

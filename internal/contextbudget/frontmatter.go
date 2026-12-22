@@ -32,13 +32,15 @@ func frontmatter(doc []byte) map[string]string {
 			continue
 		case line[0] == ' ' || line[0] == '\t' || strings.HasPrefix(line, "- "):
 			if key != "" {
-				lines[key] = append(lines[key], trimmed)
+				if t := strings.TrimSpace(stripInlineComment(trimmed)); t != "" {
+					lines[key] = append(lines[key], t)
+				}
 			}
 		default:
 			k, v, _ := strings.Cut(line, ":")
 			key = strings.TrimSpace(k)
 			lines[key] = nil
-			if v = strings.TrimSpace(v); v != "" && strings.Trim(v, ">|-+") != "" {
+			if v = strings.TrimSpace(stripInlineComment(v)); v != "" && strings.Trim(v, ">|-+") != "" {
 				lines[key] = []string{v}
 			}
 		}
@@ -48,6 +50,43 @@ func frontmatter(doc []byte) map[string]string {
 		out[k] = unquote(strings.Join(v, " "))
 	}
 	return out
+}
+
+// stripInlineComment removes an unquoted YAML inline comment ("# ...")
+// preceded by whitespace.
+func stripInlineComment(s string) string {
+	var quote byte
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if quote != 0 {
+			if c == '\\' && quote == '"' && i+1 < len(s) {
+				i++
+				continue
+			}
+			if c == quote {
+				quote = 0
+			}
+			continue
+		}
+		if c == '"' || c == '\'' {
+			quote = c
+			continue
+		}
+		if c == '#' && i > 0 && (s[i-1] == ' ' || s[i-1] == '\t') {
+			return s[:i]
+		}
+	}
+	return s
+}
+
+// yamlEmpty reports whether a frontmatter value is absent or an empty YAML
+// literal ([], {}, null, ~).
+func yamlEmpty(v string) bool {
+	switch strings.TrimSpace(v) {
+	case "", "[]", "{}", "null", "~":
+		return true
+	}
+	return false
 }
 
 // unquote drops one pair of surrounding quotes.
@@ -79,7 +118,7 @@ func listingBytes(doc []byte, stem string) (name string, n int64) {
 // file with none of them is always loaded.
 func conditional(fm map[string]string) bool {
 	for _, k := range []string{"paths", "globs", "fileMatchPattern"} {
-		if fm[k] != "" {
+		if !yamlEmpty(fm[k]) {
 			return true
 		}
 	}
@@ -101,7 +140,7 @@ func ruleBytes(doc []byte, n int64, load core.RuleActivation) int64 {
 	if fm[load.Key] == load.Always {
 		return n
 	}
-	if (load.Listed == "" || fm[load.Key] == load.Listed) && (load.ListedUnless == "" || fm[load.ListedUnless] == "") {
+	if (load.Listed == "" || fm[load.Key] == load.Listed) && (load.ListedUnless == "" || yamlEmpty(fm[load.ListedUnless])) {
 		return int64(len(fm["description"]))
 	}
 	return 0

@@ -52,6 +52,14 @@ func runContext(args []string, w, errW io.Writer) int {
 	defer cancel()
 
 	switch args[0] {
+	case "status", "providers", "doctor", "metrics", "benchmark":
+		if len(args) > 1 {
+			fmt.Fprintf(errW, "unexpected arguments for `downshift context %s`: %s\n\n", args[0], strings.Join(args[1:], " "))
+			printContextUsage(errW)
+			return 2
+		}
+	}
+	switch args[0] {
 	case "status":
 		return runContextStatus(ctx, reg, w, errW)
 	case "providers":

@@ -86,3 +86,17 @@ func TestFmtK(t *testing.T) {
 		}
 	}
 }
+
+func TestDoctor_VerboseOmitsOrphanFixedContextAndUnusedToolsForSkippedHarnesses(t *testing.T) {
+	f := newDoctorFixture(t)
+	// Make claude-code the only active harness (so other harnesses land in Inactive/NotDetected).
+	writeFile(t, filepath.Join(f.home, ".claude", "settings.json"), `{}`)
+	f.env.Verbose = true
+	f.env.Harness = ""
+	rep := buildDoctorReport(f.env)
+	for _, c := range rep.Checks {
+		if (c.ID == "fixed context" || c.ID == "unused-tools") && isSkippedHarness(rep, c.Harness) {
+			t.Errorf("orphan %s row emitted for skipped harness %q: %+v", c.ID, c.Harness, c)
+		}
+	}
+}

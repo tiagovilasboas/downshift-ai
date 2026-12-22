@@ -167,3 +167,20 @@ func TestEveryDeclaredHarnessScansAnEmptyHome(t *testing.T) {
 		t.Fatal("no harness declares ContextFiles")
 	}
 }
+
+func TestReadHandlesOversizedFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "big.md")
+	f, err := os.Create(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(maxFileBytes + 10); err != nil {
+		_ = f.Close()
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	b, size, ok := read(p)
+	if !ok || b != nil || size != maxFileBytes+10 {
+		t.Fatalf("read(big) = len(%d), size %d, ok %v; want nil, %d, true", len(b), size, ok, maxFileBytes+10)
+	}
+}
