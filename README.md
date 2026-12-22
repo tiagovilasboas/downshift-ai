@@ -93,7 +93,7 @@ downshift update
 - **Antigravity context size & `context-budget`**: Downshift reads the orchestrator's context size from `transcript.jsonl` (the note about it reaches Antigravity from v0.41.0 on), and `context-budget` includes `~/.gemini/config/GEMINI.md` alongside `~/.gemini/AGENTS.md`.
 - **Companion stack recommendations, proxy check, and Headroom savings (`#546`)**: `setup` recommends Headroom and a code-graph indexer (text only), `doctor` probes the local Headroom proxy and lists indexers on PATH, and `context status` reports Headroom's own token savings separately.
 
-- **Context peak per agent**: subagents report their peak context, the orchestrator gets a note when its own context passes 200k (adjustable), and `downshift panel` shows each agent's peak.
+- **Context peak per agent**: Claude Code subagents report their peak context, and the orchestrator gets a note when its own context passes 200k (adjustable): at the next spawn, or before the next model call on Antigravity. The peak shows in the agents pane on Claude Code and in `downshift panel` on Codex and Antigravity.
 - **`review-loop` playbook**: implementer, executable gate, fresh-context reviewer, at most 3 rounds, never merges.
 - **Experimental `context-budget`, compaction capsule and `eval`**: fixed context per harness against a budget, CCR outputs handed back after a Claude Code compaction, and deterministic agent evals with no LLM judge.
 
@@ -264,7 +264,7 @@ Even when teams already separate planning from execution or delegate work to sub
 
 ### Full stack
 
-Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" without file scans, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
+Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" from the graph, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
 
 [See when to use Downshift](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/when-to-use.md) · [Explore the architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md)
 

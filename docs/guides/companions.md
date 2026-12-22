@@ -49,7 +49,7 @@ the other two are companions it recommends and never installs.
       ├── shell command ──> [2] downshift compact ──> short output ──> agent
       │                            └── original kept in CCR (downshift retrieve <id>)
       │
-      ├── "where is X?" ──> [3] code-graph indexer (Graphify) ──> graph answer instead of file scans
+      ├── "where is X?" ──> [3] code-graph indexer (Graphify) ──> graph answer, can save file scans
       │
       └── every request ──> [4] Headroom proxy ──> compressed request ──> model API
 ```
@@ -57,7 +57,7 @@ the other two are companions it recommends and never installs.
 | Layer | Tool | What it saves | Overlap and risk |
 |---|---|---|---|
 | 1. Routing | Downshift hook | Quota: each subagent runs on the model and effort your policy allows, not always the session's frontier model | Another hook that rewrites the subagent `model` drops one rewrite ([hook coexistence](#hook-coexistence-two-hooks-that-rewrite-the-same-input)) |
-| 2. Output cutting | `downshift compact` | Tokens from allowlisted test, build and status commands, cut before the model sees them | None lost: the original stays in CCR for `downshift retrieve` ([ccr.md](ccr.md)) |
+| 2. Output cutting | `downshift compact` | Tokens from allowlisted test, build and status commands, cut before the model sees them | None by default: the original stays in CCR for `downshift retrieve`; not when CCR is off, and secret lines are withheld ([ccr.md](ccr.md)) |
 | 3. Code graph | Graphify (recommended); CodeGraph, Serena, SpannerCG as alternatives | Tokens spent reading and searching files: the agent queries a graph instead | A stale index returns old code; rebuild it. Run one indexer per session |
 | 4. Request compression | Headroom proxy | Tokens in everything that still reaches the API: tool results, files, history | Sees output `compact` already cut, so the two overlap on command output |
 

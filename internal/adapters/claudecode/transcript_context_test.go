@@ -64,6 +64,18 @@ func TestTranscriptContextTokens_FailsSoft(t *testing.T) {
 	}
 }
 
+// A transcript reached through a symlink is not read.
+func TestTranscriptContextTokens_DoesNotFollowSymlinks(t *testing.T) {
+	target := writeJSONL(t, "real.jsonl", peakRow(t, "m1", 4, 1000, 6))
+	link := filepath.Join(t.TempDir(), "link.jsonl")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks not available: %v", err)
+	}
+	if n, ok := TranscriptContextTokens(link); ok {
+		t.Fatalf("got %d through a symlink, want none", n)
+	}
+}
+
 // A transcript past the tail bound is read only at its end: an assistant line
 // before the bound is not seen, and a huge non-assistant line does not stop the
 // read before the latest assistant line.

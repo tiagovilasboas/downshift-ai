@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestProxyURL(t *testing.T) {
@@ -23,6 +24,8 @@ func TestProxyURL(t *testing.T) {
 		{" 9001 ", "http://127.0.0.1:9001/livez"},
 		{"0", "http://127.0.0.1:8787/livez"},
 		{"70000", "http://127.0.0.1:8787/livez"},
+		{"65535", "http://127.0.0.1:65535/livez"},
+		{"65536", "http://127.0.0.1:8787/livez"},
 		{"evil.example:80", "http://127.0.0.1:8787/livez"},
 	}
 	for _, tc := range cases {
@@ -97,6 +100,10 @@ func TestParseSavings(t *testing.T) {
 		{"unknown schema", `{"schema_version":3,"lifetime":{"tokens_saved":1}}`, 0, true},
 		{"not json", `headroom 2.0.0`, 0, true},
 		{"negative", `{"schema_version":2,"lifetime":{"tokens_saved":-1}}`, 0, true},
+		{"negative before", `{"schema_version":2,"lifetime":{"tokens_before":-1}}`, 0, true},
+		{"negative calls", `{"schema_version":2,"lifetime":{"calls":-1}}`, 0, true},
+		{"older schema", `{"schema_version":1,"lifetime":{"tokens_saved":1}}`, 0, true},
+		{"no schema", `{"lifetime":{"tokens_saved":1}}`, 0, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -113,10 +120,14 @@ func TestParseSavings(t *testing.T) {
 
 func TestOwnSavings(t *testing.T) {
 	var gotArgs []string
+	var left time.Duration
 	p := &Provider{
 		LookPath: func(string) (string, error) { return "/opt/bin/headroom", nil },
-		CommandRunner: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		CommandRunner: func(ctx context.Context, _ string, args ...string) ([]byte, error) {
 			gotArgs = args
+			if d, ok := ctx.Deadline(); ok {
+				left = time.Until(d)
+			}
 			return []byte(`{"schema_version":2,"lifetime":{"tokens_saved":50,"tokens_before":200,"calls":2}}`), nil
 		},
 	}
@@ -126,6 +137,10 @@ func TestOwnSavings(t *testing.T) {
 	}
 	if strings.Join(gotArgs, " ") != "savings --json" {
 		t.Fatalf("args %v", gotArgs)
+	}
+	// The command alone takes about 2.1 s, so a 2 s cap would always kill it.
+	if left <= 3*time.Second || left > savingsTimeout {
+		t.Fatalf("savings deadline is %v away, want about %v", left, savingsTimeout)
 	}
 	missing := &Provider{LookPath: func(string) (string, error) { return "", errors.New("no") }, CommandRunner: p.CommandRunner}
 	if _, err := missing.OwnSavings(context.Background()); err == nil {

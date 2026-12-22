@@ -47,7 +47,7 @@ func checkGraphify(rep *doctorReport, env doctorEnv) {
 		return
 	}
 	if env.Verbose {
-		rep.add(doctorCheck{ID: "code indexer", Status: doctorOK, Detail: "optional, not installed: " + graphify.InstallHint + " (code-graph indexer; the agent reads fewer files)"})
+		rep.add(doctorCheck{ID: "code indexer", Status: doctorOK, Detail: "optional, not installed: " + graphify.InstallHint + " (code-graph indexer; the agent can read fewer files)"})
 	}
 }
 

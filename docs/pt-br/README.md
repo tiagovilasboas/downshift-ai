@@ -93,7 +93,7 @@ downshift update
 - **Tamanho do contexto no Antigravity e `context-budget`**: o Downshift lê o tamanho do contexto do orquestrador em `transcript.jsonl` (o aviso sobre ele chega ao Antigravity a partir da v0.41.0), e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
 - **Recomendações da stack complementar, checagem de proxy e economia do Headroom (`#546`)**: `setup` recomenda Headroom e indexador de código (somente texto), `doctor` verifica o proxy local do Headroom e indexadores no PATH, e `context status` mostra a economia própria do Headroom separada.
 
-- **Pico de contexto por agente**: subagentes informam o pico de contexto, o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável) e o `downshift panel` mostra o pico de cada agente.
+- **Pico de contexto por agente**: os subagentes do Claude Code informam o pico de contexto, e o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável): no próximo spawn ou, no Antigravity, antes da próxima chamada ao modelo. O pico aparece no painel de agentes do Claude Code e no `downshift panel` para Codex e Antigravity.
 - **Playbook `review-loop`**: implementador, portão executável, revisor em contexto limpo, no máximo 3 rodadas, nunca faz merge.
 - **`context-budget`, cápsula pós-compactação e `eval` (experimentais)**: contexto fixo de cada harness contra um orçamento, saídas do CCR devolvidas ao modelo depois de uma compactação do Claude Code e avaliação determinística de agentes sem LLM como juiz.
 
@@ -264,7 +264,7 @@ Mesmo quando o fluxo já separa planejamento de execução ou usa subagentes, as
 
 ### Pilha completa
 
-O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" sem varrer arquivos, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
+O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" pelo grafo, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
 
 [Quando usar o Downshift](../guides/when-to-use.md) · [Arquitetura](../design/architecture.md)
 

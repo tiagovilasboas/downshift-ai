@@ -133,6 +133,24 @@ func TestEnabledPluginItemsAreListedWithPrefix(t *testing.T) {
 	}
 }
 
+// Only the user-scope install is the one listed: a project-scope one is skipped,
+// even when it comes first in the registry.
+func TestPluginProjectScopeInstallsAreNotListed(t *testing.T) {
+	home := t.TempDir()
+	for _, dir := range []string{"only", "proj", "user"} {
+		write(t, filepath.Join(home, dir, "agents", dir+".md"), "---\ndescription: d\n---\n")
+	}
+	at := func(scope, dir string) string {
+		return `{"scope":` + quote(scope) + `,"installPath":` + quote(filepath.Join(home, dir)) + `}`
+	}
+	write(t, filepath.Join(home, "reg.json"), `{"plugins":{"a@m":[`+at("project", "only")+`],"b@m":[`+at("project", "proj")+`,`+at("user", "user")+`]}}`)
+	write(t, filepath.Join(home, "settings.json"), `{"enabledPlugins":{"a@m":true,"b@m":true}}`)
+	r := Scan("h", core.ContextFiles{PluginRegistry: "reg.json", PluginSettings: "settings.json"}, Options{Home: home})
+	if ag := category(r, CatAgents); ag.Count != 1 || ag.Largest[0].Name != "b:user" {
+		t.Fatalf("plugin agents = %+v, want only b:user", ag)
+	}
+}
+
 func quote(s string) string {
 	return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"`
 }

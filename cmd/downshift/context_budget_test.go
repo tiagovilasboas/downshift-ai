@@ -133,6 +133,22 @@ func TestRunContextBudgetPrintsUndeclaredCategoriesAsUnknown(t *testing.T) {
 	}
 }
 
+// An explicit --harness with nothing on disk still gets its report.
+func TestRunContextBudgetExplicitHarnessWithNoFiles(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	if err := os.Mkdir(filepath.Join(project, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	code := runContextBudget([]string{"--harness=claude-code", "--project=" + project}, &out, &errOut)
+	if code != 0 || !strings.Contains(out.String(), "Fixed context per session: claude-code") {
+		t.Fatalf("exit %d, out %q, stderr %q", code, out.String(), errOut.String())
+	}
+}
+
 func TestRunContextBudgetUnknownHarness(t *testing.T) {
 	contextBudgetHome(t)
 	var out, errOut bytes.Buffer

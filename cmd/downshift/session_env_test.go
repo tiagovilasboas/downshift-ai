@@ -82,6 +82,17 @@ func TestEnvSessionHash(t *testing.T) {
 	}
 }
 
+// A value that is already a hash is used as it is, logged or not.
+func TestSessionHashIsNotHashedAgain(t *testing.T) {
+	hash := telemetry.HashSessionID("mine")
+	if got := sessionHashOf(hash); got != hash {
+		t.Fatalf("sessionHashOf = %q, want %q", got, hash)
+	}
+	if got, err := selectSession(hash, nil); err != nil || got != hash {
+		t.Fatalf("--session=<hash> = %q, %v; want %q", got, err, hash)
+	}
+}
+
 func TestCapsuleRefusesAMalformedSession(t *testing.T) {
 	capsuleState(t, "mine")
 	var out, errOut bytes.Buffer

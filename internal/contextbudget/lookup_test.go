@@ -49,6 +49,7 @@ func TestImportTargets(t *testing.T) {
 		"@C:/Users/me/x.md":           "C:/Users/me/x.md",
 		"mail me@example.com":         "",
 		"`@~/.claude/a.md`":           "",
+		"`see @.claude/c.md now`":     "",
 		"```\n@.claude/c.md\n```":     "",
 		"and so on @... or @. or @..": "",
 	} {
@@ -124,6 +125,35 @@ func TestCodexStopsAtTheRepositoryRoot(t *testing.T) {
 	write(t, filepath.Join(repo, "AGENTS.md"), "repo")
 	write(t, filepath.Join(repo, "sub", "AGENTS.md"), "sub")
 	want(t, scanHarness(t, "codex", Options{Project: filepath.Join(repo, "sub")}), CatInstructions, "repo", "sub")
+}
+
+// Without a .git anywhere: a harness that reads every parent still does, one
+// that stops at the repository root reads the project directory only.
+func TestParentsOfAProjectOutsideARepository(t *testing.T) {
+	top := t.TempDir()
+	project := filepath.Join(top, "project")
+	for _, name := range []string{"CLAUDE.md", "AGENTS.md"} {
+		write(t, filepath.Join(top, name), "parent")
+		write(t, filepath.Join(project, name), "project "+name)
+	}
+	write(t, filepath.Join(top, ".claude", "rules", "r.md"), "parent rule")
+	write(t, filepath.Join(top, ".claude", "agents", "a.md"), "---\ndescription: parent agent\n---\n")
+	r := scanHarness(t, "claude-code", Options{Project: project})
+	want(t, r, CatInstructions, "parent", "project CLAUDE.md")
+	want(t, r, CatRules, "parent rule")
+	want(t, r, CatAgents)
+	want(t, scanHarness(t, "codex", Options{Project: project}), CatInstructions, "project AGENTS.md")
+}
+
+// A file reached by its own path and through a symlink counts once.
+func TestSymlinkToACountedFileCountsOnce(t *testing.T) {
+	home := t.TempDir()
+	write(t, filepath.Join(home, "a.md"), "rules")
+	if err := os.Symlink(filepath.Join(home, "a.md"), filepath.Join(home, "link.md")); err != nil {
+		t.Skipf("symlinks not available: %v", err)
+	}
+	files := core.ContextFiles{HomeInstructions: [][]string{{"a.md"}, {"link.md"}}}
+	want(t, Scan("h", files, Options{Home: home}), CatInstructions, "rules")
 }
 
 func TestNestedCommandsAndAgents(t *testing.T) {

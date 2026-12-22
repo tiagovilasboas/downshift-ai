@@ -16,6 +16,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/contextopt/providers/native"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
+	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
 
 func lookPathOf(have ...string) func(string) (string, error) {
@@ -153,6 +154,52 @@ func TestRecommendCompanions(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// doctor's context section emits the rows of its two companion checks.
+func TestCheckContextEmitsCompanionRows(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	cfg := contextopt.DefaultConfig()
+	cfg.Companion = "headroom"
+	if err := contextopt.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	p := &headroom.Provider{
+		LookPath:      lookPathOf("headroom"),
+		CommandRunner: func(context.Context, string, ...string) ([]byte, error) { return []byte("headroom 0.40.0"), nil },
+		HTTPGet:       func(context.Context, string) (int, error) { return 200, nil },
+	}
+	rep := &doctorReport{}
+	checkContext(rep, doctorEnv{LookPath: lookPathOf("graphify"), Companions: func() []contextopt.Provider { return []contextopt.Provider{p} }})
+	seen := map[string]bool{}
+	for _, c := range rep.Checks {
+		seen[c.ID] = true
+	}
+	for _, id := range []string{"companion proxy", "code indexer"} {
+		if !seen[id] {
+			t.Errorf("no %q row: %+v", id, rep.Checks)
+		}
+	}
+}
+
+// A real setup run recommends the missing companions; --undo does not.
+func TestSetupUndoPrintsNoRecommendations(t *testing.T) {
+	e := newSetupEnv(t, ".claude")
+	testenv.SetHome(t, e.home)
+	t.Setenv(paths.EnvStateDir, t.TempDir())
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	for _, undo := range []bool{false, true} {
+		var out bytes.Buffer
+		o := setup.Options{Home: e.home, Binary: testBin, SkipDiscovery: true, Yes: true, Undo: undo, Names: []string{"claude-code"}, In: strings.NewReader(""), Out: &out, Err: &out,
+			Exec: setup.Exec{LookPath: lookPathOf(), Run: func(string, ...string) ([]byte, error) { return nil, errors.New("no CLI in tests") }}}
+		if code := setupRun(o); code != 0 {
+			t.Fatalf("undo=%v: exit %d\n%s", undo, code, out.String())
+		}
+		if got := strings.Contains(out.String(), "Optional companions"); got == undo {
+			t.Fatalf("undo=%v: recommendations printed = %v\n%s", undo, got, out.String())
+		}
 	}
 }
 
