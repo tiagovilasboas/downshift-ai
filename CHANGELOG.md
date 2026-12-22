@@ -9,14 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-22
+
 ### Added
 
-- The Downshift panel opens as a tab inside the Codex desktop app: agents, tasks and tokens saved of the conversation it is open in, refreshed every 3 seconds. It comes with the MCP server `downshift setup` already registers, so there is nothing to configure: open the app again, choose + and … in a conversation's side panel, and pick Downshift. Setup says where it is; pinning it is one step in the app (Customize). The tab adds nothing to the model's context.
+- The Downshift panel opens as a tab inside the Codex desktop app: agents, tasks and tokens saved of the conversation it is open in, refreshed every 3 seconds. It comes with the MCP server `downshift setup` already registers, so there is nothing to configure: open the app again, choose + and … in a conversation's side panel, and pick Downshift. Setup says where it is; pinning it is one step in the app (Customize). The tab adds nothing to the model's context (`#570`).
 
 ### Fixed
 
-- The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once.
-- A cached release older than the installed version counts as out of date and is read again, instead of hiding a newer release for up to 24 hours.
+- The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once (`#567`).
+- A cached release older than the installed version counts as out of date and is read again, instead of hiding a newer release for up to 24 hours (`#567`).
+- The Claude Code binary Downshift asks for its model list must pass the trusted-binary check, both when its path comes from the environment and when it comes from the process (`#568`).
+- Antigravity: on an account that lists several vendors, a spawn gets a model name Antigravity can write. OpenCode: a spawn stays with its own provider when the model is not in the cache (`#568`).
+- `[tier=...]` in a prompt wins over the tier suggested for an agent type (`#568`).
+- The size of a Codex conversation is read only from a regular file, so a named pipe no longer blocks the hook (`#568`).
+- `downshift playbook list` prints each playbook once and `review-loop` is found by its id; `capsule`, `models`, `context` and `learning` refuse extra arguments instead of ignoring them (`#568`).
+- `downshift context-budget` ignores comments and empty lists in an agent's frontmatter, and refuses a `--project` that does not exist (`#568`).
 
 ## [0.41.7] - 2026-12-22
 
