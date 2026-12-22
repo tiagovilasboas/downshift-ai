@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,5 +73,13 @@ func TestRunPanelAntigravityIgnoresCodexEnvAndReadsBrain(t *testing.T) {
 	}
 	if view.Agents.Counts.Total != 1 || view.Agents.Counts.Active != 1 {
 		t.Errorf("Counts = %+v, want total=1 active=1", view.Agents.Counts)
+	}
+}
+
+func TestRunPanelUnexpectedArg(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := runPanel([]string{"antigravity", "--once"}, bytes.NewReader(nil), &out, &errBuf)
+	if code != 2 || out.Len() != 0 || !strings.Contains(errBuf.String(), `downshift panel: unexpected argument "antigravity" (use --harness=antigravity)`) {
+		t.Fatalf("code=%d out=%q stderr=%q", code, out.String(), errBuf.String())
 	}
 }

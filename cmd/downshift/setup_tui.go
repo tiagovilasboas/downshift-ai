@@ -39,10 +39,11 @@ func setupTUI(o setup.Options) int {
 	dirs := wizardDirs(o)
 	cs := wizardComponents(o)
 	wo := setupwizard.Options{
-		Harnesses:  wizardHarnesses(o),
-		Components: cs,
-		Presets:    wizardPresets(cs),
-		Preview:    func(s setupwizard.Selection) ([]diffview.File, error) { return previewSetup(o, dirs, s) },
+		Harnesses:     wizardHarnesses(o),
+		SkipHarnesses: len(o.Names) > 0,
+		Components:    cs,
+		Presets:       wizardPresets(cs),
+		Preview:       func(s setupwizard.Selection) ([]diffview.File, error) { return previewSetup(o, dirs, s) },
 	}
 	if o.Workers == "" { // a --workers flag already answered the question
 		wo.Choice = workersChoice()
