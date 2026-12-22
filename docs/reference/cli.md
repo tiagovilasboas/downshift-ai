@@ -406,7 +406,7 @@ floating pane beside Codex are `mods/codex-monitor`.
 
 In the Codex desktop app the same pane is also a tab of the conversation, served
 by [`downshift mcp serve`](#downshift-mcp-serve): in the side panel choose + and
-…, then Downshift. Customize, in the same menu, pins it. It refreshes every 3
+…, then Downshift. Once opened it joins the shortcuts of that panel and stays while you open it every week; if you chose your own shortcuts with Customize, add it there. It refreshes every 3
 seconds while it is visible. After an update, quit the app and open it again: the
 app keeps the server it started.
 

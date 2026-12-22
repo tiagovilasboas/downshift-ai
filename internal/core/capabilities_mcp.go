@@ -38,6 +38,6 @@ var (
 	codexMCP = MCPCaps{
 		MCPClientNames: []string{"codex-mcp-client"},
 		MCPTab: "the desktop app can show the Downshift panel as a tab. Quit the app and open it again; " +
-			"then, in a conversation's side panel, choose + and …, and pick Downshift. Customize, in the same menu, pins it.",
+			"then, in a conversation's side panel, choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.",
 	}
 )
