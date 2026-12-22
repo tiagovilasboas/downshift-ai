@@ -31,6 +31,10 @@ func runModelsAvailable(catalog models.CatalogReader, args []string, w, errW io.
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(errW, "available: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
+		return 2
+	}
 	listing, err := models.Resolve(strings.TrimSpace(*harness), md, models.Options{})
 	if errors.Is(err, models.ErrUnknownHarness) {
 		fmt.Fprintf(errW, "available: unknown harness %q; valid ids: %s\n", *harness, strings.Join(capsHarnessIDs(), ", "))

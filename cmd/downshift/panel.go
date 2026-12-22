@@ -64,7 +64,11 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.BoolVar(&f.details, "details", false, "the task list, each agent's models and the Compactor")
 	fs.BoolVar(&f.once, "once", false, "print once and exit")
 	fs.DurationVar(&f.interval, "interval", 3*time.Second, "redraw interval")
-	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "downshift panel: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
 		return 2
 	}
 	src, ok := rosterSources[f.harness]

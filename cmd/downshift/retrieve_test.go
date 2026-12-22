@@ -152,3 +152,12 @@ func TestRetrieveContextWithoutGrepLargeHint(t *testing.T) {
 		t.Fatalf("expected 32 KiB unfiltered hint on stderr, got %q", errb)
 	}
 }
+
+func TestRetrieveUsageIncludesShortContextFlag(t *testing.T) {
+	for _, args := range [][]string{{"--help"}, nil} {
+		code, out, errb := retrieve(args...)
+		if code != 2 || out != "" || !strings.Contains(errb, "[-C|--context N]") {
+			t.Fatalf("args=%v: code=%d out=%q stderr=%q", args, code, out, errb)
+		}
+	}
+}

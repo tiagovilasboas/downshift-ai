@@ -90,3 +90,12 @@ func TestRunContextBudgetUnknownHarness(t *testing.T) {
 		t.Fatalf("exit %d, stderr %q", code, errOut.String())
 	}
 }
+
+func TestRunContextBudgetUnexpectedArg(t *testing.T) {
+	contextBudgetHome(t)
+	var out, errOut bytes.Buffer
+	code := runContextBudget([]string{"antigravity"}, &out, &errOut)
+	if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), `unexpected argument "antigravity" (use --harness=antigravity)`) {
+		t.Fatalf("exit %d, out %q, stderr %q", code, out.String(), errOut.String())
+	}
+}

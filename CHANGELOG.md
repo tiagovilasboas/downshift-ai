@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude Code models are detected without an API key: discovery asks the `claude` binary running the session, so a new release appears with the tier of its line and without a Downshift update. The hook still writes the name the Agent tool takes (`opus`, `sonnet`).
 - On every harness, a list older than the session's own model is refreshed at the next spawn instead of after 24 h, and a hint reported through the MCP server no longer postpones a real detection.
 
+## [0.41.1] - 2026-12-21
+
+### Fixed
+
+- `downshift setup <harness>` now honors the harness argument: filters the wizard to the requested harness(es) with `ForceSelected: true`, skips step 1 via `Options.SkipHarnesses` (falling back to the harnesses step if none are selected), and hides Claude Code-only components (`plugin`, `mods`, `session-policy`, `you-should-know`) when `claude-code` is not selected (`#550`).
+- `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome`, and `panel` now reject unexpected positional arguments with exit `2` and actionable stderr hints instead of ignoring them or failing silently (`#550`).
+- Updated `downshift retrieve` usage text and plain golden fixture from `[--context N]` to `[-C|--context N]` (`#550`).
+
 ## [0.41.0] - 2026-12-21
 
 ### Added

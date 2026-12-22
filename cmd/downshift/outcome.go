@@ -50,6 +50,10 @@ func runEvalOutcome(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "eval-outcome: unexpected argument %q (use --verify, --record, or --report)\n", fs.Arg(0))
+		return 2
+	}
 	fail := func(err error) int { fmt.Fprintln(stderr, err); return 1 }
 	ctx := context.Background()
 	switch {

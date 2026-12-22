@@ -50,7 +50,7 @@ func (m Model) View() string {
 	case stepHarnesses:
 		return m.viewPick(m.harnesses, "cancel")
 	case stepComponents:
-		return m.viewPick(m.components, "back")
+		return m.viewPick(m.components, m.escHelp())
 	case stepChoice:
 		return m.viewChoice()
 	case stepPreset:
@@ -59,6 +59,13 @@ func (m Model) View() string {
 		return m.viewReview()
 	}
 	return m.header() + "\n\n" + m.confirm.View()
+}
+
+func (m Model) escHelp() string {
+	if m.step == m.firstStep() {
+		return "cancel"
+	}
+	return "back"
 }
 
 // doneLine recaps the confirmed choice in one line.

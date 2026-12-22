@@ -31,6 +31,10 @@ func runContextBudget(args []string, stdout, stderr io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "context-budget: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
+		return 2
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		fmt.Fprintln(stderr, "context-budget: cannot resolve the home directory:", err)
