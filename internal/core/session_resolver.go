@@ -95,7 +95,11 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 			} else if index == len(ids)-1 {
 				tier = TierFrontier
 			}
-			r.models[id] = Model{ID: id, Native: id, Harness: harness, Tier: tier}
+			m := Model{ID: id, Native: id, Harness: harness, Tier: tier}
+			if strict {
+				m.Native = "" // an unknown id is not one of the harness's names
+			}
+			r.models[id] = m
 		}
 	}
 	return r

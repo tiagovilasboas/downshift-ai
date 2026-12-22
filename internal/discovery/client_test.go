@@ -32,7 +32,7 @@ func TestClientLists_StayApart(t *testing.T) {
 	first := func(client string) string {
 		t.Helper()
 		t.Setenv(env, client)
-		e, _ := ReadEntry(cache, h)
+		e, _ := ReadEntry(cache, h, now)
 		if l := session.LoadDiscoveredSession(h, now); len(l.IDs) != 1 || l.IDs[0] != e.IDs[0] {
 			t.Fatalf("hook reads %v, cache says %v", l.IDs, e.IDs)
 		}
@@ -79,5 +79,86 @@ func TestClientKey_PlainWithoutABuild(t *testing.T) {
 	t.Setenv("CLAUDE_CODE_EXECPATH", "/x/claude")
 	if k := session.ClientKey("codex"); k != "codex" {
 		t.Fatal(k)
+	}
+}
+
+func clientEntry(source, id string, at time.Time) map[string]Entry {
+	return map[string]Entry{"claude-code": {Source: source, FetchedAt: at, Models: []Model{{ID: id}}, Ranked: Ranked{IDs: []string{id}}}}
+}
+
+func TestClientLists_ManualRoundReachesEveryBuild(t *testing.T) {
+	core.WireSession()
+	cache := filepath.Join(t.TempDir(), "discovered.json")
+	t.Setenv(EnvPath, cache)
+	now := time.Now()
+	merge := func(client, id string, at time.Time) {
+		t.Helper()
+		t.Setenv("CLAUDE_CODE_EXECPATH", client)
+		if err := Merge(cache, clientEntry("claude initialize", id, at)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	merge("/apps/claude", "claude-sonnet-9-8", now.Add(-2*time.Hour))
+	merge("", "claude-sonnet-9-9", now)
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/apps/claude")
+	if l := session.LoadDiscoveredSession("claude-code", now); len(l.IDs) != 1 || l.IDs[0] != "claude-sonnet-9-9" {
+		t.Fatalf("the manual list is ignored: %v", l.IDs)
+	}
+}
+
+// A build whose own list expired uses a fresh shared one, and an MCP hint from
+// it does not replace that detection.
+func TestClientLists_ExpiredOwnFallsBackToFreshShared(t *testing.T) {
+	core.WireSession()
+	cache := filepath.Join(t.TempDir(), "discovered.json")
+	t.Setenv(EnvPath, cache)
+	now := time.Now()
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/bin/old/claude")
+	if err := Merge(cache, clientEntry("claude initialize", "claude-sonnet-9-8", now.Add(-48*time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/apps/new/claude")
+	if err := Merge(cache, clientEntry("claude initialize", "claude-sonnet-9-9", now)); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/bin/old/claude")
+	if l := session.LoadDiscoveredSession("claude-code", now); len(l.IDs) != 1 || l.IDs[0] != "claude-sonnet-9-9" {
+		t.Fatalf("an expired own list hides the shared one: %v", l.IDs)
+	}
+	r, err := MergeReported(cache, "claude-code", []string{"claude-x"}, now, nil)
+	if err != nil || r.Reason != ReasonFreshWins {
+		t.Fatalf("a hint replaced a fresh detection: %+v %v", r, err)
+	}
+}
+
+// A build that can never be listed asks once per hour while the shared list is
+// fresh, and does not hold back another build.
+func TestClientLists_RetryBackoff(t *testing.T) {
+	core.WireSession()
+	cache := filepath.Join(t.TempDir(), "discovered.json")
+	now := time.Now()
+	t.Setenv("CLAUDE_CODE_EXECPATH", "/apps/new/claude")
+	if err := Merge(cache, clientEntry("claude initialize", "claude-sonnet-9-9", now)); err != nil {
+		t.Fatal(err)
+	}
+	runs := 0
+	trigger := func(client string, at time.Time) {
+		t.Helper()
+		t.Setenv("CLAUDE_CODE_EXECPATH", client)
+		r := Refresher{CachePath: cache, TTL: 24 * time.Hour, Sources: []Source{ClaudeCLI{}},
+			Now: func() time.Time { return at }, Spawn: func(string) error { runs++; return nil }}
+		if _, err := r.Trigger("claude-code"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	trigger("/bin/a/claude", now)
+	trigger("/bin/a/claude", now.Add(10*time.Minute))
+	if runs != 1 {
+		t.Fatalf("%d rounds in ten minutes, want 1", runs)
+	}
+	trigger("/bin/b/claude", now)
+	trigger("/bin/a/claude", now.Add(61*time.Minute))
+	if runs != 3 {
+		t.Fatalf("%d rounds, want 3", runs)
 	}
 }

@@ -74,8 +74,10 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.3
+## New in v0.41.4
 
+- **Antigravity gets only names it accepts**: a Claude model id is never written into a subagent, which Antigravity would reject.
+- **One model list per Claude Code build**: the desktop app and the terminal no longer replace each other's detected models.
 - **Models found when the CLI is not on PATH (`#556`)**: detection also looks inside the OpenCode desktop app and in the default install directories of OpenCode, Cursor, Antigravity and Claude Code.
 - **Claude and GPT through GitHub Copilot in OpenCode**: these models now have a tier, newer versions included. Fable and Astra stay manual choices.
 - **A spawn stays on its own provider**: a tier choice never moves it to another provider's account.
@@ -191,7 +193,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.3 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.3.md)
+[v0.41.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.4.md)
 
 <details>
 <summary>Earlier releases</summary>

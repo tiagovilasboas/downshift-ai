@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.4] - 2026-12-21
+
 ### Fixed
 
 - Antigravity: a subagent never gets a model name Antigravity rejects. Its field takes `flash_lite`, `flash`, `pro` or a display name, and Downshift could write a Claude model id there; that spawn now runs unchanged.
-- Claude Code: the desktop app and the terminal keep separate lists of detected models, so an older build no longer replaces the models of a newer one. A build that has no list yet is detected at its first spawn.
+- Antigravity and Claude Code: an id from your own `session-models.json` that the catalog does not know is no longer written into a spawn, since both harnesses reject it.
+- Claude Code: the desktop app and the terminal keep separate lists of detected models, so an older build no longer replaces the models of a newer one. A build that has no list yet is detected at its first spawn, and a manual `downshift models discover` still reaches every build.
+- `downshift doctor` groups its checks by harness and skips a security-skill section that is not active (`#555`, shipped in v0.41.3).
 
 ## [0.41.3] - 2026-12-21
 

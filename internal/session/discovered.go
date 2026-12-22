@@ -61,21 +61,29 @@ func loadCacheEntry(harness string, now time.Time, wantMCP bool) SessionList {
 		return UnknownSession()
 	}
 	var f struct {
-		Harnesses map[string]struct {
-			Source    string         `json:"source"`
-			FetchedAt time.Time      `json:"fetched_at"`
-			Ordered   []string       `json:"ordered"`
-			Metadata  []SessionModel `json:"model_metadata"`
-		} `json:"harnesses"`
+		Harnesses map[string]cacheEntry `json:"harnesses"`
 	}
 	if json.Unmarshal(data, &f) != nil {
 		return UnknownSession()
 	}
-	e, ok := f.Harnesses[ClientKey(harness)]
-	if !ok {
-		e, ok = f.Harnesses[harness]
+	// This build's own list; the shared one when it has none in force.
+	if list := f.Harnesses[ClientKey(harness)].list(now, wantMCP); list.Known {
+		return list
 	}
-	if !ok || len(e.Ordered) == 0 || (e.Source == SourceMCP) != wantMCP {
+	return f.Harnesses[harness].list(now, wantMCP)
+}
+
+type cacheEntry struct {
+	Source    string         `json:"source"`
+	FetchedAt time.Time      `json:"fetched_at"`
+	Ordered   []string       `json:"ordered"`
+	Metadata  []SessionModel `json:"model_metadata"`
+}
+
+// list is the entry as a session, unknown when it is empty, expired or not of
+// the wanted kind.
+func (e cacheEntry) list(now time.Time, wantMCP bool) SessionList {
+	if len(e.Ordered) == 0 || (e.Source == SourceMCP) != wantMCP {
 		return UnknownSession()
 	}
 	ttl, invalid := discoveryTTL()

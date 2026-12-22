@@ -5,6 +5,7 @@ package discovery
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,15 +57,16 @@ func Read(path string) File {
 	return in
 }
 
-// ReadEntry is the entry of the running build, or the harness's shared one when
-// this build has not been listed yet.
-func ReadEntry(path, harness string) (Entry, bool) {
+// ReadEntry is the entry of the running build while it is a detection in force,
+// otherwise the newer of it and the harness's shared one.
+func ReadEntry(path, harness string, now time.Time) (Entry, bool) {
 	f := Read(path)
-	if e, ok := f.Harnesses[session.ClientKey(harness)]; ok {
-		return e, true
+	own, hasOwn := f.Harnesses[session.ClientKey(harness)]
+	shared, hasShared := f.Harnesses[harness]
+	if hasOwn && (detectionIsFresh(own, now) || !hasShared || !shared.FetchedAt.After(own.FetchedAt)) {
+		return own, true
 	}
-	e, ok := f.Harnesses[harness]
-	return e, ok
+	return shared, hasShared
 }
 
 // clientMaxAge drops the list of a build that stopped refreshing it.
@@ -93,13 +95,17 @@ func mergeLocked(path string, updates map[string]Entry) error {
 	for h, e := range updates {
 		// The shared entry serves callers that do not know their build.
 		f.Harnesses[h] = e
-		f.Harnesses[session.ClientKey(h)] = e
-	}
-	for h, e := range f.Harnesses {
-		if strings.Contains(h, session.ClientSep) && time.Since(e.FetchedAt) > clientMaxAge {
-			delete(f.Harnesses, h)
+		key := session.ClientKey(h)
+		f.Harnesses[key] = e
+		// `models discover` run by hand in a plain terminal does not know its
+		// build: every build takes that list, then asks for its own again.
+		if key == h && e.Source != session.SourceMCP {
+			maps.DeleteFunc(f.Harnesses, func(k string, _ Entry) bool { return strings.HasPrefix(k, h+session.ClientSep) })
 		}
 	}
+	maps.DeleteFunc(f.Harnesses, func(k string, e Entry) bool {
+		return strings.Contains(k, session.ClientSep) && time.Since(e.FetchedAt) > clientMaxAge
+	})
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err

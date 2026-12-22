@@ -159,7 +159,12 @@ func (r Refresher) acquire(harness string) (bool, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return false, err
 	}
-	path := filepath.Join(dir, "discovery-"+harness+".refresh")
+	// One marker per build: a round of one must not delay the other's.
+	path := filepath.Join(dir, "discovery-"+session.ClientKey(harness)+".refresh")
+	retry := r.retry()
+	if e, ok := ReadEntry(r.CachePath, harness, r.now()); ok && detectionIsFresh(e, r.now()) {
+		retry = max(retry, outdatedAfter) // the shared list serves meanwhile
+	}
 	for attempt := 0; attempt < 2; attempt++ {
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
@@ -177,7 +182,7 @@ func (r Refresher) acquire(harness string) (bool, error) {
 		if serr != nil {
 			return false, serr
 		}
-		if r.now().Sub(fi.ModTime()) < r.retry() {
+		if r.now().Sub(fi.ModTime()) < retry {
 			return false, nil
 		}
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
