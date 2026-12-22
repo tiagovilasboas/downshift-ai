@@ -9,7 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
+	"runtime"
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
@@ -28,17 +28,34 @@ func (OpenCodeCLI) Name() string    { return "OpenCode models" }
 func (c OpenCodeCLI) Discover(ctx context.Context) ([]Model, error) {
 	bin := c.Bin
 	if bin == "" {
-		p, err := exec.LookPath("opencode")
-		if err != nil || !trustedBinaryFn(p) {
+		p, ok := installedCLI("opencode", openCodePlaces()...)
+		if !ok {
 			return nil, errors.New("OpenCode not installed (opencode on a trusted path)")
 		}
 		bin = p
 	}
-	out, err := runCLI(ctx, bin, "models")
+	// v2 lists through a background server and starts one when none runs;
+	// --standalone uses a private one that ends with the command. v1 has no such flag.
+	args := []string{"models"}
+	if help, err := runCLI(ctx, bin, "models", "--help"); err == nil && bytes.Contains(help, []byte("--standalone")) {
+		args = append(args, "--standalone")
+	}
+	out, err := runCLI(ctx, bin, args...)
 	if err != nil {
 		return nil, fmt.Errorf("OpenCode models failed: %w", err)
 	}
 	return parseOpenCodeList(out)
+}
+
+// openCodePlaces is the installer's directory and, on macOS, the CLI inside
+// the desktop app, which is never on PATH.
+func openCodePlaces() []string {
+	places := []string{".opencode/bin/opencode"}
+	if runtime.GOOS == "darwin" {
+		const inApp = "Applications/OpenCode.app/Contents/Resources/opencode-cli"
+		places = append(places, "/"+inApp, inApp)
+	}
+	return places
 }
 
 var openCodeID = lazyre.New(`^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:/+-]*$`)

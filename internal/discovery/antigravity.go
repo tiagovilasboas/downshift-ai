@@ -145,12 +145,13 @@ func resolveAntigravityBin() (string, error) {
 	if err != nil {
 		return "", errors.New("Antigravity CLI not installed (agy)")
 	}
-	p := filepath.Join(home, ".gemini", "bin", "agy")
-	info, err := os.Stat(p)
-	if err != nil || info.IsDir() || !trustedBinaryFn(p) {
-		return "", errors.New("Antigravity CLI not installed (agy on a trusted path)")
+	for _, dir := range []string{".gemini", ".local"} { // the app's copy, then the CLI installer's
+		p := filepath.Join(home, dir, "bin", "agy")
+		if info, err := os.Stat(p); err == nil && !info.IsDir() && trustedBinaryFn(p) {
+			return p, nil
+		}
 	}
-	return p, nil
+	return "", errors.New("Antigravity CLI not installed (agy on a trusted path)")
 }
 
 func parseAntigravityModels(data []byte) ([]Model, error) {
