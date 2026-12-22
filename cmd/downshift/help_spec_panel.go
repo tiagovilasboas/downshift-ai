@@ -16,7 +16,7 @@ Flags:
   --session=ID     Conversation id (default: CODEX_THREAD_ID, else the latest)
   --bar            The band only
   --json           The whole view as JSON, once
-  --stream         One JSON view per line read on stdin (the macOS app)
+  --stream         One JSON view per line read on stdin
   --all            Every agent, not only the active ones
   --details        The task list, each agent's models and the Compactor
   --once           Print once and exit
@@ -26,6 +26,6 @@ Examples:
   downshift panel
   downshift panel --bar --once
 
-Next: mods/codex-monitor, the menu bar band and pane on macOS
+Next: in the Codex desktop app, open the same pane as a tab: + and …, then Downshift
 `,
 }

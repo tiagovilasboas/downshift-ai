@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// View is the whole band and pane as data: the macOS app and the terminal
-// only draw it. Its JSON is the contract with mods/codex-monitor.
+// View is the whole band and pane as data: the terminal and the tab of
+// the harness's app only draw it.
 type View struct {
 	Lang       string            `json:"lang"`
 	Session    string            `json:"session"`
