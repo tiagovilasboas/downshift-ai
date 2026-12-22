@@ -71,6 +71,10 @@ downshift panel
 
 One long-lived process: `downshift panel --stream`, asked for a frame every
 3 s. Prompts, transcripts and file paths never leave it.
+When an update replaces the `downshift` binary, that process ends after its next
+answer and the app starts the installed one, so the pane shows the new version
+without a restart. If the installed binary does not start, the pane keeps the
+running version and says what to do.
 Labels are cut to 80 characters and stripped of control characters.
 
 ## Develop

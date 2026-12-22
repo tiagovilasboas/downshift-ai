@@ -81,15 +81,20 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	switch {
 	case f.stream:
-		return panelStream(f, src, stdin, stdout)
+		return panelStream(f, src, newBinaryWatch(launchPath()), stdin, stdout)
 	case f.asJSON:
-		return writeJSONLine(stdout, buildPanelView(f, src, time.Now()))
+		return writeJSONLine(stdout, buildPanelView(f, src, time.Now(), binaryChange{}))
 	}
+	watch := newBinaryWatch(launchPath())
 	for {
-		v := buildPanelView(f, src, time.Now())
+		change := watch.check()
+		v := buildPanelView(f, src, time.Now(), change)
 		text := strings.Join(agentpanel.PaneLines(v, f.all, f.details), "\n")
 		if f.bar {
 			text = v.BandText
+			if change != (binaryChange{}) && v.Notice != nil {
+				text += "\n" + *v.Notice
+			}
 		}
 		if f.once {
 			fmt.Fprintln(stdout, text)
@@ -102,7 +107,11 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 // panelStream draws one view per stdin line. A line of any length counts as
 // one: a bufio.Scanner would stop the stream at its first line over 64 KiB.
-func panelStream(f panelFlags, src rosterSource, stdin io.Reader, stdout io.Writer) int {
+//
+// The stream ends after its answer when an update replaced the binary: the
+// monitor starts the installed one for its next frame, so the pane never stays
+// on the version it was opened with.
+func panelStream(f panelFlags, src rosterSource, watch *binaryWatch, stdin io.Reader, stdout io.Writer) int {
 	in := bufio.NewReader(stdin)
 	partial := false
 	for {
@@ -115,10 +124,11 @@ func panelStream(f panelFlags, src rosterSource, stdin io.Reader, stdout io.Writ
 			return 0
 		}
 		partial = false
-		if writeJSONLine(stdout, buildPanelView(f, src, time.Now())) != 0 {
+		change := watch.check()
+		if writeJSONLine(stdout, buildPanelView(f, src, time.Now(), change)) != 0 {
 			return 1
 		}
-		if err != nil {
+		if err != nil || change.Replaced {
 			return 0
 		}
 	}
@@ -136,7 +146,9 @@ func writeJSONLine(w io.Writer, v any) int {
 	return 0
 }
 
-func buildPanelView(f panelFlags, src rosterSource, now time.Time) agentpanel.View {
+// buildPanelView is one frame. With a changed binary the release notice is left
+// out: it compares a version that is no longer the installed one.
+func buildPanelView(f panelFlags, src rosterSource, now time.Time, change binaryChange) agentpanel.View {
 	sp := agentpanel.Speaker{Lang: agentpanel.Language()}
 	conv := f.session
 	if conv == "" {
@@ -145,10 +157,18 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time) agentpanel.Vi
 	roster, _ := src.read(conv, now)
 	hash := telemetry.HashSessionID(conv)
 	snap, reason := panelSnapshot(hash, sp)
+	if snap != nil && change != (binaryChange{}) {
+		snap.Latest, snap.UpdateAvailable = "", false
+	}
+	notice := change.notice(sp, telemetryVersion())
+	if f.stream && change.Replaced {
+		notice = "" // the stream moves to the installed binary by itself
+	}
 	return agentpanel.Build(agentpanel.Input{
 		ContextThreshold: contextpeak.Threshold(),
 		Harness:          f.harness, Session: hash, Snap: snap, Reason: reason,
 		Roster: roster, Now: now, Lang: sp.Lang, Columns: terminalColumns(),
+		Notice: notice,
 	})
 }
 
