@@ -81,19 +81,34 @@ func checkBinary(rep *doctorReport, env doctorEnv) string {
 	return pathBin
 }
 
+// doctorEvents is the event log as doctor reads it. recent is the tail of the
+// live log: a judgment on present behavior (honored rewrites, circuits) uses
+// it, so old rows never hide a new fault. all adds the older rows and the
+// rotated logs, for questions about when something last happened.
+type doctorEvents struct{ recent, all []telemetry.Event }
+
+func readDoctorEvents() doctorEvents {
+	recent, _ := telemetry.ReadEventsTail(telemetry.DefaultTailBytes)
+	all, err := telemetry.ReadEvents()
+	if err != nil { // a read cut short keeps the oldest rows, not the newest
+		all = recent
+	}
+	return doctorEvents{recent: recent, all: all}
+}
+
 // checkState reports the state directory and a legacy directory that still
 // exists beside it. It returns the events of the effective state directory.
-func checkState(rep *doctorReport, env doctorEnv) []telemetry.Event {
+func checkState(rep *doctorReport, env doctorEnv) doctorEvents {
 	dir, src, err := paths.Resolve()
 	if err != nil {
 		rep.add(doctorCheck{ID: "state dir", Status: doctorFail, Detail: err.Error(),
 			Fix: "set " + paths.EnvStateDir + " to a writable absolute path"})
-		return nil
+		return doctorEvents{}
 	}
 	rep.add(doctorCheck{ID: "state dir", Status: doctorOK, Detail: fmt.Sprintf("%s (%s)", dir, src)})
 	checkDiskUse(rep, dir)
 	checkOrphanedScores(rep, env, dir)
-	events, _ := telemetry.ReadEventsTail(telemetry.DefaultTailBytes)
+	events := readDoctorEvents()
 
 	if src == paths.SourceEnv {
 		return events
@@ -107,7 +122,7 @@ func checkState(rep *doctorReport, env doctorEnv) []telemetry.Event {
 			Fix:    fmt.Sprintf("cp -R %s %s", legacyDir, newDir)})
 	case dirExists(newDir) && dirExists(legacyDir):
 		legacyEvents, _ := telemetry.ReadEventsTailFrom(filepath.Join(legacyDir, "events.jsonl"), telemetry.DefaultTailBytes)
-		if eventsDiverge(events, legacyEvents) {
+		if eventsDiverge(events.recent, legacyEvents) {
 			rep.add(doctorCheck{ID: "legacy dir", Status: doctorWarn,
 				Detail: fmt.Sprintf("%s also exists with different events; only %s is read", legacyDir, newDir),
 				Fix:    fmt.Sprintf("mv %s %s.bak", legacyDir, legacyDir)})

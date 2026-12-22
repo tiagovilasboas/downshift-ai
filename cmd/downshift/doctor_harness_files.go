@@ -13,7 +13,6 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup/configfile"
-	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // The generated-file check for `doctor`. A harness whose glue is a file setup
@@ -50,7 +49,7 @@ func checkGeneratedFiles(add func(id, status, detail, fix string), home, harness
 // (setup.Target.Bridge): last hook event, completion and honored rewrites. It
 // has no hook file, hook binary or activation step to check, so those inputs
 // are empty and the generic fix applies.
-func bridgeEvidence(rep *doctorReport, env doctorEnv, nc core.NamedCaps, pathBin string, events []telemetry.Event) {
+func bridgeEvidence(rep *doctorReport, env doctorEnv, nc core.NamedCaps, pathBin string, events doctorEvents) {
 	t, ok := generatedFilesTarget(nc.Harness)
 	if !ok || !t.Bridge() {
 		return
