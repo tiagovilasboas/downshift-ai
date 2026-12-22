@@ -401,8 +401,7 @@ downshift panel
 
 `--bar` prints the band only, `--all` lists every agent, `--details` expands,
 `--once` prints one frame, `--json` prints the view as JSON and `--stream`
-answers one JSON view per line on stdin. On macOS the menu bar band and the
-floating pane beside Codex are `mods/codex-monitor`.
+answers one JSON view per line on stdin.
 
 In the Codex desktop app the same pane is also a tab of the conversation, served
 by [`downshift mcp serve`](#downshift-mcp-serve): in the side panel choose + and

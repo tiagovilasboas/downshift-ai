@@ -110,7 +110,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // one: a bufio.Scanner would stop the stream at its first line over 64 KiB.
 //
 // The stream ends after its answer when an update replaced the binary: the
-// monitor starts the installed one for its next frame, so the pane never stays
+// reader starts the installed one for its next frame, so its view never stays
 // on the version it was opened with.
 func panelStream(f panelFlags, src rosterSource, watch *binaryWatch, stdin io.Reader, stdout io.Writer) int {
 	in := bufio.NewReader(stdin)

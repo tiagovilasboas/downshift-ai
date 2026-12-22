@@ -139,8 +139,7 @@ func TestBuildPanelView_ReplacedBinaryNoticeInTerminal(t *testing.T) {
 	}
 }
 
-// panelClient is the monitor's side of the stream (mods/codex-monitor/Reader.swift):
-// it starts the configured path when no stream runs, and asks for one frame.
+// panelClient is the reader's side of the stream: it starts the configured path when no stream runs, and asks for one frame.
 type panelClient struct {
 	path string
 	cmd  *exec.Cmd
