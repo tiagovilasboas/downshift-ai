@@ -27,11 +27,15 @@ func (CodexCache) Name() string    { return "codex models_cache.json" }
 func (c CodexCache) Discover(context.Context) ([]Model, error) {
 	path := c.Path
 	if path == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return nil, err
+		root := os.Getenv("CODEX_HOME")
+		if root == "" {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return nil, err
+			}
+			root = filepath.Join(home, ".codex")
 		}
-		path = filepath.Join(home, ".codex", "models_cache.json")
+		path = filepath.Join(root, "models_cache.json")
 	}
 	data, err := readBounded(path)
 	if err != nil {
