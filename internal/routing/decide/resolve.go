@@ -76,6 +76,9 @@ func resolve(in Input, requested contract.Tier) choice {
 	if agent.Valid() {
 		return choice{verdict: contract.VerdictAgentDefault, tier: agent}
 	}
+	if t := agentTypeHint(in, requested); t.Valid() {
+		return choice{verdict: contract.VerdictDefault, tier: t}
+	}
 	if c, ok := classChoice(in, requested); ok {
 		return c
 	}
@@ -88,6 +91,17 @@ func resolve(in Input, requested contract.Tier) choice {
 func agentDefault(in Input, requested contract.Tier) contract.Tier {
 	t := in.AgentDefaultTier
 	if !in.Policy.AgentDefaultRouting() || !in.Request.ModelInherited || !t.Valid() || !requested.Valid() || rank(t) >= rank(requested) {
+		return contract.TierUnknown
+	}
+	return t
+}
+
+// agentTypeHint is the fallback tier from the harness's AgentTypeHints table
+// when the call named no model, the inherited tier is known, and the hint is
+// below it. It runs after explicit [tier=...] hints and squad agent defaults.
+func agentTypeHint(in Input, requested contract.Tier) contract.Tier {
+	t := in.AgentTypeHint
+	if !in.Request.ModelInherited || !t.Valid() || !requested.Valid() || rank(t) >= rank(requested) {
 		return contract.TierUnknown
 	}
 	return t

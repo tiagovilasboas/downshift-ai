@@ -82,6 +82,8 @@ func TestNoInheritance(t *testing.T) {
 		{"catalog without Entries", codexCat.fakeCat, Model{ID: "gpt-6.2-sol"}},
 		{"provider tier wins", codexCat, Model{ID: "gpt-6.2-sol", Tier: "bogus"}},
 		{"gateway id", codexCat, Model{ID: "gpt-6.2-sol", Gateway: true}},
+		{"openrouter prefix", codexCat, Model{ID: "openrouter/gpt-6.2-sol"}},
+		{"9router prefix", codexCat, Model{ID: "9router/gpt-6.2-sol"}},
 		{"id without a version", codexCat, Model{ID: "gpt-sol"}},
 	}
 	for _, c := range cases {
@@ -160,5 +162,17 @@ func TestEmbeddedCatalogRoutesNewestCodexModels(t *testing.T) {
 		if contains(r.IDs, id) {
 			t.Errorf("%s routed though a newer model of its line is offered: %v", id, r.IDs)
 		}
+	}
+}
+
+func TestGroupKeyIncludesProviderWithoutFamily(t *testing.T) {
+	e := catalog.Entry{ID: "model-x", Tier: "mid"}
+	a := groupKey(Model{ID: "prov-a/model-x"}, e)
+	b := groupKey(Model{ID: "prov-b/model-x"}, e)
+	if a == b || a != "id:prov-a/model-x" || b != "id:prov-b/model-x" {
+		t.Fatalf("group keys = %q vs %q, want distinct provider-qualified keys", a, b)
+	}
+	if got := groupKey(Model{ID: "model-x"}, e); got != "id:model-x" {
+		t.Fatalf("unqualified group key = %q, want id:model-x", got)
 	}
 }

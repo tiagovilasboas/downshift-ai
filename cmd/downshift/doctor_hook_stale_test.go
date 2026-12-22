@@ -60,3 +60,29 @@ func TestDoctor_AntigravityFlatPreInvocationWired(t *testing.T) {
 		t.Errorf("detail = %q, want 3 of 3 expected", c.Detail)
 	}
 }
+
+func TestDoctor_AntigravityNestedPreInvocationRejected(t *testing.T) {
+	f := newDoctorFixture(t)
+	cmd := filepath.ToSlash(f.bin) + " antigravity"
+	body, err := json.Marshal(map[string]any{
+		"downshift-model-router": map[string]any{
+			"PreToolUse": []any{
+				map[string]any{"matcher": "invoke_subagent", "hooks": []any{map[string]any{"type": "command", "command": cmd}}},
+				map[string]any{"matcher": "run_command", "hooks": []any{map[string]any{"type": "command", "command": cmd}}},
+			},
+			"PreInvocation": []any{
+				map[string]any{"hooks": []any{map[string]any{"type": "command", "command": cmd}}},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(f.home, ".gemini", "config", "hooks.json"), string(body))
+	f.env.Harness = "antigravity"
+	c := f.check(t, buildDoctorReport(f.env), "antigravity", "hooks wired")
+	wantStatus(t, c, doctorWarn)
+	if !strings.Contains(c.Detail, "2 of 3 expected") || !strings.Contains(c.Detail, "PreInvocation") {
+		t.Errorf("detail = %q, want 2 of 3 expected missing PreInvocation", c.Detail)
+	}
+}

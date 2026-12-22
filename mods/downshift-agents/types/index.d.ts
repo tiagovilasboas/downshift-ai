@@ -56,6 +56,8 @@ export type Agent = {
   runs: number
   /** Set while a resume waits for the engine's answer. */
   beforeResume?: BeforeResume
+  /** Set only when a resume created this entry for an unknown id, until settled or denied. */
+  pendingResume?: boolean
   tools: number
   lastTool?: string
   tokens?: TokenCounts

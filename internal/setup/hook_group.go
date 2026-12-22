@@ -90,8 +90,12 @@ func splitOwnHooks(list []any, h Hook, cmd string, nested bool) (kept []any, mov
 		inner, _ := entry.Value("hooks").([]any)
 		var rest []any
 		for _, hk := range inner {
-			if ho, ok := configfile.AsObject(hk); nested && ok && runsHook(HookCommand(ho), h, cmd) {
-				moved = append(moved, wellFormed(matcher, ho))
+			if ho, ok := configfile.AsObject(hk); (nested || h.Flat) && ok && runsHook(HookCommand(ho), h, cmd) {
+				if h.Flat {
+					moved = append(moved, flatCommandEntry(ho))
+				} else {
+					moved = append(moved, wellFormed(matcher, ho))
+				}
 				continue
 			}
 			rest = append(rest, hk)
@@ -144,8 +148,11 @@ func namedHookTakes(holder *configfile.Object, h Hook, cmd, matcher string) bool
 			if !ok {
 				continue
 			}
-			if h.Flat && runsHook(HookCommand(entry), h, cmd) {
-				return true
+			if h.Flat {
+				if runsHook(HookCommand(entry), h, cmd) {
+					return true
+				}
+				continue
 			}
 			have, _ := entry.Value("matcher").(string)
 			inner, _ := entry.Value("hooks").([]any)

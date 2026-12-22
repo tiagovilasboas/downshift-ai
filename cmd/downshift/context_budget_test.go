@@ -194,3 +194,19 @@ func TestRunContextBudgetUnexpectedArg(t *testing.T) {
 		t.Fatalf("exit %d, out %q, stderr %q", code, out.String(), errOut.String())
 	}
 }
+
+func TestRunContextBudgetInvalidProject(t *testing.T) {
+	home, _ := contextBudgetHome(t)
+	missing := filepath.Join(t.TempDir(), "does-not-exist")
+	notDir := filepath.Join(home, "file.txt")
+	if err := os.WriteFile(notDir, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{missing, notDir} {
+		var out, errOut bytes.Buffer
+		code := runContextBudget([]string{"--harness=claude-code", "--project=" + p}, &out, &errOut)
+		if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), "invalid --project") {
+			t.Fatalf("--project=%s: exit %d, out %q, stderr %q", p, code, out.String(), errOut.String())
+		}
+	}
+}

@@ -136,4 +136,9 @@ func TestRunCapsulePrintsTheSession(t *testing.T) {
 	if code := runCapsule([]string{"--session", "sess-none"}, &out, &errOut); code != 0 || strings.Contains(out.String(), capsuleID) {
 		t.Fatalf("other session: exit %d, out %q", code, out.String())
 	}
+	out.Reset()
+	errOut.Reset()
+	if code := runCapsule([]string{"sess-c"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "use --session=<id>") {
+		t.Fatalf("positional arg: exit %d, err %q", code, errOut.String())
+	}
 }

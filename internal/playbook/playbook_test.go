@@ -118,6 +118,18 @@ func TestFindFoldsCaseAndAccents(t *testing.T) {
 	}
 }
 
+func TestFindMatchesByID(t *testing.T) {
+	sets := mustLoad(t, t.TempDir())
+	s, ok := Find(sets, "review-loop")
+	if !ok || s.ID != "review-loop" {
+		t.Fatalf("Find(review-loop) = %+v, %v", s, ok)
+	}
+	s, ok = Find(sets, "Review Loop")
+	if !ok || s.ID != "review-loop" {
+		t.Fatalf("Find(Review Loop) = %+v, %v", s, ok)
+	}
+}
+
 func TestSlug(t *testing.T) {
 	cases := map[string]string{"Banco de Dados!": "banco-de-dados", "  Frontend ": "frontend", "!!!": ""}
 	for in, want := range cases {

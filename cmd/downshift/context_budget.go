@@ -45,6 +45,12 @@ func runContextBudget(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "context-budget: cannot resolve the working directory:", err)
 			return 1
 		}
+	} else if info, err := os.Stat(*project); err != nil {
+		fmt.Fprintf(stderr, "context-budget: invalid --project %q: %v\n", *project, err)
+		return 2
+	} else if !info.IsDir() {
+		fmt.Fprintf(stderr, "context-budget: invalid --project %q: not a directory\n", *project)
+		return 2
 	}
 	harnesses, explicit := []string{*harness}, *harness != ""
 	if !explicit {

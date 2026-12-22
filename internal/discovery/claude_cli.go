@@ -52,11 +52,11 @@ func (c ClaudeCLI) Discover(ctx context.Context) ([]Model, error) {
 // claudeBin is the Claude Code binary of the current session, or the
 // installed one when a repository could not have planted it.
 func claudeBin(getenv func(string) string, exeOf func(pid string) string) (string, bool) {
-	if p := getenv("CLAUDE_CODE_EXECPATH"); isClaudeBinary(p) {
+	if p := getenv("CLAUDE_CODE_EXECPATH"); isClaudeBinary(p) && trustedBinaryFn(p) {
 		return p, true
 	}
 	if pid := getenv("CLAUDE_PID"); pid != "" {
-		if p := exeOf(pid); isClaudeBinary(p) {
+		if p := exeOf(pid); isClaudeBinary(p) && trustedBinaryFn(p) {
 			return p, true
 		}
 	}
@@ -64,10 +64,10 @@ func claudeBin(getenv func(string) string, exeOf func(pid string) string) (strin
 }
 
 // isClaudeBinary accepts an absolute ".../claude" or the native installer's
-// ".../claude/versions/<version>". Anything else (a reused pid, or node for an
-// npm install) is not Claude Code.
+// ".../claude/versions/<version>". Anything else (a reused pid, a deleted
+// executable, or node for an npm install) is not Claude Code.
 func isClaudeBinary(p string) bool {
-	if !filepath.IsAbs(p) {
+	if !filepath.IsAbs(p) || strings.HasSuffix(p, " (deleted)") {
 		return false
 	}
 	if strings.TrimSuffix(strings.ToLower(filepath.Base(p)), ".exe") == "claude" {

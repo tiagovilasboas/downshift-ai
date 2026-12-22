@@ -116,6 +116,11 @@ func sessionModelID(req Request, session core.SessionList) string {
 	if session.Contains(qualified) {
 		return qualified
 	}
+	for _, s := range session.IDs {
+		if strings.Contains(s, "/") {
+			return qualified
+		}
+	}
 	return id
 }
 

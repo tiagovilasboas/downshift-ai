@@ -101,13 +101,22 @@ func Build(src Source, session string, now time.Time) []Entry {
 }
 
 // LatestSession is the hashed session of the newest logged run that kept a
-// stored output, or "" when none did. It lets the command form pick the
-// current session on a harness that sent no session-start payload.
-func LatestSession(src Source) string {
+// stored output still on disk and within TTL, or "" when none did. It lets the
+// command form pick the current session on a harness that sent no session-start payload.
+func LatestSession(src Source, now time.Time) string {
 	rows := recentRows(src.EventsPath)
 	for i := len(rows) - 1; i >= 0; i-- {
-		if ev := rows[i]; ev.Session != "" && ccr.ValidID(ev.Kept) && !ev.NotARun() {
-			return ev.Session
+		ev := rows[i]
+		if ev.Session == "" || ev.NotARun() {
+			continue
+		}
+		for _, id := range append([]string{ev.Kept}, ev.KeptIDs...) {
+			if !ccr.ValidID(id) {
+				continue
+			}
+			if _, ok := storedSize(src, id, now); ok {
+				return ev.Session
+			}
 		}
 	}
 	return ""
