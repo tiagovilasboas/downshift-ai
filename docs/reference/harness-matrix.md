@@ -170,9 +170,10 @@ so flip the code and this table together. `NativeUsageSource` and
 | `CanApplyEffort` | yes | no | yes | no | no | no | no | The hook can set reasoning effort. |
 | `EffortByTier` | no | no | yes | no | no | no | no | The hook picks the effort from the tier, never above a requested one. Without it, it only lowers a requested effort the target model cannot run, and writes none when none was requested. |
 | `RewritePreservesInput` | yes | yes | yes | no | no | yes | no | The rewrite echoes every sibling field of the spawn input. |
-| `StrictModelName` | yes | no | no | no | no | no | no | The harness rejects model names outside its own aliases. |
+| `StrictModelName` | yes | no | no | no | no | yes | no | The harness rejects model names outside its own aliases. |
 | `ModelOverrideEnv` | yes | no | no | no | no | no | no | An env var is known to make the harness ignore a rewrite. |
 | `ModelForceEnv` | yes | no | no | no | no | no | no | An env var forces one model for every subagent. |
+| `ClientEnv` | yes | no | no | no | no | no | no | An env var names the running build, so each build keeps its own model list. |
 | `NativeSessionEnv` | no | yes | no | no | no | no | no | Env var naming the native session or usage export. |
 | `TranscriptQuota` | no | no | yes | no | no | no | no | Quota can be collected from an explicit transcript. |
 | `SingleModelReasoning` | no | no | no | no | no | no | no | One model, only reasoning effort is tunable. |

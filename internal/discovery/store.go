@@ -5,12 +5,15 @@ package discovery
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/session"
 )
 
 // EnvPath overrides the cache location (tests and operators).
@@ -54,6 +57,21 @@ func Read(path string) File {
 	return in
 }
 
+// ReadEntry is the entry of the running build while it is a detection in force,
+// otherwise the newer of it and the harness's shared one.
+func ReadEntry(path, harness string, now time.Time) (Entry, bool) {
+	f := Read(path)
+	own, hasOwn := f.Harnesses[session.ClientKey(harness)]
+	shared, hasShared := f.Harnesses[harness]
+	if hasOwn && (detectionIsFresh(own, now) || !hasShared || !shared.FetchedAt.After(own.FetchedAt)) {
+		return own, true
+	}
+	return shared, hasShared
+}
+
+// clientMaxAge drops the list of a build that stopped refreshing it.
+const clientMaxAge = 7 * 24 * time.Hour
+
 // Merge replaces the given harnesses and keeps the others, then writes the
 // file atomically with owner-only permissions. A harness whose discovery
 // failed must not be passed: its previous entry stays.
@@ -75,8 +93,19 @@ var mergeMu sync.Mutex
 func mergeLocked(path string, updates map[string]Entry) error {
 	f := Read(path)
 	for h, e := range updates {
+		// The shared entry serves callers that do not know their build.
 		f.Harnesses[h] = e
+		key := session.ClientKey(h)
+		f.Harnesses[key] = e
+		// `models discover` run by hand in a plain terminal does not know its
+		// build: every build takes that list, then asks for its own again.
+		if key == h && e.Source != session.SourceMCP {
+			maps.DeleteFunc(f.Harnesses, func(k string, _ Entry) bool { return strings.HasPrefix(k, h+session.ClientSep) })
+		}
 	}
+	maps.DeleteFunc(f.Harnesses, func(k string, e Entry) bool {
+		return strings.Contains(k, session.ClientSep) && time.Since(e.FetchedAt) > clientMaxAge
+	})
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return err
