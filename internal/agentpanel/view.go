@@ -28,7 +28,14 @@ type View struct {
 	Buttons    map[string]string `json:"buttons"`
 	Note       string            `json:"note"`
 	Updated    string            `json:"updated"`
+	Offline    Offline           `json:"offline"`
 	Spawned    int               `json:"spawned"`
+}
+
+// Offline is what a view that stays on screen shows once its refresh failed.
+type Offline struct {
+	Pill string `json:"pill"`
+	Note string `json:"note"`
 }
 
 // TasksCard is tasks-section.tsx / desktop tasks.tsx.
@@ -132,6 +139,7 @@ func Build(in Input) View {
 	}
 	segs := Band(sp, in.Snap, in.Roster.Tasks, agents)
 	savings := Savings(sp, in.Snap, in.Harness)
+	at := in.Now.Local().Format("15:04:05")
 	v := View{
 		Lang: sp.Lang, Session: in.Session, Status: status, Pill: pill, Notice: notice,
 		Band: segs, BandText: Line(Fitted(segs, max(in.Columns, 40))), MenuText: Line(Fitted(segs, 96)),
@@ -143,7 +151,8 @@ func Build(in Input) View {
 		Details:    []Card{},
 		Buttons:    map[string]string{},
 		Note:       sp.T("note.estimate"),
-		Updated:    sp.T("note.updated", "time", in.Now.Local().Format("15:04:05")),
+		Updated:    sp.T("note.updated", "time", at),
+		Offline:    Offline{Pill: sp.T("pill.waiting"), Note: sp.T("note.offline", "time", at)},
 		Spawned:    c.Total,
 	}
 	if card := Compactor(sp, in.Snap); card != nil {
@@ -225,8 +234,9 @@ func lines(sp Speaker, agents []Agent, now time.Time, threshold int64) []AgentLi
 		line := AgentLine{
 			Mark: l.Mark, Color: l.Color, Type: role, Task: Clean(a.Task, 80), Model: model,
 			Effort: Clean(a.Effort, 20), Depth: min(max(a.Depth, 1), 4),
-			Right:  fmt.Sprintf("%s · %s", sp.T("status."+a.Status), Elapsed(end.Sub(start))),
-			Detail: []string{sp.T("detail.models", "requested", model, "effective", model)},
+			Right: fmt.Sprintf("%s · %s", sp.T("status."+a.Status), Elapsed(end.Sub(start))),
+			// The rollout names the model that ran, never the one asked for.
+			Detail: []string{sp.T("detail.effective", "effective", model)},
 		}
 		withContext(sp, &line, a.PeakContext, threshold)
 		out = append(out, line)

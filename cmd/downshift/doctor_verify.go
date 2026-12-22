@@ -113,12 +113,17 @@ func confirmVerifyEvents(harness string, since time.Time, env verifyEnv) (verify
 			Detail:    fmt.Sprintf("%s (%s -> %s)", ev.Verdict, ev.FromModel, ev.ToModel),
 		}
 	}
-	if ev, ts, ok := findRecentExec(execEvs, harness, since); ok {
+	// Where the hook rewrites shell commands, one the agent or user wrapped by
+	// hand proves nothing about the hook.
+	caps, _ := core.CapsFor(harness)
+	if ev, ts, ok := findRecentExec(execEvs, harness, since, caps.CanRewriteShellCommand); ok {
 		res.ShellEvent = verifyEventMatch{
 			Found:     true,
 			Timestamp: ts.UTC().Format(time.RFC3339),
 			Detail:    fmt.Sprintf("family=%s exit=%s compacted=%t", ev.Family, ev.ExitClass, ev.Compacted),
 		}
+	} else if _, _, direct := findRecentExec(execEvs, harness, since, false); direct {
+		res.ShellEvent.Detail = "a command was compacted, but not by the hook"
 	}
 	res.OK = res.SpawnEvent.Found && res.ShellEvent.Found
 	return res, nil
@@ -142,11 +147,11 @@ func findRecentDecision(events []telemetry.Event, harness string, since time.Tim
 	return best, bestTS, !bestTS.IsZero()
 }
 
-func findRecentExec(events []execwrap.Event, harness string, since time.Time) (execwrap.Event, time.Time, bool) {
+func findRecentExec(events []execwrap.Event, harness string, since time.Time, hookOnly bool) (execwrap.Event, time.Time, bool) {
 	var best execwrap.Event
 	var bestTS time.Time
 	for _, ev := range events {
-		if ev.Harness != harness {
+		if ev.Harness != harness || (hookOnly && !cutByHook(ev)) {
 			continue
 		}
 		ts, err := time.Parse(time.RFC3339Nano, ev.TS)
@@ -160,6 +165,13 @@ func findRecentExec(events []execwrap.Event, harness string, since time.Time) (e
 	return best, bestTS, !bestTS.IsZero()
 }
 
+// cutByHook reports a shell command the harness's own hook compacted, before or
+// after it ran.
+func cutByHook(ev execwrap.Event) bool {
+	return ev.Entry == execwrap.EntryHook ||
+		ev.Entry == execwrap.EntryPostToolUse && ev.DeliveredBy() == execwrap.DeliveryShell
+}
+
 func writeVerifyText(w io.Writer, res verifyResult) {
 	fmt.Fprintf(w, "downshift doctor --verify %s\n\n", res.Harness)
 	if res.SpawnEvent.Found {
@@ -171,6 +183,9 @@ func writeVerifyText(w io.Writer, res verifyResult) {
 		fmt.Fprintf(w, "  ✓ shell/exec      %s (%s)\n", res.ShellEvent.Detail, res.ShellEvent.Timestamp)
 	} else {
 		fmt.Fprintf(w, "  ✗ shell/exec      none recorded since %s\n", res.Since)
+		if res.ShellEvent.Detail != "" {
+			fmt.Fprintf(w, "                    %s\n", res.ShellEvent.Detail)
+		}
 	}
 	if res.OK {
 		fmt.Fprintf(w, "\nPASS: verified spawn and shell events for %s\n", res.Harness)

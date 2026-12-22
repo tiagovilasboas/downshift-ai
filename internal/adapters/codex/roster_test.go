@@ -114,6 +114,36 @@ func TestReadRosterBuildsTheTreeAndPlan(t *testing.T) {
 	}
 }
 
+// A conversation resumed after the first week still shows the agents it starts.
+func TestReadRosterFindsAgentsOfAResumedConversation(t *testing.T) {
+	home := fixture(t)
+	resumed := rosterNow.AddDate(0, 0, 12)
+	ts := resumed.Format(time.RFC3339)
+	root := filepath.Join(home, "sessions", "2026", "12", "15", "rollout-2026-12-15T10-52-26-"+rootID+".jsonl")
+	f, err := os.OpenFile(root, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = f.WriteString(event(t, ts, "task_started"))
+	_ = f.Close()
+	dir := filepath.Join(home, "sessions", filepath.FromSlash(resumed.Local().Format(dayFolder)))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	late := "01a279fa-0000-7000-8000-000000000003"
+	body := record(t, ts, "session_meta", meta(late, rootID, "/root/late", "staff", 1)) + event(t, ts, "task_started")
+	if err := os.WriteFile(filepath.Join(dir, "rollout-2026-12-27T14-30-00-"+late+".jsonl"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r, ok := ReadRoster(rootID, resumed.Add(time.Minute))
+	if !ok || len(r.Agents) != 3 {
+		t.Fatalf("ok %v, agents = %+v", ok, r.Agents)
+	}
+	if last := r.Agents[2]; last.Task != "late" || last.Status != agentpanel.Running {
+		t.Errorf("late agent = %+v", last)
+	}
+}
+
 func TestLatestConversationSkipsSubagents(t *testing.T) {
 	home := fixture(t)
 	later := rosterNow.Add(-time.Minute)
