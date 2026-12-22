@@ -257,3 +257,54 @@ func TestReadRosterHandlesHugeLinesOver64KiB(t *testing.T) {
 		t.Errorf("child = %+v", roster.Agents[0])
 	}
 }
+
+// The panel redraws every few seconds: a refresh reads only what a transcript
+// gained, a line still being written counts once it is whole, and a file that
+// shrank is read again.
+func TestScanTranscriptReadsOnlyTheGrowth(t *testing.T) {
+	brain := t.TempDir()
+	first := plannerLine("2026-12-21T19:00:00Z", "m1", 100, 0)
+	path := writeRosterTranscript(t, brain, "conv", time.Time{}, first)
+	scan := func() transcriptInfo {
+		f, st, ok := openRegularTranscript(brain, "conv")
+		if !ok {
+			t.Fatal("transcript not opened")
+		}
+		defer f.Close()
+		return scanTranscript(f, st)
+	}
+	appendRaw := func(s string) {
+		f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if _, err := f.WriteString(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := scan(); got.model != "m1" || got.peak != 100 {
+		t.Fatalf("first read = %+v", got)
+	}
+	// Same length, other text: a second read of the old bytes would show it.
+	if err := os.WriteFile(path, []byte(strings.Replace(first, "m1", "xx", 1)+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	child := subagentLine("2026-12-21T19:01:00Z", "child-1")
+	appendRaw(child[:20])
+	if got := scan(); got.model != "m1" || len(got.children) != 0 {
+		t.Fatalf("old bytes read again, or half a line counted: %+v", got)
+	}
+	appendRaw(child[20:] + "\n" + strings.Repeat("x", maxRosterLine+10) + "\n" + plannerLine("2026-12-21T19:02:00Z", "m2", 50, 0) + "\n")
+	for range 2 {
+		if got := scan(); got.model != "m2" || got.peak != 100 || len(got.children) != 1 {
+			t.Fatalf("after growth = %+v", got)
+		}
+	}
+	if err := os.WriteFile(path, []byte(plannerLine("2026-12-21T19:03:00Z", "m3", 7, 0)+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := scan(); got.model != "m3" || got.peak != 7 || len(got.children) != 0 {
+		t.Fatalf("a replaced file kept old state: %+v", got)
+	}
+}

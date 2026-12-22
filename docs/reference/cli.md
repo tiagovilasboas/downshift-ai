@@ -158,7 +158,7 @@ downshift session [flags]
 - `--tree` — The subagents as a tree (the default)
 - `--why` — Why the latest decision was made, in plain words
 - `--pause`, `--resume` — Classify and log only (up to 12 hours), and undo that
-- `--session=ID` — Session id (default: the harness's own, else the most recent)
+- `--session=ID` — Session id (default: the harness's own, else the most recent). When the environment names two different sessions (one harness started from another's shell), the command names the harnesses, asks for this flag and exits 2; `watch` and `capsule` do the same
 - `--json` — Output as JSON
 - `--panel` — Per-spawn state and session savings as JSON, for a panel mod
 - `--no-report` — With `--panel`: skip the 30-day report
@@ -856,7 +856,7 @@ Limits: your commands run with your privileges, no sandbox. A timeout or cancel 
 
 ### `downshift context-budget`
 
-Estimates the fixed context a harness loads into every session: instruction files and their imports, always-on rules, and the skill, agent and command listings, per category against a review budget. The estimate is bytes / 4, not calibrated; MCP tool descriptions are not measured.
+Estimates the fixed context a harness loads into every session: instruction files and their imports, always-on rules, and the skill, agent and command listings, per category against a review budget. The estimate is bytes / 4, not calibrated; MCP tool descriptions are not measured. Files above the project directory count as far up as the harness reads them, and `CLAUDE_CONFIG_DIR` and `CODEX_HOME` are honoured. A category whose location is not known for that harness prints `unknown` (`"unknown": true` in `--json`) and is left out of the total. What is counted per harness: [harness-matrix.md](harness-matrix.md#context-budget-downshift-context-budget-2026-12-21).
 
 ```bash
 downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
@@ -864,7 +864,7 @@ downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
 
 ### `downshift capsule`
 
-Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). Without `--session` it uses the session in the environment (the variable a harness declares for its session id, such as `CLAUDE_CODE_SESSION_ID`); only when none is set does it fall back to the newest session with stored output, and it says so on a first line. Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
+Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). `--session` takes a session id, its hash or the hash prefix a cut output prints; a malformed or ambiguous one exits 2. Without `--session` it uses the session in the environment (the variable a harness declares for its session id, such as `CLAUDE_CODE_SESSION_ID`, or `CODEX_THREAD_ID` when Codex sets no `CODEX_SESSION_ID`); two different sessions there are an error (exit 2) that names the harnesses and asks for `--session`. Only when none is set does it fall back to the newest session with stored output, and it says so on a first line. Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.
 
 ```bash
 downshift capsule [--session=<id>]

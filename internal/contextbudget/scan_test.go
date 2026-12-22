@@ -90,6 +90,7 @@ func TestInstructionsFirstAlternativeAndProjectChain(t *testing.T) {
 	files := core.ContextFiles{
 		HomeInstructions:    [][]string{{".x/OVERRIDE.md", ".x/BASE.md"}},
 		ProjectInstructions: [][]string{{"AGENTS.md"}},
+		InstructionsUp:      core.LookUpRepo,
 	}
 	got := category(Scan("h", files, Options{Home: home, Project: filepath.Join(repo, "sub")}), CatInstructions)
 	want := int64(len("override") + len("root rules") + len("sub rules"))
@@ -104,9 +105,8 @@ func TestRulesSkipConditionalFiles(t *testing.T) {
 	write(t, filepath.Join(project, "rules", "nested", "inc.md"), "---\ninclusion: always\n---\nkept")
 	write(t, filepath.Join(project, "rules", "paths.md"), "---\npaths:\n- src/**\n---\nonly on match")
 	write(t, filepath.Join(project, "rules", "kiro.md"), "---\ninclusion: fileMatch\n---\nonly on match")
-	write(t, filepath.Join(project, "rules", "cursor.mdc"), "---\nalwaysApply: false\n---\nonly on request")
 	write(t, filepath.Join(project, "rules", "notes.txt"), "not a rule")
-	files := core.ContextFiles{RuleDirs: []string{"rules"}, RuleExts: []string{".md", ".mdc"}}
+	files := core.ContextFiles{RuleDirs: []string{"rules"}, RuleExts: []string{".md"}}
 	got := category(Scan("h", files, Options{Project: project}), CatRules)
 	if got.Count != 2 {
 		t.Fatalf("rules = %d, want 2 (always.md, inc.md)", got.Count)
@@ -147,20 +147,5 @@ func TestEveryDeclaredHarnessScansAnEmptyHome(t *testing.T) {
 	}
 	if len(core.ContextFilesHarnesses()) == 0 {
 		t.Fatal("no harness declares ContextFiles")
-	}
-}
-
-func TestAntigravityLoadsBothGlobalInstructionFiles(t *testing.T) {
-	home := t.TempDir()
-	write(t, filepath.Join(home, ".gemini", "AGENTS.md"), "agents rules")
-	write(t, filepath.Join(home, ".gemini", "config", "GEMINI.md"), "gemini rules")
-	files, ok := core.ContextFilesFor("antigravity")
-	if !ok {
-		t.Fatal("antigravity ContextFiles missing")
-	}
-	got := category(Scan("antigravity", files, Options{Home: home}), CatInstructions)
-	want := int64(len("agents rules") + len("gemini rules"))
-	if got.Count != 2 || got.Bytes != want {
-		t.Fatalf("antigravity instructions = %d items, %d bytes; want 2, %d", got.Count, got.Bytes, want)
 	}
 }

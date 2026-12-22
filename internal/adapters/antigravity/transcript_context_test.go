@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 func writeTranscript(t *testing.T, name string, lines ...string) string {
@@ -89,7 +91,7 @@ func TestTranscriptContextTokens_FailsSoft(t *testing.T) {
 
 func TestTranscriptContextTokens_TailTruncationAndPartialFirstLine(t *testing.T) {
 	// Turn before the 4 MiB tail bound followed by a huge non-planner line: must not be read.
-	huge := `{"type":"GENERIC","content":"` + strings.Repeat("a", 2*contextTailBytes) + `"}`
+	huge := `{"type":"GENERIC","content":"` + strings.Repeat("a", 2*transcript.CountTailBytes) + `"}`
 	p := writeTranscript(t, "before_tail.jsonl",
 		`{"type":"PLANNER_RESPONSE","input_tokens":123,"cache_read_tokens":456}`,
 		huge,
@@ -99,13 +101,13 @@ func TestTranscriptContextTokens_TailTruncationAndPartialFirstLine(t *testing.T)
 	}
 
 	// File > 4 MiB where the seek lands mid-line inside an earlier line, followed by a valid turn in the tail.
-	pad := `{"type":"GENERIC","content":"` + strings.Repeat("b", contextTailBytes) + `"}`
+	pad := `{"type":"GENERIC","content":"` + strings.Repeat("b", transcript.CountTailBytes) + `"}`
 	midTurn := `{"type":"PLANNER_RESPONSE","input_tokens":700,"cache_read_tokens":300}`
 	// Ensure the seek lands inside midTurn by putting >4 MiB after midTurn's prefix,
 	// or put a 3 MiB pad before and a 2 MiB line after midTurn? If pad is 3 MiB and midTurn
 	// is at offset 3 MiB, and another 2 MiB line follows, total is ~5 MiB so off is ~1 MiB (inside pad).
 	// To test discarding a partial first line when seeked past offset 0:
-	// Put a line spanning across the exact seek boundary (total - contextTailBytes) whose tail
+	// Put a line spanning across the exact seek boundary (total - transcript.CountTailBytes) whose tail
 	// happens to look like JSON if not discarded, followed by a valid PLANNER_RESPONSE.
 	tailPad := `{"type":"GENERIC","content":"` + strings.Repeat("c", 2<<20) + `"}`
 	// Line 1 has 3 MiB of prefix + a fake PLANNER_RESPONSE JSON suffix right at the end,
@@ -128,7 +130,7 @@ func TestTranscriptContextTokens_TailTruncationAndPartialFirstLine(t *testing.T)
 	// Seek lands right on the `{` of a partial first line's suffix; discarding
 	// the partial first line skips it so it cannot be misread as a complete row.
 	suffix := `{"type":"PLANNER_RESPONSE","input_tokens":999}`
-	filler := `{"type":"GENERIC","content":"` + strings.Repeat("c", contextTailBytes-len(suffix)-len(`{"type":"GENERIC","content":""}`)-2) + `"}`
+	filler := `{"type":"GENERIC","content":"` + strings.Repeat("c", transcript.CountTailBytes-len(suffix)-len(`{"type":"GENERIC","content":""}`)-2) + `"}`
 	p2 := writeTranscript(t, "partial_boundary.jsonl", strings.Repeat("x", 1024)+suffix, filler)
 	if n, ok := TranscriptContextTokens(p2); ok || n != 0 {
 		t.Fatalf("partial first line must be discarded, got (%d, %v)", n, ok)

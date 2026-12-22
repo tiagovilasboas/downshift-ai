@@ -38,7 +38,8 @@ read one back. Claude Code gets the same text automatically after a
 compaction; other harnesses use this command. Shows no command arguments.
 
 Flags:
-  --session  session id or its hash (default: the latest session with stored output)
+  --session  session id, its hash or a hash prefix (default: the session in the
+              environment, else the latest with stored output)
 
 Examples:
   downshift capsule

@@ -86,7 +86,7 @@ downshift update
 - **Isolamento de sessão no `downshift capsule` (`#547`)**: resolve a sessão pela variável de ambiente do harness antes de cair na sessão mais recente da máquina.
 
 - **Pico de contexto verificado no pane do Claude Code**: `downshift session --panel` exporta `peak_context_tokens` (medido do transcript) e `context_peak_threshold`, e o pane `downshift-agents` exibe `ctx 212.4k` (`!` acima do limite) no terminal, desktop e Details sem depender de estimativas do mod.
-- **Paridade de contexto no Antigravity**: `antigravity.Event.ContextTokens()` lê tokens de `PLANNER_RESPONSE` da cauda limitada de `transcript.jsonl` para registrar faixas de 200 mil tokens, e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
+- **Tamanho do contexto no Antigravity e `context-budget`**: o Downshift lê o tamanho do contexto do orquestrador em `transcript.jsonl` (o aviso sobre ele chega ao Antigravity a partir da v0.41.0), e o `context-budget` passa a incluir `~/.gemini/config/GEMINI.md` junto com `~/.gemini/AGENTS.md`.
 - **Recomendações da stack complementar, checagem de proxy e economia do Headroom (`#546`)**: `setup` recomenda Headroom e indexador de código (somente texto), `doctor` verifica o proxy local do Headroom e indexadores no PATH, e `context status` mostra a economia própria do Headroom separada.
 
 - **Pico de contexto por agente**: subagentes informam o pico de contexto, o orquestrador recebe um aviso quando o próprio contexto passa de 200 mil tokens (ajustável) e o `downshift panel` mostra o pico de cada agente.

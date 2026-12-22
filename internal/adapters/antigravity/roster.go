@@ -4,10 +4,8 @@
 package antigravity
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -18,11 +16,10 @@ import (
 )
 
 const (
-	rosterWindow       = 3 * 24 * time.Hour
-	runningWindow      = 90 * time.Second
-	maxTranscriptBytes = 16 << 20
-	maxSubagents       = 256
-	subagentMarker     = "Created the following subagent:"
+	rosterWindow   = 3 * 24 * time.Hour
+	runningWindow  = 90 * time.Second
+	maxSubagents   = 256
+	subagentMarker = "Created the following subagent:"
 )
 
 type transcriptInfo struct {
@@ -106,7 +103,7 @@ func LatestConversation(now time.Time) string {
 			_ = f.Close()
 			continue
 		}
-		info := scanTranscript(f)
+		info := scanTranscript(f, st)
 		_ = f.Close()
 		for _, cid := range info.children {
 			childIDs[cid] = true
@@ -133,11 +130,11 @@ func ReadRoster(conversation string, now time.Time) (agentpanel.Roster, bool) {
 	if !ok {
 		return agentpanel.Roster{}, false
 	}
-	f, _, ok := openRegularTranscript(root, conversation)
+	f, st, ok := openRegularTranscript(root, conversation)
 	if !ok {
 		return agentpanel.Roster{}, false
 	}
-	parentInfo := scanTranscript(f)
+	parentInfo := scanTranscript(f, st)
 	_ = f.Close()
 
 	roster := agentpanel.Roster{
@@ -165,7 +162,7 @@ func buildAgent(root, parent, childID string, now time.Time) (agentpanel.Agent, 
 	if !ok {
 		return agentpanel.Agent{}, false
 	}
-	info := scanTranscript(f)
+	info := scanTranscript(f, st)
 	_ = f.Close()
 
 	touched := info.touched
@@ -196,21 +193,6 @@ func buildAgent(root, parent, childID string, now time.Time) (agentpanel.Agent, 
 		a.Status = agentpanel.Completed
 	}
 	return a, true
-}
-
-func scanTranscript(f *os.File) transcriptInfo {
-	var info transcriptInfo
-	rd := bufio.NewReaderSize(io.LimitReader(f, maxTranscriptBytes), 64<<10)
-	for {
-		line, err := rd.ReadBytes('\n')
-		if len(line) > 0 {
-			applyTranscriptLine(&info, line)
-		}
-		if err != nil {
-			break
-		}
-	}
-	return info
 }
 
 func applyTranscriptLine(info *transcriptInfo, line []byte) {

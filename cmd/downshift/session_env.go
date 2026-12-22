@@ -4,7 +4,7 @@
 package main
 
 import (
-	"os"
+	"fmt"
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -21,26 +21,23 @@ func sessionHashOf(id string) string {
 	return telemetry.HashSessionID(id)
 }
 
-// envSessionHash is the hashed session id from the environment variable some
-// harness declares (HarnessCapabilities.SessionEnv), or "" when none is set.
-// The raw id is never returned.
-func envSessionHash() string { return envSessionHashFrom(os.Getenv) }
-
-// envSessionHashFrom is envSessionHash over an injected getenv. A value that
-// already is a session hash is returned as is.
-func envSessionHashFrom(getenv func(string) string) string {
+// envSessionHash is the hashed session id the environment carries, as
+// harnessEnvSession reads it for each harness, or "" when none is set. A shell
+// started inside another harness's shell holds the ids of both, and nothing
+// says which one the caller means: distinct ids are an error that names their
+// harnesses, never a pick. The raw id is never returned.
+func envSessionHash(getenv func(string) string) (string, error) {
+	found, harnesses, distinct := "", []string{}, false
 	for _, n := range core.AllHarnessCaps() {
-		if n.Caps.SessionEnv == "" {
+		h := harnessEnvSession(n.Harness, getenv)
+		if h == "" {
 			continue
 		}
-		if raw := strings.TrimSpace(getenv(n.Caps.SessionEnv)); raw != "" {
-			if telemetry.ValidSessionHash(raw) {
-				return raw
-			}
-			if h := telemetry.HashSessionID(raw); h != "" {
-				return h
-			}
-		}
+		distinct = distinct || (found != "" && h != found)
+		found, harnesses = h, append(harnesses, n.Harness)
 	}
-	return ""
+	if distinct {
+		return "", fmt.Errorf("the environment names more than one session (%s); choose one with --session=<id>", strings.Join(harnesses, ", "))
+	}
+	return found, nil
 }

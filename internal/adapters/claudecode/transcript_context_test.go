@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/transcript"
 )
 
 func TestTranscriptContextTokens_LatestAssistantWins(t *testing.T) {
@@ -25,6 +27,24 @@ func TestTranscriptContextTokens_LatestAssistantWins(t *testing.T) {
 	}
 	if n, ok := (Event{TranscriptPath: p}).ContextTokens(); !ok || n != 1010 {
 		t.Fatalf("Event.ContextTokens = %d ok=%v, want 1010", n, ok)
+	}
+}
+
+func TestTranscriptContextTokens_CompactionEndsTheReading(t *testing.T) {
+	const boundary = `{"type":"system","subtype":"compact_boundary","isSidechain":false,"content":"Conversation compacted"}`
+	p := writeJSONL(t, "c.jsonl", peakRow(t, "m1", 10, 500000, 0), boundary, `{"type":"user","message":{"content":"summary"}}`)
+	if n, ok := TranscriptContextTokens(p); ok {
+		t.Fatalf("got %d right after a compaction, want unknown", n)
+	}
+	p = writeJSONL(t, "c2.jsonl", peakRow(t, "m1", 10, 500000, 0), boundary, peakRow(t, "m2", 4, 1000, 6))
+	if n, ok := TranscriptContextTokens(p); !ok || n != 1010 {
+		t.Fatalf("got %d ok=%v after the compaction, want 1010", n, ok)
+	}
+	side := `{"type":"system","subtype":"compact_boundary","isSidechain":true}`
+	quoted := `{"type":"user","subtype":"compact_boundary","message":{"content":"x"}}`
+	p = writeJSONL(t, "c3.jsonl", peakRow(t, "m1", 4, 1000, 6), side, quoted)
+	if n, ok := TranscriptContextTokens(p); !ok || n != 1010 {
+		t.Fatalf("got %d ok=%v, want 1010: only the main thread's own boundary counts", n, ok)
 	}
 }
 
@@ -48,7 +68,7 @@ func TestTranscriptContextTokens_FailsSoft(t *testing.T) {
 // before the bound is not seen, and a huge non-assistant line does not stop the
 // read before the latest assistant line.
 func TestTranscriptContextTokens_ReadsOnlyTheBoundedTail(t *testing.T) {
-	huge := `{"type":"user","message":{"content":"` + strings.Repeat("a", 2*contextTailBytes) + `"}}`
+	huge := `{"type":"user","message":{"content":"` + strings.Repeat("a", 2*transcript.CountTailBytes) + `"}}`
 	p := writeJSONL(t, "big.jsonl", peakRow(t, "old", 1, 1, 1), huge)
 	if n, ok := TranscriptContextTokens(p); ok {
 		t.Fatalf("got %d from before the tail bound, want none", n)
@@ -57,5 +77,28 @@ func TestTranscriptContextTokens_ReadsOnlyTheBoundedTail(t *testing.T) {
 	p = writeJSONL(t, "big2.jsonl", big, peakRow(t, "new", 7, 3, 0))
 	if n, ok := TranscriptContextTokens(p); !ok || n != 10 {
 		t.Fatalf("got %d ok=%v, want 10 after a 2 MiB line", n, ok)
+	}
+}
+
+func TestTranscriptContextTokens_IgnoresOverflowedUsage(t *testing.T) {
+	huge := `{"type":"assistant","message":{"usage":{"input_tokens":1010,"cache_read_input_tokens":9223372036854775807,"cache_creation_input_tokens":9223372036854775807}}}`
+	p := writeJSONL(t, "o.jsonl", peakRow(t, "m1", 4, 1000, 6), huge)
+	if n, ok := TranscriptContextTokens(p); !ok || n != 1010 {
+		t.Fatalf("got %d ok=%v, want the row before the broken one (1010)", n, ok)
+	}
+}
+
+// 4 MiB of 300-byte assistant rows, the densest tail a session writes.
+func BenchmarkTranscriptContextTokens(b *testing.B) {
+	row := `{"type":"assistant","message":{"usage":{"input_tokens":4,"cache_read_input_tokens":1000},"x":"`
+	row += strings.Repeat("a", 300-len(row)-4) + `"}}` + "\n"
+	p := filepath.Join(b.TempDir(), "s.jsonl")
+	if err := os.WriteFile(p, []byte(strings.Repeat(row, transcript.CountTailBytes/len(row)+1)), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	for b.Loop() {
+		if n, ok := TranscriptContextTokens(p); !ok || n != 1004 {
+			b.Fatalf("got %d ok=%v", n, ok)
+		}
 	}
 }
