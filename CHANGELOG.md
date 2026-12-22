@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `downshift setup` says that the Downshift tab of the Codex app joins the shortcuts once you open it, instead of asking you to pin it.
+
 ## [0.42.0] - 2026-12-22
 
 ### Added

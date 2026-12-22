@@ -621,7 +621,7 @@ Owner decision: Codex only. The figures, rules and copy are the `downshift-agent
 | Codex | a tab in the desktop app (`downshift mcp serve`, no configuration), `downshift panel` (terminal, any OS) and `mods/codex-monitor` (menu bar and floating pane beside Codex, macOS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
 | Cursor, Kiro, KiroCrew, OpenCode, Antigravity | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
 
-The Codex tab was opened in the desktop app 26.1215 on macOS on 2026-12-22; Windows was not tested. It names its conversation in each call, so the tab shows that one and not the latest. It does not open by itself when a subagent starts, and only the user can pin it: the pins are private state of the app, which Downshift does not write. With a fake local model endpoint, neither the CLI 0.163.0 nor the app's engine 0.179.0 put the `panel` tool in the model request.
+The Codex tab was opened in the desktop app 26.1215 on macOS on 2026-12-22; Windows was not tested. It names its conversation in each call, so the tab shows that one and not the latest. It does not open by itself when a subagent starts, and setup cannot pin it: the pins are private state of the app, which Downshift does not write. The app orders the shortcuts by the tabs opened in the last 7 days, unless the user chose them with Customize. A Codex plugin would not change that: the app highlights a new plugin only when it was installed from its own screen. With a fake local model endpoint, neither the CLI 0.163.0 nor the app's engine 0.179.0 put the `panel` tool in the model request.
 
 ### Advisor calls (`discover`, 2026-12-15)
 
