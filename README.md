@@ -77,8 +77,11 @@ downshift update
 ## New in v0.42.0
 
 - **The panel inside the Codex app (`#570`)**: agents, tasks and tokens saved open as a tab of the conversation, refreshed every 3 seconds. The MCP server `downshift setup` registers brings it, at no cost in context.
-- **The floating Codex pane follows updates (`#567`)**: it moves to the installed version by itself.
-- **Fixes from a deep review (`#568`)**: model choice on Antigravity and OpenCode, a trusted-binary check, and commands that refuse extra arguments.
+
+- **Floating Codex pane follows updates (`#567`)**: switches to the newly installed binary after an update and invalidates stale cached releases older than the installed version.
+- **Security & routing hardening (`#568`)**: `claudeBin` enforces `trustedBinaryFn` and `/bin/ps` uses a minimal env + timeout; Antigravity `StrictModelName` downshifts cleanly on mixed Claude + Gemini accounts; OpenCode `sameProvider` holds on unlisted providers; `discovery` is now covered by cross-OS `test-os`.
+- **Context, `childend`, pane & `capsule` fixes (`#568`)**: Codex `ContextTokens()` blocks FIFOs/symlinks, `childend.Record` dedupes mixed `SourceTranscript` + `SourcePayload` by `agentHash`, `mods/downshift-agents` stops `spawnDenied` from deleting settled agents, and `capsule` checks TTL/existence and rejects positional args.
+- **`playbook`, `evalrun`, `contextbudget`, `setup`, `doctor` & CLI fixes (`#568`)**: `review-loop` resolves by ID with no duplicate rows in `playbook list`, `evalrun` fixes Windows race/cleanup/cancel handling, `contextbudget` handles inline `#` comments and empty YAML literals, `setup`/`doctor` enforce flat `PreInvocation`, `AgentTypeHints` respect explicit `[tier=...]` hints, and no-arg `models`/`context`/`learning` subcommands reject extra args.
 
 - **`downshift doctor` finds older hook events (`#565`)**: a harness you use rarely is no longer reported as one whose hook never ran, and a period without model changes is no longer a warning.
 

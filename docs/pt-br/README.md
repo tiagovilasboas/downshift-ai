@@ -77,8 +77,11 @@ downshift update
 ## Novo na v0.42.0
 
 - **O painel dentro do app do Codex (`#570`)**: agentes, tarefas e tokens economizados abrem como uma aba da conversa, atualizada a cada 3 segundos. Ela vem com o servidor MCP que o `downshift setup` registra, sem custo de contexto.
-- **O painel flutuante do Codex acompanha as atualizações (`#567`)**: ele passa sozinho para a versão instalada.
-- **Correções de uma revisão profunda (`#568`)**: escolha de modelo no Antigravity e no OpenCode, checagem de binário confiável e comandos que recusam argumentos a mais.
+
+- **Painel flutuante do Codex acompanha atualizações (`#567`)**: migra para o binário recém-instalado após um update e invalida caches de release mais antigos que a versão instalada.
+- **Endurecimento de segurança e roteamento (`#568`)**: `claudeBin` exige `trustedBinaryFn` e `/bin/ps` usa env mínimo + timeout; downshifts `StrictModelName` no Antigravity funcionam em contas mistas Claude + Gemini; `sameProvider` no OpenCode segura provedores não listados; `internal/discovery/` entrou no `test-os` cross-OS.
+- **Contexto, `childend`, pane e `capsule` (`#568`)**: `ContextTokens()` do Codex bloqueia FIFOs/symlinks, `childend.Record` deduplica `SourceTranscript` + `SourcePayload` por `agentHash`, `mods/downshift-agents` impede `spawnDenied` de apagar agentes aceitos e `capsule` checa TTL/existência e rejeita args posicionais.
+- **`playbook`, `evalrun`, `contextbudget`, `setup`, `doctor` e CLI (`#568`)**: `review-loop` resolve por ID sem duplicatas em `playbook list`, `evalrun` corrige race/limpeza/cancelamento no Windows, `contextbudget` trata comentários `#` e literais YAML vazios, `setup`/`doctor` exigem `PreInvocation` plano, `AgentTypeHints` respeitam `[tier=...]` explícito e subcomandos sem argumento de `models`/`context`/`learning` rejeitam extras.
 
 - **O `downshift doctor` encontra eventos mais antigos (`#565`)**: um harness que você usa pouco não aparece mais como se o hook nunca tivesse rodado, e um período sem troca de modelo deixou de ser aviso.
 
