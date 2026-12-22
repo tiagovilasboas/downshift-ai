@@ -65,6 +65,9 @@ func TestClaudeCLIReplyWithoutModelsIsAnError(t *testing.T) {
 }
 
 func TestClaudeBinPrefersTheOneRunningTheSession(t *testing.T) {
+	prev := trustedBinaryFn
+	trustedBinaryFn = func(string) bool { return true }
+	t.Cleanup(func() { trustedBinaryFn = prev })
 	session := filepath.Join(t.TempDir(), "claude")
 	versioned := filepath.Join(t.TempDir(), "claude", "versions", "9.9.9")
 	emptyPathHome(t)
@@ -80,11 +83,43 @@ func TestClaudeBinPrefersTheOneRunningTheSession(t *testing.T) {
 		{"pid of another program", map[string]string{"CLAUDE_PID": "42"}, filepath.Join(t.TempDir(), "node"), ""},
 		{"native installer", map[string]string{"CLAUDE_PID": "42"}, versioned, versioned},
 		{"relative path is not trusted", map[string]string{"CLAUDE_CODE_EXECPATH": "claude"}, "", ""},
+		{"deleted linux binary", map[string]string{"CLAUDE_PID": "42"}, session + " (deleted)", ""},
+		{"deleted native installer binary", map[string]string{"CLAUDE_PID": "42"}, versioned + " (deleted)", ""},
 		{"outside a session", nil, session, ""},
 	} {
 		got, ok := claudeBin(func(k string) string { return tc.env[k] }, exe(tc.exe))
 		if got != tc.want || ok != (tc.want != "") {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestClaudeBinRejectsUntrustedPathsAndSymlinks(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	realBin := filepath.Join(dir, "claude")
+	if err := os.WriteFile(realBin, []byte("x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	linkDir := t.TempDir()
+	linkBin := filepath.Join(linkDir, "claude")
+	if err := os.Symlink(realBin, linkBin); err != nil && runtime.GOOS != "windows" {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		env  map[string]string
+		exe  string
+	}{
+		{"untrusted execpath", map[string]string{"CLAUDE_CODE_EXECPATH": realBin}, ""},
+		{"untrusted pid exe", map[string]string{"CLAUDE_PID": "42"}, realBin},
+		{"untrusted symlink execpath", map[string]string{"CLAUDE_CODE_EXECPATH": linkBin}, ""},
+	} {
+		if got, ok := claudeBin(func(k string) string { return tc.env[k] }, func(string) string { return tc.exe }); ok {
+			t.Errorf("%s: got %q, want rejected", tc.name, got)
 		}
 	}
 }

@@ -110,13 +110,19 @@ func (g gitRunner) sourceHint(ctx context.Context, repo string) string {
 func removeTemp(tmp, wt string) (gone bool, left string) {
 	for i := 0; i < 5 && os.RemoveAll(tmp) != nil; i++ {
 		_ = filepath.WalkDir(tmp, func(path string, d fs.DirEntry, _ error) error {
-			if d != nil && d.IsDir() {
+			if d == nil {
+				return nil
+			}
+			if d.IsDir() {
 				_ = os.Chmod(path, 0o700)
+			} else if d.Type().IsRegular() {
+				_ = os.Chmod(path, 0o600)
 			}
 			return nil
 		})
 		time.Sleep(time.Duration(i) * 50 * time.Millisecond)
 	}
+	_ = os.RemoveAll(tmp)
 	if _, err := os.Lstat(tmp); !errors.Is(err, fs.ErrNotExist) {
 		left = tmp
 	}

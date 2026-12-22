@@ -89,6 +89,9 @@ func TestSetupAntigravityNamedHookShape(t *testing.T) {
 		{"top-level PreInvocation moves into named group without wrapper",
 			`{"PreInvocation":[{"type":"command","command":"/old/downshift antigravity","timeout":5}]}`,
 			`{"downshift-model-router":{"PreToolUse":[` + route + `,` + shell + `],"PreInvocation":[{"type":"command","command":` + func() string { c, _ := json.Marshal(cmd); return string(c) }() + `,"timeout":5}]}}`},
+		{"nested PreInvocation inside group is flattened",
+			`{"downshift-model-router":{"PreInvocation":[{"hooks":[{"type":"command","command":"/old/downshift antigravity","timeout":5}]}]}}`,
+			`{"downshift-model-router":{"PreInvocation":[{"type":"command","command":` + func() string { c, _ := json.Marshal(cmd); return string(c) }() + `,"timeout":5}],"PreToolUse":[` + route + `,` + shell + `]}}`},
 		{"foreign hook", `{` + foreign + `}`, `{` + foreign + `,` + ours + `}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

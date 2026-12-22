@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
@@ -145,8 +146,12 @@ func resolveAntigravityBin() (string, error) {
 	if err != nil {
 		return "", errors.New("Antigravity CLI not installed (agy)")
 	}
+	name := "agy"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
 	for _, dir := range []string{".gemini", ".local"} { // the app's copy, then the CLI installer's
-		p := filepath.Join(home, dir, "bin", "agy")
+		p := filepath.Join(home, dir, "bin", name)
 		if info, err := os.Stat(p); err == nil && !info.IsDir() && trustedBinaryFn(p) {
 			return p, nil
 		}

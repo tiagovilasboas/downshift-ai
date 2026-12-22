@@ -101,22 +101,28 @@ func underEvent(path []string, event string) bool {
 	return false
 }
 
-// namedHookCommands keeps the commands sitting at <name>.<event>[].hooks[],
-// plus flat command handlers at <name>.<event>[] when a hook spec declares Flat.
+// namedHookCommands keeps the commands sitting at <name>.<event>[].hooks[] for
+// non-flat hooks, plus flat command handlers at <name>.<event>[] when a hook
+// spec declares Flat.
 func namedHookCommands(cmds []foundCommand, hooks []doctorHook) []foundCommand {
+	isFlatEvent := func(event string) bool {
+		for _, h := range hooks {
+			if h.Flat && strings.EqualFold(event, h.Event) {
+				return true
+			}
+		}
+		return false
+	}
 	var out []foundCommand
 	for _, c := range cmds {
 		if len(c.Path) == 3 && c.Path[2] == "hooks" {
-			out = append(out, c)
+			if !isFlatEvent(c.Path[1]) {
+				out = append(out, c)
+			}
 			continue
 		}
-		if len(c.Path) == 2 {
-			for _, h := range hooks {
-				if h.Flat && strings.EqualFold(c.Path[1], h.Event) {
-					out = append(out, c)
-					break
-				}
-			}
+		if len(c.Path) == 2 && isFlatEvent(c.Path[1]) {
+			out = append(out, c)
 		}
 	}
 	return out

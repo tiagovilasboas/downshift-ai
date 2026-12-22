@@ -136,42 +136,6 @@ func runDoctor(args []string, w, errW io.Writer, cat *catalog.Catalog) int {
 	return 0
 }
 
-const (
-	doctorOK   = "ok"
-	doctorWarn = "warn"
-	doctorFail = "fail"
-)
-
-type doctorCheck struct {
-	ID      string `json:"id"`
-	Harness string `json:"harness,omitempty"`
-	Status  string `json:"status"` // ok | warn | fail
-	Detail  string `json:"detail"`
-	Fix     string `json:"fix,omitempty"` // exact command or edit, set for warn and fail
-}
-
-type doctorReport struct {
-	Version             string        `json:"version"`
-	Commit              string        `json:"commit,omitempty"`
-	OK                  bool          `json:"ok"`
-	Failed              int           `json:"failed"`
-	Warnings            int           `json:"warnings"`
-	Checks              []doctorCheck `json:"checks"`
-	Inactive            []string      `json:"inactive,omitempty"`
-	NotDetected         []string      `json:"not_detected,omitempty"`
-	EffortUnknownCount  int           `json:"effort_unknown_count"`
-	EffortUnknownModels []string      `json:"effort_unknown_models,omitempty"` // --verbose only
-
-	// home and width shape the text output only (doctor_text.go). Remediation
-	// commands remain intact even when they exceed the terminal width.
-	home    string
-	width   int
-	harness string
-	// wired counts harnesses whose hooks or generated files were checked. A row
-	// tagged with a harness is not proof: context checks carry one too.
-	wired int
-}
-
 func (r *doctorReport) add(c doctorCheck) {
 	if r.harness != "" && c.Harness != "" && c.Harness != r.harness {
 		return
@@ -219,8 +183,6 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	events := checkState(rep, env)
 	checkCatalog(rep, env)
 	checkContext(rep, env)
-	checkFixedContext(rep, env)
-	checkUnusedTools(rep, env)
 	checkLedgerWrites(rep)
 	checkMCPServerVersions(rep, env)
 	checkTokenCalibration(rep, env)
@@ -280,6 +242,8 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 		checkHarness(rep, env, nc, wiring, pathBin, events)
 	}
 	checkSecurityAuditSkill(rep, env)
+	checkFixedContext(rep, env)
+	checkUnusedTools(rep, env)
 	checkAnyHooks(rep, env)
 	if env.Cat != nil {
 		unknown := env.Cat.EffortUnknownModels()

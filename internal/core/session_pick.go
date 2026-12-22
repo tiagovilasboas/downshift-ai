@@ -89,6 +89,8 @@ func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolve
 		found := false
 		bestIdx := -1
 		bestTier := TierFrontier + 1 // sentinel above any real tier
+		bestHasNative := false
+		strict := takesOnlyNativeNames(harness)
 		for i, id := range ids {
 			if tiers[i] < minTier || tiers[i] >= maxTier {
 				continue
@@ -97,8 +99,9 @@ func leastSessionModelAtOrAbove(harness string, session SessionList, res Resolve
 			if !session.QuotaAllows(harness, id) {
 				continue
 			}
-			if tiers[i] < bestTier {
-				bestIdx, bestTier = i, tiers[i]
+			hasNative := !strict || modelForSessionID(harness, id, res).Native != ""
+			if bestIdx < 0 || tiers[i] < bestTier || (tiers[i] == bestTier && hasNative && !bestHasNative) {
+				bestIdx, bestTier, bestHasNative = i, tiers[i], hasNative
 			}
 		}
 		if bestIdx >= 0 {

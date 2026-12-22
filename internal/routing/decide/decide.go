@@ -66,6 +66,11 @@ type Input struct {
 	// by the caller; TierUnknown when the agent declares none. It applies only
 	// when the call names no model (Request.ModelInherited true).
 	AgentDefaultTier contract.Tier
+	// AgentTypeHint is the fallback tier from the harness's AgentTypeHints
+	// table when the prompt is unsure. Unlike AgentDefaultTier, an explicit
+	// [tier=...] hint overrides it, it emits AGENT_TYPE_HINT, and it does not
+	// trigger noteAboveAgentDefault.
+	AgentTypeHint contract.Tier
 	// AgentName is the squad agent's name behind AgentDefaultTier, for the note
 	// that says a pinned model sits above that tier. Empty when none.
 	AgentName string
@@ -88,6 +93,7 @@ func Decide(in Input) (d core.Decision, note contract.Note) {
 	d, note = raiseOrAdvise(in, d, note)
 	d, note = raiseToFloor(in, d, note)
 	d.Guards.AgentDefaultTier = note.Verdict == contract.VerdictAgentDefault
+	d.Guards.AgentTypeHint = note.Verdict == contract.VerdictDefault
 	d = noteAboveAgentDefault(in, d, note)
 	d.Note = core.RoutingNote{
 		Verdict: string(note.Verdict), Reason: string(note.Reason),

@@ -330,3 +330,17 @@ func TestRequest_IdentityMethods(t *testing.T) {
 		t.Fatalf("RequestedModel() = %q", req.RequestedModel())
 	}
 }
+
+func TestHandle_QualifiedSessionDoesNotLeakAcrossProviders(t *testing.T) {
+	small, _, _, cat := tierIDs(t)
+	allowlist(t, "opencode/"+small)
+	req := request(trivialRename, "unlisted-model")
+	req.Model.ProviderID = "other-provider"
+	resp, _, d := opencode.Handle(req, cat)
+	if resp.Action != "allow" || resp.Model != nil {
+		t.Fatalf("expected allow without cross-provider rewrite, got %+v", resp)
+	}
+	if d.Baseline.RequestedID != "other-provider/unlisted-model" {
+		t.Fatalf("RequestedID = %q, want provider-qualified id", d.Baseline.RequestedID)
+	}
+}
