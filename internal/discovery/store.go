@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
+	"github.com/tiagovilasboas/downshift-ai/internal/session"
 )
 
 // EnvPath overrides the cache location (tests and operators).
@@ -54,6 +56,20 @@ func Read(path string) File {
 	return in
 }
 
+// ReadEntry is the entry of the running build, or the harness's shared one when
+// this build has not been listed yet.
+func ReadEntry(path, harness string) (Entry, bool) {
+	f := Read(path)
+	if e, ok := f.Harnesses[session.ClientKey(harness)]; ok {
+		return e, true
+	}
+	e, ok := f.Harnesses[harness]
+	return e, ok
+}
+
+// clientMaxAge drops the list of a build that stopped refreshing it.
+const clientMaxAge = 7 * 24 * time.Hour
+
 // Merge replaces the given harnesses and keeps the others, then writes the
 // file atomically with owner-only permissions. A harness whose discovery
 // failed must not be passed: its previous entry stays.
@@ -75,7 +91,14 @@ var mergeMu sync.Mutex
 func mergeLocked(path string, updates map[string]Entry) error {
 	f := Read(path)
 	for h, e := range updates {
+		// The shared entry serves callers that do not know their build.
 		f.Harnesses[h] = e
+		f.Harnesses[session.ClientKey(h)] = e
+	}
+	for h, e := range f.Harnesses {
+		if strings.Contains(h, session.ClientSep) && time.Since(e.FetchedAt) > clientMaxAge {
+			delete(f.Harnesses, h)
+		}
 	}
 	data, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {

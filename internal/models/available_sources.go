@@ -70,7 +70,7 @@ func discoveryEntry(harness string, listed []string) (time.Time, []string, map[s
 	if err != nil {
 		return time.Time{}, nil, nil
 	}
-	e, ok := discovery.Read(path).Harnesses[harness]
+	e, ok := discovery.ReadEntry(path, harness)
 	if !ok {
 		return time.Time{}, nil, nil
 	}

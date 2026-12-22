@@ -71,7 +71,10 @@ func loadCacheEntry(harness string, now time.Time, wantMCP bool) SessionList {
 	if json.Unmarshal(data, &f) != nil {
 		return UnknownSession()
 	}
-	e, ok := f.Harnesses[harness]
+	e, ok := f.Harnesses[ClientKey(harness)]
+	if !ok {
+		e, ok = f.Harnesses[harness]
+	}
 	if !ok || len(e.Ordered) == 0 || (e.Source == SourceMCP) != wantMCP {
 		return UnknownSession()
 	}

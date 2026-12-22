@@ -48,7 +48,7 @@ func MergeReported(path, harness string, ids []string, now time.Time, cat Catalo
 		return ReportResult{Accepted: len(models)}, err
 	}
 	defer unlock()
-	cur, hasCur := Read(path).Harnesses[harness]
+	cur, hasCur := ReadEntry(path, harness)
 	if hasCur && detectionIsFresh(cur, now) {
 		return ReportResult{Accepted: len(models), Reason: ReasonFreshWins}, nil
 	}

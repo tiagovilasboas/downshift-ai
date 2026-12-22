@@ -38,6 +38,13 @@ func WireSession() {
 		return LoadNativeQuotaHook(harness)
 	}
 	session.LoadNativeSessionHook = LoadNativeSession
+	session.ClientBinHook = func(harness string) string {
+		caps, _ := CapsFor(harness)
+		if caps.ClientEnv == "" {
+			return ""
+		}
+		return lookupEnv(caps.ClientEnv)
+	}
 }
 
 // KnownSession marks ids as the session allowlist, including a known-empty list.

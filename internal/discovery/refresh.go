@@ -102,7 +102,8 @@ func (r Refresher) hasSource(harness string) bool {
 // stale reports a missing, future-dated, or expired entry. The hook rejects
 // future timestamps, so they must trigger a refresh even when TTL is zero.
 func (r Refresher) stale(harness, sessionModel string) bool {
-	e, ok := Read(r.CachePath).Harnesses[harness]
+	// This build's own entry: another build's list may lack its models.
+	e, ok := Read(r.CachePath).Harnesses[session.ClientKey(harness)]
 	// An MCP hint is not a detection and must not postpone one.
 	if !ok || e.Source == session.SourceMCP {
 		return true

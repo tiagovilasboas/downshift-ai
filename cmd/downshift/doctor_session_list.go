@@ -55,7 +55,8 @@ func inheritedNote(harness string) string {
 	if err != nil {
 		return ""
 	}
-	n := len(discovery.Read(path).Harnesses[harness].Inherited)
+	e, _ := discovery.ReadEntry(path, harness)
+	n := len(e.Inherited)
 	if n == 0 {
 		return ""
 	}
