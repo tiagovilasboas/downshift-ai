@@ -43,9 +43,17 @@ export function spawnStarted(list: readonly Agent[], fact: SpawnFact): Agent[] {
   if (known !== undefined) {
     // A resume, or the same spawn heard twice: run it again, never duplicate.
     const isRepeat = (known.status === 'running' || known.status === 'stale') && known.toolUseId === fact.toolUseId
+    const { toolUseId, toolUseKey, pastToolUseKeys, status, endedAt, runs } = known
     return replace(list, {
       ...known,
-      ...(isRepeat ? {} : { toolUseId: fact.toolUseId, toolUseKey: fact.toolUseKey }),
+      ...(isRepeat
+        ? {}
+        : {
+            toolUseId: fact.toolUseId,
+            toolUseKey: fact.toolUseKey,
+            pastToolUseKeys: toolUseKey === undefined ? pastToolUseKeys : [...(pastToolUseKeys ?? []), toolUseKey],
+            beforeResume: { toolUseId, toolUseKey, pastToolUseKeys, status, endedAt, runs },
+          }),
       status: 'running',
       touchedAt: fact.now,
       endedAt: undefined,
@@ -81,7 +89,7 @@ export function spawnSettled(
   const pending = list.find(a => a.id === provisionalId(toolUseId))
   const named = list.find(a => a.id === agentId)
   if (pending === undefined) {
-    return named === undefined ? [...list] : replace(list, { ...named, resolvedModel })
+    return named === undefined ? [...list] : replace(list, { ...named, resolvedModel, beforeResume: undefined })
   }
   const merged: Agent = { ...pending, ...heardOf(named), id: agentId, resolvedModel }
   return list
@@ -109,9 +117,23 @@ function orphan(id: string, now: number): Agent {
   return { id, label: '', type: 'unknown', status: 'running', startedAt: now, touchedAt: now, runs: 1, tools: 0, seenTurns: [], isOrphan: true }
 }
 
-/** The spawn was refused: nothing started, so nothing is listed. */
+/**
+ * The spawn was refused: nothing started, so nothing is listed, and an agent
+ * it meant to resume is again what it was. An end heard meanwhile is kept.
+ */
 export function spawnDenied(list: readonly Agent[], toolUseId: string): Agent[] {
-  return list.filter(a => a.id !== provisionalId(toolUseId))
+  // a resume of an agent never heard of is listed under its own id
+  const isOnlyThis = (a: Agent) =>
+    a.id === provisionalId(toolUseId) || (toolUseId !== '' && a.toolUseId === toolUseId && a.beforeResume === undefined)
+  return list
+    .filter(a => !isOnlyThis(a))
+    .map(a => {
+      if (a.beforeResume === undefined || a.toolUseId !== toolUseId) {
+        return a
+      }
+      const ended = a.endedAt === undefined ? {} : { status: a.status, endedAt: a.endedAt }
+      return { ...a, ...a.beforeResume, ...ended, beforeResume: undefined }
+    })
 }
 
 export function toolUsed(list: readonly Agent[], agentId: string, tool: string, now: number): Agent[] {

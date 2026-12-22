@@ -17,13 +17,22 @@ const MaxBytes = 1024
 
 const (
 	header = "Downshift capsule: the full output of these commands from this session is still stored (newest first: id, program, size, exit, age):"
-	footer = "Read one back with `downshift retrieve <id>` (or the downshift MCP retrieve tool)."
+	// guessedHeader does not claim the reader's session: it was not identified.
+	guessedHeader = "Downshift capsule: the full output of these commands, from the newest session with stored output, is still stored (newest first: id, program, size, exit, age):"
+	footer        = "Read one back with `downshift retrieve <id>` (or the downshift MCP retrieve tool)."
 )
 
 // Render is the capsule text for entries, or "" when there are none. Each
 // line names the CCR id, the program, the stored size, the exit class and the
 // age at now; lines that would pass MaxBytes are left out.
-func Render(entries []Entry, now time.Time) string {
+func Render(entries []Entry, now time.Time) string { return render(header, entries, now) }
+
+// RenderGuessed is Render for a session that was picked, not identified.
+func RenderGuessed(entries []Entry, now time.Time) string {
+	return render(guessedHeader, entries, now)
+}
+
+func render(header string, entries []Entry, now time.Time) string {
 	if len(entries) == 0 {
 		return ""
 	}

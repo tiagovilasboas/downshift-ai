@@ -58,7 +58,7 @@ func runContextBudget(args []string, stdout, stderr io.Writer) int {
 				strings.Join(core.ContextFilesHarnesses(), ", "))
 			return 2
 		}
-		r := contextbudget.Scan(h, files, contextbudget.Options{Home: home, Project: *project})
+		r := contextbudget.Scan(h, files, contextbudget.Options{Home: home, Project: *project, Getenv: os.Getenv})
 		if explicit || r.Items > 0 {
 			reports = append(reports, r)
 		}
@@ -94,7 +94,8 @@ func writeContextBudgetJSON(reports []contextbudget.Report, stdout, stderr io.Wr
 	return 0
 }
 
-// printContextBudget writes one table per harness and a total line.
+// printContextBudget writes one table per harness and a total line. A category
+// the harness data does not declare is unknown, not 0, and is in no total.
 func printContextBudget(reports []contextbudget.Report, w io.Writer) {
 	if len(reports) == 0 {
 		fmt.Fprintln(w, "No fixed context files found for any known harness.")
@@ -107,7 +108,13 @@ func printContextBudget(reports []contextbudget.Report, w io.Writer) {
 		fmt.Fprintf(w, "Fixed context per session: %s (%s)\n", r.Harness, r.Estimate)
 		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
 		fmt.Fprintln(tw, "category\titems\test. tokens\tbudget\tstatus\t")
+		known := 0
 		for _, c := range r.Categories {
+			if c.Unknown {
+				fmt.Fprintf(tw, "%s\t-\t-\t-\tunknown\t\n", c.Category)
+				continue
+			}
+			known++
 			status := "ok"
 			if c.Over {
 				status = "OVER"
@@ -121,6 +128,6 @@ func printContextBudget(reports []contextbudget.Report, w io.Writer) {
 			}
 		}
 		fmt.Fprintf(w, "Total: %d est. tokens in %d items; budget %d; %d of %d categories over budget\n",
-			r.Tokens, r.Items, r.Budget, r.OverCount, len(r.Categories))
+			r.Tokens, r.Items, r.Budget, r.OverCount, known)
 	}
 }

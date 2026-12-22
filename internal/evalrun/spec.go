@@ -3,7 +3,7 @@
 
 // Package evalrun is a deterministic eval runner for the non-regression rule:
 // it runs a user-supplied agent command (for example `claude -p` or
-// `codex exec`) as an external process in a throwaway git worktree, then
+// `codex exec`) as an external process in a throwaway git checkout, then
 // judges the result only with the task's own check command. Downshift's code
 // never calls a model here; the agent command does, under the user's control.
 // Nothing reaches telemetry, and the output carries task ids, exit codes,
@@ -23,6 +23,9 @@ import (
 
 // DefaultTimeout bounds the agent and the check of a task without timeout_s.
 const DefaultTimeout = 10 * time.Minute
+
+// maxTimeoutS is the longest timeout_s accepted: one day.
+const maxTimeoutS = 24 * 60 * 60
 
 // Task is one entry of the tasks file. Repo and PromptFile are resolved
 // against the tasks file's directory when relative.
@@ -63,8 +66,11 @@ func LoadTasks(path string) ([]Task, error) {
 	seen := map[string]bool{}
 	for i := range tasks {
 		t := &tasks[i]
-		if t.ID == "" || t.Repo == "" || t.Commit == "" || t.PromptFile == "" || len(t.Check) == 0 {
+		if t.ID == "" || t.Repo == "" || t.Commit == "" || t.PromptFile == "" || len(t.Check) == 0 || t.Check[0] == "" {
 			return nil, fmt.Errorf("%s: task %d needs id, repo, commit, prompt_file and check", path, i)
+		}
+		if t.TimeoutS < 0 || t.TimeoutS > maxTimeoutS {
+			return nil, fmt.Errorf("%s: task %q: timeout_s must be 0 (default, %s) to %d", path, t.ID, DefaultTimeout, maxTimeoutS)
 		}
 		if seen[t.ID] {
 			return nil, fmt.Errorf("%s: duplicate task id %q", path, t.ID)

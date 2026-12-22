@@ -28,6 +28,10 @@ const (
 	DefaultThreshold int64 = 200000
 )
 
+// MaxTokens is above any model's context window: a larger count (an overflow, a
+// corrupt row) is not a reading.
+const MaxTokens int64 = 100_000_000
+
 // Threshold is the token count a context must exceed to warn.
 func Threshold() int64 {
 	raw := strings.TrimSpace(os.Getenv(ThresholdEnv))
@@ -47,9 +51,10 @@ func NudgeOn() bool {
 }
 
 // Over reports a context above the threshold. It does not read NudgeOn: a
-// caller that only measures still knows the context is large.
+// caller that only measures still knows the context is large. A count past
+// MaxTokens is a broken reading, never a large context.
 func Over(tokens int64) bool {
-	return tokens > Threshold()
+	return tokens > Threshold() && tokens <= MaxTokens
 }
 
 // SubagentNote is the note for a subagent whose largest turn read peak tokens.

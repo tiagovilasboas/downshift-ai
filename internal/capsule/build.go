@@ -113,6 +113,15 @@ func LatestSession(src Source) string {
 	return ""
 }
 
+// Sessions is the hashed session of each recent logged run, to resolve a prefix.
+func Sessions(src Source) []string {
+	var out []string
+	for _, ev := range recentRows(src.EventsPath) {
+		out = append(out, ev.Session)
+	}
+	return out
+}
+
 // storedSize is the size of id's stored file when it is a regular file still
 // within the store's TTL.
 func storedSize(src Source, id string, now time.Time) (int64, bool) {

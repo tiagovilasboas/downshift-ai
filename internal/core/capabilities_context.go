@@ -4,7 +4,7 @@
 package core
 
 // HookContextCaps says which parts of a spawn-time hook answer the harness puts
-// in the model's context. Accounting only: the shared hook runner measures the
+// in the model's context. Accounting only, but for ContextNoteEvent: the shared hook runner measures the
 // Downshift-authored bytes in these channels and logs them as added context
 // (byte counts, never the text). Embedded in HarnessCapabilities, so the fields
 // read as caps.HookModelFields and caps.HookStderrOnBlock. Declared only from
@@ -46,6 +46,10 @@ type HookContextCaps struct {
 	// rebuild (cmd/downshift/steering_reload.go). False means not known:
 	// nothing is charged beyond the once-per-session rows.
 	ReloadsContextOnClear bool
+	// ContextNoteEvent is the hook event, other than the spawn's own, whose
+	// answer carries the large-context note to the orchestrator. Empty: the
+	// spawn answer carries it when CanReturnNote, else nothing does.
+	ContextNoteEvent string
 }
 
 var (

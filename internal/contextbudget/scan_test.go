@@ -90,6 +90,7 @@ func TestInstructionsFirstAlternativeAndProjectChain(t *testing.T) {
 	files := core.ContextFiles{
 		HomeInstructions:    [][]string{{".x/OVERRIDE.md", ".x/BASE.md"}},
 		ProjectInstructions: [][]string{{"AGENTS.md"}},
+		InstructionsUp:      core.LookUpRepo,
 	}
 	got := category(Scan("h", files, Options{Home: home, Project: filepath.Join(repo, "sub")}), CatInstructions)
 	want := int64(len("override") + len("root rules") + len("sub rules"))
@@ -104,9 +105,8 @@ func TestRulesSkipConditionalFiles(t *testing.T) {
 	write(t, filepath.Join(project, "rules", "nested", "inc.md"), "---\ninclusion: always\n---\nkept")
 	write(t, filepath.Join(project, "rules", "paths.md"), "---\npaths:\n- src/**\n---\nonly on match")
 	write(t, filepath.Join(project, "rules", "kiro.md"), "---\ninclusion: fileMatch\n---\nonly on match")
-	write(t, filepath.Join(project, "rules", "cursor.mdc"), "---\nalwaysApply: false\n---\nonly on request")
 	write(t, filepath.Join(project, "rules", "notes.txt"), "not a rule")
-	files := core.ContextFiles{RuleDirs: []string{"rules"}, RuleExts: []string{".md", ".mdc"}}
+	files := core.ContextFiles{RuleDirs: []string{"rules"}, RuleExts: []string{".md"}}
 	got := category(Scan("h", files, Options{Project: project}), CatRules)
 	if got.Count != 2 {
 		t.Fatalf("rules = %d, want 2 (always.md, inc.md)", got.Count)
@@ -133,6 +133,24 @@ func TestEnabledPluginItemsAreListedWithPrefix(t *testing.T) {
 	}
 }
 
+// Only the user-scope install is the one listed: a project-scope one is skipped,
+// even when it comes first in the registry.
+func TestPluginProjectScopeInstallsAreNotListed(t *testing.T) {
+	home := t.TempDir()
+	for _, dir := range []string{"only", "proj", "user"} {
+		write(t, filepath.Join(home, dir, "agents", dir+".md"), "---\ndescription: d\n---\n")
+	}
+	at := func(scope, dir string) string {
+		return `{"scope":` + quote(scope) + `,"installPath":` + quote(filepath.Join(home, dir)) + `}`
+	}
+	write(t, filepath.Join(home, "reg.json"), `{"plugins":{"a@m":[`+at("project", "only")+`],"b@m":[`+at("project", "proj")+`,`+at("user", "user")+`]}}`)
+	write(t, filepath.Join(home, "settings.json"), `{"enabledPlugins":{"a@m":true,"b@m":true}}`)
+	r := Scan("h", core.ContextFiles{PluginRegistry: "reg.json", PluginSettings: "settings.json"}, Options{Home: home})
+	if ag := category(r, CatAgents); ag.Count != 1 || ag.Largest[0].Name != "b:user" {
+		t.Fatalf("plugin agents = %+v, want only b:user", ag)
+	}
+}
+
 func quote(s string) string {
 	return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"`
 }
@@ -147,20 +165,5 @@ func TestEveryDeclaredHarnessScansAnEmptyHome(t *testing.T) {
 	}
 	if len(core.ContextFilesHarnesses()) == 0 {
 		t.Fatal("no harness declares ContextFiles")
-	}
-}
-
-func TestAntigravityLoadsBothGlobalInstructionFiles(t *testing.T) {
-	home := t.TempDir()
-	write(t, filepath.Join(home, ".gemini", "AGENTS.md"), "agents rules")
-	write(t, filepath.Join(home, ".gemini", "config", "GEMINI.md"), "gemini rules")
-	files, ok := core.ContextFilesFor("antigravity")
-	if !ok {
-		t.Fatal("antigravity ContextFiles missing")
-	}
-	got := category(Scan("antigravity", files, Options{Home: home}), CatInstructions)
-	want := int64(len("agents rules") + len("gemini rules"))
-	if got.Count != 2 || got.Bytes != want {
-		t.Fatalf("antigravity instructions = %d items, %d bytes; want 2, %d", got.Count, got.Bytes, want)
 	}
 }

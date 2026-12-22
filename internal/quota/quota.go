@@ -8,10 +8,8 @@ package quota
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"sync/atomic"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
@@ -163,12 +161,9 @@ func Store(path string, s Snapshot) error {
 // while a crash blocks quota writes for half a minute instead of forever.
 const staleQuotaLock = 30 * time.Second
 
-var staleLockSeq atomic.Uint64
-
 // lockQuotaCache takes the directory lock. A directory lock is portable and
-// never used by the hook reader. A lock older than staleQuotaLock is renamed
-// atomically to a unique sibling before removal so concurrent writers cannot
-// delete a fresh lock acquired in between.
+// never used by the hook reader. A lock older than staleQuotaLock is
+// reclaimed (paths.ReclaimStaleLock).
 func lockQuotaCache(lock string) error {
 	deadline := time.Now().Add(time.Second)
 	for {
@@ -179,7 +174,7 @@ func lockQuotaCache(lock string) error {
 		if !os.IsExist(err) {
 			return err
 		}
-		if reclaimStaleLock(lock) {
+		if paths.ReclaimStaleLock(lock, staleQuotaLock) {
 			continue
 		}
 		if time.Now().After(deadline) {
@@ -187,38 +182,6 @@ func lockQuotaCache(lock string) error {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-}
-
-func staleLockName(base string) string {
-	return fmt.Sprintf("%s.stale.%d.%d", base, os.Getpid(), staleLockSeq.Add(1))
-}
-
-func reclaimStaleLock(lock string) bool {
-	reclaim := lock + ".reclaim"
-	if err := os.Mkdir(reclaim, 0700); err != nil {
-		if info, statErr := os.Stat(reclaim); statErr == nil && time.Since(info.ModTime()) > staleQuotaLock {
-			staleReclaim := staleLockName(reclaim)
-			if os.Rename(reclaim, staleReclaim) == nil {
-				_ = os.Remove(staleReclaim)
-			}
-		}
-		return false
-	}
-	defer os.Remove(reclaim)
-
-	info, err := os.Stat(lock)
-	if err != nil {
-		return os.IsNotExist(err)
-	}
-	if time.Since(info.ModTime()) <= staleQuotaLock {
-		return false
-	}
-	stale := staleLockName(lock)
-	if err := os.Rename(lock, stale); err != nil {
-		return false
-	}
-	_ = os.Remove(stale)
-	return true
 }
 
 // StoreBestEffort persists a valid, non-future snapshot to the default quota

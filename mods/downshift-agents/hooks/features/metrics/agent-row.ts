@@ -59,16 +59,19 @@ export function claimMark(c: ModelClaim): string {
 export type PeakContext = { text: string; value: string; over: boolean }
 
 /**
- * The spawn's verified context peak as Downshift measured it (never from mod
- * turn usage), formatted as "ctx 212.4k" or "ctx 212.4k!" when past the
+ * The agent's verified context peak as Downshift measured it (never from mod
+ * turn usage): the largest over its call and the ones before a resume, since a
+ * resumed run in the foreground is filed under the first call. Formatted as "ctx 212.4k" or "ctx 212.4k!" when past the
  * threshold. Undefined when unmeasured or non-positive.
  */
 export function peakContextOf(agent: Agent, snapshot: DownshiftSnapshot): PeakContext | undefined {
   if (snapshot.status !== 'ok') {
     return undefined
   }
-  const peak = spawnOf(agent, snapshot)?.peakContextTokens
-  if (peak === undefined || !Number.isFinite(peak) || peak <= 0) {
+  const keys = [agent.toolUseKey, ...(agent.pastToolUseKeys ?? [])].filter(k => k !== undefined)
+  const peaks = snapshot.routing.spawns.filter(s => keys.includes(s.toolUseKey)).map(s => s.peakContextTokens ?? 0)
+  const peak = Math.max(0, ...peaks.filter(Number.isFinite))
+  if (peak === 0) {
     return undefined
   }
   const threshold = snapshot.contextPeakThreshold

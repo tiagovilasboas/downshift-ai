@@ -81,7 +81,7 @@ file or from `AGENTS.md`.
 | `internal/missedsavings` | Shell | `downshift discover`: transcript scan for commands that ran bare (counts and families only), and for main-session turns that edited code without a passing check after the last edit (`turns.go`, counts only). Was `internal/discover`, renamed so it no longer reads like `internal/discovery` |
 | `internal/models` | Routing | `models` subcommand helpers |
 | `internal/outcome` | Quality | Offline eval runner |
-| `internal/evalrun` | Quality | `downshift eval`: runs the user's agent command in a throwaway git worktree per task and repeat, judges by the task's check exit code; no model call, standard library only |
+| `internal/evalrun` | Quality | `downshift eval`: runs the user's agent command in a throwaway git checkout per task and repeat, judges by the task's check exit code; no model call, standard library only |
 | `internal/contextpeak` | Routing | Context-size heuristic: threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000), opt-out and the note texts for the orchestrator and subagents; env only, no I/O |
 | `internal/contextbudget` | Accounting | `downshift context-budget`: static read-out of the files each harness loads per session (instructions, rules, listings), est. tokens vs review budget; sizes only |
 | `internal/capsule` | Shell | Post-compaction capsule: this session's CCR ids with program, size, exit and age, from the exec log; no arguments, nothing new stored |

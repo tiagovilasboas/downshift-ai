@@ -29,7 +29,8 @@ changes a model, prompt, tool result or routing decision.
   - **Agents**: active and total, then the orchestrator (the main session) as
     the root row and one row per agent under it: status mark,
     type · task, the model in short form with `⇄` when Downshift moved the
-    spawn to another model than the one asked for, and the elapsed time.
+    spawn to another model than the one asked for, the peak context Downshift
+    measured (`ctx 212.4k`, with `!` past the threshold), and the elapsed time.
     Running and failed agents come first, at most five rows; the rest are
     counted ("+2 more").
   - **Savings · this session**: tokens saved by the Compactor, the share of

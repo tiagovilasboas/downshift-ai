@@ -9,10 +9,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 )
 
-// maxRuleDepth bounds the walk below a rule directory.
-const maxRuleDepth = 4
+// maxWalkDepth bounds the walk below a rule, agent or command directory: files
+// at most this many levels below it count.
+const maxWalkDepth = 5
 
 // skills lists dir/<name>/SKILL.md: name and description only, the body loads
 // on use. prefix ("plugin:") is prepended to the listed name, as the harness
@@ -28,17 +31,21 @@ func (s *scanner) skills(dir, prefix string) {
 	}
 }
 
-// flat lists the *.md files directly in dir (agents, commands).
-func (s *scanner) flat(c Category, dir, prefix string) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
-	for _, e := range entries {
-		if stem, ok := strings.CutSuffix(e.Name(), ".md"); ok {
-			s.listing(c, filepath.Join(dir, e.Name()), stem, prefix)
+// listed lists the *.md files below dir (agents, commands). A subdirectory
+// joins the listed name ("sub:name"), except for an agent outside a plugin,
+// which is known by its own name alone.
+func (s *scanner) listed(c Category, dir, prefix string) {
+	walkFiles(dir, maxWalkDepth, func(sub, path string) {
+		stem, ok := strings.CutSuffix(filepath.Base(path), ".md")
+		if !ok {
+			return
 		}
-	}
+		p := prefix
+		if sub != "." && (c == CatCommands || prefix != "") {
+			p += strings.ReplaceAll(filepath.ToSlash(sub), "/", ":") + ":"
+		}
+		s.listing(c, path, stem, p)
+	})
 }
 
 // listing counts one listed item once, when it has a description.
@@ -54,12 +61,29 @@ func (s *scanner) listing(c Category, path, stem, prefix string) {
 	s.add(c, prefix+name, path, int64(len(prefix))+n)
 }
 
-// rules counts every always-loaded rule file below dir whole; conditional
-// ones load on a match or on request and are skipped.
-func (s *scanner) rules(dir string, exts []string) {
-	if dir == "" {
-		return
+// rules counts what loads up front of each rule file below dir.
+func (s *scanner) rules(dir string, files core.ContextFiles) {
+	depth := maxWalkDepth
+	if files.RulesFlat {
+		depth = 1
 	}
+	walkFiles(dir, depth, func(_, path string) {
+		if !slices.Contains(files.RuleExts, filepath.Ext(path)) {
+			return
+		}
+		b, size, ok := read(path)
+		if !ok {
+			return
+		}
+		if n := ruleBytes(b, size, files.RuleLoad); n > 0 && s.claim(path) {
+			s.add(CatRules, "", path, n)
+		}
+	})
+}
+
+// walkFiles calls visit for each file at most depth levels below dir, with its
+// directory relative to dir ("." for dir itself). A missing dir has none.
+func walkFiles(dir string, depth int, visit func(sub, path string)) {
 	root := dir
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		root = real
@@ -69,19 +93,14 @@ func (s *scanner) rules(dir string, exts []string) {
 			return nil
 		}
 		if d.IsDir() {
-			if rel, rerr := filepath.Rel(root, p); rerr == nil && strings.Count(rel, string(filepath.Separator)) >= maxRuleDepth {
+			if rel, rerr := filepath.Rel(root, p); rerr == nil && rel != "." && strings.Count(rel, string(filepath.Separator))+1 >= depth {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !slices.Contains(exts, filepath.Ext(p)) {
-			return nil
+		if sub, rerr := filepath.Rel(root, filepath.Dir(p)); rerr == nil {
+			visit(sub, p)
 		}
-		b, n, ok := read(p)
-		if !ok || (b != nil && conditional(b)) || !s.claim(p) {
-			return nil
-		}
-		s.add(CatRules, "", p, n)
 		return nil
 	})
 }

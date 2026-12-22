@@ -130,15 +130,15 @@ func sessionPauseResume(hash string, pause bool, stdout, stderr io.Writer) int {
 }
 
 // selectSession picks the session hash: an explicit id (a raw harness id, a
-// full hash, or a unique 8+ hex prefix of a logged hash), else the id in the
-// environment variable some harness declares, else the latest in the log. ""
-// means no session is known; the view is then empty.
+// full hash, or a unique 8+ hex prefix of a logged hash), else the id the
+// environment carries (envSessionHash; two different ones are an error), else
+// the latest in the log. "" means no session is known; the view is then empty.
 func selectSession(flagVal string, events []telemetry.Event) (string, error) {
 	if v := strings.TrimSpace(flagVal); v != "" {
 		return sessionFromID(v, events)
 	}
-	if h := envSessionHash(); h != "" {
-		return h, nil
+	if h, err := envSessionHash(os.Getenv); h != "" || err != nil {
+		return h, err
 	}
 	return readout.LatestSessionHash(events), nil
 }
@@ -196,6 +196,15 @@ func envClient() string {
 }
 
 func sessionFromID(v string, events []telemetry.Event) (string, error) {
+	logged := make([]string, 0, len(events))
+	for _, ev := range events {
+		logged = append(logged, ev.SessionID)
+	}
+	return sessionFromLogged(v, logged)
+}
+
+// sessionFromLogged is sessionFromID over the session hashes a log holds.
+func sessionFromLogged(v string, logged []string) (string, error) {
 	if telemetry.ValidSessionHash(v) {
 		return v, nil
 	}
@@ -204,12 +213,12 @@ func sessionFromID(v string, events []telemetry.Event) (string, error) {
 	}
 	if isHexPrefix(v) && len(v) >= 8 {
 		found := ""
-		for _, ev := range events {
-			if telemetry.ValidSessionHash(ev.SessionID) && strings.HasPrefix(ev.SessionID, v) {
-				if found != "" && found != ev.SessionID {
+		for _, h := range logged {
+			if telemetry.ValidSessionHash(h) && strings.HasPrefix(h, v) {
+				if found != "" && found != h {
 					return "", fmt.Errorf("session prefix %q is ambiguous", v)
 				}
-				found = ev.SessionID
+				found = h
 			}
 		}
 		if found != "" {

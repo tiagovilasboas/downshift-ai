@@ -92,6 +92,22 @@ func TestBuildRespectsTheCaps(t *testing.T) {
 	}
 }
 
+// The header and the footer count toward MaxBytes, whatever the line length.
+func TestRenderCountsHeaderAndFooterTowardMaxBytes(t *testing.T) {
+	for n := 1; n <= 32; n++ {
+		entries := make([]Entry, 100)
+		for i := range entries {
+			entries[i] = Entry{ID: id(i), Program: strings.Repeat("p", n), At: now}
+		}
+		for _, render := range []func([]Entry, time.Time) string{Render, RenderGuessed} {
+			text := render(entries, now)
+			if len(text) > MaxBytes || !strings.HasSuffix(text, footer) {
+				t.Fatalf("program of %d bytes: capsule of %d bytes, cap %d", n, len(text), MaxBytes)
+			}
+		}
+	}
+}
+
 // The capsule shows the family or program code, never the arguments, even
 // when a corrupt row carries free text in those fields.
 func TestRenderShowsNoArguments(t *testing.T) {
