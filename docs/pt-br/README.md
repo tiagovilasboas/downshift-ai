@@ -74,7 +74,9 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.41.5
+## Novo na v0.41.6
+
+- **Uso do subagente contado uma vez só (`#561`)**: quando dois hooks avisam ao mesmo tempo que o mesmo subagente terminou, os tokens dele não são mais registrados em dobro.
 
 - **O Antigravity só recebe nomes que aceita (`#559`)**: um id de modelo Claude nunca é escrito num subagente, o que o Antigravity recusaria.
 - **Uma lista de modelos por versão do Claude Code (`#559`)**: o app e o terminal não substituem mais os modelos detectados um do outro.
@@ -197,7 +199,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.41.5](../releases/v0.41.5.md)
+[Notas da v0.41.6](../releases/v0.41.6.md)
 
 <details>
 <summary>Versões anteriores</summary>

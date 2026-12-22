@@ -74,7 +74,9 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.5
+## New in v0.41.6
+
+- **Subagent usage counted once (`#561`)**: when two hooks report the end of the same subagent at the same moment, its tokens are no longer recorded twice.
 
 - **Antigravity gets only names it accepts (`#559`)**: a Claude model id is never written into a subagent, which Antigravity would reject.
 - **One model list per Claude Code build (`#559`)**: the desktop app and the terminal no longer replace each other's detected models.
@@ -197,7 +199,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.5 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.5.md)
+[v0.41.6 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.6.md)
 
 <details>
 <summary>Earlier releases</summary>
