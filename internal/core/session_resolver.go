@@ -52,7 +52,9 @@ func ResolveSessionModels(harness string, session SessionList, fallback Resolver
 		}
 		if known {
 			m.ID, m.Harness = descriptor.ID, harness
-			if m.Native == "" {
+			if descriptor.Native != "" {
+				m.Native = descriptor.Native
+			} else if m.Native == "" {
 				m.Native = descriptor.ID
 			}
 			r.models[m.ID] = m

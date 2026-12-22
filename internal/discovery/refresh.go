@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
+	"github.com/tiagovilasboas/downshift-ai/internal/session"
 )
 
 // DefaultRefreshRetry is how long a refresh marker holds. It stops a second
@@ -52,7 +53,14 @@ type Refresher struct {
 // TTL, and no other round for it is in flight or recently failed. It reports
 // whether it called Spawn. It never runs a source in the caller's goroutine.
 func (r Refresher) Trigger(harness string) (bool, error) {
-	if !refreshMarkerPattern.MatchString(harness) || !r.hasSource(harness) || !r.stale(harness) {
+	return r.TriggerFor(harness, "")
+}
+
+// TriggerFor is Trigger that also knows the model the session runs. A model
+// newer than every listed version of its line proves the list outdated, so a
+// release does not wait for the TTL. "" means the model is not known.
+func (r Refresher) TriggerFor(harness, sessionModel string) (bool, error) {
+	if !refreshMarkerPattern.MatchString(harness) || !r.hasSource(harness) || !r.stale(harness, sessionModel) {
 		return false, nil
 	}
 	acquired, err := r.acquire(harness)
@@ -93,9 +101,10 @@ func (r Refresher) hasSource(harness string) bool {
 
 // stale reports a missing, future-dated, or expired entry. The hook rejects
 // future timestamps, so they must trigger a refresh even when TTL is zero.
-func (r Refresher) stale(harness string) bool {
+func (r Refresher) stale(harness, sessionModel string) bool {
 	e, ok := Read(r.CachePath).Harnesses[harness]
-	if !ok {
+	// An MCP hint is not a detection and must not postpone one.
+	if !ok || e.Source == session.SourceMCP || outdatedBy(e.Models, sessionModel) {
 		return true
 	}
 	if e.FetchedAt.After(r.now()) {
@@ -105,6 +114,27 @@ func (r Refresher) stale(harness string) bool {
 		return false
 	}
 	return r.now().Sub(e.FetchedAt) > r.TTL
+}
+
+// outdatedBy reports a session model newer than every listed model of its line.
+// An id of a line the list does not have proves nothing.
+func outdatedBy(listed []Model, sessionModel string) bool {
+	id := baseModelID(sessionModel)
+	line := lineOf(id)
+	if line == "" {
+		return false
+	}
+	found := false
+	for _, m := range listed {
+		if lineOf(m.ID) != line {
+			continue
+		}
+		if compareNumbers(id, m.ID) <= 0 {
+			return false
+		}
+		found = true
+	}
+	return found
 }
 
 // acquire creates the marker exclusively, so concurrent triggers race on the

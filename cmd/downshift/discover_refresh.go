@@ -22,7 +22,8 @@ import (
 var discoverRefreshSpawn = spawnDiscoverRefresh
 
 // maybeRefreshDiscovery is fail-open: it never panics and never prints.
-func maybeRefreshDiscovery(harness string) {
+// sessionModel is the model the session runs, "" when the hook does not know it.
+func maybeRefreshDiscovery(harness, sessionModel string) {
 	defer func() { _ = recover() }()
 	cfg := core.ConfigFromEnv(hookGetenv)
 	if cfg.DiscoveryOff || cfg.DiscoveryTTLInvalid {
@@ -38,7 +39,7 @@ func maybeRefreshDiscovery(harness string) {
 		TTL:       cfg.DiscoveryTTL,
 		Spawn:     discoverRefreshSpawn,
 	}
-	_, _ = r.Trigger(harness)
+	_, _ = r.TriggerFor(harness, sessionModel)
 }
 
 // spawnDiscoverRefresh runs this binary detached, with stdio on the null device.

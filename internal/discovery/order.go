@@ -71,7 +71,7 @@ func Order(harness string, models []Model, cat Catalog) Ranked {
 	groups := map[string][]candidate{}
 	var groupOrder []string
 	for _, m := range models {
-		meta := core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness}
+		meta := core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness, Native: m.Native}
 		e, ok := rankEntry(harness, m, cat)
 		if !ok {
 			var inh Inheritance
@@ -116,19 +116,39 @@ func Order(harness string, models []Model, cat Catalog) Ranked {
 		}
 	}
 
+	place := candidatePlaces(harness, cat)
 	sort.SliceStable(winners, func(i, j int) bool {
 		a, b := winners[i], winners[j]
 		if ra, rb := tierRank[strings.ToLower(a.e.Tier)], tierRank[strings.ToLower(b.e.Tier)]; ra != rb {
 			return ra < rb
 		}
-		// Within a tier the order is the model id (owner decision 2026-10-31:
-		// the product uses no price, so a cheaper-first tiebreak is gone).
+		// Within a tier: the capability order the catalog declares for the
+		// harness (session_candidates), then the model id. No price is used
+		// (owner decision 2026-10-31).
+		if pa, pb := place[a.e.ID], place[b.e.ID]; pa != pb && pa > 0 && pb > 0 {
+			return pa < pb
+		}
 		return a.m.ID < b.m.ID
 	})
 	for _, w := range winners {
 		r.IDs = append(r.IDs, w.m.ID)
 	}
 	return r
+}
+
+// candidatePlaces is the 1-based place of each catalog row in the harness's
+// session_candidates, which are ordered least to most capable.
+func candidatePlaces(harness string, cat Catalog) map[string]int {
+	out := map[string]int{}
+	if cat == nil {
+		return out
+	}
+	for i, name := range cat.SessionCandidates(harness) {
+		if m, ok := cat.LookupByID(harness, name); ok && out[m.ID] == 0 {
+			out[m.ID] = i + 1
+		}
+	}
+	return out
 }
 
 // rankEntry returns the catalog row that gives a discovered model its tier.

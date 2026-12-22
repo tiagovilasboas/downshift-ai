@@ -30,6 +30,9 @@ type Model struct {
 	// Optional provider capability evidence, never inferred from picker order.
 	Tier    string   `json:"tier,omitempty"`
 	Efforts []string `json:"efforts,omitempty"`
+	// Native is the name a spawn uses for this model, when the harness reports
+	// one that differs from the id.
+	Native string `json:"native_name,omitempty"`
 	// Gateway marks an id from a gateway listing ("vendor/model", not a
 	// harness id). It is ranked only through an allowlist row, never by
 	// stripping the vendor prefix.
