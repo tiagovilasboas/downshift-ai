@@ -266,3 +266,67 @@ func TestNoChoiceKeepsFourSteps(t *testing.T) {
 		t.Errorf("step %v total %d choice %q", m.step, m.total(), m.Selection().Choice)
 	}
 }
+
+func TestSkipHarnessesStartsAtComponents(t *testing.T) {
+	o := sampleOptions(nil)
+	o.Harnesses = []Harness{{ID: "antigravity", Label: "Antigravity", ForceSelected: true}}
+	o.SkipHarnesses = true
+	m := newModel(t, o)
+	if m.step != stepComponents || m.ordinal() != 1 || m.total() != 3 {
+		t.Fatalf("step=%d at %d/%d, want components at 1/3", m.step, m.ordinal(), m.total())
+	}
+	if got := m.Selection().Harnesses; !reflect.DeepEqual(got, []string{"antigravity"}) {
+		t.Fatalf("harnesses = %v, want [antigravity]", got)
+	}
+	v := m.View()
+	if !strings.Contains(v, "step 1/3") || !strings.Contains(v, "esc cancel") || strings.Contains(v, "esc back") {
+		t.Errorf("unexpected first-step view:\n%s", v)
+	}
+	if c := press(m, backspace); c.step != stepComponents || c.Cancelled() {
+		t.Error("backspace on skipped-harness first step must do nothing")
+	}
+	if c := press(m, esc); !c.Cancelled() || c.Done() {
+		t.Error("esc on skipped-harness first step must cancel")
+	}
+	m = deliverPreview(t, m)
+	if m = press(m, esc); m.step != stepComponents || m.Cancelled() {
+		t.Errorf("esc from review: step=%d cancelled=%v, want components", m.step, m.Cancelled())
+	}
+}
+
+func TestSkipHarnessesWithPresetsStartsAtPreset(t *testing.T) {
+	o := presetOptions()
+	o.Harnesses = []Harness{{ID: "antigravity", Label: "Antigravity", ForceSelected: true}}
+	o.SkipHarnesses = true
+	m := newModel(t, o)
+	if m.step != stepPreset || m.ordinal() != 1 || m.total() != 5 {
+		t.Fatalf("step=%d at %d/%d, want preset at 1/5", m.step, m.ordinal(), m.total())
+	}
+	v := m.View()
+	if !strings.Contains(v, "step 1/5") || !strings.Contains(v, "esc cancel") || strings.Contains(v, "esc back") {
+		t.Errorf("unexpected preset first-step view:\n%s", v)
+	}
+	if c := press(m, esc); !c.Cancelled() {
+		t.Error("esc on preset first step must cancel")
+	}
+	m = press(m, down, down, enter) // Custom -> components
+	if m.step != stepComponents || !strings.Contains(m.View(), "esc back") {
+		t.Fatalf("components step=%d view:\n%s", m.step, m.View())
+	}
+	if m = press(m, esc); m.step != stepPreset || m.Cancelled() {
+		t.Errorf("esc from components: step=%d cancelled=%v, want preset", m.step, m.Cancelled())
+	}
+}
+
+func TestSkipHarnessesWithNoSelectedHarnessesFallsBackToHarnessesStep(t *testing.T) {
+	o := sampleOptions(nil)
+	o.Harnesses = []Harness{{ID: "cursor", Label: "Cursor"}} // undetected, not ForceSelected
+	o.SkipHarnesses = true
+	m := newModel(t, o)
+	if m.step != stepHarnesses || m.ordinal() != 1 || m.total() != 4 {
+		t.Fatalf("step=%d at %d/%d, want harnesses at 1/4", m.step, m.ordinal(), m.total())
+	}
+	if c := press(m, esc); !c.Cancelled() || c.step != stepHarnesses {
+		t.Errorf("esc must cancel on stepHarnesses: cancelled=%v step=%d", c.Cancelled(), c.step)
+	}
+}

@@ -113,6 +113,14 @@ func TestModelsAvailableUnknownHarnessListsValidIDs(t *testing.T) {
 	}
 }
 
+func TestModelsAvailableUnexpectedArg(t *testing.T) {
+	availableState(t)
+	code, out, errs := runAvailable(t, "cursor")
+	if code != 2 || out != "" || !strings.Contains(errs, `unexpected argument "cursor" (use --harness=cursor)`) {
+		t.Fatalf("exit %d, out %q, stderr %q", code, out, errs)
+	}
+}
+
 func TestModelsDispatchRoutesAvailable(t *testing.T) {
 	availableState(t)
 	if code := runModels(cmdCat, []string{"available", "--harness", "cursor"}); code != 0 {

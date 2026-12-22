@@ -108,5 +108,5 @@ func (m Model) viewPreset() string {
 		lines = lines[:n-2]
 	}
 	body := m.th.Bold.Render("How much do you want to install?") + "\n" + strings.Join(lines, "\n")
-	return m.screen(body, []frame.Key{{Key: "↑/↓", Help: "move"}, {Key: "enter", Help: "choose"}, {Key: "esc", Help: "back"}})
+	return m.screen(body, []frame.Key{{Key: "↑/↓", Help: "move"}, {Key: "enter", Help: "choose"}, {Key: "esc", Help: m.escHelp()}})
 }

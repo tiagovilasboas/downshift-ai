@@ -166,3 +166,16 @@ func TestDiscoverCursorCLIStoresOnlyItsReportedModels(t *testing.T) {
 		t.Fatal("incomplete Cursor output replaced the complete cached listing")
 	}
 }
+
+func TestDiscoverUnexpectedArg(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "discovered.json")
+	src := fakeSource{harness: "codex", models: []discovery.Model{{ID: "gpt-6-sol"}}}
+	var out, errOut bytes.Buffer
+	code := discoverWith(catalog.Load(), []discovery.Source{src}, cache, []string{"codex"}, &out, &errOut)
+	if code != 2 || out.Len() != 0 || !strings.Contains(errOut.String(), `unexpected argument "codex" (use --harness=codex)`) {
+		t.Fatalf("exit %d, out %q, stderr %q", code, out.String(), errOut.String())
+	}
+	if _, err := os.Stat(cache); err == nil {
+		t.Fatal("unexpected argument still wrote cache")
+	}
+}

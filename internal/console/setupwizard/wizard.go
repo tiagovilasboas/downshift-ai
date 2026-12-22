@@ -22,7 +22,9 @@ type Harness struct {
 	Detected  bool
 	// Unchecked starts a detected harness unselected (a name on the command line chose others).
 	Unchecked bool
-	Note      string
+	// ForceSelected starts the harness selected even when not detected.
+	ForceSelected bool
+	Note          string
 }
 
 // Component is one part of the setup. Destructive components start unselected.
@@ -46,8 +48,9 @@ type Selection struct {
 
 // Options injects the data and the dry-run port.
 type Options struct {
-	Harnesses  []Harness
-	Components []Component
+	Harnesses     []Harness
+	SkipHarnesses bool
+	Components    []Component
 	// Preview computes the dry-run diff for a selection. It runs as a command.
 	Preview func(Selection) ([]diffview.File, error)
 	// Choice is an optional question after the components (nil: not asked).
@@ -108,6 +111,13 @@ func New(th theme.Theme, o Options) Model {
 	m := Model{th: th, o: o, width: defaultWidth, height: defaultHeight, presetIdx: -1}
 	m.harnesses = pick.NewMultiSelect(harnessItems(o.Harnesses))
 	m.components = pick.NewMultiSelect(componentItems(o.Components))
+	if o.SkipHarnesses {
+		if len(m.harnesses.Result()) > 0 {
+			m = m.leaveHarnesses()
+		} else {
+			m.o.SkipHarnesses = false
+		}
+	}
 	m.resize(m.width, m.height)
 	return m
 }
@@ -172,12 +182,12 @@ func (m Model) key(k tea.KeyPressMsg) (Model, tea.Cmd) {
 	m.msg = ""
 	back := s == "esc" || s == "backspace"
 	switch {
-	case m.step == stepHarnesses && s == "esc":
+	case m.step == m.firstStep() && s == "esc":
 		m.cancelled = true
 		return m, nil
 	case m.step == stepHarnesses && s == "enter":
 		return m.leaveHarnesses(), nil
-	case m.step != stepHarnesses && back:
+	case m.step != m.firstStep() && back:
 		return m.back()
 	case m.step == stepComponents && s == "enter":
 		return m.afterComponents()

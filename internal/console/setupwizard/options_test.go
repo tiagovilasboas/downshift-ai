@@ -10,8 +10,13 @@ func TestDisabledComponentAndUncheckedHarness(t *testing.T) {
 	if !cs[0].Disabled || cs[0].DisabledReason != "always on" {
 		t.Errorf("disabled component = %+v", cs[0])
 	}
-	hs := harnessItems([]Harness{{ID: "a", Detected: true, Unchecked: true}, {ID: "b", Detected: true}})
-	if hs[0].Selected || !hs[1].Selected {
+	hs := harnessItems([]Harness{
+		{ID: "a", Detected: true, Unchecked: true},
+		{ID: "b", Detected: true},
+		{ID: "c", Detected: false, ForceSelected: true},
+		{ID: "d", Detected: false},
+	})
+	if hs[0].Selected || !hs[1].Selected || !hs[2].Selected || hs[3].Selected {
 		t.Errorf("harness selection = %+v", hs)
 	}
 	if hs[0].Hint != "" {
