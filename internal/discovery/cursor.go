@@ -29,7 +29,7 @@ func (CursorCLI) Name() string    { return "Cursor CLI models" }
 func (c CursorCLI) Discover(ctx context.Context) ([]Model, error) {
 	bin := c.Bin
 	if bin == "" {
-		if p, err := exec.LookPath("cursor-agent"); err == nil {
+		if p, ok := installedCLI("cursor-agent", ".local/bin/cursor-agent"); ok {
 			bin = p
 		} else {
 			// `agent` is also used by unrelated products. Confirm the command's

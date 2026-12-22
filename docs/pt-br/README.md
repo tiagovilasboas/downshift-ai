@@ -74,7 +74,11 @@ downshift update
 
 [![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
 
-## Novo na v0.41.1
+## Novo na v0.41.2
+
+- **Modelos do Claude Code detectados sem chave de API (`#552`)**: a descoberta pergunta ao `claude` que roda a sessão, então um modelo novo aparece com o tier da sua linha, sem atualizar o Downshift.
+- **Sessão com modelo mais novo, lista renovada (`#552`)**: quando a sessão roda um modelo mais novo que a lista detectada, ela é renovada naquele spawn, e não só após 24 h.
+- **O piso de tier passa a valer no Claude Code (`#552`)**: com a lista detectada, um `min_tier` declarado pode subir o spawn, no máximo até o Opus. `only.claude-code` em `session-models.json` continua filtrando a lista.
 
 - **Assistente de setup respeita o harness passado na CLI (`#550`)**: `downshift setup antigravity` filtra o assistente apenas para o(s) harness(es) pedido(s), pula o passo 1 (`step 1/5`) e esconde componentes exclusivos do Claude Code (`plugin`, `mods`, `session-policy`, `you-should-know`) quando `claude-code` não está selecionado.
 - **Rejeição explícita de argumentos posicionais inesperados na CLI (`#550`)**: `context-budget`, `models available`, `models discover`, `plan`, `eval-outcome` e `panel` agora saem com código `2` e dicas claras no stderr em vez de ignorar argumentos ou falhar silenciosamente.
@@ -183,7 +187,7 @@ downshift update
 - **Cota do Codex e doctor (`#363`)**: leituras do transcript do Codex ficam em `quota.json`, o `downshift quota collect --harness codex` encontra sozinho o transcript mais recente, e um snapshot de cota abandonado não gera mais aviso.
 - **Apps de desktop pelo `agent-desktop` (`#354`)**: o setup instala a skill `agent-desktop`, que orienta todo harness a ler a árvore de acessibilidade de um app nativo via `downshift compact` e agir com comandos `agent-desktop` simples, caindo no computer use do harness só quando a CLI não está instalada; o `downshift doctor` informa se o `agent-desktop` está no PATH. O Downshift não instala a CLI.
 
-[Notas da v0.41.1](../releases/v0.41.1.md)
+[Notas da v0.41.2](../releases/v0.41.2.md)
 
 <details>
 <summary>Versões anteriores</summary>
