@@ -269,12 +269,13 @@ Within a line, only the newest version is routed; the older ones are listed as s
 
 After a hook answers, one background `models discover` runs for that harness when its entry is missing, expired, only a
 hint from the MCP server, or older than the session: a spawn whose parent model is newer than every listed version of
-its line proves the list outdated (every harness whose payload or transcript names the parent model).
+its line proves a list more than one hour old outdated (every harness whose payload or transcript names the parent model).
 
 Claude Code is asked directly (`claude` with the SDK `initialize` request: no API key, no prompt, no settings or hooks).
 The answer depends on the build and on how it was started, so the binary running the session is used, then `claude` on
 PATH. On Windows, or with an npm install, a hook cannot resolve the running binary and uses PATH. The entry keeps the
-name a spawn takes (`native_name`, for example `opus`) next to the id it resolves to. The desktop app and the terminal
+name a spawn takes (`native_name`, for example `opus`) next to the id it resolves to. A `claude` on PATH that sits
+under the working or a temporary directory is not run. The desktop app and the terminal
 share one entry.
 
 ## Reported by the MCP server

@@ -6,8 +6,10 @@ package discovery
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -40,7 +42,7 @@ func TestClaudeCLIModelsNewerThanTheCatalogAreRanked(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := Order("claude-code", models, catalog.Load())
-	if want := []string{"claude-haiku-9-9", "claude-sonnet-9-9", "claude-opus-9-9", "claude-fable-9-9"}; !reflect.DeepEqual(r.IDs, want) {
+	if want := []string{"claude-haiku-9-9", "claude-sonnet-9-9", "claude-fable-9-9", "claude-opus-9-9"}; !reflect.DeepEqual(r.IDs, want) {
 		t.Fatalf("ordered = %v, want %v", r.IDs, want)
 	}
 	if !reflect.DeepEqual(r.Unranked, []string{"claude-novel-1"}) {
@@ -64,6 +66,8 @@ func TestClaudeCLIReplyWithoutModelsIsAnError(t *testing.T) {
 
 func TestClaudeBinPrefersTheOneRunningTheSession(t *testing.T) {
 	session := filepath.Join(t.TempDir(), "claude")
+	versioned := filepath.Join(t.TempDir(), "claude", "versions", "9.9.9")
+	t.Setenv("PATH", t.TempDir())
 	exe := func(path string) func(string) string { return func(string) string { return path } }
 	for _, tc := range []struct {
 		name string
@@ -73,20 +77,24 @@ func TestClaudeBinPrefersTheOneRunningTheSession(t *testing.T) {
 	}{
 		{"exec path", map[string]string{"CLAUDE_CODE_EXECPATH": session}, "", session},
 		{"process of the session", map[string]string{"CLAUDE_PID": "42"}, session, session},
-		{"pid of another program", map[string]string{"CLAUDE_PID": "42"}, filepath.Join(t.TempDir(), "node"), "claude"},
-		{"relative path is not trusted", map[string]string{"CLAUDE_CODE_EXECPATH": "claude"}, "", "claude"},
-		{"outside a session", nil, session, "claude"},
+		{"pid of another program", map[string]string{"CLAUDE_PID": "42"}, filepath.Join(t.TempDir(), "node"), ""},
+		{"native installer", map[string]string{"CLAUDE_PID": "42"}, versioned, versioned},
+		{"relative path is not trusted", map[string]string{"CLAUDE_CODE_EXECPATH": "claude"}, "", ""},
+		{"outside a session", nil, session, ""},
 	} {
-		if got := claudeBin(func(k string) string { return tc.env[k] }, exe(tc.exe)); got != tc.want {
+		got, ok := claudeBin(func(k string) string { return tc.env[k] }, exe(tc.exe))
+		if got != tc.want || ok != (tc.want != "") {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }
 
 func TestClaudeCLIEnvKeepsTheEntrypointAndNoSecret(t *testing.T) {
-	got := cliEnvForOS([]string{"CLAUDE_CODE_ENTRYPOINT=claude-desktop", "CLAUDE_CONFIG_DIR=/c", "CLAUDE_CODE_MESSAGING_TOKEN=x", "ANTHROPIC_API_KEY=x"}, "/opt/claude", "linux")
-	if want := []string{"CLAUDE_CODE_ENTRYPOINT=claude-desktop", "CLAUDE_CONFIG_DIR=/c"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("env = %v, want %v", got, want)
+	for _, bin := range []string{filepath.Join(t.TempDir(), "claude"), filepath.Join(t.TempDir(), "claude", "versions", "9.9.9")} {
+		got := cliEnvForOS([]string{"CLAUDE_CODE_ENTRYPOINT=claude-desktop", "CLAUDE_CONFIG_DIR=/c", "CLAUDE_CODE_MESSAGING_TOKEN=x", "ANTHROPIC_API_KEY=x"}, bin, "linux")
+		if want := []string{"CLAUDE_CODE_ENTRYPOINT=claude-desktop", "CLAUDE_CONFIG_DIR=/c"}; !reflect.DeepEqual(got, want) {
+			t.Fatalf("env = %v, want %v", got, want)
+		}
 	}
 }
 
@@ -106,7 +114,7 @@ func TestDefaultsAskClaudeCodeItselfLast(t *testing.T) {
 func TestTriggerWhenTheListIsOutdated(t *testing.T) {
 	now := time.Now()
 	entry := func(source string, ids ...string) Entry {
-		e := Entry{Source: source, FetchedAt: now}
+		e := Entry{Source: source, FetchedAt: now.Add(-2 * time.Hour)}
 		for _, id := range ids {
 			e.Models = append(e.Models, Model{ID: id})
 		}
@@ -120,6 +128,7 @@ func TestTriggerWhenTheListIsOutdated(t *testing.T) {
 		{"session runs a newer model", "claude-code", "claude-opus-9-9", entry("cli", "claude-opus-9-8"), true},
 		{"same rule on another harness", "codex", "gpt-9.2-sol", entry("cache", "gpt-9.1-sol"), true},
 		{"context suffix is not a version", "claude-code", "claude-opus-9-8[1m]", entry("cli", "claude-opus-9-8"), false},
+		{"release date is not a version", "claude-code", "claude-opus-9-8-20990101", entry("cli", "claude-opus-9-8"), false},
 		{"listed", "codex", "gpt-9.1-sol", entry("cache", "gpt-9.1-sol", "gpt-9.0-sol"), false},
 		{"older than the list", "claude-code", "claude-opus-9-7", entry("cli", "claude-opus-9-8"), false},
 		{"unknown line", "codex", "custom-1", entry("cache", "gpt-9.1-sol"), false},
@@ -131,7 +140,7 @@ func TestTriggerWhenTheListIsOutdated(t *testing.T) {
 			if err := Merge(path, map[string]Entry{tc.harness: tc.entry}); err != nil {
 				t.Fatal(err)
 			}
-			r := Refresher{CachePath: path, Sources: Defaults(), TTL: time.Hour, Spawn: func(string) error { return nil }}
+			r := Refresher{CachePath: path, Sources: Defaults(), TTL: 24 * time.Hour, Spawn: func(string) error { return nil }}
 			got, err := r.TriggerFor(tc.harness, tc.model)
 			if err != nil || got != tc.want {
 				t.Fatalf("triggered = %v (%v), want %v", got, err, tc.want)
@@ -153,5 +162,39 @@ func TestClaudeCLIFailureIsReported(t *testing.T) {
 	}
 	if !slices.Contains(args, "--no-session-persistence") || !slices.Contains(args, "--setting-sources") {
 		t.Fatalf("the listing must load no user hooks and leave no session: %v", args)
+	}
+}
+
+func TestAListJustFetchedIsNotAskedAgainForANewerModel(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "discovered.json")
+	e := Entry{Source: "cli", FetchedAt: time.Now(), Models: []Model{{ID: "claude-opus-9-8"}}}
+	if err := Merge(path, map[string]Entry{"claude-code": e}); err != nil {
+		t.Fatal(err)
+	}
+	r := Refresher{CachePath: path, Sources: Defaults(), TTL: 24 * time.Hour, Spawn: func(string) error { return nil }}
+	if got, err := r.TriggerFor("claude-code", "claude-opus-9-9"); got || err != nil {
+		t.Fatalf("triggered = %v (%v), want no round", got, err)
+	}
+}
+
+func TestAClaudePlantedInTheRepositoryIsNotRun(t *testing.T) {
+	dir := t.TempDir() // a temp directory is as untrusted as the working one
+	name := "claude"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	if p, ok := claudeBin(func(string) string { return "" }, processExe); ok {
+		t.Fatalf("%s would run", p)
+	}
+}
+
+func TestAModelWithAnUnsafeNativeNameIsDropped(t *testing.T) {
+	got := validModels([]Model{{ID: "a-1", Native: "x\x1b]0;y\a"}, {ID: "b-1", Native: "b"}, {ID: "c-1@20990101"}})
+	if len(got) != 2 || got[0].ID != "b-1" || got[1].ID != "c-1@20990101" {
+		t.Fatalf("got %+v", got)
 	}
 }

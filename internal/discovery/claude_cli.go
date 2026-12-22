@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -33,7 +34,10 @@ func (ClaudeCLI) Name() string    { return "claude initialize" }
 func (c ClaudeCLI) Discover(ctx context.Context) ([]Model, error) {
 	bin := c.Bin
 	if bin == "" {
-		bin = claudeBin(os.Getenv, processExe)
+		var ok bool
+		if bin, ok = claudeBin(os.Getenv, processExe); !ok {
+			return nil, errors.New("Claude Code not installed (claude on a trusted path)")
+		}
 	}
 	// No settings, tools or MCP servers: the listing must not start the user's
 	// hooks (Downshift's own included) or leave a session behind.
@@ -46,19 +50,33 @@ func (c ClaudeCLI) Discover(ctx context.Context) ([]Model, error) {
 	return parseClaudeInit(out)
 }
 
-// claudeBin is the Claude Code binary of the current session, or the PATH name.
-// A process that is not Claude Code (a reused pid, or node for an npm install)
-// is not used.
-func claudeBin(getenv func(string) string, exeOf func(pid string) string) string {
-	if p := getenv("CLAUDE_CODE_EXECPATH"); filepath.IsAbs(p) {
-		return p
+// claudeBin is the Claude Code binary of the current session, or the one on
+// PATH when a repository could not have planted it.
+func claudeBin(getenv func(string) string, exeOf func(pid string) string) (string, bool) {
+	if p := getenv("CLAUDE_CODE_EXECPATH"); isClaudeBinary(p) {
+		return p, true
 	}
 	if pid := getenv("CLAUDE_PID"); pid != "" {
-		if p := exeOf(pid); filepath.IsAbs(p) && filepath.Base(p) == "claude" {
-			return p
+		if p := exeOf(pid); isClaudeBinary(p) {
+			return p, true
 		}
 	}
-	return "claude"
+	p, err := exec.LookPath("claude")
+	return p, err == nil && trustedBinaryFn(p)
+}
+
+// isClaudeBinary accepts an absolute ".../claude" or the native installer's
+// ".../claude/versions/<version>". Anything else (a reused pid, or node for an
+// npm install) is not Claude Code.
+func isClaudeBinary(p string) bool {
+	if !filepath.IsAbs(p) {
+		return false
+	}
+	if strings.TrimSuffix(strings.ToLower(filepath.Base(p)), ".exe") == "claude" {
+		return true
+	}
+	versions := filepath.Dir(p)
+	return filepath.Base(versions) == "versions" && filepath.Base(filepath.Dir(versions)) == "claude"
 }
 
 // parseClaudeInit reads the model aliases of the initialize reply. Only an

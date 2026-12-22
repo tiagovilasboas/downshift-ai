@@ -80,14 +80,14 @@ func Run(ctx context.Context, sources []Source, perSource time.Duration) []Outco
 }
 
 // modelIDPattern is the shape every discovered id must have, whatever the
-// source: no spaces, control or escape characters, bounded length. Ids that do
+// source, and so must the name a spawn takes: no spaces, control or escape characters, bounded length. Ids that do
 // not match are dropped before they reach the cache or the terminal.
-var modelIDPattern = lazyre.New(`^[A-Za-z0-9][A-Za-z0-9._:/+\[\],=-]{0,127}$`)
+var modelIDPattern = lazyre.New(`^[A-Za-z0-9][A-Za-z0-9._:/+@\[\],=-]{0,127}$`)
 
 func validModels(models []Model) []Model {
 	out := models[:0:0]
 	for _, m := range models {
-		if modelIDPattern.MatchString(m.ID) {
+		if modelIDPattern.MatchString(m.ID) && (m.Native == "" || modelIDPattern.MatchString(m.Native)) {
 			out = append(out, m)
 		}
 	}

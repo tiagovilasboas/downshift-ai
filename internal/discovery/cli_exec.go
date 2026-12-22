@@ -99,6 +99,9 @@ func cliOwnPrefixes(bin string) []string {
 			break
 		}
 	}
+	if isClaudeBinary(bin) {
+		name = "claude"
+	}
 	switch name {
 	case "kiro-cli", "kiro-cli-chat":
 		return []string{"KIRO_"}

@@ -104,7 +104,12 @@ func (r Refresher) hasSource(harness string) bool {
 func (r Refresher) stale(harness, sessionModel string) bool {
 	e, ok := Read(r.CachePath).Harnesses[harness]
 	// An MCP hint is not a detection and must not postpone one.
-	if !ok || e.Source == session.SourceMCP || outdatedBy(e.Models, sessionModel) {
+	if !ok || e.Source == session.SourceMCP {
+		return true
+	}
+	// A list that never gets the session's model (another build answered) is
+	// asked again once per outdatedAfter, not on every retry window.
+	if r.now().Sub(e.FetchedAt) > outdatedAfter && outdatedBy(e.Models, sessionModel) {
 		return true
 	}
 	if e.FetchedAt.After(r.now()) {
@@ -116,10 +121,18 @@ func (r Refresher) stale(harness, sessionModel string) bool {
 	return r.now().Sub(e.FetchedAt) > r.TTL
 }
 
+// outdatedAfter is the least age of a list a newer session model can replace.
+const outdatedAfter = time.Hour
+
+// dateSuffix is a release date at the end of an id, not a newer version.
+var dateSuffix = lazyre.New(`[-@]\d{8}$`)
+
+func undated(id string) string { return dateSuffix.ReplaceAllString(id, "") }
+
 // outdatedBy reports a session model newer than every listed model of its line.
 // An id of a line the list does not have proves nothing.
 func outdatedBy(listed []Model, sessionModel string) bool {
-	id := baseModelID(sessionModel)
+	id := undated(baseModelID(sessionModel))
 	line := lineOf(id)
 	if line == "" {
 		return false
@@ -129,7 +142,7 @@ func outdatedBy(listed []Model, sessionModel string) bool {
 		if lineOf(m.ID) != line {
 			continue
 		}
-		if compareNumbers(id, m.ID) <= 0 {
+		if compareNumbers(id, undated(m.ID)) <= 0 {
 			return false
 		}
 		found = true
