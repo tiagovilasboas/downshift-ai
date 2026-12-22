@@ -23,6 +23,9 @@ type SessionModel struct {
 	Tier    string   `json:"tier,omitempty"`
 	Efforts []string `json:"efforts,omitempty"`
 	Harness string   `json:"harness,omitempty"`
+	// Native is the name the harness itself takes for this model in a spawn
+	// (Claude Code: "opus"), when the harness reported it.
+	Native string `json:"native_name,omitempty"`
 }
 
 // SessionList is the only set of model ids a hook may write.

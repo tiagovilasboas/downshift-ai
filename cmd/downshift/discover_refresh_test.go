@@ -34,8 +34,8 @@ func TestHookStaleOrMissingCacheStartsOneBackgroundRefresh(t *testing.T) {
 	t.Setenv("DOWNSHIFT_DISCOVERY_TTL", "")
 	t.Setenv("DOWNSHIFT_DISCOVERED", filepath.Join(t.TempDir(), "discovered.json"))
 	n := countDiscoverSpawns(t)
-	maybeRefreshDiscovery("kirocrew")
-	maybeRefreshDiscovery("kirocrew") // second hook while the first round is in flight
+	maybeRefreshDiscovery("kirocrew", "")
+	maybeRefreshDiscovery("kirocrew", "") // second hook while the first round is in flight
 	if got := n.Load(); got != 1 {
 		t.Fatalf("two hooks started %d rounds, want 1", got)
 	}
@@ -51,7 +51,7 @@ func TestHookFreshCacheStartsNoRefresh(t *testing.T) {
 	t.Setenv("DOWNSHIFT_DISCOVERED", cache)
 	t.Setenv("DOWNSHIFT_DISCOVERY_TTL", "")
 	n := countDiscoverSpawns(t)
-	maybeRefreshDiscovery("kirocrew")
+	maybeRefreshDiscovery("kirocrew", "")
 	if n.Load() != 0 {
 		t.Fatalf("fresh cache started %d rounds", n.Load())
 	}
@@ -67,7 +67,7 @@ func TestHookDiscoveryOffOrInvalidTTLNeverSpawns(t *testing.T) {
 			t.Setenv("DOWNSHIFT_DISCOVERY", tc.off)
 			t.Setenv("DOWNSHIFT_DISCOVERY_TTL", tc.ttl)
 			n := countDiscoverSpawns(t)
-			maybeRefreshDiscovery("kirocrew")
+			maybeRefreshDiscovery("kirocrew", "")
 			if n.Load() != 0 {
 				t.Fatalf("%s started %d rounds", tc.name, n.Load())
 			}

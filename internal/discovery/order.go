@@ -71,7 +71,7 @@ func Order(harness string, models []Model, cat Catalog) Ranked {
 	groups := map[string][]candidate{}
 	var groupOrder []string
 	for _, m := range models {
-		meta := core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness}
+		meta := core.SessionModel{ID: m.ID, Tier: m.Tier, Efforts: m.Efforts, Harness: harness, Native: m.Native}
 		e, ok := rankEntry(harness, m, cat)
 		if !ok {
 			var inh Inheritance
