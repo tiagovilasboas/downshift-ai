@@ -23,6 +23,9 @@ type step struct {
 // runStep runs argv directly (no shell) in dir with its output discarded, in
 // its own process group, and kills the whole group when timeout or ctx ends.
 func runStep(ctx context.Context, dir string, env, argv []string, timeout time.Duration) step {
+	if ctx.Err() != nil {
+		return step{Exit: -1, Cancelled: true}
+	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
 	cmd.Env = env

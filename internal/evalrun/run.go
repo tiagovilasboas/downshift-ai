@@ -85,10 +85,12 @@ func RunOnce(ctx context.Context, t Task, cfg Config, repeat int) (res Result) {
 	if agent.Err != nil {
 		res.Error = "agent: " + agent.Err.Error()
 	}
-	d, err := g.diffSize(ctx, wt, sha)
-	res.FilesChanged, res.Insertions, res.Deletions = d.files, d.ins, d.del
-	if err != nil && res.Error == "" {
-		res.Error = "diff: " + err.Error()
+	if !agent.Cancelled && ctx.Err() == nil {
+		d, err := g.diffSize(ctx, wt, sha)
+		res.FilesChanged, res.Insertions, res.Deletions = d.files, d.ins, d.del
+		if err != nil && res.Error == "" {
+			res.Error = "diff: " + err.Error()
+		}
 	}
 	judged := agent.Err != nil || agent.TimedOut
 	if !judged && ctx.Err() == nil {

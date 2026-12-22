@@ -72,6 +72,10 @@ func inheritEntry(harness string, m Model, cat Catalog) (catalog.Entry, Inherita
 	if cat == nil || m.Gateway || m.Tier != "" {
 		return catalog.Entry{}, Inheritance{}, false
 	}
+	provider, rest, qualified := strings.Cut(m.ID, "/")
+	if qualified && (provider == catalog.AllowlistProvider || provider == "9router") {
+		return catalog.Entry{}, Inheritance{}, false
+	}
 	for _, prev := range m.Replaces {
 		if e, ok := cat.EntryFor(harness, prev); ok && passesTier(e) {
 			return adopt(e, m.ID), Inheritance{ID: m.ID, From: e.ID, Via: viaSuccessor}, true
@@ -79,7 +83,7 @@ func inheritEntry(harness string, m Model, cat Catalog) (catalog.Entry, Inherita
 	}
 	lister, ok := cat.(entryLister)
 	bare := m.ID // the catalog names a model without its "provider/"
-	if _, rest, ok := strings.Cut(m.ID, "/"); ok {
+	if qualified {
 		bare = rest
 	}
 	line := lineOf(bare)
@@ -117,11 +121,15 @@ func adopt(e catalog.Entry, id string) catalog.Entry {
 // newer version on one provider does not replace another provider's). A family
 // without a version, or a gateway id, keeps its own key.
 func groupKey(m Model, e catalog.Entry) string {
+	provider, _, qualified := strings.Cut(m.ID, "/")
 	effort := strings.ToLower(e.Effort)
-	if provider, _, ok := strings.Cut(m.ID, "/"); ok && !m.Gateway {
+	if qualified && !m.Gateway {
 		effort += "|" + provider
 	}
 	if e.Family == "" {
+		if qualified {
+			return "id:" + m.ID
+		}
 		return "id:" + e.ID
 	}
 	if !m.Gateway {

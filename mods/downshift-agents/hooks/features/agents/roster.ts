@@ -73,6 +73,7 @@ export function spawnStarted(list: readonly Agent[], fact: SpawnFact): Agent[] {
     startedAt: fact.now,
     touchedAt: fact.now,
     runs: 1,
+    ...(fact.resumeId === undefined ? {} : { pendingResume: true }),
     tools: 0,
     seenTurns: [],
   }
@@ -89,9 +90,11 @@ export function spawnSettled(
   const pending = list.find(a => a.id === provisionalId(toolUseId))
   const named = list.find(a => a.id === agentId)
   if (pending === undefined) {
-    return named === undefined ? [...list] : replace(list, { ...named, resolvedModel, beforeResume: undefined })
+    return named === undefined
+      ? [...list]
+      : replace(list, { ...named, resolvedModel: resolvedModel ?? named.resolvedModel, beforeResume: undefined, pendingResume: undefined })
   }
-  const merged: Agent = { ...pending, ...heardOf(named), id: agentId, resolvedModel }
+  const merged: Agent = { ...pending, ...heardOf(named), id: agentId, resolvedModel, pendingResume: undefined }
   return list
     .filter(a => a.id !== agentId)
     .map(a => (a.id === pending.id ? merged : a))
@@ -124,7 +127,7 @@ function orphan(id: string, now: number): Agent {
 export function spawnDenied(list: readonly Agent[], toolUseId: string): Agent[] {
   // a resume of an agent never heard of is listed under its own id
   const isOnlyThis = (a: Agent) =>
-    a.id === provisionalId(toolUseId) || (toolUseId !== '' && a.toolUseId === toolUseId && a.beforeResume === undefined)
+    a.id === provisionalId(toolUseId) || (toolUseId !== '' && a.toolUseId === toolUseId && a.pendingResume === true)
   return list
     .filter(a => !isOnlyThis(a))
     .map(a => {

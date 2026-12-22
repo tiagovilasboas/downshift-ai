@@ -4,6 +4,7 @@
 package contextbudget
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -115,16 +116,24 @@ func read(path string) ([]byte, int64, bool) {
 	if path == "" {
 		return nil, 0, false
 	}
-	info, err := os.Stat(path)
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, 0, false
+	}
+	defer f.Close()
+	info, err := f.Stat()
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, 0, false
 	}
 	if info.Size() > maxFileBytes {
 		return nil, info.Size(), true
 	}
-	b, err := os.ReadFile(path)
+	b, err := io.ReadAll(io.LimitReader(f, maxFileBytes+1))
 	if err != nil {
 		return nil, 0, false
+	}
+	if len(b) > maxFileBytes {
+		return nil, int64(len(b)), true
 	}
 	return b, int64(len(b)), true
 }

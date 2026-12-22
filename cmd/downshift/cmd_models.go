@@ -18,11 +18,23 @@ func runModels(catalog models.CatalogReader, args []string) int {
 	}
 	switch args[0] {
 	case "list":
+		if len(args) > 1 {
+			fmt.Fprintln(os.Stderr, "usage: downshift models list")
+			return 2
+		}
 		models.List(catalog, os.Stdout)
 		return 0
 	case "check":
+		if len(args) > 1 {
+			fmt.Fprintln(os.Stderr, "usage: downshift models check")
+			return 2
+		}
 		return models.Check(catalog, os.Stdout, os.Stderr)
 	case "pull":
+		if len(args) > 1 {
+			fmt.Fprintln(os.Stderr, "usage: downshift models pull")
+			return 2
+		}
 		return models.Pull(catalog, os.Stdout, os.Stderr)
 	case "discover":
 		return runModelsDiscover(catalog, args[1:], os.Stdout, os.Stderr)

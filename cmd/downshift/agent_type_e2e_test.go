@@ -112,13 +112,16 @@ func TestHookE2E_AntigravityAgentTypeHints(t *testing.T) {
 	const complexPrompt = "Investigate why the report generation diverges between the EU and US regions, trace the root cause across the scheduler, the cache and the renderer, and weigh the architectural trade-offs of each fix"
 
 	cases := []struct {
-		name      string
-		typeName  string
-		model     string
-		prompt    string
-		wantModel string
+		name         string
+		typeName     string
+		model        string
+		prompt       string
+		wantModel    string
+		wantTypeHint bool
+		wantAgentDef bool
 	}{
-		{name: "research with inherit downshifts to flash_lite", typeName: "research", model: "inherit", prompt: unsurePrompt, wantModel: smallID},
+		{name: "research with inherit downshifts to flash_lite", typeName: "research", model: "inherit", prompt: unsurePrompt, wantModel: smallID, wantTypeHint: true},
+		{name: "research with explicit [tier=mid] beats AgentTypeHints", typeName: "research", model: "inherit", prompt: "[tier=mid] " + unsurePrompt, wantModel: midID},
 		{name: "downshift-strong with inherit stays on frontier", typeName: "downshift-strong", model: "inherit", prompt: unsurePrompt, wantModel: ""},
 		{name: "research with explicit pro is preserved", typeName: "research", model: frontierID, prompt: unsurePrompt, wantModel: ""},
 		{name: "research with COMPLEX prompt is kept", typeName: "research", model: "inherit", prompt: complexPrompt, wantModel: ""},
@@ -153,6 +156,19 @@ func TestHookE2E_AntigravityAgentTypeHints(t *testing.T) {
 					printAllow,
 				)
 			})
+
+			var ev map[string]any
+			if raw, err := os.ReadFile(eventLog); err == nil && len(bytes.TrimSpace(raw)) > 0 {
+				if err := json.Unmarshal(bytes.TrimSpace(raw), &ev); err != nil {
+					t.Fatalf("unmarshal event %q: %v", raw, err)
+				}
+			}
+			if got := hasCode(ev, "AGENT_TYPE_HINT"); got != tc.wantTypeHint {
+				t.Errorf("AGENT_TYPE_HINT = %v, want %v (codes=%v)", got, tc.wantTypeHint, ev["reason_codes"])
+			}
+			if got := hasCode(ev, "AGENT_DEFAULT_TIER"); got != tc.wantAgentDef {
+				t.Errorf("AGENT_DEFAULT_TIER = %v, want %v (codes=%v)", got, tc.wantAgentDef, ev["reason_codes"])
+			}
 
 			var out antigravity.Output
 			if err := json.Unmarshal([]byte(stdout), &out); err != nil {

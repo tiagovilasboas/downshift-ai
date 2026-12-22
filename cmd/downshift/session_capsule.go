@@ -43,7 +43,7 @@ func sessionCapsule(session string, now time.Time) string {
 		return ""
 	}
 	if session == "" {
-		return capsule.RenderGuessed(capsule.Build(src, capsule.LatestSession(src), now), now)
+		return capsule.RenderGuessed(capsule.Build(src, capsule.LatestSession(src, now), now), now)
 	}
 	return capsule.Render(capsule.Build(src, session, now), now)
 }
@@ -63,6 +63,10 @@ func runCapsuleEnv(args []string, out, errOut io.Writer, getenv func(string) str
 	fs.SetOutput(errOut)
 	id := fs.String("session", "", "session id, its hash or a hash prefix (default: the session in the environment, else the latest with stored output)")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() > 0 {
+		_, _ = fmt.Fprintln(errOut, "downshift capsule: unexpected argument (use --session=<id>)")
 		return 2
 	}
 	var session string

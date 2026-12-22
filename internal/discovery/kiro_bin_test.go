@@ -13,10 +13,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 )
 
-const (
-	testBundled  = "/bundle/kiro-cli-chat"
-	testOverride = "/override/kiro-cli"
-)
+const testBundled = "/bundle/kiro-cli-chat"
 
 func envOf(m map[string]string) func(string) string {
 	return func(k string) string { return m[k] }
@@ -34,6 +31,7 @@ func present(paths ...string) func(string) bool {
 // name. The sign-in probe is a counting fake: it must run only for the bundled
 // copy and only when that copy exists.
 func TestResolveKiroCLI(t *testing.T) {
+	testOverride := filepath.Join(t.TempDir(), "kiro-cli")
 	cases := []struct {
 		name       string
 		env        map[string]string

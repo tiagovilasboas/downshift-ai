@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
+	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 )
 
 const (
@@ -224,7 +225,7 @@ func applyTranscriptLine(info *transcriptInfo, line []byte) {
 		if m := strings.TrimSpace(row.Model); m != "" {
 			info.model = m
 		}
-		if row.InputTokens >= 0 && row.CacheReadTokens >= 0 {
+		if row.InputTokens >= 0 && row.CacheReadTokens >= 0 && row.InputTokens <= contextpeak.MaxTokens && row.CacheReadTokens <= contextpeak.MaxTokens-row.InputTokens {
 			if ctx := row.InputTokens + row.CacheReadTokens; ctx > info.peak {
 				info.peak = ctx
 			}
