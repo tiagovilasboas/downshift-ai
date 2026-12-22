@@ -78,7 +78,11 @@ func inheritEntry(harness string, m Model, cat Catalog) (catalog.Entry, Inherita
 		}
 	}
 	lister, ok := cat.(entryLister)
-	line := lineOf(m.ID)
+	bare := m.ID // the catalog names a model without its "provider/"
+	if _, rest, ok := strings.Cut(m.ID, "/"); ok {
+		bare = rest
+	}
+	line := lineOf(bare)
 	if !ok || line == "" {
 		return catalog.Entry{}, Inheritance{}, false
 	}
@@ -94,7 +98,7 @@ func inheritEntry(harness string, m Model, cat Catalog) (catalog.Entry, Inherita
 	}
 	// The newest row of the line decides: the model must be newer than it,
 	// and if that row may not pass a tier, none does.
-	if !found || compareNumbers(m.ID, best.ID) <= 0 || !passesTier(best) {
+	if !found || compareNumbers(bare, best.ID) <= 0 || !passesTier(best) {
 		return catalog.Entry{}, Inheritance{}, false
 	}
 	return adopt(best, m.ID), Inheritance{ID: m.ID, From: best.ID, Via: viaLine}, true
@@ -109,10 +113,14 @@ func adopt(e catalog.Entry, id string) catalog.Entry {
 
 // groupKey puts every version of a catalog family in one group ("gpt-6-sol",
 // "gpt-6.1-sol" and an inherited "gpt-6.2-sol" are all "gpt-#-sol"), so only
-// the newest of a line with the same tier and effort is routed. A family
+// the newest of a line with the same tier, effort and provider is routed (a
+// newer version on one provider does not replace another provider's). A family
 // without a version, or a gateway id, keeps its own key.
 func groupKey(m Model, e catalog.Entry) string {
 	effort := strings.ToLower(e.Effort)
+	if provider, _, ok := strings.Cut(m.ID, "/"); ok && !m.Gateway {
+		effort += "|" + provider
+	}
 	if e.Family == "" {
 		return "id:" + e.ID
 	}

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- OpenCode: Claude and GPT models listed through another provider, such as GitHub Copilot, now have a tier, newer versions included. Fable and Astra stay manual choices.
+
+### Changed
+
+- A spawn stays on its own provider: when a harness lists `provider/model` ids, a tier choice never moves it to another provider's account.
+
 ## [0.41.2] - 2026-12-21
 
 ### Fixed
