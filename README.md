@@ -74,7 +74,12 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.41.7
+## New in v0.41.8
+
+- **Floating Codex pane follows updates (`#567`)**: switches to the newly installed binary after an update and invalidates stale cached releases older than the installed version.
+- **Security & routing hardening (`#568`)**: `claudeBin` enforces `trustedBinaryFn` and `/bin/ps` uses a minimal env + timeout; Antigravity `StrictModelName` downshifts cleanly on mixed Claude + Gemini accounts; OpenCode `sameProvider` holds on unlisted providers; `discovery` is now covered by cross-OS `test-os`.
+- **Context, `childend`, pane & `capsule` fixes (`#568`)**: Codex `ContextTokens()` blocks FIFOs/symlinks, `childend.Record` dedupes mixed `SourceTranscript` + `SourcePayload` by `agentHash`, `mods/downshift-agents` stops `spawnDenied` from deleting settled agents, and `capsule` checks TTL/existence and rejects positional args.
+- **`playbook`, `evalrun`, `contextbudget`, `setup`, `doctor` & CLI fixes (`#568`)**: `review-loop` resolves by ID with no duplicate rows in `playbook list`, `evalrun` fixes Windows race/cleanup/cancel handling, `contextbudget` handles inline `#` comments and empty YAML literals, `setup`/`doctor` enforce flat `PreInvocation`, `AgentTypeHints` respect explicit `[tier=...]` hints, and no-arg `models`/`context`/`learning` subcommands reject extra args.
 
 - **`downshift doctor` finds older hook events (`#565`)**: a harness you use rarely is no longer reported as one whose hook never ran, and a period without model changes is no longer a warning.
 
@@ -202,7 +207,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.41.7 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.7.md)
+[v0.41.8 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.41.8.md)
 
 <details>
 <summary>Earlier releases</summary>
