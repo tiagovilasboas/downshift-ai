@@ -115,6 +115,7 @@ const noTierCeiling = TierFrontier + 1
 
 // catalogSessionTarget is the catalog-tier path that chooses the session model.
 func catalogSessionTarget(d Decision, res Resolver, session SessionList) (string, Model, bool, bool) {
+	session = sameProvider(d, session)
 	if session.NativeAvailability || session.Unordered {
 		return nativeSessionTarget(d, res, session)
 	}

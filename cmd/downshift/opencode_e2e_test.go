@@ -96,6 +96,27 @@ func decodeAnswer(t *testing.T, stdout string) (openCodeAnswer, map[string]any) 
 	return ans, keys
 }
 
+// A spawn on one provider moves to a smaller model of that provider only.
+func TestOpenCodeE2E_StaysOnTheProvider(t *testing.T) {
+	openCodeEnv(t)
+	list := filepath.Join(t.TempDir(), "session-models.json")
+	t.Setenv("DOWNSHIFT_SESSION_MODELS", list)
+	if err := os.WriteFile(list, []byte(`{"opencode":["github-copilot/claude-haiku-9.9","opencode/beam-free","github-copilot/claude-opus-9.9","opencode/big-pickle"]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for current, want := range map[[2]string]string{
+		{"github-copilot", "claude-opus-9.9"}: "github-copilot/claude-haiku-9.9",
+		{"opencode", "big-pickle"}:            "beam-free",
+	} {
+		req := strings.Replace(openCodeRequest(t, "[tier=small] rename foo to bar", current[1]), `"providerID":"opencode"`, `"providerID":"`+current[0]+`"`, 1)
+		_, out, _ := runOpenCodeHook(t, req)
+		ans, _ := decodeAnswer(t, out)
+		if ans.Model == nil || ans.Model.ID != want {
+			t.Errorf("%v: %s, want %s", current, out, want)
+		}
+	}
+}
+
 func openCodeTierIDs(t *testing.T) (small, mid, frontier string) {
 	t.Helper()
 	small = cmdCat.ModelFor("opencode", core.TierSmall).ID
