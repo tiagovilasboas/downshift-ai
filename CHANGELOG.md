@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.4] - 2026-12-21
+
 ### Fixed
 
 - `downshift eval` runs each task in a separate throwaway repository instead of a worktree of yours: the agent's `git config`, branches and commits no longer reach your repository or the next repeat, and `git worktree prune` no longer runs there.
