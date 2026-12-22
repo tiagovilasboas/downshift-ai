@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The floating Codex pane follows a Downshift update by itself. Its background process kept the version it was opened with, so it could show an old version and offer an update older than the one installed. If the installed binary does not start, the pane says so and keeps working; `downshift panel` in a terminal asks to be opened again. A pane opened before this version must be reopened once.
+- A cached release older than the installed version counts as out of date and is read again, instead of hiding a newer release for up to 24 hours.
+
 ## [0.41.7] - 2026-12-22
 
 ### Fixed

@@ -71,7 +71,7 @@ func TestPanelStream_LongLineKeepsStreaming(t *testing.T) {
 	}
 	in := strings.Repeat("x", 200<<10) + "\n\nlast"
 	var out bytes.Buffer
-	if code := panelStream(panelFlags{harness: "codex"}, src, strings.NewReader(in), &out); code != 0 {
+	if code := panelStream(panelFlags{harness: "codex"}, src, nil, strings.NewReader(in), &out); code != 0 {
 		t.Fatalf("exit %d", code)
 	}
 	if n := strings.Count(out.String(), "\n"); n != 3 {
