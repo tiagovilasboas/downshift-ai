@@ -32,6 +32,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Reason code `CONTEXT_PEAK` on the spawn's decision where the context note cannot reach the model (Codex).
 
+## [0.41.3] - 2026-12-21
+
+### Added
+
+- OpenCode: Claude and GPT models listed through another provider, such as GitHub Copilot, now have a tier, newer versions included. Fable and Astra stay manual choices.
+
+### Changed
+
+- A spawn stays on its own provider: when a harness lists `provider/model` ids, a tier choice never moves it to another provider's account.
+
+### Fixed
+
+- Model detection finds a harness whose CLI is not on PATH: the OpenCode desktop app's own CLI and the default install directories of OpenCode, Cursor, Antigravity and Claude Code (`#556`).
+- The OpenCode listing no longer leaves a background server running (v2) (`#556`).
+- Codex detection follows `CODEX_HOME`, and Claude Code on Windows asks the binary running the session (`#556`).
+- An OpenCode spawn on another provider's Claude model is no longer always held on its original model.
+
 ## [0.41.2] - 2026-12-21
 
 ### Fixed

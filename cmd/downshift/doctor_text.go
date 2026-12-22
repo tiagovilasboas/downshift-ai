@@ -25,7 +25,7 @@ const minFitWidth = 20
 func (r *doctorReport) writeText(w io.Writer, verbose, quiet bool) {
 	fmt.Fprintf(w, "downshift doctor\n")
 	section := "\x00"
-	for _, c := range r.visibleChecks(quiet) {
+	for _, c := range groupedChecks(r.visibleChecks(quiet)) {
 		if c.Harness != section {
 			section = c.Harness
 			if section != "" {
@@ -79,6 +79,32 @@ func (r *doctorReport) writeText(w io.Writer, verbose, quiet bool) {
 	default:
 		fmt.Fprintf(w, "\nall good\n")
 	}
+}
+
+// groupedChecks puts all global checks first and then groups each harness's
+// checks together in order of first appearance, preserving relative order
+// within each section without mutating the underlying report.
+func groupedChecks(checks []doctorCheck) []doctorCheck {
+	if len(checks) == 0 {
+		return nil
+	}
+	var out []doctorCheck
+	var order []string
+	byHarness := make(map[string][]doctorCheck)
+	for _, c := range checks {
+		if c.Harness == "" {
+			out = append(out, c)
+			continue
+		}
+		if _, seen := byHarness[c.Harness]; !seen {
+			order = append(order, c.Harness)
+		}
+		byHarness[c.Harness] = append(byHarness[c.Harness], c)
+	}
+	for _, h := range order {
+		out = append(out, byHarness[h]...)
+	}
+	return out
 }
 
 // visibleChecks is every check, or with quiet only the failed and warning ones.

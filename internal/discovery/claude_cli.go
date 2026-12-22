@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -50,8 +49,8 @@ func (c ClaudeCLI) Discover(ctx context.Context) ([]Model, error) {
 	return parseClaudeInit(out)
 }
 
-// claudeBin is the Claude Code binary of the current session, or the one on
-// PATH when a repository could not have planted it.
+// claudeBin is the Claude Code binary of the current session, or the
+// installed one when a repository could not have planted it.
 func claudeBin(getenv func(string) string, exeOf func(pid string) string) (string, bool) {
 	if p := getenv("CLAUDE_CODE_EXECPATH"); isClaudeBinary(p) {
 		return p, true
@@ -61,8 +60,7 @@ func claudeBin(getenv func(string) string, exeOf func(pid string) string) (strin
 			return p, true
 		}
 	}
-	p, err := exec.LookPath("claude")
-	return p, err == nil && trustedBinaryFn(p)
+	return installedCLI("claude", ".local/bin/claude")
 }
 
 // isClaudeBinary accepts an absolute ".../claude" or the native installer's

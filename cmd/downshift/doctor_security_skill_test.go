@@ -51,3 +51,23 @@ func TestCheckSecurityAuditSkillNoHome(t *testing.T) {
 		t.Fatalf("want no rows without a home, got %+v", rep.Checks)
 	}
 }
+
+func TestCheckSecurityAuditSkillSkipsInactiveAndNotDetected(t *testing.T) {
+	home := t.TempDir()
+	for _, dir := range []string{".claude", ".codex", ".kiro"} {
+		if err := os.MkdirAll(filepath.Join(home, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rep := &doctorReport{Inactive: []string{"codex"}, NotDetected: []string{"kiro", "kirocrew"}}
+	checkSecurityAuditSkill(rep, doctorEnv{Home: home})
+	if len(rep.Checks) != 1 || rep.Checks[0].Harness != "claude-code" {
+		t.Fatalf("want only claude-code row, got %+v", rep.Checks)
+	}
+
+	explicit := &doctorReport{harness: "codex", NotDetected: []string{"codex"}}
+	checkSecurityAuditSkill(explicit, doctorEnv{Home: home, Harness: "codex"})
+	if len(explicit.Checks) != 1 || explicit.Checks[0].Harness != "codex" {
+		t.Fatalf("want explicit codex row, got %+v", explicit.Checks)
+	}
+}
