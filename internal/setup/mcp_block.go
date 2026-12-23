@@ -14,6 +14,7 @@ type mcpBlockParts struct {
 	before string // keys ahead of the first table: they stay above the block
 	after  string // other tables and comments: they move below the block
 	own    string // [mcp_servers.downshift] and its subtables
+	extra  string // the part of own that setup does not write: the user's keys and subtables
 }
 
 func splitMcpBlock(block string) (p mcpBlockParts, err error) {
@@ -26,12 +27,13 @@ func splitMcpBlock(block string) (p mcpBlockParts, err error) {
 	if err != nil {
 		return p, err
 	}
-	var before, after, own strings.Builder
-	table, ours, keyAhead := false, false, false
+	var before, after, own, extra strings.Builder
+	table, ours, main, keyAhead := false, false, false, false
 	for _, u := range units {
 		if u.kind == tomlHeader {
 			table = true
 			ours = len(u.path) > 1 && u.path[0] == "mcp_servers" && u.path[1] == McpServerName
+			main = ours && len(u.path) == 2
 		}
 		switch {
 		case !table:
@@ -39,11 +41,14 @@ func splitMcpBlock(block string) (p mcpBlockParts, err error) {
 			keyAhead = keyAhead || u.kind == tomlKeyValue
 		case ours && (u.kind == tomlHeader || u.kind == tomlKeyValue):
 			own.WriteString(u.text)
+			if !main || (u.kind == tomlKeyValue && !setupKey(u.text)) {
+				extra.WriteString(u.text)
+			}
 		default:
 			after.WriteString(u.text)
 		}
 	}
-	p = mcpBlockParts{before: before.String(), after: after.String(), own: own.String()}
+	p = mcpBlockParts{before: before.String(), after: after.String(), own: own.String(), extra: extra.String()}
 	if !keyAhead {
 		p.before, p.after = "", p.before+p.after
 	}
@@ -51,6 +56,12 @@ func splitMcpBlock(block string) (p mcpBlockParts, err error) {
 		p.after = ""
 	}
 	return p, nil
+}
+
+// setupKey reports a key of [mcp_servers.downshift] that setup writes.
+func setupKey(line string) bool {
+	key, _ := tomlKey(strings.TrimSpace(line))
+	return key == "command" || key == "args"
 }
 
 // foreign reports whether the block holds anything to carry out of it.
@@ -81,10 +92,11 @@ func MergeMcpBlock(before []byte, bin string) []byte {
 	if found {
 		p, _ = splitMcpBlock(text[start:stop])
 	}
+	body := strings.TrimRight(McpTOMLBody(bin)+"\n"+p.extra, "\r\n")
 	if !p.foreign() {
-		return MergeMarkedBlock(before, McpBlockBegin, McpBlockEnd, McpTOMLBody(bin))
+		return MergeMarkedBlock(before, McpBlockBegin, McpBlockEnd, body)
 	}
-	block := McpBlockBegin + "\n" + McpTOMLBody(bin) + "\n" + McpBlockEnd + "\n"
+	block := McpBlockBegin + "\n" + body + "\n" + McpBlockEnd + "\n"
 	return []byte(text[:start] + p.before + block + p.trailing(text[stop:]))
 }
 

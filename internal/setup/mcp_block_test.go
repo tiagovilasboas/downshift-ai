@@ -29,8 +29,6 @@ func TestMcpBlockKeepsForeignContent(t *testing.T) {
 		{"array table and tail", inBlock("", "[[skills.config]]\nx = 1\n") + "[z]\n", "[[skills.config]]\nx = 1\n[z]\n", "[[skills.config]]\nx = 1\n[z]\n"},
 		{"multi-line strings and arrays", inBlock("", "[p]\ns = \"\"\"\n[mcp_servers.downshift]\n\\\"\"\" \"\"\"\"\nl = '''\n# x'''\nv = [ # ]\n  \"]\",\n[1],\n]\n"),
 			"[p]\ns = \"\"\"\n[mcp_servers.downshift]\n\\\"\"\" \"\"\"\"\nl = '''\n# x'''\nv = [ # ]\n  \"]\",\n[1],\n]\n", ""},
-		{"own subtables and quoted forms", inBlock("", "[mcp_servers.downshift.env]\nK = \"v\"\n[ \"mcp_servers\" . 'downshift'.tools.route ]\nm = 1\n[[mcp_servers.downshift.x]]\n[mcp_servers.downshift2]\nk = 1\n"),
-			"[mcp_servers.downshift2]\nk = 1\n", "[mcp_servers.downshift2]\nk = 1\n"},
 		{"crlf", strings.ReplaceAll(inBlock("", trust), "\n", "\r\n"), strings.ReplaceAll(trust, "\n", "\r\n"), strings.ReplaceAll(trust, "\n", "\r\n")},
 		{"nothing foreign", "a = 1\n\n" + inBlock("", "\n") + "[z]\n", "[z]\n", "a = 1\n[z]\n"},
 	}
@@ -79,5 +77,40 @@ func TestMcpBlockUnparseableIsLeftAlone(t *testing.T) {
 		if got := RemoveMcpBlock(in); got != in {
 			t.Errorf("undo changed %q", got)
 		}
+	}
+}
+
+// What the user or Codex adds to Downshift's own entry, such as a tool approval,
+// survives a setup that only refreshes command and args.
+func TestMcpBlockKeepsExtrasOfTheOwnEntry(t *testing.T) {
+	extra := "enabled = false\n\n[mcp_servers.downshift.tools.panel]\napproval_mode = \"approve\"\n"
+	in := McpBlockBegin + "\n" + McpTOMLBody("/old/ds") + "\n" + extra + McpBlockEnd + "\n"
+	once := string(MergeMcpBlock([]byte(in), ownBin))
+	for _, want := range []string{McpTOMLBody(ownBin), "enabled = false\n", "[mcp_servers.downshift.tools.panel]\napproval_mode = \"approve\"\n"} {
+		if !strings.Contains(once, want) {
+			t.Errorf("lost %q:\n%s", want, once)
+		}
+	}
+	if strings.Contains(once, "/old/ds") || strings.Index(once, "enabled") > strings.Index(once, ".tools.panel") {
+		t.Errorf("wrong block:\n%s", once)
+	}
+	if twice := string(MergeMcpBlock([]byte(once), ownBin)); twice != once {
+		t.Errorf("not idempotent:\n%q\n%q", once, twice)
+	}
+	if got := RemoveMcpBlock(once); strings.Contains(got, "downshift") {
+		t.Errorf("undo left %q", got)
+	}
+}
+
+func TestMcpBlockKeepsOwnSubtablesInside(t *testing.T) {
+	own := "[mcp_servers.downshift.env]\nK = \"v\"\n[ \"mcp_servers\" . 'downshift'.tools.route ]\nm = 1\n[[mcp_servers.downshift.x]]\n"
+	const other = "[mcp_servers.downshift2]\nk = 1\n"
+	in := inBlock("", own+other)
+	want := McpBlockBegin + "\n" + McpTOMLBody(ownBin) + "\n" + own + McpBlockEnd + "\n" + other
+	if got := string(MergeMcpBlock([]byte(in), ownBin)); got != want {
+		t.Errorf("after setup:\n%s\nwant:\n%s", got, want)
+	}
+	if got := RemoveMcpBlock(in); got != other {
+		t.Errorf("undo = %q", got)
 	}
 }
