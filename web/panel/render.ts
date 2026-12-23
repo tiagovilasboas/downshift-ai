@@ -12,13 +12,16 @@ type Drawn = Node & { key?: string }
 
 /** CSS px of one cell of the code font: frame.tsx PX_PER_COLUMN. */
 export const CELL = 8.5
-/** The spacing tokens: estimated, around the 6 px title gap frame.tsx puts between them. */
-const SPACE: Record<string, number> = { xs: 4, sm: 8 }
+/** One text line, the unit of a number down the page. */
+const LINE = 20
+/** The spacing tokens as the Claude desktop app's stylesheet defines them (read 2026-12-23). */
+const GAP: Record<string, number> = { xs: 8, sm: 12, md: 16 }
+const PAD: Record<string, number> = { xs: 6, sm: 8, md: 12, lg: 16 }
 
 /** The alt texts of the drawings that only make room or draw a line. */
 const DECORATION = new Set(['title gap', 'bar gap', 'divider'])
 
-const space = (v: unknown, cell: number): string => (typeof v === 'string' ? `${SPACE[v] ?? 0}px` : typeof v === 'number' ? `${v * cell}px` : '')
+const space = (v: unknown, cell: number, tokens = GAP): string => (typeof v === 'string' ? `${tokens[v] ?? 0}px` : typeof v === 'number' ? `${v * cell}px` : '')
 
 const textOf = (n: Child): string => (typeof n === 'string' ? n : n.kids.map(textOf).join(''))
 
@@ -43,15 +46,17 @@ function dress(el: any, n: VNode, inline: boolean): void {
   const s = el.style
   if (n.tag === 'box') {
     el.className = `box ${p.flexDirection === 'column' ? 'col' : 'row'}${p.borderStyle ? ' framed' : ''}${p.flexWrap === 'wrap' ? ' wrap' : ''}`
-    s.gap = space(p.gap, 8)
+    s.gap = space(p.gap, p.flexDirection === 'column' ? LINE : CELL)
     s.alignItems = p.alignItems ?? ''
     s.justifyContent = p.justifyContent ?? ''
     s.flexGrow = p.flexGrow ?? ''
     s.flexShrink = p.flexShrink ?? ''
     s.width = p.width ?? ''
-    s.padding = p.paddingX !== undefined || p.paddingY !== undefined ? `${space(p.paddingY, 8) || '0'} ${space(p.paddingX, CELL) || '0'}` : ''
+    // a bordered box has room inside even where the pane names none
+    const [down, across] = p.borderStyle ? ['md', 'lg'] : [0, 0]
+    s.padding = `${space(p.paddingY ?? down, LINE, PAD)} ${space(p.paddingX ?? across, CELL, PAD)}`
     s.marginLeft = space(p.marginLeft, CELL)
-    s.marginTop = space(p.marginTop, 8)
+    s.marginTop = space(p.marginTop, LINE)
   } else if (n.tag === 'text') {
     el.className = [
       inline ? '' : 'text',

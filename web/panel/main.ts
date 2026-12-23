@@ -94,9 +94,15 @@ async function fetchView() {
   throw new Error(body.error || 'Downshift did not answer')
 }
 
+// A hidden page asks once a minute: enough to keep the server of `--web` up
+// while the tab is open, so it is not dead when the person comes back to it.
+const HIDDEN_EVERY = 60000
+let askedAt = 0
+
 async function refresh() {
-  if (busy || document.hidden) return
+  if (busy || (document.hidden && Date.now() - askedAt < HIDDEN_EVERY)) return
   busy = true
+  askedAt = Date.now()
   try {
     const r: any = web ? await fetchView() : await rpc('tools/call', { name: 'panel', arguments: {} })
     if (r.isError) throw new Error('Downshift did not answer')
@@ -139,6 +145,8 @@ const connect = (): Promise<void> =>
     })
 
 globalThis.addEventListener('resize', draw)
+// back in view: show now, not at the next tick
+if (web) for (const back of ['visibilitychange', 'focus', 'pageshow']) addEventListener(back, () => void (document.hidden || refresh()), true)
 if (web) {
   // No host to ask for a theme: follow the system's, on a browser's background.
   document.documentElement.dataset.web = ''
