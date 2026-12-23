@@ -70,7 +70,11 @@ func checkHookTrust(add func(id, status, detail, fix string), env doctorEnv, nc 
 	if status == doctorFail {
 		detail += "; skipped hooks do not run"
 	}
-	add("hook trust", status, detail, w.Activate)
+	fix := w.Activate
+	if strings.Contains(detail, " disabled") {
+		fix = "enable the disabled hook in /hooks; " + fix
+	}
+	add("hook trust", status, detail, fix)
 }
 
 // trustOf judges the listed entries for one wired hook. One trusted, enabled

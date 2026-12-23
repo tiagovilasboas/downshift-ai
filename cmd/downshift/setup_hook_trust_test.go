@@ -242,3 +242,19 @@ func TestSetupTUIAsksTrust(t *testing.T) {
 		listHarnessHooks, trustHarnessHooks = oldList, oldTrust
 	}
 }
+
+// A linked config.toml cannot be written, so setup must not ask for trust in it.
+func TestSetupHookTrustNeverAsksForALinkedConfig(t *testing.T) {
+	out, f, _ := trustSetup(t, "trust\n", func(o *setup.Options, _ *fakeHarness) {
+		real := filepath.Join(t.TempDir(), "config.toml")
+		if err := os.WriteFile(real, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(real, filepath.Join(o.Home, ".codex", "config.toml")); err != nil {
+			t.Skip("no symlinks here:", err)
+		}
+	})
+	if f.writes != 0 || strings.Contains(out, "Type trust to accept") {
+		t.Errorf("writes = %d, output:\n%s", f.writes, out)
+	}
+}

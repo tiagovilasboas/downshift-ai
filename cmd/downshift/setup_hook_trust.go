@@ -78,6 +78,9 @@ func offerTargetTrust(o setup.Options, t setup.Target, w doctorWiring, command s
 		return errors.New("no config file is declared for this harness")
 	}
 	config := filepath.Join(o.Home, filepath.FromSlash(t.Mcp.File))
+	if err := setup.ErrLinkedPath(config, o.LinkBases()...); err != nil {
+		return err // it could not be written: do not ask
+	}
 	if !setup.ConfirmWord(o, fmt.Sprintf("Trust these %d hooks in %s? %s will run them without asking until they change. Type trust to accept: ",
 		len(pending), setup.Display(o.Home, config), t.Name), "trust") {
 		fmt.Fprintf(o.Out, "Trust was not written.\n  %s\n", t.Activate)
