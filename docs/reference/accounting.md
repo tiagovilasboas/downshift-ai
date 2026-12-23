@@ -214,9 +214,11 @@ first word (either path separator, `.exe` dropped), at most 32 characters of
 `[a-z0-9._+-]`, and absent when the word holds anything else. Leading `VAR=val` words are
 skipped, wrappers (`sudo`, `env`, `xargs`, `time`, `nice`, `timeout`, `nohup`, `command`, `exec`, `stdbuf`, `ionice`) hand over to the next word after their flag values, a user script (script extension, or a relative or non-system path) is recorded as `script`, and a
 pipeline is named by its first command. Read, search and MCP rows carry none, and so do
-rows written before the field. The uncut-output Next step uses it to split the
-no-compressor bucket: "of that, 37.0 MiB in 26133 runs had no compressor: grep (12.1 MiB),
-cat (8.0 MiB), python3 (4.2 MiB)"; rows with no `p` count as "unknown program".
+rows written before the field. The uncut-output Next step splits the no-compressor
+bucket by program ("of that, 1.7 MiB in 186 runs had no compressor: curl (417.4 KiB),
+echo (278.7 KiB), mkdir (249.9 KiB)"): it reads `prog`, then `head`, and `p` only when neither
+knows the program, because `p` is the first word and names `cd` in `cd x && sed ...`. A row
+none of them names counts as "unknown program".
 
 ### Exec log `entry` codes
 
@@ -326,7 +328,8 @@ session, the same unit as a cut (bytes that entered the context once, not once p
 the harness re-read them from its cache). Two sources write it: Downshift's MCP server,
 at its first successful `tools/list`, with the bytes of
 its instructions plus the JSON of every tool definition it sent
-(`transport.FixedBytes`); and the hooks, with the bytes of the steering block setup
+(`transport.FixedBytes`), or of its instructions and tool names only when the harness
+defers tool schemas (`MCPDefersToolSchemas`: claude-code, and codex, seen from 0.178 on); and the hooks, with the bytes of the steering block setup
 installed in the harness's instructions file (`setup.InstalledSteeringBytes`: for Claude
 Code the agent-trigger block in `~/.claude/CLAUDE.md`, markers included), when it is
 there. The steering row is written by one shared function (`logInstalledSteeringOnce`)

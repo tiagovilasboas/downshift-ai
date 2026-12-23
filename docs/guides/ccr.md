@@ -84,10 +84,12 @@ one file, two in three for several, against one in a hundred for a cut search), 
 costs more than the cut saved. `cd`, `pwd`, `echo` and `true` segments are ignored; any
 doubt and a failed run keep 4 KiB; a configured `balanced_threshold_kb` replaces all four.
 
-A `sed -n A,Bp` read under 8 KiB (the measured median is about 1.4 KiB) passes whole and is
-counted as "no compressor": the lines were asked for, and the size is under the cut, not a
-missing compressor. Search rows are grouped by file at any size, every row kept, including
-rows that hold `error`, `fail` or `panic` when that is what was searched for.
+A `sed -n A,Bp` read under 8 KiB (the measured median is about 1.4 KiB) passes whole: the
+lines were asked for, and the size is under the cut. Inside a compound command its row says
+"no compressor", which is not a missing one, and the report's next step leaves it out
+unless an `echo` comes first, which then names the row.
+Search rows are grouped by file at any size, every row kept, including rows that hold
+`error`, `fail` or `panic` when that is what was searched for.
 
 A harness tool result (not a shell command) has its own sizes: `WebFetch` is cut above
 4 KiB and an `mcp__*` result above 64 KiB (`postrun.MCPBalanceThreshold`); a configured

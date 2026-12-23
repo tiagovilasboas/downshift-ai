@@ -18,10 +18,27 @@ const uncutFamilyOther = accounting.UncutFamilyOther
 // to recognise or hold it: not compacted, an actual run, and neither a
 // deliberately short output nor a failed command kept whole.
 func uncutPassed(e execwrap.Event) bool {
-	if e.Compacted || e.NotARun() {
+	if e.Compacted || e.NotARun() || e.RawBytes <= uncutFloor(e) {
 		return false
 	}
 	return e.Passthrough != execwrap.PassthroughSmallOutput && e.Passthrough != execwrap.PassthroughNonZeroExit
+}
+
+// uncutFloor is the size up to which a run may be whole on purpose: for a file
+// read the largest post-run threshold, for another run with no compressor the
+// default one. It is an estimate, because the row does not say how many files
+// were read, whether a search was one, or which command of a chain printed the
+// output, and a configured balanced_threshold_kb is not read. A heredoc command
+// is no file read: its first program is often the cat that writes the document.
+// A family with a compressor counts at any size (-1).
+func uncutFloor(e execwrap.Event) int64 {
+	switch {
+	case e.ShellFileRead() && e.Kind != execwrap.KindHeredoc:
+		return int64(execwrap.OutputFiles.PostRunThreshold())
+	case e.Family == "" || e.Family == uncutFamilyOther:
+		return execwrap.PostRunDefaultThreshold
+	}
+	return -1
 }
 
 // uncutFacts sums, per harness and command family, the bytes the model saw of
@@ -88,14 +105,19 @@ func uncutSeen(e execwrap.Event) int64 {
 	return e.SeenBytes()
 }
 
-// uncutProgram is the program a no-compressor run is grouped under.
-// Rows written before Program existed fall back to Prog (the producer code)
-// and then Head (the command-head code); codes only, never text.
+// uncutProgram is the program a no-compressor run is grouped under: Prog (the
+// producer code) names the first program that is not shell setup, which is most
+// often what printed the output (`echo title; cat f` is named echo), then Head (the command-head
+// code). Program is the first word, so it serves only a program those codes do
+// not know, and never a setup word (`cd x && tool`). Codes only, never text.
 func uncutProgram(e execwrap.Event) string {
-	for _, p := range []string{e.Program, e.Prog, e.Head} {
-		if p != "" && p != "unknown" {
+	for _, p := range []string{e.Prog, e.Head} {
+		if p != "" && p != execwrap.HeadUnknown {
 			return p
 		}
+	}
+	if p := e.Program; p != "" && p != execwrap.HeadUnknown && !execwrap.IsSetupProgram(p) {
+		return p
 	}
 	return accounting.UncutUnknownProgram
 }

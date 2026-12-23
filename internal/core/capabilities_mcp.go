@@ -37,10 +37,16 @@ var (
 	claudeCodeMCP = MCPCaps{MCPClientNames: []string{"claude-code"}, MCPSessionEnv: "CLAUDE_CODE_SESSION_ID", MCPDefersToolSchemas: true}
 	// codexMCP: clientInfo.name "codex-mcp-client" (codex-cli 0.163.0 binary,
 	// rmcp client); no session variable for MCP servers is known. The tab was
-	// opened in the desktop app 26.1215 on macOS, 2026-12-22.
+	// opened in the desktop app 26.1215 on macOS, 2026-12-22. Codex lists the
+	// server under "Deferred tool namespaces", with no schema of ours, in 40 of 43
+	// session logs of 0.178 to 0.180 (2026-12; the other three are its own review
+	// subagents). The list holds about 200 bytes of the instructions and no tool
+	// name, so the instructions-and-names charge is an upper bound. Logs of 0.163
+	// have no such list; no version in between was seen.
 	codexMCP = MCPCaps{
-		MCPClientNames: []string{"codex-mcp-client"},
-		MCPThreadMeta:  "threadId",
+		MCPClientNames:       []string{"codex-mcp-client"},
+		MCPDefersToolSchemas: true,
+		MCPThreadMeta:        "threadId",
 		MCPTab: "the desktop app can show the Downshift panel as a tab. Quit the app and open it again; " +
 			"then, in a conversation's side panel, choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.",
 	}
