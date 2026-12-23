@@ -26,7 +26,7 @@ func List(cat CatalogReader, w io.Writer) {
 		return
 	}
 
-	// Sort: harness → tier order (small, mid, frontier, unknown).
+	// Sort: harness → tier order (small, mid, frontier, unknown) → model ID.
 	tierOrder := map[string]int{"small": 0, "mid": 1, "frontier": 2, "unknown": 3}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].Harness != entries[j].Harness {
@@ -34,7 +34,10 @@ func List(cat CatalogReader, w io.Writer) {
 		}
 		oi := tierOrder[strings.ToLower(entries[i].Tier)]
 		oj := tierOrder[strings.ToLower(entries[j].Tier)]
-		return oi < oj
+		if oi != oj {
+			return oi < oj
+		}
+		return entries[i].ID < entries[j].ID
 	})
 
 	fmt.Fprintln(w, "HARNESS        TIER       MODEL                  EFFORT SCALE")
