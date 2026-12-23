@@ -34,6 +34,10 @@ export type Screen = {
   act: { filter: () => void; expand: () => void; refresh: () => void }
 }
 
+/** The states the pane can draw: it picks a drawing by this name. */
+const STATES = ['running', 'completed', 'failed', 'blocked', 'cancelled', 'stale', 'pending'] as const
+const known = (item: any) => ({ ...item, status: STATES.find(s => s === item.status) ?? 'pending' })
+
 let glide: Glide | undefined
 let target: number | undefined
 
@@ -48,8 +52,8 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
     state.panel === undefined ? { status: 'unavailable', reason: 'shape', at: state.now } : parsePanel(JSON.stringify(state.panel), state.now)
 
   // the mod's own sweeps: the server sends what it read, not who is silent
-  const agents = sweepStale(state.agents, state.now)
-  const board = sweepTasks(state.board, state.now)
+  const agents = sweepStale(state.agents.map(known), state.now)
+  const board = sweepTasks({ ...state.board, tasks: state.board.tasks.map(known) }, state.now)
   const progress = progressOf(board)
   const share = shareOf(progress)
   const clock = Date.now()

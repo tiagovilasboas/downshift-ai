@@ -7,7 +7,7 @@
 
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 
 const BUN = '1.3.14'
 const root = join(import.meta.dir, '..', '..')
@@ -63,7 +63,9 @@ const result = await Bun.build({
             contents = contents.replace(from, to)
           }
           // the mod's JSX names no factory: give it this page's
-          if (path.endsWith('.tsx')) contents = `/** @jsxRuntime classic */\n/** @jsx h */\nimport { h } from '${join(import.meta.dir, 'ui.ts').replaceAll('\\', '/')}'\n${contents}`
+          // (relative: an absolute path would change the minified names per machine)
+          const ui = relative(dirname(path), join(import.meta.dir, 'ui.ts')).replaceAll('\\', '/')
+          if (path.endsWith('.tsx')) contents = `/** @jsxRuntime classic */\n/** @jsx h */\nimport { h } from '${ui.startsWith('.') ? ui : `./${ui}`}'\n${contents}`
           return { contents, loader: path.endsWith('.tsx') ? 'tsx' : 'ts' }
         })
       },
