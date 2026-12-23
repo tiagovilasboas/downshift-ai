@@ -733,6 +733,16 @@
       "efforts": ["low", "medium", "high", "xhigh"]
     },
     {
+      "id": "gemini-helium",
+      "aliases": [],
+      "family": "gemini-helium",
+      "provider": "google",
+      "harness": "opencode",
+      "tier": "mid",
+      "effort_scale": "reasoning_effort",
+      "effort_map": { "low": "low", "medium": "medium", "high": "high" }
+    },
+    {
       "id": "gemini-4-argon",
       "aliases": [],
       "family": "gemini-4-argon",
@@ -750,6 +760,16 @@
       "harness": "opencode",
       "tier": "frontier",
       "routing": "explicit_only",
+      "effort_scale": "reasoning_effort",
+      "effort_map": { "low": "low", "medium": "medium", "high": "high" }
+    },
+    {
+      "id": "gemini-4-neon",
+      "aliases": [],
+      "family": "gemini-4-neon",
+      "provider": "google",
+      "harness": "opencode",
+      "tier": "frontier",
       "effort_scale": "reasoning_effort",
       "effort_map": { "low": "low", "medium": "medium", "high": "high" }
     },
