@@ -422,7 +422,7 @@ nothing changed), it shows the event, matcher and full command of each wired
 Downshift hook that Codex does not trust and asks:
 
 ```text
-Trust these 3 hooks in ~/.codex/config.toml? codex will run them without asking until they change. [y/N]
+Trust these 3 hooks in ~/.codex/config.toml? codex will run them without asking until they change. Type trust to accept:
 ```
 
 The default is no. `--yes`, a `--dry-run` and a stdin that is not a terminal

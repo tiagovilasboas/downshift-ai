@@ -123,26 +123,27 @@ func TestSetupHookTrust(t *testing.T) {
 		writes        int
 		want, notWant string
 	}{
-		{name: "accepted", answer: "y\n", writes: 1, want: "3 Downshift hooks are now trusted"},
+		{name: "accepted", answer: "trust\n", writes: 1, want: "3 Downshift hooks are now trusted"},
 		{name: "declined", answer: "n\n", want: "Trust was not written"},
 		{name: "default is no", answer: "\n", want: "Trust was not written"},
 		// --yes leaves AskTrust false (runSetup).
-		{name: "yes or non-terminal", answer: "y\n", want: "asks only in a terminal and without --yes", notWant: question,
+		{name: "a y typed ahead", answer: "y\n", want: "Trust was not written."},
+		{name: "yes or non-terminal", answer: "trust\n", want: "asks only in a terminal and without --yes", notWant: question,
 			edit: func(o *setup.Options, _ *fakeHarness) { o.Yes, o.AskTrust = true, false }},
 		// The wizard presets Yes for its own confirmation; trust is still asked.
 		{name: "wizard declined", want: question,
 			edit: func(o *setup.Options, _ *fakeHarness) { o.Yes, o.In = true, &lineReader{lines: []string{"n\n"}} }},
 		{name: "wizard accepted", writes: 1, want: question,
-			edit: func(o *setup.Options, _ *fakeHarness) { o.Yes, o.In = true, &lineReader{lines: []string{"y\n"}} }},
+			edit: func(o *setup.Options, _ *fakeHarness) { o.Yes, o.In = true, &lineReader{lines: []string{"trust\n"}} }},
 		{name: "dry run", want: "asks separately", notWant: question,
 			edit: func(o *setup.Options, f *fakeHarness) { o.DryRun = true; f.listErr = errors.New("must not list") }},
-		{name: "disabled hook", answer: "y\n", writes: 1, want: "Trust these 2 hooks",
+		{name: "disabled hook", answer: "trust\n", writes: 1, want: "Trust these 2 hooks",
 			edit: func(_ *setup.Options, f *fakeHarness) { f.disabled = "PreToolUse ^Bash$" }},
-		{name: "changed since the question", answer: "y\n", want: "changed since the question",
+		{name: "changed since the question", answer: "trust\n", want: "changed since the question",
 			edit: func(_ *setup.Options, f *fakeHarness) { f.changeAfter = 1 }},
-		{name: "server error", answer: "y\n", want: "not verified: boom", notWant: question,
+		{name: "server error", answer: "trust\n", want: "not verified: boom", notWant: question,
 			edit: func(_ *setup.Options, f *fakeHarness) { f.listErr = errors.New("boom") }},
-		{name: "still untrusted", answer: "y\n", writes: 1, want: "still not trusted", notWant: "now trusted",
+		{name: "still untrusted", answer: "trust\n", writes: 1, want: "still not trusted", notWant: "now trusted",
 			edit: func(_ *setup.Options, f *fakeHarness) { f.ignoreWrite = true }},
 	}
 	for _, tc := range cases {
@@ -170,7 +171,7 @@ func TestSetupHookTrustWithoutFileChanges(t *testing.T) {
 	_, f, home = trustSetup(t, "n\n", func(o *setup.Options, _ *fakeHarness) { first = *o })
 	var out bytes.Buffer
 	again := first
-	again.In, again.Out, again.Err = &lineReader{lines: []string{"y\n"}}, &out, &out
+	again.In, again.Out, again.Err = &lineReader{lines: []string{"trust\n"}}, &out, &out
 	if code := setupRun(again); code != 0 || f.writes != 1 || !strings.Contains(out.String(), "now trusted") {
 		t.Fatalf("code %d, writes %d:\n%s", code, f.writes, out.String())
 	}
@@ -208,7 +209,7 @@ func TestRunSetupNeverTrustsWithoutTerminal(t *testing.T) {
 
 		var out bytes.Buffer
 		all := append([]string{"codex", "--allow-unsafe-binary", "--no-skills", "--no-policy", "--keep-binaries"}, args...)
-		in := &lineReader{lines: []string{"y\n", "y\n", "y\n"}}
+		in := &lineReader{lines: []string{"y\n", "trust\n", "trust\n"}}
 		if code := runSetup(all, in, &out, &out); code != 0 {
 			t.Fatalf("%v: code %d:\n%s", args, code, out.String())
 		}
@@ -220,7 +221,7 @@ func TestRunSetupNeverTrustsWithoutTerminal(t *testing.T) {
 
 // The wizard's preset Yes does not answer the trust question.
 func TestSetupTUIAsksTrust(t *testing.T) {
-	for answer, writes := range map[string]int{"n\n": 0, "y\n": 1} {
+	for answer, writes := range map[string]int{"n\n": 0, "trust\n": 1} {
 		home := t.TempDir()
 		f := &fakeHarness{file: filepath.Join(home, ".codex", "hooks.json"), status: map[string]hooktrust.Status{}, hash: "sha256:a"}
 		oldList, oldTrust := listHarnessHooks, trustHarnessHooks

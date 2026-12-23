@@ -17,7 +17,7 @@ import (
 )
 
 // Setup's offer to trust Downshift's hooks, for harnesses that declare
-// HookTrustCommand. Trust is written only after its own question, default No,
+// HookTrustCommand. Trust is written only after its own question, answered with the word trust,
 // and nothing here ever fails setup.
 
 // pendingHook is one wired Downshift hook the harness skips until trusted.
@@ -78,10 +78,8 @@ func offerTargetTrust(o setup.Options, t setup.Target, w doctorWiring, command s
 		return errors.New("no config file is declared for this harness")
 	}
 	config := filepath.Join(o.Home, filepath.FromSlash(t.Mcp.File))
-	ask := o
-	ask.Yes = false
-	if !setup.Confirm(ask, fmt.Sprintf("Trust these %d hooks in %s? %s will run them without asking until they change. [y/N] ",
-		len(pending), setup.Display(o.Home, config), t.Name)) {
+	if !setup.ConfirmWord(o, fmt.Sprintf("Trust these %d hooks in %s? %s will run them without asking until they change. Type trust to accept: ",
+		len(pending), setup.Display(o.Home, config), t.Name), "trust") {
 		fmt.Fprintf(o.Out, "Trust was not written.\n  %s\n", t.Activate)
 		return nil
 	}
