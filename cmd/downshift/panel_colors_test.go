@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-var tabColor = regexp.MustCompile(`--(accent|warn|fail|dim):#([0-9a-f]{3,6})`)
+var tabColor = regexp.MustCompile(`--(accent|warn|fail|dim|run):#([0-9a-f]{3,6})`)
 
 // tabPalette is the colors one theme of the tab declares, by name.
 func tabPalette(t *testing.T, selector string) map[string]string {
@@ -29,8 +29,8 @@ func tabPalette(t *testing.T, selector string) map[string]string {
 		}
 		out[m[1]] = hex
 	}
-	if len(out) != 4 {
-		t.Fatalf("%s declares %v, want four colors", selector, out)
+	if len(out) < 4 {
+		t.Fatalf("%s declares %v, want at least four colors", selector, out)
 	}
 	return out
 }

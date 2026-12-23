@@ -9,8 +9,8 @@
 :root{color-scheme:dark;--bg:#1c1c1c;--fg:#efefef;--dim:#c2c2c2;--card:rgba(255,255,255,.05);--panel:transparent;--edge:#8080804D;--accent:#72d071;--warn:#d97757;--fail:#f87171;--info:var(--warn);--bold:580}
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--fg:#0b0b0b;--dim:#666;--card:rgba(0,0,0,.035);--accent:#006c10;--warn:#a8482a;--fail:#b91c1c}
 /* T3 Code's palette: the browser page. Neutral surfaces, and a soft tone per state (its 300 steps on dark) */
-:root[data-web]{--bg:#000;--fg:#f5f5f5;--dim:#a1a1a1;--panel:#111;--edge:rgba(255,255,255,.08);--accent:#56d3a5;--warn:#e7bf2d;--fail:#e79494;--info:#51a2ff;--bold:500}
-:root[data-web][data-theme=light]{--bg:#fcfcfc;--fg:#18181b;--dim:#666;--panel:#fff;--edge:#e4e4e7;--accent:#007a55;--warn:#b04800;--fail:#c10007;--info:#155dfc}
+:root[data-web]{--bg:#000;--fg:#f5f5f5;--dim:#a1a1a1;--panel:#111;--edge:rgba(255,255,255,.08);--accent:#56d3a5;--warn:#e7bf2d;--fail:#e79494;--info:#51a2ff;--run:#60adcf;--bold:500}
+:root[data-web][data-theme=light]{--bg:#fcfcfc;--fg:#18181b;--dim:#666;--panel:#fff;--edge:#e4e4e7;--accent:#007a55;--warn:#b04800;--fail:#c10007;--info:#155dfc;--run:#0069a8}
 html{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -30,9 +30,11 @@ main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:colu
 .w-semibold{font-weight:var(--bold)}
 .w-regular{font-weight:400}
 .c-success{color:var(--accent)}.c-claude{color:var(--warn)}.c-error{color:var(--fail)}.c-info{color:var(--info)}.c-subtle{color:var(--dim)}.c-text{color:var(--fg)}
-/* T3 Code keeps colour for states: titles, figures, icons and buttons are neutral there */
+/* T3 Code keeps colour for meaning: a gain is emerald, agents at work sky; titles, icons and buttons are neutral */
 [data-web] :is(.w-semibold.c-success,.w-semibold.c-claude,button .c-success){color:var(--fg)}
 [data-web] .framed .c-success:not(.w-semibold){color:var(--dim)}
+[data-web] .framed .tabular.w-semibold:is(.c-success,.c-claude){color:var(--accent)}
+[data-web] .row>.framed:first-child>.s-heading.c-success{color:var(--run)}
 [data-web] .art:has(+.w-semibold):not([height="20"]){filter:grayscale(1);opacity:.8}
 /* a tile: its label on one line, its note whole */
 .row>.s-caption.w-semibold{font-size:11px;white-space:nowrap}
