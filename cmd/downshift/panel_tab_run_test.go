@@ -34,7 +34,8 @@ const node = (tag = "div") => ({ tag, childNodes: [], style: {}, dataset: {}, cl
 const app = node();
 const all = (n = app) => [n, ...(n.childNodes || []).flatMap(all)];
 const press = label => all().find(n => n.tag === "button" && text(n).trim() === label).onclick();
-globalThis.document = { getElementById: () => app, createElement: node, createTextNode: t => ({ tag: "#", textContent: t, childNodes: [] }), documentElement: node(), hidden: false };
+globalThis.document = { getElementById: () => app, createElement: node, createTextNode: t => ({ tag: "#", textContent: t, childNodes: [] }), documentElement: { ...node(), style: { setProperty(k, v) { this[k] = v; } } }, hidden: false };
+globalThis.CSS = { supports: (_, v) => /^#[0-9a-f]{6}$/.test(v) };
 globalThis.addEventListener = (e, f) => { if (e === "message") hear = f; };
 globalThis.setTimeout = (f, ms) => { timers.push({ f, ms }); };
 globalThis.setInterval = (f, ms) => { timers.push({ f, ms, again: true }); };
@@ -46,7 +47,7 @@ const view = { lang: "en", status: "live", notice: null, offline: { pill: "WAITI
 globalThis.parent = { postMessage(m) {
   if (m.id == null) return;
   if (m.method === "ui/initialize") inits++;
-  const result = m.method === "tools/call" ? { structuredContent: { view } } : {};
+  const result = m.method === "tools/call" ? { structuredContent: { view } } : { hostContext: { theme: "dark", styles: { variables: { "--color-background-primary": "#0d0d0d" } } } };
   hear({ source: parent, data: { jsonrpc: "2.0", id: m.id, ...(up ? { result } : { error: { message: "down" } }) } });
 } };
 const settle = async () => { for (let i = 0; i < 20; i++) await null; };
@@ -62,6 +63,7 @@ const tabSteps = `
   up = true; await tick();
   want("a failed start is tried again", inits === 2);
   await tick();
+  want("takes the app's background", document.documentElement.style["--bg"] === "#0d0d0d");
   want("live once it answers", text(app).includes("DOWNSHIFT AGENTS") && text(app).includes(" live"));
   up = false; await tick();
   want("a failed refresh is not live", text(app).includes(" not live") && text(app).includes("OFFLINE NOTE"));
@@ -91,6 +93,7 @@ const webSteps = `
   await settle();
   want("live from the server", text(app).includes(" live") && posted === 0);
   want("asks with the token and the query", asked.url === "view?harness=codex" && asked.auth === "Bearer T");
+  want("a browser has its own background", document.documentElement.dataset.web === "" && !document.documentElement.style["--bg"]);
   want("follows the system theme", document.documentElement.dataset.theme === "light");
   for (const s of ["TASKS", "1 of 1".replace("1 of", "0 of"), "AGENTS", "orchestrator", "opus-5-6", "haiku-5-5", "ctx 212.4k", "40%", "1m 00s"])
     want("the pane shows " + s, text(app).includes(s));

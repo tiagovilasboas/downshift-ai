@@ -412,7 +412,7 @@ pane says why, and several also warn on stderr. `--harness` always wins.
 | `claude-code` | transcripts under `$CLAUDE_CONFIG_DIR/projects` and `~/.claude/projects`: agents, no task list | `CLAUDE_CODE_SESSION_ID`, else the latest |
 
 `--web` serves the same page as the app tab to a browser on this machine, for
-example the built-in browser of an app such as T3 Code (untested there). It
+example the built-in browser of an app such as T3 Code. It
 prints one URL and runs in the foreground until Ctrl-C, or until 30 minutes pass
 without a request (a hidden page asks for nothing):
 

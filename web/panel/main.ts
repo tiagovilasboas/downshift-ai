@@ -67,8 +67,12 @@ function draw(): void {
 }
 
 const theme = (c: any) => {
+  const root = document.documentElement
+  // the app's own background, when it names one (MCP Apps style variables)
+  const bg = c?.styles?.variables?.['--color-background-primary']
+  if (typeof bg === 'string' && CSS.supports('color', bg)) root.style.setProperty('--bg', bg)
   if (c?.theme) {
-    document.documentElement.dataset.theme = c.theme
+    root.dataset.theme = c.theme
     draw()
   }
 }
@@ -135,7 +139,8 @@ const connect = (): Promise<void> =>
 
 globalThis.addEventListener('resize', draw)
 if (web) {
-  // No host to ask for a theme: follow the system's.
+  // No host to ask for a theme: follow the system's, on a browser's background.
+  document.documentElement.dataset.web = ''
   const light = matchMedia('(prefers-color-scheme: light)')
   const follow = () => theme({ theme: light.matches ? 'light' : 'dark' })
   light.addEventListener('change', follow)
