@@ -74,7 +74,11 @@ downshift update
 
 [![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
 
-## New in v0.42.4
+## New in v0.42.5
+
+- **Cleaner `downshift doctor` sections and `last decision` (`#580`)**: each harness shows its own `<harness> mcp registered` row inside its own section (including OpenCode), and `resolved`/`child_ended` lifecycle rows no longer mask the last real routing decision.
+- **OpenCode Gemini catalog tiers and deterministic `models list` (`#581`)**: adds `gemini-helium` (`mid`) and `gemini-4-neon` (`frontier`) for `opencode` and sorts `models list` deterministically by harness, tier, and model ID.
+- **Fresh catalog tiers for cached `unranked` models (`#582`)**: `models.Resolve` safely rechecks cached `unranked` models against the embedded catalog while keeping `gateway: true`, explicit-tier, and `explicit_only`/`shadow` models protected.
 
 - **47.8% smaller always-loaded steering (`#578`)**: `compact-steering.md` and `agent-triggers.md` shrink from `3,497 B` to `1,825 B`, fixing outdated shell-rewrite wording while keeping all required invariants.
 - **`go -C <dir>` and `go -C=<dir>` support (`#578`)**: `execwrap` now allowlists and performs read-only checks for `go -C` invocations (`version`, `doc`, `env`, `list`) while rejecting malformed, repeated, or unsafe `-C` values.
@@ -220,7 +224,7 @@ downshift update
 - **Codex quota and doctor (`#363`)**: Codex transcript readings persist to `quota.json`, `downshift quota collect --harness codex` finds the newest transcript itself, and an abandoned quota snapshot no longer warns.
 - **Desktop apps through `agent-desktop` (`#354`)**: setup installs an `agent-desktop` skill that tells every harness to read a native app's accessibility tree through `downshift compact` and act with plain `agent-desktop` commands, falling back to the harness's computer use only when the CLI is missing; `downshift doctor` reports whether `agent-desktop` is on PATH. Downshift does not install the CLI.
 
-[v0.42.4 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.4.md)
+[v0.42.5 release notes](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/v0.42.5.md)
 
 <details>
 <summary>Earlier releases</summary>

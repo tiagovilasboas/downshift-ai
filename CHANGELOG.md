@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.5] - 2026-12-23
+
+### Added
+
+- Added `gemini-helium` (`mid`) and `gemini-4-neon` (`frontier`) entries for `opencode` in the embedded catalog, matching neighboring Google Gemini entries (`#581`).
+
+### Fixed
+
+- Kept each harness's `<harness> mcp registered` check inside its own `downshift doctor` section (including OpenCode via `bridgeEvidence`) instead of listing other harnesses under `claude-code`, and prevented duplicate rows when filtering with `--harness` (`#580`).
+- Excluded `resolved` and `child_ended` lifecycle rows from `last decision` in `downshift doctor` so they no longer mask the latest real routing decision while still updating `last hook event` timestamps (`#580`).
+- Added a deterministic model-ID tie-breaker to `models list` so rows sharing a harness and tier never shuffle across runs (`#581`).
+- Rechecked cached `unranked` discovery models against the embedded catalog in `models.Resolve`, preserving provider `efforts` while skipping `gateway: true` models, models with an explicit provider `tier`, and `explicit_only`/`shadow` entries (`#582`).
+
 ## [0.42.4] - 2026-12-22
 
 ### Changed
