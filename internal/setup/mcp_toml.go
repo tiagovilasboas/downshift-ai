@@ -15,7 +15,7 @@ import (
 )
 
 // Markers around the block setup owns inside ~/.codex/config.toml. Nothing
-// outside them is ever touched; the file is edited as text so the user's
+// outside them, and no foreign table inside them, is ever rewritten; the file is edited as text so the user's
 // comments and key order survive (a TOML library would drop them).
 const (
 	McpBlockBegin = "# downshift:mcp:begin"
@@ -56,15 +56,6 @@ func mcpDefinedOutside(text string) bool {
 		}
 	}
 	return false
-}
-
-// mcpBlockText returns the managed block of text ("" when there is none).
-func mcpBlockText(text string) string {
-	start, stop, found, _ := McpBlockBounds(text)
-	if !found {
-		return ""
-	}
-	return text[start:stop]
 }
 
 // McpBlockDiff is the diff shown for config.toml: only the lines inside the
@@ -111,7 +102,7 @@ func McpTOMLBody(bin string) string {
 
 // McpBlockBounds locates the managed block: start is the first byte of the
 // begin marker, stop the byte after the end marker's line. found is false when
-// there is no block; a half block is an error.
+// there is no block; a half block, or one that cannot be parsed, is an error.
 func McpBlockBounds(text string) (start, stop int, found bool, err error) {
 	start = strings.Index(text, McpBlockBegin)
 	end := strings.Index(text, McpBlockEnd)
@@ -125,21 +116,10 @@ func McpBlockBounds(text string) (start, stop int, found bool, err error) {
 	if strings.HasPrefix(text[stop:], "\n") {
 		stop++
 	}
+	if _, err := splitMcpBlock(text[start:stop]); err != nil {
+		return 0, 0, false, err
+	}
 	return start, stop, true, nil
-}
-
-// RemoveMcpBlock returns text without the managed block and the blank line
-// MergeMarkedBlock put before it.
-func RemoveMcpBlock(text string) string {
-	start, stop, found, _ := McpBlockBounds(text)
-	if !found {
-		return text
-	}
-	head := text[:start]
-	if strings.HasSuffix(head, "\n\n") {
-		head = head[:len(head)-1]
-	}
-	return head + text[stop:]
 }
 
 // PlanCodexMcp plans the config.toml edit. ok is false when nothing is
@@ -172,7 +152,7 @@ func PlanCodexMcp(o Options, t Target) (p Plan, ok bool) {
 			t.Name, shown, McpServerName)
 		return p, false
 	}
-	p.After = MergeMarkedBlock(raw, McpBlockBegin, McpBlockEnd, McpTOMLBody(o.Binary))
+	p.After = MergeMcpBlock(raw, o.Binary)
 	if !p.Changed() {
 		fmt.Fprintf(o.Out, "%s: MCP server %q already up to date (%s)\n\n", t.Name, McpServerName, shown)
 		return p, false
@@ -182,6 +162,11 @@ func PlanCodexMcp(o Options, t Target) (p Plan, ok bool) {
 		verb = "would change"
 	}
 	fmt.Fprintf(o.Out, "%s: %s %s (only the downshift block; the rest of the file is not shown or touched)\n", t.Name, shown, verb)
+	if start, stop, found, _ := McpBlockBounds(text); found {
+		if parts, _ := splitMcpBlock(text[start:stop]); parts.foreign() {
+			fmt.Fprintln(o.Out, "  lines inside the markers that are not downshift's are kept and moved outside them")
+		}
+	}
 	fmt.Fprint(o.Out, McpBlockDiff(shown, p.Existed, string(p.Before), string(p.After)))
 	fmt.Fprintln(o.Out)
 	return p, true

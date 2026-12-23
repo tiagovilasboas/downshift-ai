@@ -259,32 +259,20 @@ func ReadRoster(conversation string, now time.Time) (agentpanel.Roster, bool) {
 		}
 	}
 	roster.RootModel, roster.RootEffort, roster.Tasks = rs.model, rs.effort, rs.plan
+	roster.RootBusy = rs.status == agentpanel.Running && now.Sub(rs.touched) <= agentpanel.StaleAfter
 	sort.SliceStable(subs, func(i, j int) bool { return subs[i].Timestamp < subs[j].Timestamp })
-	children := map[string][]rolloutMeta{}
 	for _, m := range subs {
-		children[m.Parent] = append(children[m.Parent], m)
+		roster.Agents = append(roster.Agents, agentOf(m, paths[m.ID]))
 	}
-	seen := map[string]bool{conversation: true}
-	var walk func(parent string, depth int)
-	walk = func(parent string, depth int) {
-		for _, m := range children[parent] {
-			if seen[m.ID] {
-				continue
-			}
-			seen[m.ID] = true
-			roster.Agents = append(roster.Agents, agentOf(m, paths[m.ID], depth))
-			walk(m.ID, depth+1)
-		}
-	}
-	walk(conversation, 1)
+	roster.Agents = agentpanel.Order(roster.Agents, conversation)
 	return roster, true
 }
 
-func agentOf(m rolloutMeta, path string, depth int) agentpanel.Agent {
+func agentOf(m rolloutMeta, path string) agentpanel.Agent {
 	s := scan(path)
 	a := agentpanel.Agent{
 		ID: m.ID, Parent: m.Parent, Role: m.Role, Model: s.model, Effort: s.effort,
-		Status: s.status, Depth: depth, Started: s.start, Ended: s.finish, Touched: s.touched,
+		Status: s.status, Started: s.start, Ended: s.finish, Touched: s.touched,
 		PeakContext: s.peak,
 	}
 	if i := strings.LastIndexByte(strings.TrimRight(m.Path, "/"), '/'); i >= 0 {

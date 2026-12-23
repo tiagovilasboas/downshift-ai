@@ -85,13 +85,26 @@ func Confirm(o Options, prompt string) bool {
 	if o.In == nil {
 		return false
 	}
+	line := readAnswer(o)
+	return line == "y" || line == "yes"
+}
+
+// ConfirmWord asks for a whole word, for an answer that a "y" typed ahead for
+// an earlier question must not give. Yes never answers it.
+func ConfirmWord(o Options, prompt, word string) bool {
+	if o.In == nil {
+		return false
+	}
+	if o.Out != nil {
+		fmt.Fprint(o.Out, prompt)
+	}
+	return readAnswer(o) == word
+}
+
+func readAnswer(o Options) string {
 	line, _ := bufio.NewReader(o.In).ReadString('\n')
 	if o.Out != nil {
 		fmt.Fprintln(o.Out)
 	}
-	switch strings.ToLower(strings.TrimSpace(line)) {
-	case "y", "yes":
-		return true
-	}
-	return false
+	return strings.ToLower(strings.TrimSpace(line))
 }

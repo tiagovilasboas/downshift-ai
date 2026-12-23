@@ -463,13 +463,19 @@
     },
     {
       "name": "panel",
-      "summary": "The agents band and pane for a harness with no mod API (Codex)",
+      "summary": "The agents band and pane, in a terminal or a browser",
       "flags": [
         {
           "name": "--harness"
         },
         {
           "name": "--session"
+        },
+        {
+          "name": "--web"
+        },
+        {
+          "name": "--port"
         },
         {
           "name": "--bar"
@@ -919,6 +925,7 @@
       "StrictModelName": true,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "",
       "ClientEnv": "",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -928,12 +935,14 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "",
+      "ShellEnvIsThread": false,
       "ShellEnv": "",
       "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,
@@ -981,6 +990,7 @@
       "StrictModelName": true,
       "ModelOverrideEnv": "CLAUDE_CODE_SUBAGENT_MODEL",
       "ModelForceEnv": "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
+      "HookTrustCommand": "",
       "ClientEnv": "CLAUDE_CODE_EXECPATH",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -990,6 +1000,7 @@
       "CanShowChildLine": true,
       "CanReturnNote": true,
       "SessionEnv": "CLAUDE_CODE_SESSION_ID",
+      "ShellEnvIsThread": false,
       "ShellEnv": "CLAUDE_CODE_ENTRYPOINT",
       "ShellCallEnv": "",
       "MCPClientNames": [
@@ -998,6 +1009,7 @@
       "MCPSessionEnv": "CLAUDE_CODE_SESSION_ID",
       "MCPDefersToolSchemas": true,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": [
         "additionalContext"
       ],
@@ -1088,6 +1100,7 @@
       "StrictModelName": false,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "codex",
       "ClientEnv": "",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -1097,6 +1110,7 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "CODEX_SESSION_ID",
+      "ShellEnvIsThread": true,
       "ShellEnv": "CODEX_THREAD_ID",
       "ShellCallEnv": "CODEX_TOOL_CALL_ID",
       "MCPClientNames": [
@@ -1105,6 +1119,7 @@
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "the desktop app can show the Downshift panel as a tab. Quit the app and open it again; then, in a conversation's side panel, choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.",
+      "MCPThreadMeta": "threadId",
       "HookModelFields": [
         "additionalContext"
       ],
@@ -1171,6 +1186,7 @@
       "StrictModelName": false,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "",
       "ClientEnv": "",
       "NativeSessionEnv": "DOWNSHIFT_CURSOR_NATIVE_FILE",
       "NativeUsageSource": "cursor-usage",
@@ -1180,12 +1196,14 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "",
+      "ShellEnvIsThread": false,
       "ShellEnv": "",
       "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": [
         "agent_message"
       ],
@@ -1236,6 +1254,7 @@
       "StrictModelName": false,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "",
       "ClientEnv": "",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -1245,12 +1264,14 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "",
+      "ShellEnvIsThread": false,
       "ShellEnv": "",
       "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,
@@ -1299,6 +1320,7 @@
       "StrictModelName": false,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "",
       "ClientEnv": "",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -1308,12 +1330,14 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "KIRO_SESSION_ID",
+      "ShellEnvIsThread": false,
       "ShellEnv": "",
       "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": null,
       "HookStderrOnBlock": true,
       "SubagentLoadsSteering": false,
@@ -1357,6 +1381,7 @@
       "StrictModelName": false,
       "ModelOverrideEnv": "",
       "ModelForceEnv": "",
+      "HookTrustCommand": "",
       "ClientEnv": "",
       "NativeSessionEnv": "",
       "NativeUsageSource": "",
@@ -1366,12 +1391,14 @@
       "CanShowChildLine": false,
       "CanReturnNote": false,
       "SessionEnv": "",
+      "ShellEnvIsThread": false,
       "ShellEnv": "OPENCODE_SESSION_ID",
       "ShellCallEnv": "",
       "MCPClientNames": null,
       "MCPSessionEnv": "",
       "MCPDefersToolSchemas": false,
       "MCPTab": "",
+      "MCPThreadMeta": "",
       "HookModelFields": null,
       "HookStderrOnBlock": false,
       "SubagentLoadsSteering": false,

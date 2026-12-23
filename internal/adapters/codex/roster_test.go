@@ -180,3 +180,16 @@ func TestScanReadsOnlyWhatWasAppended(t *testing.T) {
 		t.Error("a malformed id must not read")
 	}
 }
+
+// A step keeps the time it last changed, so a plan repeated unchanged does not
+// make a silent step look busy.
+func TestPlanStepsKeepTheirLastChange(t *testing.T) {
+	first, second := time.Unix(100, 0), time.Unix(200, 0)
+	plan := func(b string) []agentpanel.Task {
+		return []agentpanel.Task{{Label: "a", Status: agentpanel.Running}, {Label: "b", Status: b}}
+	}
+	got := stampTouched(stampTouched(nil, plan(agentpanel.Pending), first), plan(agentpanel.Running), second)
+	if !got[0].Touched.Equal(first) || !got[1].Touched.Equal(second) {
+		t.Errorf("touched = %v, %v; want %v, %v", got[0].Touched, got[1].Touched, first, second)
+	}
+}

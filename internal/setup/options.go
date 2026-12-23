@@ -89,6 +89,12 @@ type Options struct {
 	// EnsureSessionModels reports the targets that still lack a detected model
 	// list. Nil skips it.
 	EnsureSessionModels func(Options, []Target)
+	// OfferHookTrust asks, after the files are written, about the hooks a
+	// harness skips until trusted. Nil skips it.
+	OfferHookTrust func(Options, []Target)
+	// AskTrust allows that question: stdin is a terminal and --yes was not
+	// given. Yes never answers it.
+	AskTrust bool
 }
 
 // Exec is the process boundary of setup. The zero value runs nothing, so

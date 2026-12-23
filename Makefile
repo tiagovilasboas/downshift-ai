@@ -1,4 +1,4 @@
-.PHONY: build test lint vet check check-full check-fast check-changed test-changed test-staged vet-staged staticcheck-staged test-mods hooks hooks-uninstall install build-all clean report e2e bench bench-baseline bench-proof bench-h2h
+.PHONY: build test lint vet check check-full check-fast check-changed test-changed test-staged vet-staged staticcheck-staged test-mods hooks hooks-uninstall install build-all clean report e2e bench bench-baseline bench-proof bench-h2h panel-web panel-web-check
 
 BINARY=downshift
 # DEVCHECK is the gate binary behind check-full and check-fast. Built, not go run, so a
@@ -18,6 +18,14 @@ LDFLAGS=-ldflags "-s -w -X main.buildVersion=$(VERSION) -X main.buildCommit=$(CO
 ## build: compile the downshift binary
 build:
 	go build $(LDFLAGS) -o $(BINARY) ./cmd/downshift
+
+## panel-web: rebuild the pane bundled for the app tab and `panel --web` from mods/ (needs bun)
+panel-web:
+	bun web/panel/build.ts
+
+## panel-web-check: fail when the committed bundle differs from a fresh build (needs bun)
+panel-web-check:
+	bun web/panel/build.ts --check
 
 ## test: run tests with race detector and coverage
 test:

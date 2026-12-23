@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package agentpanel builds the band and the dashboard pane for a harness that
-// has no mod API of its own (Codex): the same figures, rules and copy as the
+// Package agentpanel builds the band and the dashboard pane outside a mod (a
+// terminal or an app tab): the same figures, rules and copy as the
 // Claude Code mod in mods/downshift-agents, ported rule by rule. An adapter
 // fills a Roster from its own logs; this package decides what is shown.
 //
@@ -35,15 +35,20 @@ type Agent struct {
 	Started    time.Time
 	Ended      time.Time
 	Touched    time.Time // the last write to the agent's log
+	Tools      int       // tool calls its log shows; 0 when the harness has none
 	// PeakContext is the largest context one turn sent (input plus cached
 	// tokens), as the harness logged it; 0 means not measured, never a zero.
 	PeakContext int64
-	live        bool
+	// ToolUseKey joins the spawn to its telemetry (readout.ToolUseKey)
+	// and RequestedModel is what the spawn asked for; "" when not logged.
+	ToolUseKey, RequestedModel string
+	live                       bool
 }
 
 // Task is one step of the conversation's task list (Codex: update_plan).
 type Task struct {
 	Label, Status string
+	Touched       time.Time // last change of its status or label; zero when unknown
 }
 
 // Roster is what an adapter reads for one conversation.
@@ -53,11 +58,14 @@ type Roster struct {
 	RootEffort   string
 	Agents       []Agent
 	Tasks        []Task
+	// RootBusy: the conversation itself is in a turn, with or without agents.
+	RootBusy bool
 }
 
 // Snapshot is the part of `downshift session --panel` the band and pane use.
 // A nil *Snapshot means Downshift could not be read.
 type Snapshot struct {
+	Raw             []byte `json:"-"` // the JSON it was read from
 	Version         string `json:"version"`
 	Latest          string `json:"latest"`
 	UpdateAvailable bool   `json:"update_available"`

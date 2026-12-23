@@ -10,54 +10,40 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
-
-// rosterSource reads one harness's conversations for the band and pane. A
-// harness with a mod API of its own (Claude Code) draws them itself.
-type rosterSource struct {
-	latest      func(now time.Time) string
-	read        func(conversation string, now time.Time) (agentpanel.Roster, bool)
-	sessionEnvs []string
-}
-
-var rosterSources = map[string]rosterSource{
-	"codex": {
-		latest:      codex.LatestConversation,
-		read:        codex.ReadRoster,
-		sessionEnvs: []string{"CODEX_THREAD_ID", "CODEX_SESSION_ID"},
-	},
-	"antigravity": {
-		latest: antigravity.LatestConversation,
-		read:   antigravity.ReadRoster,
-	},
-}
 
 type panelFlags struct {
 	harness, session    string
 	bar, asJSON, stream bool
 	all, details, once  bool
 	tab                 bool // a tab of the harness's app, which owns this process
+	pinned              bool // --session named the conversation
+	state               bool // the reader is a page that runs the pane: add View.State
 	interval            time.Duration
 }
 
 // runPanel is `downshift panel`: the band and the pane of the Claude Code mod
-// for a harness without a mod API, as text, JSON or a JSON stream.
+// outside it, as text, JSON or a JSON stream.
 func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var f panelFlags
 	fs := flag.NewFlagSet("panel", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.StringVar(&f.harness, "harness", "codex", "whose conversation to show")
-	fs.StringVar(&f.session, "session", "", "conversation id (default: CODEX_THREAD_ID, else the latest)")
+	var web bool
+	var port int
+	fs.StringVar(&f.harness, "harness", "", "whose conversation to show (default: the one whose session variable is set, else codex)")
+	fs.StringVar(&f.session, "session", "", "conversation id (default: the harness's session variable, else the latest)")
+	fs.BoolVar(&web, "web", false, "serve the pane to a browser on this machine")
+	fs.IntVar(&port, "port", 0, "port for --web (default: a free one)")
 	fs.BoolVar(&f.bar, "bar", false, "the band only")
 	fs.BoolVar(&f.asJSON, "json", false, "the whole view as JSON, once")
 	fs.BoolVar(&f.stream, "stream", false, "one JSON view per line read on stdin")
@@ -72,15 +58,26 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "downshift panel: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
 		return 2
 	}
-	src, ok := rosterSources[f.harness]
-	if !ok {
-		fmt.Fprintf(stderr, "downshift panel: no panel for %q (Claude Code draws its own: the downshift-agents mod)\n", f.harness)
+	if web && (f.bar || f.asJSON || f.stream || f.once) {
+		fmt.Fprintln(stderr, "downshift panel: --web takes no --bar, --json, --stream or --once")
 		return 2
 	}
-	if f.session == "" {
-		f.session = firstEnv(src.sessionEnvs...)
+	var shown string // says which harness is shown when nothing named one
+	if f.harness == "" {
+		f.harness, shown = detectHarness(stderr)
+	}
+	src, ok := rosterSources[f.harness]
+	if !ok {
+		fmt.Fprintf(stderr, "downshift panel: no panel for %q (use %s)\n", f.harness, strings.Join(slices.Sorted(maps.Keys(rosterSources)), ", "))
+		return 2
+	}
+	f.pinned = f.session != ""
+	if !f.pinned {
+		f.session = conversationFromEnv(f.harness)
 	}
 	switch {
+	case web:
+		return panelServe(f, port, stdout, stderr)
 	case f.stream:
 		return panelStream(f, src, newBinaryWatch(launchPath()), stdin, stdout)
 	case f.asJSON:
@@ -90,7 +87,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	for {
 		change := watch.check()
 		v := buildPanelView(f, src, time.Now(), change)
-		text := strings.Join(agentpanel.PaneLines(v, f.all, f.details), "\n")
+		text := shown + strings.Join(agentpanel.PaneLines(v, f.all, f.details), "\n")
 		if f.bar {
 			text = v.BandText
 			if change != (binaryChange{}) && v.Notice != nil {
@@ -172,7 +169,7 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time, change binary
 		ContextThreshold: contextpeak.Threshold(),
 		Harness:          f.harness, Session: hash, Snap: snap, Reason: reason,
 		Roster: roster, Now: now, Lang: sp.Lang, Columns: terminalColumns(),
-		Notice: notice,
+		Notice: notice, WithState: f.state,
 	})
 }
 
@@ -218,6 +215,7 @@ func panelSnapshot(hash string, sp agentpanel.Speaker) (*agentpanel.Snapshot, st
 	if json.Unmarshal(raw, &snap) != nil {
 		return nil, sp.T("reason.shape")
 	}
+	snap.Raw = raw
 	return &snap, ""
 }
 
@@ -237,15 +235,6 @@ func panelReport(events []telemetry.Event, hash string) map[string]json.RawMessa
 	}
 	reportAt, reportHash, reportRaw = now, hash, full
 	return full
-}
-
-func firstEnv(names ...string) string {
-	for _, n := range names {
-		if v := strings.TrimSpace(os.Getenv(n)); v != "" {
-			return v
-		}
-	}
-	return ""
 }
 
 func terminalColumns() int {
