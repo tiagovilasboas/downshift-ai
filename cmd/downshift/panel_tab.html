@@ -7,11 +7,9 @@
 <style>
 :root{color-scheme:dark;--bg:#1c1c1c;--fg:#efefef;--dim:#c2c2c2;--card:rgba(255,255,255,.05);--accent:#72d071;--warn:#d97757;--fail:#f87171}
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--fg:#0b0b0b;--dim:#666;--card:rgba(0,0,0,.035);--accent:#006c10;--warn:#a8482a;--fail:#b91c1c}
-/* a browser page: T3 Code's own background, with our colours toned down to sit on it */
-:root[data-web]{--bg:#000;--fg:#d6d6d6;--dim:#969696;--accent:#6db877;--warn:#c47a60;--fail:#d07f7f}
-:root[data-web] .art{filter:saturate(.72) brightness(.9)}
-:root[data-web][data-theme=light]{--bg:#fcfcfc;--fg:#262626;--dim:#6b6b6b;--accent:#2f7a3b;--warn:#a05a42;--fail:#b04a4a}
-:root[data-web][data-theme=light] .art{filter:saturate(.8)}
+/* a browser page has T3 Code's own background; every other colour is the pane's */
+:root[data-web]{--bg:#000}
+:root[data-web][data-theme=light]{--bg:#fcfcfc}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/20px system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
