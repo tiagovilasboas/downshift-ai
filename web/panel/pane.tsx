@@ -12,6 +12,8 @@ import type { DownshiftSnapshot, View } from '../../mods/downshift-agents/types'
 import { graphicBody } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/body'
 import { header } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/overview'
 import { parsePanel } from '../../mods/downshift-agents/hooks/features/downshift/panel'
+// @ts-ignore: added by build.ts
+import { setRootBusy } from '../../mods/downshift-agents/hooks/features/metrics/normalize'
 import { setHarness } from '../../mods/downshift-agents/hooks/features/metrics/savings'
 import { sweepStale } from '../../mods/downshift-agents/hooks/features/agents/stale'
 import { sweepTasks } from '../../mods/downshift-agents/hooks/features/tasks/stale'
@@ -41,6 +43,7 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
   const state = view.state
   setLanguage(view.lang === 'pt' ? 'pt' : 'en')
   setHarness(state.harness)
+  setRootBusy(state.rootBusy === true)
   const snapshot: DownshiftSnapshot =
     state.panel === undefined ? { status: 'unavailable', reason: 'shape', at: state.now } : parsePanel(JSON.stringify(state.panel), state.now)
 
@@ -59,6 +62,7 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
   // the server's notice is the mod's notice, or the one about a replaced binary
   const notice = error ? view.offline.note : view.notice
   if (error) nodes[0] = header(ui, { status: 'unknown' }, ground)
+  nodes[0].props.isHeader = true
   const rest = nodes.slice(1).filter(n => n.tag !== 'text')
   const { Box, Button, Text } = ui
   const tint = (text: string) => <Text color={ACCENT}>{text}</Text>
@@ -68,7 +72,7 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
     moving: isMoving(glide, clock),
     nodes: [
       nodes[0],
-      ...(notice ? [<Text key="notice" size="caption" color={snapshot.status === 'unavailable' && !error ? MUTED : WARN} wrap="wrap">{notice}</Text>] : []),
+      ...(notice ? [<Text key="notice" size="caption" color={error ? WARN : snapshot.status === 'unavailable' ? MUTED : 'info'} wrap="wrap">{notice}</Text>] : []),
       ...rest,
       <Box key="controls" flexDirection="row" gap={1} flexWrap="wrap" marginTop={1}>
         <Button key="filter" onPress={act.filter}>{tint(filter)}</Button>

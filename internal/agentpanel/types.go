@@ -35,6 +35,7 @@ type Agent struct {
 	Started    time.Time
 	Ended      time.Time
 	Touched    time.Time // the last write to the agent's log
+	Tools      int       // tool calls its log shows; 0 when the harness has none
 	// PeakContext is the largest context one turn sent (input plus cached
 	// tokens), as the harness logged it; 0 means not measured, never a zero.
 	PeakContext int64
@@ -57,6 +58,8 @@ type Roster struct {
 	RootEffort   string
 	Agents       []Agent
 	Tasks        []Task
+	// RootBusy: the conversation itself is in a turn, with or without agents.
+	RootBusy bool
 }
 
 // Snapshot is the part of `downshift session --panel` the band and pane use.

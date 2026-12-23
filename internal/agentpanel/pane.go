@@ -21,6 +21,8 @@ type PaneState struct {
 	Panel json.RawMessage `json:"panel,omitempty"`
 	// Harness names whose rows the pane's one-harness figures read.
 	Harness string `json:"harness"`
+	// RootBusy lights the orchestrator while the main session works alone.
+	RootBusy bool `json:"rootBusy"`
 }
 
 // PaneAgent is the mod's Agent. Times are in ms.
@@ -70,7 +72,7 @@ var paneKeys = []string{
 // paneState builds the state from swept agents. A changed binary clears the
 // release fields, as Snap does.
 func paneState(in Input, agents []Agent, tasks []Task) *PaneState {
-	s := &PaneState{Now: in.Now.UnixMilli(), Harness: in.Harness, Agents: []PaneAgent{}, Board: PaneBoard{Source: "none", Tasks: []PaneTask{}}}
+	s := &PaneState{RootBusy: in.Roster.RootBusy, Now: in.Now.UnixMilli(), Harness: in.Harness, Agents: []PaneAgent{}, Board: PaneBoard{Source: "none", Tasks: []PaneTask{}}}
 	listed := map[string]bool{}
 	for _, a := range agents {
 		listed[a.ID] = true
@@ -111,7 +113,7 @@ func paneAgent(a Agent, listed map[string]bool, rootModel string, now time.Time)
 	out := PaneAgent{
 		ID: a.ID, ToolUseKey: a.ToolUseKey, Label: Clean(a.Task, 80), Type: Clean(a.Role, 60),
 		RequestedModel: Clean(a.RequestedModel, 60), ParentModel: Clean(rootModel, 60),
-		Status: a.Status, StartedAt: start.UnixMilli(), Runs: 1, PeakContext: a.PeakContext, SeenTurns: []string{},
+		Status: a.Status, StartedAt: start.UnixMilli(), Runs: 1, Tools: a.Tools, PeakContext: a.PeakContext, SeenTurns: []string{},
 	}
 	if out.Type == "" {
 		out.Type = "agent"

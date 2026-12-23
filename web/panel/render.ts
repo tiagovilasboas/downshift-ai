@@ -7,6 +7,7 @@
 // styles and animations stay inside it and nothing in it becomes markup here.
 
 import type { Child, VNode } from './ui'
+import { HUE } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
 
 type Drawn = Node & { key?: string }
 
@@ -41,7 +42,22 @@ function make(n: Child, inline: boolean): Drawn {
   return el
 }
 
-function dress(el: any, n: VNode, inline: boolean): void {
+/** The robots and the logo keep their own colours; every other drawing takes the page's. */
+const ROBOT = 24
+const PILL = 20
+const PAGE = { alive: '#56d3a5', working: '#60adcf', warn: '#e7bf2d', fail: '#e79494' }
+
+/** Repaints a drawing: a status pill in a row says "working", the header's says "alive". */
+function painted(p: Record<string, any>, inHeader: boolean): string {
+  const isPill = p.height === PILL && p.width > PILL * 1.5
+  if (p.height >= ROBOT || (p.height === PILL && !isPill)) return p.source
+  return p.source
+    .replaceAll(HUE.green, isPill && !inHeader ? PAGE.working : PAGE.alive)
+    .replaceAll(HUE.orange, PAGE.warn)
+    .replaceAll(HUE.red, PAGE.fail)
+}
+
+function dress(el: any, n: VNode, inline: boolean, inHeader: boolean): void {
   const p = n.props
   const s = el.style
   if (n.tag === 'box') {
@@ -71,7 +87,7 @@ function dress(el: any, n: VNode, inline: boolean): void {
     el.title = p.wrap === 'truncate-end' ? textOf(n) : ''
   } else if (n.tag === 'svg') {
     el.className = p.width === undefined ? 'art fill' : 'art'
-    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.source)}`
+    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(painted(p, inHeader))}`
     if (el.drawn !== src) el.src = el.drawn = src
     // spacers and dividers are decoration: a screen reader skips them
     el.alt = DECORATION.has(p.alt) ? '' : p.alt ?? ''
@@ -83,7 +99,7 @@ function dress(el: any, n: VNode, inline: boolean): void {
 }
 
 /** Makes `parent`'s children show `nodes`, reusing and moving as little as it can. */
-export function patch(parent: any, nodes: readonly Child[], inline = false): void {
+export function patch(parent: any, nodes: readonly Child[], inline = false, inHeader = false): void {
   const old: Drawn[] = [...parent.childNodes]
   const used = new Set<Drawn>()
   const keys = nodes.map(keyOf)
@@ -101,8 +117,9 @@ export function patch(parent: any, nodes: readonly Child[], inline = false): voi
     if (typeof n === 'string') {
       if (el.textContent !== n) el.textContent = n
     } else {
-      dress(el, n, inline)
-      patch(el, n.kids, inline || n.tag === 'text' || n.tag === 'button')
+      const header = inHeader || n.props.isHeader === true
+      dress(el, n, inline, header)
+      patch(el, n.kids, inline || n.tag === 'text' || n.tag === 'button', header)
     }
   })
   for (const o of old) if (!used.has(o)) parent.removeChild(o)

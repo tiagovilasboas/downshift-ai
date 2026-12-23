@@ -259,6 +259,7 @@ func ReadRoster(conversation string, now time.Time) (agentpanel.Roster, bool) {
 		}
 	}
 	roster.RootModel, roster.RootEffort, roster.Tasks = rs.model, rs.effort, rs.plan
+	roster.RootBusy = rs.status == agentpanel.Running && now.Sub(rs.touched) <= agentpanel.StaleAfter
 	sort.SliceStable(subs, func(i, j int) bool { return subs[i].Timestamp < subs[j].Timestamp })
 	children := map[string][]rolloutMeta{}
 	for _, m := range subs {

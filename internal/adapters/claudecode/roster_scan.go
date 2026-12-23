@@ -37,6 +37,7 @@ type rosterLog struct {
 	peak          int64
 	started, last time.Time // first record; last user or assistant turn
 	end           int
+	tools         int // tool calls made
 }
 
 // rosterCache keeps the panel's 3 s redraw from reading unchanged files again.
@@ -186,6 +187,8 @@ func (l *rosterLog) add(line []byte, sidechain bool) {
 		default:
 			l.end = endOpen
 		}
+		// quotes inside a JSON string are escaped, so this matches blocks only
+		l.tools += bytes.Count(row.Message.Content, []byte(`"type":"tool_use"`))
 		// "<synthetic>" is Claude Code's own record, not a model that ran.
 		if m := row.Message.Model; m != "" && m != "<synthetic>" {
 			l.model = m

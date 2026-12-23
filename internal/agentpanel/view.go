@@ -128,7 +128,7 @@ func Build(in Input) View {
 	in.Roster.Tasks = SweepTasks(tasks, in.Now)
 	c := countOf(agents)
 	shown, hidden := rows(agents)
-	busy := c.Active > 0 || progressOf(in.Roster.Tasks).Running > 0
+	busy := in.Roster.RootBusy || c.Active > 0 || progressOf(in.Roster.Tasks).Running > 0
 	status, pill := "live", sp.T("pill.live")
 	var notice *string
 	if in.Snap == nil {

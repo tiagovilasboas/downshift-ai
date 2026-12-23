@@ -90,7 +90,7 @@ func LatestConversation(now time.Time) string {
 
 // ReadRoster reads one conversation: the orchestrator's model and effort and
 // its subagents in spawn order, a child under its parent.
-func ReadRoster(conversation string, _ time.Time) (agentpanel.Roster, bool) {
+func ReadRoster(conversation string, now time.Time) (agentpanel.Roster, bool) {
 	if !rosterSessionID.MatchString(conversation) {
 		return agentpanel.Roster{}, false
 	}
@@ -108,7 +108,8 @@ func ReadRoster(conversation string, _ time.Time) (agentpanel.Roster, bool) {
 		return agentpanel.Roster{}, false
 	}
 	root := scanParent(parent)
-	roster := agentpanel.Roster{Conversation: conversation, RootModel: root.model, RootEffort: root.effort}
+	roster := agentpanel.Roster{Conversation: conversation, RootModel: root.model, RootEffort: root.effort,
+		RootBusy: root.end == endOpen && !root.last.IsZero() && now.Sub(parentMod) <= agentpanel.StaleAfter}
 
 	sort.Slice(logs, func(i, j int) bool { return logs[i].mtime.After(logs[j].mtime) })
 	seen := map[string]bool{}
@@ -185,7 +186,7 @@ func rosterAgent(path, id, conversation string) (agentpanel.Agent, bool) {
 	a := agentpanel.Agent{
 		ID: id, Parent: meta.ParentAgentID, Role: meta.AgentType, Task: meta.Description,
 		Model: log.model, Effort: log.effort, Depth: max(meta.SpawnDepth, 1),
-		Started: log.started, Touched: st.ModTime(), PeakContext: log.peak,
+		Started: log.started, Touched: st.ModTime(), PeakContext: log.peak, Tools: log.tools,
 		RequestedModel: meta.Model,
 	}
 	if meta.ToolUseID != "" {
