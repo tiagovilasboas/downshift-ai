@@ -8,7 +8,7 @@
 import { h, ui } from './ui'
 import type { Child } from './ui'
 import { CELL } from './render'
-import type { DownshiftSnapshot, View } from '../../mods/downshift-agents/types'
+import type { DownshiftSnapshot, Task, View } from '../../mods/downshift-agents/types'
 import { graphicBody } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/body'
 import { header } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/overview'
 import { parsePanel } from '../../mods/downshift-agents/hooks/features/downshift/panel'
@@ -34,9 +34,10 @@ export type Screen = {
   act: { filter: () => void; expand: () => void; refresh: () => void }
 }
 
-/** The states the pane can draw: it picks a drawing by this name. */
+/** The states the pane can draw: it picks a drawing by this name, so only these names get through. */
 const STATES = ['running', 'completed', 'failed', 'blocked', 'cancelled', 'stale', 'pending'] as const
-const known = (item: any) => ({ ...item, status: STATES.find(s => s === item.status) ?? 'pending' })
+const stateOf = (name: unknown) => STATES.find(s => s === name) ?? 'pending'
+const taskOf = (x: any): Task => ({ id: x.id, subject: x.subject, status: stateOf(x.status), blockedBy: x.blockedBy, touchedAt: x.touchedAt })
 
 let glide: Glide | undefined
 let target: number | undefined
@@ -52,8 +53,8 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
     state.panel === undefined ? { status: 'unavailable', reason: 'shape', at: state.now } : parsePanel(JSON.stringify(state.panel), state.now)
 
   // the mod's own sweeps: the server sends what it read, not who is silent
-  const agents = sweepStale(state.agents.map(known), state.now)
-  const board = sweepTasks({ ...state.board, tasks: state.board.tasks.map(known) }, state.now)
+  const agents = sweepStale(state.agents.map((a: any) => ({ ...a, status: stateOf(a.status) })), state.now)
+  const board = sweepTasks({ source: state.board.source, tasks: state.board.tasks.map(taskOf) }, state.now)
   const progress = progressOf(board)
   const share = shareOf(progress)
   const clock = Date.now()
