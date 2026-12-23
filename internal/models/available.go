@@ -111,6 +111,14 @@ func Resolve(harness string, md Metadata, opt Options) (out Listing, err error) 
 		out.Models = append(out.Models, a)
 	}
 	for _, id := range src.unranked {
+		meta := src.meta[id]
+		hasExplicitTier := meta != nil && strings.TrimSpace(meta.tier) != ""
+		if md != nil && !src.skipRecheck[id] && !hasExplicitTier && !md.IsExplicitOnly(harness, id) {
+			if a := describe(harness, id, src.source, meta, md); !a.Untiered {
+				out.Models = append(out.Models, a)
+				continue
+			}
+		}
 		out.Models = append(out.Models, Available{ID: id, Tier: TierUnknown, Source: src.source, Untiered: true})
 	}
 	return out, nil

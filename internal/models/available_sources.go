@@ -4,6 +4,7 @@
 package models
 
 import (
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/discovery"
@@ -18,12 +19,13 @@ type evidenceRow struct {
 
 // sourceRead is what the first source with models returned.
 type sourceRead struct {
-	source    string
-	ids       []string
-	meta      map[string]*evidenceRow
-	unranked  []string
-	inherited map[string]discovery.Inheritance
-	writtenAt time.Time
+	source      string
+	ids         []string
+	meta        map[string]*evidenceRow
+	unranked    []string
+	skipRecheck map[string]bool
+	inherited   map[string]discovery.Inheritance
+	writtenAt   time.Time
 }
 
 // readSource tries the payload, the discovery cache, session-models.json and,
@@ -38,7 +40,7 @@ func readSource(harness string, opt Options) (sourceRead, bool) {
 	}
 	if l := session.LoadDiscoveredSession(harness, opt.Now); l.Known {
 		if s, ok := fromList(SourceDiscovery, l); ok {
-			s.writtenAt, s.unranked, s.inherited = discoveryEntry(harness, s.ids)
+			s.writtenAt, s.unranked, s.inherited, s.skipRecheck = discoveryEntry(harness, s.ids)
 			return s, true
 		}
 	}
@@ -63,20 +65,28 @@ func fromList(source string, l session.SessionList) (sourceRead, bool) {
 }
 
 // discoveryEntry reads when the cache entry was written, which reported ids
-// the catalog could not rank, and which took their tier from a model they
-// succeed. Ids already listed are not repeated as unranked.
-func discoveryEntry(harness string, listed []string) (time.Time, []string, map[string]discovery.Inheritance) {
+// the catalog could not rank, which took their tier from a model they succeed,
+// and which unranked ids must not be re-checked against the native catalog
+// (gateway models or models with an explicit provider tier). Ids already
+// listed are not repeated as unranked.
+func discoveryEntry(harness string, listed []string) (time.Time, []string, map[string]discovery.Inheritance, map[string]bool) {
 	path, err := discovery.Path()
 	if err != nil {
-		return time.Time{}, nil, nil
+		return time.Time{}, nil, nil, nil
 	}
 	e, ok := discovery.ReadEntry(path, harness, time.Now())
 	if !ok {
-		return time.Time{}, nil, nil
+		return time.Time{}, nil, nil, nil
 	}
 	inherited := map[string]discovery.Inheritance{}
 	for _, n := range e.Inherited {
 		inherited[n.ID] = n
+	}
+	skipRecheck := map[string]bool{}
+	for _, m := range e.Models {
+		if m.Gateway || strings.TrimSpace(m.Tier) != "" {
+			skipRecheck[m.ID] = true
+		}
 	}
 	have := map[string]bool{}
 	for _, id := range listed {
@@ -89,5 +99,5 @@ func discoveryEntry(harness string, listed []string) (time.Time, []string, map[s
 			extra = append(extra, id)
 		}
 	}
-	return e.FetchedAt, extra, inherited
+	return e.FetchedAt, extra, inherited, skipRecheck
 }
