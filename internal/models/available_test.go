@@ -34,7 +34,7 @@ func (f fakeMeta) IsExplicitOnly(_, id string) bool     { return f.explicit[id] 
 
 func newFake() fakeMeta {
 	return fakeMeta{
-		rows:       map[string]core.Tier{"fast-1": core.TierSmall, "strong-1": core.TierFrontier, "cand-mid": core.TierMid, "cand-fast": core.TierSmall, "cand-only": core.TierFrontier},
+		rows:       map[string]core.Tier{"fast-1": core.TierSmall, "strong-1": core.TierFrontier, "gw-strong": core.TierFrontier, "cand-mid": core.TierMid, "cand-fast": core.TierSmall, "cand-only": core.TierFrontier},
 		efforts:    map[string][]string{"fast-1": {"low", "high"}},
 		explicit:   map[string]bool{"cand-only": true},
 		candidates: []string{"cand-fast", "cand-mid", "cand-only", "cand-fast", "cand-ghost"},
@@ -192,5 +192,38 @@ func TestResolveEmptyPayloadIsAuthoritative(t *testing.T) {
 func TestResolveUnknownHarness(t *testing.T) {
 	if _, err := Resolve("nope", newFake(), Options{}); err != ErrUnknownHarness {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestResolveRechecksCachedUnrankedAgainstCatalog(t *testing.T) {
+	dir := stateDir(t)
+	body, _ := json.Marshal(map[string]any{"version": 1, "harnesses": map[string]any{
+		"cursor": map[string]any{
+			"source":     "test",
+			"fetched_at": time.Now(),
+			"ordered":    []string{"fast-1"},
+			"unranked":   []string{"strong-1", "cand-only", "still-unknown", "gw-strong", "cand-mid"},
+			"models": []map[string]any{
+				{"id": "gw-strong", "gateway": true},
+			},
+			"model_metadata": []map[string]any{
+				{"id": "strong-1", "efforts": []string{"medium", "high"}},
+				{"id": "cand-mid", "tier": "super-ultra"},
+			},
+		},
+	}})
+	write(t, dir, "discovered.json", string(body))
+	l, err := Resolve("cursor", newFake(), Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := byID(l)
+	if a := got["strong-1"]; a.Tier != "frontier" || a.Untiered || a.Source != SourceDiscovery || !reflect.DeepEqual(a.Efforts, []string{"medium", "high"}) {
+		t.Errorf("strong-1 must be promoted from catalog with provider efforts: %+v", a)
+	}
+	for _, id := range []string{"cand-only", "still-unknown", "gw-strong", "cand-mid"} {
+		if a := got[id]; a.Tier != TierUnknown || !a.Untiered || a.Source != SourceDiscovery {
+			t.Errorf("%s must stay untiered: %+v", id, a)
+		}
 	}
 }
