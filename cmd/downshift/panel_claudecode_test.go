@@ -53,7 +53,7 @@ func TestRunPanelClaudeCode(t *testing.T) {
 		return v
 	}
 	for name, args := range map[string][]string{"latest": {"--json"}, "named": {"--json", "--session=cc-1"}} {
-		if v := view(args...); v.Agents.Counts.Total != 2 {
+		if v := view(args...); v.Agents.Counts.Total != 1 { // the garbage file is no agent
 			t.Errorf("%s: counts = %+v", name, v.Agents.Counts)
 		}
 	}
