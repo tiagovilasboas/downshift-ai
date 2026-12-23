@@ -7,7 +7,6 @@
 // styles and animations stay inside it and nothing in it becomes markup here.
 
 import type { Child, VNode } from './ui'
-import { HUE } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
 
 type Drawn = Node & { key?: string }
 
@@ -21,10 +20,6 @@ const PAD: Record<string, number> = { xs: 6, sm: 8, md: 12, lg: 16 }
 
 /** The alt texts of the drawings that only make room or draw a line. */
 const DECORATION = new Set(['title gap', 'bar gap', 'divider'])
-
-/** The height of a status pill, and the hues of the ones that must stay loud. */
-const PILL = 20
-const ALIVE_OR_WRONG = new RegExp([HUE.green, HUE.orange, HUE.red].join('|'), 'i')
 
 const space = (v: unknown, cell: number, tokens = GAP): string => (typeof v === 'string' ? `${tokens[v] ?? 0}px` : typeof v === 'number' ? `${v * cell}px` : '')
 
@@ -75,9 +70,7 @@ function dress(el: any, n: VNode, inline: boolean): void {
     // a cut text keeps its whole value in the tooltip
     el.title = p.wrap === 'truncate-end' ? textOf(n) : ''
   } else if (n.tag === 'svg') {
-    // a pill that is neither live nor a warning steps back behind the task name
-    const quiet = p.height === PILL && p.width > PILL * 1.5 && !ALIVE_OR_WRONG.test(p.source)
-    el.className = `art${p.width === undefined ? ' fill' : ''}${quiet ? ' quiet' : ''}`
+    el.className = p.width === undefined ? 'art fill' : 'art'
     const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.source)}`
     if (el.drawn !== src) el.src = el.drawn = src
     // spacers and dividers are decoration: a screen reader skips them

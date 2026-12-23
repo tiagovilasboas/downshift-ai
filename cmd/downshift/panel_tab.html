@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Downshift</title>
 <style>
-:root{color-scheme:dark;--bg:#1c1c1c;--fg:#ededed;--dim:#a8a8a8;--soft:#c9c9c9;--card:rgba(255,255,255,.045);--edge:rgba(255,255,255,.1);--accent:#72d071;--warn:#d97757;--fail:#f87171}
-:root[data-theme=light]{color-scheme:light;--bg:#fff;--fg:#171717;--dim:#666;--soft:#404040;--card:rgba(0,0,0,.025);--edge:rgba(0,0,0,.1);--accent:#006c10;--warn:#a8482a;--fail:#b91c1c}
+:root{color-scheme:dark;--bg:#1c1c1c;--fg:#ededed;--dim:#a8a8a8;--card:rgba(255,255,255,.045);--edge:rgba(255,255,255,.1);--accent:#72d071;--warn:#d97757;--fail:#f87171}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--fg:#171717;--dim:#666;--card:rgba(0,0,0,.025);--edge:rgba(0,0,0,.1);--accent:#006c10;--warn:#a8482a;--fail:#b91c1c}
 /* a browser page has T3 Code's own background */
 :root[data-web]{--bg:#000}
 :root[data-web][data-theme=light]{--bg:#fcfcfc}
@@ -29,11 +29,9 @@ main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:colu
 .w-semibold{font-weight:500}
 .w-regular{font-weight:400}
 .c-success{color:var(--accent)}.c-claude{color:var(--warn)}.c-error{color:var(--fail)}.c-subtle{color:var(--dim)}.c-text{color:var(--fg)}
-/* colour means something: green is alive, orange needs a look, the rest is neutral */
+/* around the agents, titles, figures, icons and buttons are neutral; the agent rows keep the pane's colours */
 .w-semibold.c-success,.w-semibold.c-claude,button .c-success{color:var(--fg)}
-.s-caption .c-success{color:var(--soft)}
 .art:has(+.w-semibold):not([height="20"]){filter:grayscale(1);opacity:.8}
-.art.quiet{opacity:.65}
 /* a tile: its label on one line, its note whole */
 .row>.s-caption.w-semibold{font-size:11px;white-space:nowrap}
 .framed>.s-caption.cut{white-space:normal}
