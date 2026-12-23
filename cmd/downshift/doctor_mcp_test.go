@@ -71,11 +71,31 @@ func envFor(home, exe string, probe func(context.Context, string) (mcpProbeResul
 	}
 }
 
-func TestCheckClaudeCodeMcpSkipsOtherHarnesses(t *testing.T) {
-	for _, h := range []string{"kirocrew", "cursor", "codex", ""} {
+func TestCheckClaudeCodeMcpChecksOnlyOwnTarget(t *testing.T) {
+	home := t.TempDir()
+	testenv.SetHome(t, home)
+	writeFile(t, filepath.Join(home, ".codex", "config.toml"),
+		"[mcp_servers.downshift]\ncommand = \"downshift\"\n")
+	writeFile(t, filepath.Join(home, ".kiro", "settings", "mcp.json"),
+		`{"mcpServers":{"downshift":{"command":"downshift"}}}`)
+
+	cases := []struct {
+		harness string
+		wantIDs []string
+	}{
+		{"codex", []string{"codex mcp registered"}},
+		{"kirocrew", []string{"kirocrew mcp registered"}},
+		{"cursor", nil},
+		{"", nil},
+	}
+	for _, tc := range cases {
+		var ids []string
 		checkClaudeCodeMcp(func(id, _, _, _ string) {
-			t.Errorf("harness %q reported MCP row %s", h, id)
-		}, h)
+			ids = append(ids, id)
+		}, tc.harness)
+		if strings.Join(ids, ",") != strings.Join(tc.wantIDs, ",") {
+			t.Errorf("harness %q reported MCP rows %v, want %v", tc.harness, ids, tc.wantIDs)
+		}
 	}
 }
 
@@ -287,9 +307,8 @@ func stubDoctorMcpCheck(t *testing.T) {
 	t.Cleanup(func() { doctorMcpCheck = prev })
 }
 
-// TestDoctorMcpSeamRunsForClaudeCodeOnly proves the harness check calls the
-// MCP seam exactly for claude-code: a full doctor report invokes it once with
-// "claude-code" and never with another harness.
+// TestDoctorMcpSeamRunsForClaudeCode proves a report with only claude-code
+// wired invokes the MCP seam once with "claude-code" and no other harness.
 func TestDoctorMcpSeamRunsForClaudeCode(t *testing.T) {
 	f := newDoctorFixture(t) // stubs the seam; we override it again below
 	writeFile(t, filepath.Join(f.home, ".claude", "settings.json"), claudeSettings(f.bin))

@@ -189,15 +189,6 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 	checkGateways(rep, env)
 	checkWorkers(rep, env)
 	checkCircuits(rep, events.recent)
-	if env.Harness != "" && env.Harness != "claude-code" {
-		for _, target := range setup.Targets {
-			if target.Name == env.Harness {
-				checkMcpTargets(func(id, status, detail, fix string) {
-					rep.add(doctorCheck{ID: id, Harness: env.Harness, Status: status, Detail: detail, Fix: fix})
-				}, env.Home, []setup.Target{target})
-			}
-		}
-	}
 	for _, note := range modelOverrideNotes(core.AllHarnessCaps(), env.Getenv) {
 		name := strings.TrimPrefix(note, "model_override_env: ")
 		if i := strings.Index(name, "="); i > 0 {
@@ -240,6 +231,21 @@ func buildDoctorReport(env doctorEnv) *doctorReport {
 		}
 		rep.wired++
 		checkHarness(rep, env, nc, wiring, pathBin, events)
+	}
+	if env.Harness != "" && env.Harness != "claude-code" {
+		wantID := env.Harness + " mcp registered"
+		found := false
+		for _, c := range rep.Checks {
+			if c.Harness == env.Harness && c.ID == wantID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			checkMcpTargetFor(func(id, status, detail, fix string) {
+				rep.add(doctorCheck{ID: id, Harness: env.Harness, Status: status, Detail: detail, Fix: fix})
+			}, env.Home, env.Harness)
+		}
 	}
 	checkSecurityAuditSkill(rep, env)
 	checkFixedContext(rep, env)
