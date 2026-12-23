@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Downshift</title>
 <style>
-:root{--bg:#1c1c1c;--fg:#f4f4f4;--dim:#9b9b9b;--card:rgba(255,255,255,.05);--accent:#22c55e;--warn:#d97757;--fail:#f87171}
-:root[data-theme=light]{--bg:#fff;--fg:#1a1a1a;--dim:#666;--card:rgba(0,0,0,.035);--accent:#15803d;--warn:#a8482a;--fail:#b91c1c}
-:root[data-web]{--bg:#000}
+:root{--bg:#1c1c1c;--fg:#f4f4f4;--dim:#9b9b9b;--card:rgba(255,255,255,.05);--panel:rgba(255,255,255,.03);--accent:#22c55e;--warn:#d97757;--fail:#f87171}
+:root[data-theme=light]{--bg:#fff;--fg:#1a1a1a;--dim:#666;--card:rgba(0,0,0,.035);--panel:transparent;--accent:#15803d;--warn:#a8482a;--fail:#b91c1c}
+:root[data-web]{--bg:#141414}
 :root[data-web][data-theme=light]{--bg:#fcfcfc}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -16,7 +16,7 @@ main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:colu
 .row{flex-direction:row}
 .col{flex-direction:column}
 .wrap{flex-wrap:wrap}
-.framed{border:1px solid #8080804D;border-radius:8px}
+.framed{background:var(--panel);border:1px solid #8080804D;border-radius:8px}
 .text{display:block;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:pre;min-width:0;max-width:100%}
 .tabular{font-variant-numeric:tabular-nums}
