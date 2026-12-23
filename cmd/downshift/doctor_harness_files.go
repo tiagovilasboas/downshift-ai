@@ -58,6 +58,7 @@ func bridgeEvidence(rep *doctorReport, env doctorEnv, nc core.NamedCaps, pathBin
 		rep.add(doctorCheck{ID: id, Harness: nc.Harness, Status: status, Detail: detail, Fix: fix})
 	}
 	checkEvidence(add, env, nc, "", nil, pathBin, events, "")
+	doctorMcpCheck(add, nc.Harness)
 }
 
 type doctorRow struct{ id, status, detail, fix string }

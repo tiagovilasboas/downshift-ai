@@ -143,9 +143,9 @@ func checkHarnessLimitations(add func(id, status, detail, fix string), harness s
 	// An MCP entry setup wrote into an app-owned config (Claude Desktop) that
 	// the app has since dropped (doctor_owner_app_mcp.go).
 	checkOwnerAppMcp(add, harness)
-	// The Downshift MCP server is registered for Claude Code only, so its
-	// check belongs to the claude-code section too (doctor_mcp.go). Called
-	// through the doctorMcpCheck seam so tests can inject a controlled check.
+	// MCP registration check for this harness (doctor_mcp.go); claude-code
+	// also checks its CLI server probe and claude-desktop. Called through the
+	// doctorMcpCheck seam so tests can inject a controlled check.
 	doctorMcpCheck(add, harness)
 
 	lims := limits.ForHarness(harness)

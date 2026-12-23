@@ -15,8 +15,9 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
 
-// The MCP server check for `doctor`, in the claude-code section. It answers one
-// question: does the Downshift MCP server work in Claude Code? It reports three
+// The MCP server check for `doctor`. Claude Code checks its CLI registration
+// and probe plus claude-desktop (which has no section of its own); each other
+// harness checks only its own file-registered MCP target. It reports these
 // facts, each a row with its own fix:
 //
 //   - registered: ~/.claude.json holds mcpServers.downshift (read only; the
@@ -60,16 +61,26 @@ func defaultMcpDoctorEnv() mcpDoctorEnv {
 // ~/.claude.json) with a controlled fake; production uses checkClaudeCodeMcp.
 var doctorMcpCheck = checkClaudeCodeMcp
 
-// checkClaudeCodeMcp runs the MCP check during the claude-code harness check.
-// It runs once, in the claude-code section, and also lists the other targets.
+// checkClaudeCodeMcp runs the MCP check for each harness section. claude-code
+// runs its CLI registration + probe checks plus claude-desktop (which has no
+// section of its own); every other harness checks only its own MCP target.
 func checkClaudeCodeMcp(add func(id, status, detail, fix string), harness string) {
-	if harness != "claude-code" {
+	env := defaultMcpDoctorEnv()
+	if harness == "claude-code" {
+		checkClaudeCodeMcpWith(add, env)
+		checkMcpTargetFor(add, env.Home, "claude-desktop")
 		return
 	}
-	env := defaultMcpDoctorEnv()
-	checkClaudeCodeMcpWith(add, env)
-	// The file-based targets setup registers an MCP entry for (doctor_mcp_targets.go).
-	checkMcpTargets(add, env.Home, setup.Targets)
+	checkMcpTargetFor(add, env.Home, harness)
+}
+
+func checkMcpTargetFor(add func(id, status, detail, fix string), home, name string) {
+	for _, target := range setup.Targets {
+		if target.Name == name {
+			checkMcpTargets(add, home, []setup.Target{target})
+			return
+		}
+	}
 }
 
 // mcpSetupFix is the one fix that repairs a missing or mismatched registration.
