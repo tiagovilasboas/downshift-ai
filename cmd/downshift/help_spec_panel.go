@@ -20,7 +20,8 @@ Flags:
   --web            Serve the pane to a browser: prints one URL with a token,
                    listens on 127.0.0.1 only, runs until Ctrl-C and stops by
                    itself after 30 minutes without a request. It opens no browser
-  --port=N         Port for --web (default: a free one)
+  --port=N         Port for --web (default: a free one). With it the URL
+                   stays the same across restarts, so an open page reconnects
   --bar            The band only
   --json           The whole view as JSON, once
   --stream         One JSON view per line read on stdin

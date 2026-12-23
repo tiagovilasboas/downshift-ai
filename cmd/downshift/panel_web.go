@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
@@ -30,7 +29,7 @@ import (
 
 // `downshift panel --web` serves the page of the app tab to a browser on this
 // machine. Task names are private: it listens on 127.0.0.1 only, the data
-// needs the token of this run, and no other origin can read it.
+// needs a token, and no other origin can read it.
 
 // panelWebIdle stops the server when no page has asked for data this long.
 const panelWebIdle = 30 * time.Minute
@@ -45,16 +44,12 @@ type panelWeb struct {
 	lastServed atomic.Int64
 }
 
-func newPanelWeb(f panelFlags, port int, watch *binaryWatch) (*panelWeb, error) {
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return nil, err
-	}
+func newPanelWeb(f panelFlags, port int, token string, watch *binaryWatch) *panelWeb {
 	// A browser hashes the page with LF line ends, whatever the checkout had.
 	page := strings.ReplaceAll(panelTabHTML, "\r\n", "\n")
 	p := strconv.Itoa(port)
 	w := &panelWeb{
-		flags: f, token: base64.RawURLEncoding.EncodeToString(raw), page: page, watch: watch,
+		flags: f, token: token, page: page, watch: watch,
 		hosts: []string{"127.0.0.1:" + p, "localhost:" + p},
 		// No frame-ancestors: an app's built-in browser may frame the page, and
 		// a framed page shows nothing without the token and has no action.
@@ -62,7 +57,7 @@ func newPanelWeb(f panelFlags, port int, watch *binaryWatch) (*panelWeb, error) 
 			"; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'",
 	}
 	w.lastServed.Store(time.Now().UnixNano())
-	return w, nil
+	return w
 }
 
 // inlineHash is the CSP source of the page's one inline <tag> block.
@@ -190,11 +185,12 @@ func panelServe(f panelFlags, port int, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer l.Close()
-	p, err := newPanelWeb(f, l.Addr().(*net.TCPAddr).Port, newBinaryWatch(launchPath()))
+	token, err := webToken(port != 0)
 	if err != nil {
 		fmt.Fprintf(stderr, "downshift panel: %v\n", err)
 		return 1
 	}
+	p := newPanelWeb(f, l.Addr().(*net.TCPAddr).Port, token, newBinaryWatch(launchPath()))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	fmt.Fprintln(stdout, p.url())

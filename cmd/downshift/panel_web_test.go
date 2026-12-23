@@ -99,10 +99,7 @@ func testPanelWeb(t *testing.T) *panelWeb {
 			t.Fatal(err)
 		}
 	}
-	p, err := newPanelWeb(panelFlags{harness: "claude-code"}, 4321, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newPanelWeb(panelFlags{harness: "claude-code"}, 4321, "test-token", nil)
 	return p
 }
 
@@ -168,10 +165,7 @@ func TestPanelWebServesAndStopsWhenIdle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := newPanelWeb(panelFlags{harness: "codex"}, l.Addr().(*net.TCPAddr).Port, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := newPanelWeb(panelFlags{harness: "codex"}, l.Addr().(*net.TCPAddr).Port, "test-token", nil)
 	done := make(chan error, 1)
 	go func() { done <- p.serve(context.Background(), l, 300*time.Millisecond) }()
 	res, err := http.Get("http://" + p.hosts[0] + "/")

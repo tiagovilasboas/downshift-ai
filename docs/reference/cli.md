@@ -422,7 +422,9 @@ http://127.0.0.1:<port>/?harness=<name>[&session=<id>]#token=<token>
 
 `harness` and `session` can be edited to show another conversation; an unknown
 one shows an error and nothing else. The server listens on 127.0.0.1 only, on a
-free port unless `--port` is given. The data needs the token of the run, which
+free port unless `--port` is given. The data needs a token, new on every
+run; with `--port` it is kept in the private state folder, so an open page
+reconnects when the server starts again. The token
 stays after the `#` and so is never sent in the request line or a referrer; the
 server checks the `Host` header, answers `GET` only, sends no CORS header and
 sets a strict content security policy. Whoever has the URL can read the task
