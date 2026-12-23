@@ -25,6 +25,9 @@ type MCPCaps struct {
 	// harness's own app; empty means the app has no such tab, or it is
 	// unverified. The panel is offered only to the harnesses that declare it.
 	MCPTab string
+	// MCPThreadMeta is the request metadata key under which the app names the
+	// conversation a tab belongs to; empty when it names none.
+	MCPThreadMeta string
 }
 
 var (
@@ -37,6 +40,7 @@ var (
 	// opened in the desktop app 26.1215 on macOS, 2026-12-22.
 	codexMCP = MCPCaps{
 		MCPClientNames: []string{"codex-mcp-client"},
+		MCPThreadMeta:  "threadId",
 		MCPTab: "the desktop app can show the Downshift panel as a tab. Quit the app and open it again; " +
 			"then, in a conversation's side panel, choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.",
 	}

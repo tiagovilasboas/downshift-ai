@@ -17,39 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
-	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
-
-// rosterSource reads one harness's conversations for the band and pane. Claude
-// Code also draws its own (the downshift-agents mod); its reader serves the
-// terminals where the mod does not.
-type rosterSource struct {
-	latest      func(now time.Time) string
-	read        func(conversation string, now time.Time) (agentpanel.Roster, bool)
-	sessionEnvs []string
-}
-
-var rosterSources = map[string]rosterSource{
-	"claude-code": {
-		latest:      claudecode.LatestConversation,
-		read:        claudecode.ReadRoster,
-		sessionEnvs: []string{"CLAUDE_CODE_SESSION_ID"},
-	},
-	"codex": {
-		latest:      codex.LatestConversation,
-		read:        codex.ReadRoster,
-		sessionEnvs: []string{"CODEX_THREAD_ID", "CODEX_SESSION_ID"},
-	},
-	"antigravity": {
-		latest: antigravity.LatestConversation,
-		read:   antigravity.ReadRoster,
-	},
-}
 
 type panelFlags struct {
 	harness, session    string
@@ -87,7 +58,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if f.session == "" {
-		f.session = firstEnv(src.sessionEnvs...)
+		f.session = conversationFromEnv(f.harness)
 	}
 	switch {
 	case f.stream:
@@ -246,15 +217,6 @@ func panelReport(events []telemetry.Event, hash string) map[string]json.RawMessa
 	}
 	reportAt, reportHash, reportRaw = now, hash, full
 	return full
-}
-
-func firstEnv(names ...string) string {
-	for _, n := range names {
-		if v := strings.TrimSpace(os.Getenv(n)); v != "" {
-			return v
-		}
-	}
-	return ""
 }
 
 func terminalColumns() int {

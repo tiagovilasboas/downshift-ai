@@ -33,7 +33,8 @@ func panelApp(watch *binaryWatch) *transport.App {
 			mu.Lock()
 			defer mu.Unlock()
 			h := tabHarness(client)
-			thread, _ := meta["threadId"].(string) // "": the tab says it has none
+			caps, _ := core.CapsFor(h)
+			thread, _ := meta[caps.MCPThreadMeta].(string) // "": the tab says it has none
 			return map[string]any{"view": buildPanelView(panelFlags{harness: h, session: thread, tab: true}, rosterSources[h], time.Now(), watch.check())}
 		},
 	}
