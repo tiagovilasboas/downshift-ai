@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `WebFetch` and `mcp__*` results are no longer cut for a subagent that has no tool to run `downshift retrieve`, such as Claude Code's built-in `web-fetch` agent or a definition whose `tools` list names no shell: the cut text was lost to it. The exec log records these results as `no_retrieve`.
+
 ## [0.42.5] - 2026-12-23
 
 ### Added

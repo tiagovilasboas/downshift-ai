@@ -41,6 +41,9 @@ func verboseFamily(kind string) (execwrap.Family, bool) {
 const MCPBalanceThreshold = 64 << 10
 
 func dedupVerbose(in hookport.ToolOutput, o Options) (string, string, bool) {
+	if in.NoRetrieve {
+		return "", "", false // the pointer names a retrieve id
+	}
 	switch in.VerboseKind {
 	case VerboseKindMCP:
 		return dedupMCPDoc(in, o)
@@ -53,7 +56,8 @@ func dedupVerbose(in hookport.ToolOutput, o Options) (string, string, bool) {
 
 // compactVerboseText applies semantic JSON pruning (for mcp__* JSON payloads
 // >= JSONPruneMinBytes) followed by safe balanced compaction (BalanceLog)
-// when outputs still exceed balanceThreshold(o) and CCR storage succeeds.
+// when outputs still exceed balanceThreshold(o) and CCR storage succeeds. An
+// agent that cannot read the original back (in.NoRetrieve) gets it whole.
 func compactVerboseText(in hookport.ToolOutput, o Options) Result {
 	family, ok := verboseFamily(in.VerboseKind)
 	if !ok || !in.HasContent || in.Content == "" {
@@ -105,6 +109,10 @@ func compactVerboseText(in hookport.ToolOutput, o Options) Result {
 	}
 	worstMarker := execwrap.MarkerWithID(raw, len(cut), readRetrieveArg(o.Session, "000000000000"))
 	if len(cut)+len(worstMarker) >= raw {
+		return settle(res, in)
+	}
+	if in.NoRetrieve {
+		res.Passthrough = execwrap.PassthroughNoRetrieve
 		return settle(res, in)
 	}
 	id, ok := o.Keep([]byte(in.Content))
