@@ -72,7 +72,7 @@ func TestBandBrandAndUpdate(t *testing.T) {
 }
 
 func TestBandTasksAgentsWorkingBlocked(t *testing.T) {
-	tasks := []Task{{"Write the long task name that is cut", Running}, {"b", Completed}, {"c", Blocked}}
+	tasks := []Task{{Label: "Write the long task name that is cut", Status: Running}, {Label: "b", Status: Completed}, {Label: "c", Status: Blocked}}
 	segs := Band(en, snap(t, ""), tasks, Sweep([]Agent{agent(Running, 0), agent(Failed, 0)}, now))
 	for key, want := range map[string]string{
 		"tasks":   "Tasks 1/3 ━━╸━━━━━ 33%",
@@ -90,7 +90,7 @@ func TestBandTasksAgentsWorkingBlocked(t *testing.T) {
 }
 
 func TestFittedDropsLeastNeededFirst(t *testing.T) {
-	segs := Band(en, snap(t, ""), []Task{{"now", Running}}, nil)
+	segs := Band(en, snap(t, ""), []Task{{Label: "now", Status: Running}}, nil)
 	keys := func(cols int) []string {
 		var out []string
 		for _, s := range Fitted(segs, cols) {

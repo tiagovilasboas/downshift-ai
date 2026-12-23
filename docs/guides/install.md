@@ -414,7 +414,27 @@ After saving the configuration, start Codex and run:
 
 Review and trust the `downshift codex` hook, then start a **new session**
 before asking Codex to spawn a subagent. Until the hook is trusted, Codex skips
-it and the subagent keeps the session model unchanged.
+it and the subagent keeps the session model unchanged. `downshift doctor` reports
+this as the `hook trust` row ([harness matrix](../reference/harness-matrix.md#hook-trust)).
+
+`downshift setup` offers to do this for you. After writing its files (or when
+nothing changed), it shows the event, matcher and full command of each wired
+Downshift hook that Codex does not trust and asks:
+
+```text
+Trust these 3 hooks in ~/.codex/config.toml? codex will run them without asking until they change. Type trust to accept:
+```
+
+The default is no. `--yes`, a `--dry-run` and a stdin that is not a terminal
+never answer it, so `downshift update --yes` never writes trust either; the
+wizard asks it separately. On yes, setup backs up `config.toml`, has
+`codex app-server` record the hash of exactly the hooks shown, and reports
+success only when Codex lists them as trusted. Disabled hooks and other tools'
+hooks are left alone. When `codex` is missing, too old or does not answer,
+setup says trust was not verified and you use `/hooks`.
+
+`setup --undo` does not remove these `[hooks.state]` entries. Each one holds the
+hash of one exact command, so it does nothing once the hook is gone.
 
 On Codex, downshift routes **two axes at once**: the model tier and the
 reasoning effort (`low` for trivial work, up to `high` for frontier work).
@@ -483,7 +503,7 @@ Idempotent, shown by `--dry-run`, restored by `--undo`, like the steering. A hoo
 
 ## MCP server (`setup`, on by default; `--no-mcp` skips it)
 
-`downshift setup` also registers `downshift mcp serve` as the MCP server `downshift` in Claude Code and Codex. The dry run shows it like any other change; `--no-mcp` leaves both configurations alone. **Claude Code**: setup runs `claude mcp add -s user downshift -e DOWNSHIFT_MANAGED=setup -- <this binary> mcp serve` and reads `~/.claude.json` first to see whether the entry exists (it never starts a server). The `DOWNSHIFT_MANAGED=setup` env marks the entry as setup's: "up to date" and `--undo` require the marker, the command and the arguments, and an entry named `downshift` without them is reported as a warning and left as it is; setup still succeeds. **Codex**: a block between `# downshift:mcp:begin` and `# downshift:mcp:end` in `~/.codex/config.toml`, edited as text so your comments and other servers stay; any other definition of `downshift` outside the markers (table, dotted key or inline table) is a warning, the file is left as it is, and setup still succeeds. The printed diff shows only the lines inside the markers. The binary must pass the same check as the hooks (`--allow-unsafe-binary` overrides). `--dry-run` prints the command and the diff and writes nothing; `--undo` removes only the downshift entry and block. In the Codex desktop app the same server also gives the Downshift panel as a tab: open the app again, then in a conversation's side panel choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.
+`downshift setup` also registers `downshift mcp serve` as the MCP server `downshift` in Claude Code and Codex. The dry run shows it like any other change; `--no-mcp` leaves both configurations alone. **Claude Code**: setup runs `claude mcp add -s user downshift -e DOWNSHIFT_MANAGED=setup -- <this binary> mcp serve` and reads `~/.claude.json` first to see whether the entry exists (it never starts a server). The `DOWNSHIFT_MANAGED=setup` env marks the entry as setup's: "up to date" and `--undo` require the marker, the command and the arguments, and an entry named `downshift` without them is reported as a warning and left as it is; setup still succeeds. **Codex**: a block between `# downshift:mcp:begin` and `# downshift:mcp:end` in `~/.codex/config.toml`, edited as text so your comments and other servers stay; any other definition of `downshift` outside the markers (table, dotted key or inline table) is a warning, the file is left as it is, and setup still succeeds. Codex can add its own tables (such as hook trust) inside those markers; setup and `--undo` keep every table and comment there that is not Downshift's and move it outside, and leave the file alone when that content cannot be parsed. The printed diff shows only Downshift's lines inside the markers. The binary must pass the same check as the hooks (`--allow-unsafe-binary` overrides). `--dry-run` prints the command and the diff and writes nothing; `--undo` removes only the downshift entry and block. In the Codex desktop app the same server also gives the Downshift panel as a tab: open the app again, then in a conversation's side panel choose + and …, and pick Downshift. Once opened it joins the shortcuts there, and stays while you open it every week.
 
 **Cursor, Antigravity and KiroCrew** get the same entry through their `mcpServers` JSON map (`~/.cursor/mcp.json`, `~/.gemini/config/mcp_config.json`, `~/.kiro/settings/mcp.json`): only the `downshift` member is written, every other server and key keeps its text and order, and `--undo` removes just that member. **Claude Desktop Chat** is registered the same declarative way, in `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS; the `<UserConfigDir>/Claude` path): Claude Desktop is an MCP host with no hooks, skills or steering, so setup only adds the server there and leaves unrelated keys such as `coworkUserFilesPath` byte-for-byte. Setup never creates the file when the Claude directory is absent. Restart Claude Desktop to pick the server up; from Chat only the read and apply tools work (providers, status, playbook, apply, plan), since Chat has no subagent spawns to route. The Claude Desktop app rewrites that file from memory while it is open and drops the entry within minutes, so quit it fully (Cmd+Q) and rerun setup from a terminal; when the app is running setup does not write the file: it reports the entry as held, with the same fix, and still exits 0 (`--dry-run` shows the same held state). Where the OS cannot tell if the app runs (anything but macOS today), setup writes as before and prints a note. `downshift doctor` reports the entry missing when an earlier write was dropped.
 

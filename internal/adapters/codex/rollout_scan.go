@@ -211,9 +211,20 @@ func apply(s *scanned, line []byte) {
 		}
 	case p.Type == "function_call" && p.Name == "update_plan":
 		if plan, ok := planOf(p.Arguments); ok {
-			s.plan = plan
+			s.plan = stampTouched(s.plan, plan, at)
 		}
 	}
+}
+
+// stampTouched keeps when each step last changed its status or text.
+func stampTouched(before, after []agentpanel.Task, at time.Time) []agentpanel.Task {
+	for i := range after {
+		after[i].Touched = at
+		if i < len(before) && before[i].Status == after[i].Status && before[i].Label == after[i].Label {
+			after[i].Touched = before[i].Touched
+		}
+	}
+	return after
 }
 
 // planOf reads update_plan's arguments: steps with a known status only,

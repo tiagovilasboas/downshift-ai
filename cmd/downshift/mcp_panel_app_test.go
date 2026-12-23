@@ -88,7 +88,8 @@ func TestMcpPanelTabShowsItsOwnConversation(t *testing.T) {
 		return agentpanel.View{}
 	}
 	for thread, want := range map[string]string{oldThread: "older work", newThread: "newer work"} {
-		if got := view(thread).Tasks.Now; got == nil || !strings.Contains(*got, want) {
+		// the list, not the current task: an hour-old step is stale by now
+		if got := view(thread).Tasks.Items; len(got) != 1 || !strings.Contains(got[0].Label, want) {
 			t.Errorf("thread %q shows %v, want %q", thread, got, want)
 		}
 	}
@@ -146,8 +147,9 @@ func TestSetupSaysWhereTheTabIs(t *testing.T) {
 // Agent and task names come from a conversation, so the page never parses
 // them as HTML, and it loads nothing from the network.
 func TestPanelTabPageIsSelfContained(t *testing.T) {
-	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "http://", "https://", "src="} {
-		if strings.Contains(panelTabHTML, bad) {
+	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "http://", "https://", `src="`, "<link"} {
+		// the drawings' XML namespace is a name, not an address that is loaded
+		if strings.Contains(strings.ReplaceAll(panelTabHTML, "http://www.w3.org/2000/svg", ""), bad) {
 			t.Errorf("the page has %q", bad)
 		}
 	}

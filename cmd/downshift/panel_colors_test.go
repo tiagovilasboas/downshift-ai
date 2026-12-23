@@ -57,7 +57,8 @@ func luminance(t *testing.T, hex string) float64 {
 // Every color of the tab is used as small text, so it needs 4.5:1 (WCAG AA) on
 // a card, which is the page under its --card tint.
 func TestPanelTabColorsAreReadableInBothThemes(t *testing.T) {
-	for selector, card := range map[string]string{":root": "272727", ":root[data-theme=light]": "f6f6f6"} {
+	for selector, card := range map[string]string{":root": "272727", ":root[data-theme=light]": "f6f6f6",
+		":root[data-web]": "111111", ":root[data-web][data-theme=light]": "ffffff"} {
 		for name, hex := range tabPalette(t, selector) {
 			a, b := luminance(t, hex), luminance(t, card)
 			if ratio := (math.Max(a, b) + .05) / (math.Min(a, b) + .05); ratio < 4.5 {

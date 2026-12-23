@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,7 +17,15 @@ import (
 )
 
 //go:embed panel_tab.html
-var panelTabHTML string
+var panelTabShell string
+
+// panelTabScript is the Claude Code pane bundled for the page (web/panel).
+//
+//go:embed panel_tab.gen.js
+var panelTabScript string
+
+// panelTabHTML is the page as one self-contained file.
+var panelTabHTML = strings.Replace(panelTabShell, "/*panel*/", panelTabScript, 1)
 
 //go:embed panel_tab.svg
 var panelTabIcon string
@@ -33,8 +42,9 @@ func panelApp(watch *binaryWatch) *transport.App {
 			mu.Lock()
 			defer mu.Unlock()
 			h := tabHarness(client)
-			thread, _ := meta["threadId"].(string) // "": the tab says it has none
-			return map[string]any{"view": buildPanelView(panelFlags{harness: h, session: thread, tab: true}, rosterSources[h], time.Now(), watch.check())}
+			caps, _ := core.CapsFor(h)
+			thread, _ := meta[caps.MCPThreadMeta].(string) // "": the tab says it has none
+			return map[string]any{"view": buildPanelView(panelFlags{harness: h, session: thread, tab: true, state: true}, rosterSources[h], time.Now(), watch.check())}
 		},
 	}
 }

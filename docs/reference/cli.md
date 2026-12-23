@@ -22,7 +22,7 @@ downshift setup [harness...] [flags]
 **Flags:**
 - `--dry-run` — Preview changes without applying
 - `--undo` — Restore from backup
-- `--yes`, `-y` — Skip the wizard and the confirmation prompt
+- `--yes`, `-y` — Skip the wizard and the confirmation prompt. It never trusts hooks
 - `--tui` — Open the wizard even when stdin is not a terminal
 - `--no-tui` — Plain prompts even in a terminal
 - `--no-plugin` — Skip plugin installation (Claude Code)
@@ -34,6 +34,8 @@ downshift setup [harness...] [flags]
 - `--keep-binaries` — Keep other `downshift` binaries on PATH
 - `--you-should-know` — Turn on the "You should know" mod (each check is a billed background request)
 - `--no-mcp` — Do not register the MCP server (`downshift mcp serve`) in Claude Code (through `claude mcp add -s user`) and Codex (a marked block in `~/.codex/config.toml`). Registration is on by default and shown in the dry run first; `--undo` removes only what setup added. `--mcp` is deprecated (registration is the default) and still accepted
+
+**Codex hook trust:** after writing, or when nothing changed, setup lists the wired Downshift hooks Codex does not trust and asks separately for the word `trust` before recording their trust. Only a terminal answers it; `--yes`, `--dry-run` and piped stdin never do. `--undo` leaves the trust entries ([install guide](../guides/install.md#trust-the-hook-before-testing)).
 
 **Examples:**
 ```bash
@@ -390,14 +392,51 @@ Press `q` to quit.
 
 ### `downshift panel`
 
-The band and pane of the Claude Code `downshift-agents` mod for Codex, which
-has no mod API: the same figures, rules and copy. It reads the conversation's
-subagents and plan from Codex's own rollouts (`$CODEX_HOME/sessions`), never
-message text.
+The band and pane of the Claude Code `downshift-agents` mod outside a mod: the
+same figures, rules and copy. No message text is shown or kept.
 
 ```bash
 downshift panel
+downshift panel --harness=claude-code
+downshift panel --web
 ```
+
+Without `--harness`, the harness whose session variable is set is shown. With
+none set, or several (one harness run inside another), `codex` is shown, the
+pane says why, and several also warn on stderr. `--harness` always wins.
+
+| `--harness` | Reads | Conversation without `--session` |
+| --- | --- | --- |
+| `codex` | rollouts under `$CODEX_HOME/sessions`: agents and plan | `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, else the latest |
+| `antigravity` | brain transcripts: agents | the latest |
+| `claude-code` | transcripts under `$CLAUDE_CONFIG_DIR/projects` and `~/.claude/projects`: agents, no task list | `CLAUDE_CODE_SESSION_ID`, else the latest |
+
+`--web` serves the same page as the app tab to a browser on this machine, for
+example the built-in browser of an app such as T3 Code. It
+prints one URL and runs in the foreground until Ctrl-C, or until 30 minutes pass
+without a request (a page left open in a hidden tab asks once a minute, so it
+keeps the server up):
+
+```
+http://127.0.0.1:<port>/?harness=<name>[&session=<id>]#token=<token>
+```
+
+`harness` and `session` can be edited to show another conversation; an unknown
+one shows an error and nothing else. The server listens on 127.0.0.1 only, on a
+free port unless `--port` is given. The data needs a token, new on every
+run; with `--port` it is kept in the private state folder, so an open page
+reconnects when the server starts again. That kept token has no end date: to
+change it, delete `panel-web.token` from the state folder (`~/.downshift`) and
+start again. The token
+stays after the `#` and so is never sent in the request line or a referrer; the
+server checks the `Host` header, answers `GET` only, sends no CORS header and
+sets a strict content security policy. Whoever has the URL can read the task
+names whenever the server runs with that token.
+
+The Claude Code form is for places where the mod does not draw: a plain terminal,
+or T3 Code through its terminal (the panel inside that terminal was not tested).
+An agent with no end on record shows as running, then stale after 2 minutes of
+silence.
 
 `--bar` prints the band only, `--all` lists every agent, `--details` expands,
 `--once` prints one frame, `--json` prints the view as JSON and `--stream`

@@ -19,6 +19,9 @@ import (
 // merges (never replaces), is idempotent, shows a diff and keeps a backup.
 // The per-harness facts are data in setup.Targets; nothing here names a harness.
 
+// setupExecutable is a variable so a test can name the binary the hooks run.
+var setupExecutable = os.Executable
+
 // runSetup is the CLI entry: it resolves HOME and the running binary.
 func runSetup(args []string, in io.Reader, out, errw io.Writer) int {
 	opts := defaultSetupOptions(in, out, errw)
@@ -41,7 +44,7 @@ func runSetup(args []string, in io.Reader, out, errw io.Writer) int {
 		return 1
 	}
 	opts.Home = home
-	exe, err := os.Executable()
+	exe, err := setupExecutable()
 	if err != nil {
 		fmt.Fprintf(errw, "setup: cannot find this binary: %v\n", err)
 		return 1
@@ -70,7 +73,10 @@ func runSetup(args []string, in io.Reader, out, errw io.Writer) int {
 		// default umask; tighten what the product owns. Best effort.
 		_ = paths.Harden()
 	}
-	if wantsSetupWizard(opts, isInteractiveTerminal(opts.In)) {
+	// Decided here, before the wizard presets Yes for its own confirmation.
+	tty := isInteractiveTerminal(opts.In)
+	opts.AskTrust = tty && !opts.Yes
+	if wantsSetupWizard(opts, tty) {
 		return setupTUI(opts)
 	}
 	return setupRun(opts)
@@ -88,6 +94,9 @@ func setupRun(o setup.Options) int {
 	}
 	if o.EnsureSessionModels == nil {
 		o.EnsureSessionModels = setupEnsureSessionModels
+	}
+	if o.OfferHookTrust == nil {
+		o.OfferHookTrust = offerHookTrust
 	}
 	code := setup.Run(o)
 	if code == 0 && !o.Undo {
@@ -126,7 +135,8 @@ Wire every Downshift hook into the harnesses found on this machine.
   --undo               take back the last setup run that changed these files
   --all                with --undo: restore the latest backup of every file,
                        however old, and remove the MCP registration
-  --yes                do not ask before writing
+  --yes                do not ask before writing; never trusts hooks, which is
+                       asked separately in a terminal (Codex)
   --no-session-policy  wire the hooks only: do not set the Claude Code
                        main-session policy (model opusplan, sessions start in
                        plan mode)

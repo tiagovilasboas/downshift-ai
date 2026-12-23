@@ -152,6 +152,7 @@ type wiredHook struct {
 	Spec    doctorHook
 	Bin     string
 	Command string
+	Matcher string // of the entry that holds Command
 }
 
 func hookSnippet(w doctorWiring, h doctorHook, command string) string {
@@ -171,6 +172,17 @@ func hookSnippet(w doctorWiring, h doctorHook, command string) string {
 	return fmt.Sprintf(`{"command":%q}`, command)
 }
 
+// wiredCommands lists the hook commands of a parsed hook file, in the shape the
+// harness declares.
+func wiredCommands(raw any, w doctorWiring) []foundCommand {
+	var cmds []foundCommand
+	collectCommands(raw, nil, &cmds)
+	if w.Group != "" {
+		cmds = namedHookCommands(cmds, w.Hooks)
+	}
+	return cmds
+}
+
 // checkHarness is the orchestrator: read the hook file, report how the hooks
 // are wired, then the evidence that they run.
 func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorWiring, pathBin string, events doctorEvents) {
@@ -184,11 +196,7 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	if !ok {
 		return
 	}
-	var cmds []foundCommand
-	collectCommands(raw, nil, &cmds)
-	if w.Group != "" {
-		cmds = namedHookCommands(cmds, w.Hooks)
-	}
+	cmds := wiredCommands(raw, w)
 	checkMainPolicy(add, h, raw)
 	checkModelForce(add, nc.Caps, raw, file, env.Getenv)
 	execOn := env.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()
@@ -202,6 +210,7 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	reportWiring(add, h, w, file, pathBin, viaPlugin, found, missing)
 	checkInstalledPluginHooks(add, env.Home, h, viaPlugin) // reads the plugin's own hooks.json
 	checkHookOverlap(add, env.Verbose, w, file, raw, viaPlugin, execOn)
+	checkHookTrust(add, env, nc, w, file, found)
 	// With the plugin carrying the hooks, found is empty: no hook binary to check.
 	checkFeatureFlags(add, env.Home, w)
 	checkEvidence(add, env, nc, file, found, pathBin, events, activationFix(env.Home, w))

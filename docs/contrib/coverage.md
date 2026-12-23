@@ -77,6 +77,7 @@ file or from `AGENTS.md`.
 | `internal/selfupdate` | Setup | `downshift update`: release tag from the releases page, archive download (https only), sha256 against `checksums.txt`, binary extraction and in-place swap (Windows moves the running `.exe` aside); never writes harness files |
 | `internal/lazyre` | — | Regular expression compiled on first use, so package init stays cheap on every start; `CompileAll` for tests (startup guard: `internal/archtest/startup_test.go`) |
 | `internal/limits` | Adapters | Centralized harness limitations registry |
+| `internal/hooktrust` | Setup | Read-only client of `<harness> app-server` `hooks/list`: the trust of each wired hook, for doctor's `hook trust` row; bounded, stdlib only |
 | `internal/loop` | Loop | Autonomous engineering loop runner (Plan -> Implement -> Sensor -> Cascade -> Accept) |
 | `internal/missedsavings` | Shell | `downshift discover`: transcript scan for commands that ran bare (counts and families only), and for main-session turns that edited code without a passing check after the last edit (`turns.go`, counts only). Was `internal/discover`, renamed so it no longer reads like `internal/discovery` |
 | `internal/models` | Routing | `models` subcommand helpers |

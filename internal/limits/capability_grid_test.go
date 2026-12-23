@@ -29,6 +29,7 @@ var gridSkipped = map[string]string{
 	"ToolDenyProtected":  "qualifies ToolDenyKey (tools never offered for the deny); no independent capability",
 	"ContextLogDir":      "qualifies ContextLogFormat (where that log lives below home); no independent capability",
 	"ShellCallEnv":       "qualifies ShellEnv (groups exec rows of one shell tool call); no independent capability",
+	"PanelCaps":          "qualifies SessionEnv and ShellEnv (which names the panel's conversation); the panel table of the matrix says who has a panel",
 }
 
 // gridVocabulary is the fixed cell vocabulary.

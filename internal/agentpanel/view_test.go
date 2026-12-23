@@ -158,7 +158,7 @@ func TestNoControlText(t *testing.T) {
 	a := agent(Running, 0)
 	a.Role, a.Task = "w\x1b]0;x\x07", "PRIV\x00ATE"
 	v := Build(Input{Snap: snap(t, ""), Now: now, Lang: "en", Roster: Roster{
-		RootModel: "m\x1b[2J", Agents: []Agent{a}, Tasks: []Task{{"step\x1b[31m", Running}}}})
+		RootModel: "m\x1b[2J", Agents: []Agent{a}, Tasks: []Task{{Label: "step\x1b[31m", Status: Running}}}})
 	raw, _ := json.Marshal(v)
 	text := strings.Join(PaneLines(v, true, true), "\n") + string(raw)
 	for _, bad := range []string{"\x1b", "\x07", "\x00", `\u001b`, `\u0007`, `\u0000`} {

@@ -4,6 +4,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
+	"github.com/tiagovilasboas/downshift-ai/internal/hooktrust"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/fromcore"
 )
 
@@ -27,6 +30,13 @@ func TestMain(m *testing.M) {
 	wireRuntime()
 	// Tests run hooks; the background refresh must never start a real harness CLI.
 	discoverRefreshSpawn = func(string) error { return nil }
+	// No test starts a real harness server.
+	listHarnessHooks = func(context.Context, string, string) ([]hooktrust.Hook, error) {
+		return nil, errors.New("disabled in tests")
+	}
+	trustHarnessHooks = func(context.Context, string, map[string]string) error {
+		return errors.New("disabled in tests")
+	}
 	fromcore.Install(catalog.Load())
 	pinGoCaches()
 	root, err := os.MkdirTemp("", "downshift-cmd-test-")
