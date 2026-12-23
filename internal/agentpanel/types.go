@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package agentpanel builds the band and the dashboard pane for a harness that
-// has no mod API of its own (Codex): the same figures, rules and copy as the
+// Package agentpanel builds the band and the dashboard pane outside a mod (a
+// terminal or an app tab): the same figures, rules and copy as the
 // Claude Code mod in mods/downshift-agents, ported rule by rule. An adapter
 // fills a Roster from its own logs; this package decides what is shown.
 //

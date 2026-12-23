@@ -613,13 +613,14 @@ Downshift bundles no Claude Code mods: the vendored ones were removed on 2026-10
 
 ### Agents band and pane outside Claude Code (`downshift panel`, 2026-12-15)
 
-Owner decision: Codex only. The figures, rules and copy are the `downshift-agents` mod's, in `internal/agentpanel`; a harness needs a reader for its own subagent and plan logs.
+Owner decision: Codex only, changed 2026-12-23: Claude Code also has `downshift panel`, for places where its mod may not draw (Antigravity has a reader too). The figures, rules and copy are the `downshift-agents` mod's, in `internal/agentpanel`; a harness needs a reader for its own subagent and plan logs.
 
 | Harness | Band and pane |
 | --- | --- |
-| Claude Code | the `downshift-agents` mod, inside Claude Code |
+| Claude Code | the `downshift-agents` mod inside Claude Code, and `downshift panel --harness=claude-code` (terminal); agents read from the session transcripts, no task list. T3 Code: through its terminal, not tested there |
 | Codex | a tab in the desktop app (`downshift mcp serve`, no configuration) and `downshift panel` (terminal, any OS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
-| Cursor, Kiro, KiroCrew, OpenCode, Antigravity | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
+| Antigravity | `downshift panel --harness=antigravity` (terminal); agents read from brain transcripts, no task list |
+| Cursor, Kiro, KiroCrew, OpenCode | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
 
 The Codex tab was opened in the desktop app 26.1215 on macOS on 2026-12-22; Windows was not tested. It names its conversation in each call, so the tab shows that one and not the latest. It does not open by itself when a subagent starts, and setup cannot pin it: the pins are private state of the app, which Downshift does not write. The app orders the shortcuts by the tabs opened in the last 7 days, unless the user chose them with Customize. A Codex plugin would not change that: the app highlights a new plugin only when it was installed from its own screen. With a fake local model endpoint, neither the CLI 0.163.0 nor the app's engine 0.179.0 put the `panel` tool in the model request.
 

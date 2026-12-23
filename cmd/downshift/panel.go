@@ -10,20 +10,24 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/antigravity"
+	"github.com/tiagovilasboas/downshift-ai/internal/adapters/claudecode"
 	"github.com/tiagovilasboas/downshift-ai/internal/adapters/codex"
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
 	"github.com/tiagovilasboas/downshift-ai/internal/contextpeak"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
-// rosterSource reads one harness's conversations for the band and pane. A
-// harness with a mod API of its own (Claude Code) draws them itself.
+// rosterSource reads one harness's conversations for the band and pane. Claude
+// Code also draws its own (the downshift-agents mod); its reader serves the
+// terminals where the mod does not.
 type rosterSource struct {
 	latest      func(now time.Time) string
 	read        func(conversation string, now time.Time) (agentpanel.Roster, bool)
@@ -31,6 +35,11 @@ type rosterSource struct {
 }
 
 var rosterSources = map[string]rosterSource{
+	"claude-code": {
+		latest:      claudecode.LatestConversation,
+		read:        claudecode.ReadRoster,
+		sessionEnvs: []string{"CLAUDE_CODE_SESSION_ID"},
+	},
 	"codex": {
 		latest:      codex.LatestConversation,
 		read:        codex.ReadRoster,
@@ -51,13 +60,13 @@ type panelFlags struct {
 }
 
 // runPanel is `downshift panel`: the band and the pane of the Claude Code mod
-// for a harness without a mod API, as text, JSON or a JSON stream.
+// outside it, as text, JSON or a JSON stream.
 func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var f panelFlags
 	fs := flag.NewFlagSet("panel", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.StringVar(&f.harness, "harness", "codex", "whose conversation to show")
-	fs.StringVar(&f.session, "session", "", "conversation id (default: CODEX_THREAD_ID, else the latest)")
+	fs.StringVar(&f.session, "session", "", "conversation id (default: the harness's session variable, else the latest)")
 	fs.BoolVar(&f.bar, "bar", false, "the band only")
 	fs.BoolVar(&f.asJSON, "json", false, "the whole view as JSON, once")
 	fs.BoolVar(&f.stream, "stream", false, "one JSON view per line read on stdin")
@@ -74,7 +83,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	src, ok := rosterSources[f.harness]
 	if !ok {
-		fmt.Fprintf(stderr, "downshift panel: no panel for %q (Claude Code draws its own: the downshift-agents mod)\n", f.harness)
+		fmt.Fprintf(stderr, "downshift panel: no panel for %q (use %s)\n", f.harness, strings.Join(slices.Sorted(maps.Keys(rosterSources)), ", "))
 		return 2
 	}
 	if f.session == "" {

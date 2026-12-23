@@ -390,14 +390,25 @@ Press `q` to quit.
 
 ### `downshift panel`
 
-The band and pane of the Claude Code `downshift-agents` mod for Codex, which
-has no mod API: the same figures, rules and copy. It reads the conversation's
-subagents and plan from Codex's own rollouts (`$CODEX_HOME/sessions`), never
-message text.
+The band and pane of the Claude Code `downshift-agents` mod outside a mod: the
+same figures, rules and copy. `--harness` picks whose logs to read (default
+`codex`); no message text is shown or kept.
 
 ```bash
 downshift panel
+downshift panel --harness=claude-code
 ```
+
+| `--harness` | Reads | Conversation without `--session` |
+| --- | --- | --- |
+| `codex` | rollouts under `$CODEX_HOME/sessions`: agents and plan | `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, else the latest |
+| `antigravity` | brain transcripts: agents | the latest |
+| `claude-code` | transcripts under `$CLAUDE_CONFIG_DIR/projects` and `~/.claude/projects`: agents, no task list | `CLAUDE_CODE_SESSION_ID`, else the latest |
+
+The Claude Code form is for places where the mod does not draw: a plain terminal,
+or T3 Code through its terminal (the panel inside that terminal was not tested).
+An agent with no end on record shows as running, then stale after 2 minutes of
+silence.
 
 `--bar` prints the band only, `--all` lists every agent, `--details` expands,
 `--once` prints one frame, `--json` prints the view as JSON and `--stream`

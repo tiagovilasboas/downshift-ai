@@ -3,17 +3,18 @@
 
 package main
 
-// panelHelp is `downshift panel`, the band and pane for a harness without a mod API.
+// panelHelp is `downshift panel`, the band and pane outside a mod.
 var panelHelp = map[string]string{
-	"panel": `downshift panel — The agents band and pane for Codex, which has no mod API
-(the same rules and copy as the Claude Code downshift-agents mod)
+	"panel": `downshift panel — The agents band and pane for Codex, Antigravity and Claude
+Code in a terminal (the same rules and copy as the downshift-agents mod)
 
 Usage:
-  downshift panel [--harness=codex] [--session=ID] [--bar|--json|--stream] [--all] [--details] [--once]
+  downshift panel [--harness=codex|antigravity|claude-code] [--session=ID] [--bar|--json|--stream] [--all] [--details] [--once]
 
 Flags:
   --harness=H      Whose conversation (default codex)
-  --session=ID     Conversation id (default: CODEX_THREAD_ID, else the latest)
+  --session=ID     Conversation id (default: CODEX_THREAD_ID or
+                   CLAUDE_CODE_SESSION_ID, else the latest)
   --bar            The band only
   --json           The whole view as JSON, once
   --stream         One JSON view per line read on stdin
@@ -25,6 +26,7 @@ Flags:
 Examples:
   downshift panel
   downshift panel --bar --once
+  downshift panel --harness=claude-code
 
 Next: in the Codex desktop app, open the same pane as a tab: + and …, then Downshift
 `,
