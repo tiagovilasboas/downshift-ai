@@ -38,7 +38,10 @@ type Agent struct {
 	// PeakContext is the largest context one turn sent (input plus cached
 	// tokens), as the harness logged it; 0 means not measured, never a zero.
 	PeakContext int64
-	live        bool
+	// ToolUseKey joins the spawn to its telemetry (readout.ToolUseKey)
+	// and RequestedModel is what the spawn asked for; "" when not logged.
+	ToolUseKey, RequestedModel string
+	live                       bool
 }
 
 // Task is one step of the conversation's task list (Codex: update_plan).
@@ -58,6 +61,7 @@ type Roster struct {
 // Snapshot is the part of `downshift session --panel` the band and pane use.
 // A nil *Snapshot means Downshift could not be read.
 type Snapshot struct {
+	Raw             []byte `json:"-"` // the JSON it was read from
 	Version         string `json:"version"`
 	Latest          string `json:"latest"`
 	UpdateAvailable bool   `json:"update_available"`

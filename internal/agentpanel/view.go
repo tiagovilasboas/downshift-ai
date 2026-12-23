@@ -30,6 +30,7 @@ type View struct {
 	Updated    string            `json:"updated"`
 	Offline    Offline           `json:"offline"`
 	Spawned    int               `json:"spawned"`
+	State      *PaneState        `json:"state,omitempty"`
 }
 
 // Offline is what a view that stays on screen shows once its refresh failed.
@@ -116,6 +117,7 @@ type Input struct {
 	// ContextThreshold flags an agent whose peak context passed it, in
 	// tokens; 0 flags none. The caller decides it (a heuristic, not a limit).
 	ContextThreshold int64
+	WithState        bool // add View.State, for a page that runs the pane
 }
 
 // Build decides everything the band and pane show.
@@ -157,6 +159,9 @@ func Build(in Input) View {
 	}
 	if card := Compactor(sp, in.Snap); card != nil {
 		v.Details = append(v.Details, *card)
+	}
+	if in.WithState {
+		v.State = paneState(in, agents)
 	}
 	for _, k := range []string{"refresh", "all", "active", "details", "less", "hideBand", "showBand"} {
 		v.Buttons[k] = sp.T("button." + k)

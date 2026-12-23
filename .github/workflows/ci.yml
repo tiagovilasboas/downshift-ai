@@ -272,6 +272,8 @@ jobs:
           bun-version: 1.3.14
       - name: OpenCode plugin tests (need bun)
         run: go test -count=1 ./hooks/...
+      - name: Panel bundle matches the mod (needs bun)
+        run: make panel-web-check
 
   # Cross-OS behavior check (GAP-OS-1). CI already cross-COMPILES for windows
   # and darwin; this job also RUNS the OS-sensitive packages on those runners so

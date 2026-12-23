@@ -59,7 +59,7 @@ func newPanelWeb(f panelFlags, port int, watch *binaryWatch) (*panelWeb, error) 
 		// No frame-ancestors: an app's built-in browser may frame the page, and
 		// a framed page shows nothing without the token and has no action.
 		csp: "default-src 'none'; script-src " + inlineHash(page, "script") + "; style-src " + inlineHash(page, "style") +
-			"; connect-src 'self'; base-uri 'none'; form-action 'none'",
+			"; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'",
 	}
 	w.lastServed.Store(time.Now().UnixNano())
 	return w, nil
@@ -102,6 +102,7 @@ func (p *panelWeb) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // server's own when it names none.
 func (p *panelWeb) serveView(w http.ResponseWriter, q url.Values) {
 	f := p.flags
+	f.state = true
 	if h := q.Get("harness"); h != "" && h != f.harness {
 		f.harness, f.session = h, conversationFromEnv(h)
 	}

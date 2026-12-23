@@ -14,6 +14,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/agentpanel"
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 )
 
 // The roster of `downshift panel`. Claude Code writes a conversation to
@@ -41,6 +42,8 @@ type agentMeta struct {
 	ParentAgentID string `json:"parentAgentId"`
 	Finished      bool   `json:"finished"`
 	StoppedByUser bool   `json:"stoppedByUser"`
+	ToolUseID     string `json:"toolUseId"`
+	Model         string `json:"model"`
 }
 
 // projectDirs lists the project folders under every transcript root. A root
@@ -183,6 +186,10 @@ func rosterAgent(path, id, conversation string) (agentpanel.Agent, bool) {
 		ID: id, Parent: meta.ParentAgentID, Role: meta.AgentType, Task: meta.Description,
 		Model: log.model, Effort: log.effort, Depth: max(meta.SpawnDepth, 1),
 		Started: log.started, Touched: st.ModTime(), PeakContext: log.peak,
+		RequestedModel: meta.Model,
+	}
+	if meta.ToolUseID != "" {
+		a.ToolUseKey = readout.ToolUseKey(meta.ToolUseID)
 	}
 	if a.Parent == "" {
 		a.Parent = conversation

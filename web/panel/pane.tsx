@@ -1,0 +1,79 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+//
+// One frame of the pane from the server's view: the mod's own parsing, board,
+// glide and graphicBody, plus the buttons and footer of dashboard/pane.tsx
+// (that file reads engine state, so it cannot be bundled).
+
+import { h, ui } from './ui'
+import type { Child } from './ui'
+import { CELL } from './render'
+import type { DownshiftSnapshot, View } from '../../mods/downshift-agents/types'
+import { graphicBody } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/body'
+import { header } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/overview'
+import { parsePanel } from '../../mods/downshift-agents/hooks/features/downshift/panel'
+import { setHarness } from '../../mods/downshift-agents/hooks/features/metrics/savings'
+import { progressOf } from '../../mods/downshift-agents/hooks/features/tasks/board'
+import { shareOf, shownProgress } from '../../mods/downshift-agents/hooks/features/tasks/shown'
+import { isMoving, shownValue } from '../../mods/downshift-agents/hooks/shared/glide/glide'
+import type { Glide } from '../../mods/downshift-agents/hooks/shared/glide/glide'
+import { setLanguage, t } from '../../mods/downshift-agents/hooks/shared/i18n/i18n'
+import { ACCENT, MUTED, WARN, clockTime } from '../../mods/downshift-agents/hooks/shared/ui/format'
+import type { Ground } from '../../mods/downshift-agents/hooks/shared/ui/svg/brand'
+
+export type Screen = {
+  view: any
+  choice: View
+  error: string
+  width: number
+  ground: Ground
+  act: { filter: () => void; expand: () => void; refresh: () => void }
+}
+
+let glide: Glide | undefined
+let target: number | undefined
+
+/** The nodes to draw now, and whether the task bar is still growing. */
+export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
+  const { view, choice, error, ground, act } = screen
+  const state = view.state
+  setLanguage(view.lang === 'pt' ? 'pt' : 'en')
+  setHarness(state.harness)
+  const snapshot: DownshiftSnapshot =
+    state.panel === undefined ? { status: 'unavailable', reason: 'shape', at: state.now } : parsePanel(JSON.stringify(state.panel), state.now)
+
+  const progress = progressOf(state.board)
+  const share = shareOf(progress)
+  const clock = Date.now()
+  const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!still && target !== undefined && share !== target) glide = { from: shownValue(glide, target, clock), at: clock }
+  target = share
+
+  const shown = { agents: state.agents, board: state.board, snapshot, view: choice, now: state.now, tasks: shownProgress(progress, glide, clock) }
+  const nodes: any[] = graphicBody(ui, shown, Math.max(20, Math.floor(screen.width / CELL)), ground).filter(Boolean)
+  // the server's notice is the mod's notice, or the one about a replaced binary
+  const notice = error ? view.offline.note : view.notice
+  if (error) nodes[0] = header(ui, { status: 'unknown' }, ground)
+  const rest = nodes.slice(1).filter(n => n.tag !== 'text')
+  const { Box, Button, Text } = ui
+  const tint = (text: string) => <Text color={ACCENT}>{text}</Text>
+  const filter = choice.filter === 'all' ? t('button.active') : t('button.all')
+  const expand = choice.isExpanded ? t('button.less') : t('button.details')
+  return {
+    moving: isMoving(glide, clock),
+    nodes: [
+      nodes[0],
+      ...(notice ? [<Text key="notice" size="caption" color={snapshot.status === 'unavailable' && !error ? MUTED : WARN} wrap="wrap">{notice}</Text>] : []),
+      ...rest,
+      <Box key="controls" flexDirection="row" gap={1} flexWrap="wrap" marginTop={1}>
+        <Button key="filter" onPress={act.filter}>{tint(filter)}</Button>
+        <Button key="expand" onPress={act.expand}>{tint(expand)}</Button>
+        <Button key="refresh" onPress={act.refresh}>{tint(t('button.refresh'))}</Button>
+      </Box>,
+      <Box key="foot" flexDirection="row" justifyContent="space-between" gap={1} flexWrap="wrap">
+        <Text color={MUTED} size="caption" wrap="wrap">{t('note.estimate')}</Text>
+        <Text color={MUTED} size="caption">{t('note.updated', { time: clockTime(state.now) })}</Text>
+      </Box>,
+    ],
+  }
+}

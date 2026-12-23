@@ -5,122 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Downshift</title>
 <style>
-:root{--bg:#1c1c1c;--fg:#f4f4f4;--dim:#9b9b9b;--card:rgba(255,255,255,.05);--edge:rgba(255,255,255,.09);--accent:#22c55e;--warn:#d97757;--fail:#f87171}
-:root[data-theme=light]{--bg:#fff;--fg:#1a1a1a;--dim:#666;--card:rgba(0,0,0,.035);--edge:rgba(0,0,0,.1);--accent:#15803d;--warn:#a8482a;--fail:#b91c1c}
+:root{--bg:#1c1c1c;--fg:#f4f4f4;--dim:#9b9b9b;--card:rgba(255,255,255,.05);--accent:#22c55e;--warn:#d97757;--fail:#f87171}
+:root[data-theme=light]{--bg:#fff;--fg:#1a1a1a;--dim:#666;--card:rgba(0,0,0,.035);--accent:#15803d;--warn:#a8482a;--fail:#b91c1c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:16px;display:grid;gap:10px}
-header{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
-.pill{margin-left:auto;font-size:11px;font-weight:700;border:1px solid;border-radius:99px;padding:2px 8px;white-space:nowrap}
-.card{background:var(--card);border:1px solid var(--edge);border-radius:8px;padding:11px;display:grid;gap:7px;min-width:0}
-.line{display:flex;gap:7px;align-items:baseline;min-width:0}
-.line>.end{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.tile{gap:2px;align-content:start}.tile b{font-size:19px;font-weight:600}
-h2{margin:0;font-size:13px;font-weight:600}small{font-size:11px}
-.sub{display:block;padding-left:18px}
-.agent-list{display:grid;gap:3px;min-width:0}
-.agent{border-top:1px solid var(--edge);padding-top:3px;min-width:0}
-.agent:first-child{padding-top:7px}
-.dim{color:var(--dim)}.accent{color:var(--accent)}.warn{color:var(--warn)}.fail{color:var(--fail)}.muted{color:var(--dim)}
-progress{width:100%;height:5px;accent-color:var(--accent)}
-button{font:inherit;color:var(--accent);background:var(--card);border:1px solid var(--edge);border-radius:6px;padding:5px 11px;cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.box{display:flex;min-width:0}
+.row{flex-direction:row}
+.col{flex-direction:column}
+.wrap{flex-wrap:wrap}
+.framed{border:1px solid #8080804D;border-radius:8px}
+.text{display:block;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:pre;min-width:0;max-width:100%}
+.tabular{font-variant-numeric:tabular-nums}
+.italic{font-style:italic}
+.s-caption{font-size:11px}
+.s-footnote{font-size:12px}
+.s-heading{font-size:15px}
+.w-semibold{font-weight:600}
+.w-regular{font-weight:400}
+.c-success{color:var(--accent)}.c-claude{color:var(--warn)}.c-error{color:var(--fail)}.c-subtle{color:var(--dim)}.c-text{color:var(--fg)}
+.art{display:block;flex:none;max-width:100%}
+.art.fill{width:100%;flex:0 1 auto}
+button{font:inherit;font-size:12px;color:var(--fg);background:var(--card);border:1px solid #8080804D;border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--dim)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-footer{display:flex;gap:8px;align-items:center}
 </style>
 </head>
 <body>
-<main id="app"><p class="dim" role="status">Downshift…</p></main>
+<main id="app"><div class="c-subtle" role="status">Downshift…</div></main>
 <script>
-"use strict";
-// The view is drawn with textContent only: agent and task names are not ours.
-const app = document.getElementById("app"), waiting = new Map(), EVERY = 3000;
-let seq = 0, last = null, all = false, details = false, busy = false, error = "";
-// Two transports, one screen: an MCP host that frames the page, or the server of
-// `downshift panel --web`, whose URL carries the token after the #.
-const token = new URLSearchParams((globalThis.location?.hash || "").slice(1)).get("token");
-const web = !!token || parent === globalThis;
-const rpc = (method, params) => new Promise((ok, no) => {
-  const id = ++seq; waiting.set(id, { ok, no });
-  parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
-  setTimeout(() => waiting.delete(id) && no(new Error("no answer")), 15000);
-});
-const tell = (method, params = {}) => parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
-const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null)); return n; };
-// A cut text keeps its whole value in the tooltip.
-const named = (tag, cls, text) => { const n = el(tag, cls, text); n.title = text; return n; };
-const card = (title, aside, on, ...kids) => el("section", "card", el("div", "line", el("h2", "", title), el("span", "end " + (on ? "accent" : "dim"), aside || "")), ...kids);
-const button = (text, act) => { const b = el("button", "", text); b.onclick = act; return b; };
-const theme = c => { if (c && c.theme) document.documentElement.dataset.theme = c.theme; };
-
-function draw() {
-  if (!last) { if (error) app.replaceChildren(el("p", "warn", error)); return; }
-  const v = last, live = v.status === "live" && !error, t = v.tasks, a = v.agents, rows = all ? a.all : a.rows;
-  document.documentElement.lang = v.lang;
-  const out = [el("header", "", el("span", "accent", "◆"), v.band[0] ? v.band[0].text.replace(/^◆\s*/, "") : "Downshift",
-    el("span", "pill " + (live ? "accent" : "warn"), error ? v.offline.pill : (live ? "● " : "") + v.pill))];
-  if (v.notice || error) out.push(el("div", "warn", error ? v.offline.note : v.notice));
-  const tasks = card(t.title, t.summary, t.percent != null);
-  if (t.percent != null) { const p = el("progress"); p.max = 100; p.value = t.percent; p.setAttribute("aria-label", t.title); tasks.append(p); }
-  if (t.now) tasks.append(el("div", "line", el("small", "dim", t.now_label), named("span", "cut", t.now)));
-  if (t.alerts.length) tasks.append(el("div", "warn", t.alerts.join(" · ")));
-  if (details) t.items.forEach(i => tasks.append(el("div", "line", el("span", i.color, i.mark), named("span", "cut", i.label))));
-  out.push(tasks, el("div", "tiles", ...v.tiles.map(x => el("section", "card tile", el("small", "dim", x.label), el("b", x.color, x.value), el("small", x.note_color || "dim", x.note)))));
-  const agents = card(a.title, a.summary, a.counts.active > 0);
-  if (!rows.length) agents.append(el("div", "dim", a.empty));
-  else {
-    agents.append(el("div", "line", el("span", a.root.active ? "accent" : "dim", a.root.active ? "◆" : "◇"), el("b", "", a.root.label), el("span", "dim cut", a.root.model), el("span", "end " + (a.root.active ? "accent" : "dim"), a.root.state)));
-    const list = el("div", "agent-list");
-    rows.forEach(r => { const row = el("div", "agent", el("div", "line", el("span", r.color, r.mark), named("span", "cut", r.type), el("span", "end " + r.color, r.right)),
-        named("small", "dim cut sub", [r.model, r.task].filter(Boolean).join(" · ")));
-      if (details) r.detail.forEach(d => row.append(el("small", "dim sub", d)));
-      row.style.marginLeft = 14 * Math.max(0, r.depth - 1) + "px"; list.append(row); });
-    agents.append(list);
-    if (a.more && !all) agents.append(el("div", "dim", a.more));
-  }
-  out.push(agents);
-  [v.efficiency, ...(details ? v.details : [])].filter(Boolean).forEach(c => out.push(card(c.title, "", false, ...c.rows.map(r => el("div", "line", el("span", "dim", r.label), el("span", "end", r.value))))));
-  out.push(el("footer", "", button(v.buttons[all ? "active" : "all"], () => { all = !all; draw(); }), button(v.buttons[details ? "less" : "details"], () => { details = !details; draw(); }), el("small", "dim end", v.updated)));
-  out[out.length - 1].lastChild.style.marginLeft = "auto";
-  const held = document.activeElement && document.activeElement.textContent;
-  app.replaceChildren(...out);
-  if (held) [...app.querySelectorAll("button")].find(b => b.textContent === held)?.focus();
-}
-function take(result) {
-  if (result && result.structuredContent && result.structuredContent.view) { last = result.structuredContent.view; error = ""; draw(); }
-}
-async function fetchView() {
-  const r = await fetch("view" + location.search, { headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: AbortSignal.timeout(15000) });
-  const body = await r.json().catch(() => ({}));
-  if (r.ok) return { structuredContent: { view: body.view } };
-  if (r.status === 401 || r.status === 404) last = null; // nothing of another conversation stays
-  throw new Error(body.error || "Downshift did not answer");
-}
-async function refresh() {
-  if (busy || document.hidden) return;
-  busy = true;
-  try { const r = web ? await fetchView() : await rpc("tools/call", { name: "panel", arguments: {} }); if (r.isError) throw new Error("Downshift did not answer"); take(r); }
-  catch (e) { error = String(e.message || e); draw(); }
-  busy = false;
-}
-addEventListener("message", ({ source, data: m }) => {
-  if (web || source !== parent || !m || m.jsonrpc !== "2.0") return;
-  if (m.id != null && !m.method) { const w = waiting.get(m.id); if (w) { waiting.delete(m.id); m.error ? w.no(new Error(m.error.message)) : w.ok(m.result); } return; }
-  if (m.method === "ui/notifications/tool-result") take(m.params);
-  else if (m.method === "ui/notifications/host-context-changed") theme(m.params);
-  else if (m.id != null) parent.postMessage({ jsonrpc: "2.0", id: m.id, result: {} }, "*");
-});
-const connect = () => rpc("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "downshift", version: "0" }, appCapabilities: { availableDisplayModes: ["fullscreen", "inline"] } })
-  .then(r => { error = ""; theme(r.hostContext); tell("ui/notifications/initialized"); setInterval(refresh, EVERY); })
-  .catch(e => { error = String(e.message || e); draw(); setTimeout(connect, EVERY); });
-if (web) {
-  // No host to ask for a theme: follow the system's.
-  const light = matchMedia("(prefers-color-scheme: light)"), follow = () => theme({ theme: light.matches ? "light" : "dark" });
-  light.addEventListener("change", follow); follow();
-  addEventListener("hashchange", () => location.reload());
-  refresh(); setInterval(refresh, EVERY);
-} else connect();
-</script>
+/*panel*/</script>
 </body>
 </html>

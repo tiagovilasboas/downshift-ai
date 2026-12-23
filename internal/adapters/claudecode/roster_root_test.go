@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/readout"
 )
 
 // Large records after the last assistant turn must not cost the orchestrator
@@ -39,4 +41,23 @@ func TestScanParentKeepsTheModelPastLargeRecords(t *testing.T) {
 	check("turn out of reach, read before", "claude-root-1")
 	grow(strings.Replace(turn, "root-1", "root-2", 1))
 	check("a newer turn", "claude-root-2")
+}
+
+// The panel joins an agent to Downshift's spawn by the same key telemetry
+// records, and reads the model the spawn asked for.
+func TestRosterAgentCarriesTheSpawnKey(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "agent-a.jsonl")
+	write := func(name, body string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("agent-a.jsonl", `{"type":"assistant","message":{"model":"claude-child-1"}}`+"\n")
+	write("agent-a.meta.json", `{"toolUseId":"toolu_01","model":"sonnet"}`)
+	a, ok := rosterAgent(path, "a", "conv")
+	if !ok || a.ToolUseKey != readout.ToolUseKey("toolu_01") || a.RequestedModel != "sonnet" {
+		t.Fatalf("agent %+v", a)
+	}
 }

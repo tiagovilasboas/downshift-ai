@@ -146,8 +146,9 @@ func TestSetupSaysWhereTheTabIs(t *testing.T) {
 // Agent and task names come from a conversation, so the page never parses
 // them as HTML, and it loads nothing from the network.
 func TestPanelTabPageIsSelfContained(t *testing.T) {
-	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "http://", "https://", "src="} {
-		if strings.Contains(panelTabHTML, bad) {
+	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "http://", "https://", `src="`, "<link"} {
+		// the drawings' XML namespace is a name, not an address that is loaded
+		if strings.Contains(strings.ReplaceAll(panelTabHTML, "http://www.w3.org/2000/svg", ""), bad) {
 			t.Errorf("the page has %q", bad)
 		}
 	}

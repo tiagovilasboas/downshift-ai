@@ -28,6 +28,7 @@ type panelFlags struct {
 	all, details, once  bool
 	tab                 bool // a tab of the harness's app, which owns this process
 	pinned              bool // --session named the conversation
+	state               bool // the reader is a page that runs the pane: add View.State
 	interval            time.Duration
 }
 
@@ -168,7 +169,7 @@ func buildPanelView(f panelFlags, src rosterSource, now time.Time, change binary
 		ContextThreshold: contextpeak.Threshold(),
 		Harness:          f.harness, Session: hash, Snap: snap, Reason: reason,
 		Roster: roster, Now: now, Lang: sp.Lang, Columns: terminalColumns(),
-		Notice: notice,
+		Notice: notice, WithState: f.state,
 	})
 }
 
@@ -214,6 +215,7 @@ func panelSnapshot(hash string, sp agentpanel.Speaker) (*agentpanel.Snapshot, st
 	if json.Unmarshal(raw, &snap) != nil {
 		return nil, sp.T("reason.shape")
 	}
+	snap.Raw = raw
 	return &snap, ""
 }
 
