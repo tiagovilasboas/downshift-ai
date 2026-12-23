@@ -88,7 +88,8 @@ func TestMcpPanelTabShowsItsOwnConversation(t *testing.T) {
 		return agentpanel.View{}
 	}
 	for thread, want := range map[string]string{oldThread: "older work", newThread: "newer work"} {
-		if got := view(thread).Tasks.Now; got == nil || !strings.Contains(*got, want) {
+		// the list, not the current task: an hour-old step is stale by now
+		if got := view(thread).Tasks.Items; len(got) != 1 || !strings.Contains(got[0].Label, want) {
 			t.Errorf("thread %q shows %v, want %q", thread, got, want)
 		}
 	}

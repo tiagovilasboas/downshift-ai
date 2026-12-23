@@ -13,6 +13,8 @@ import { graphicBody } from '../../mods/downshift-agents/hooks/features/dashboar
 import { header } from '../../mods/downshift-agents/hooks/features/dashboard/desktop/overview'
 import { parsePanel } from '../../mods/downshift-agents/hooks/features/downshift/panel'
 import { setHarness } from '../../mods/downshift-agents/hooks/features/metrics/savings'
+import { sweepStale } from '../../mods/downshift-agents/hooks/features/agents/stale'
+import { sweepTasks } from '../../mods/downshift-agents/hooks/features/tasks/stale'
 import { progressOf } from '../../mods/downshift-agents/hooks/features/tasks/board'
 import { shareOf, shownProgress } from '../../mods/downshift-agents/hooks/features/tasks/shown'
 import { isMoving, shownValue } from '../../mods/downshift-agents/hooks/shared/glide/glide'
@@ -42,14 +44,17 @@ export function frame(screen: Screen): { nodes: Child[]; moving: boolean } {
   const snapshot: DownshiftSnapshot =
     state.panel === undefined ? { status: 'unavailable', reason: 'shape', at: state.now } : parsePanel(JSON.stringify(state.panel), state.now)
 
-  const progress = progressOf(state.board)
+  // the mod's own sweeps: the server sends what it read, not who is silent
+  const agents = sweepStale(state.agents, state.now)
+  const board = sweepTasks(state.board, state.now)
+  const progress = progressOf(board)
   const share = shareOf(progress)
   const clock = Date.now()
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (!still && target !== undefined && share !== target) glide = { from: shownValue(glide, target, clock), at: clock }
   target = share
 
-  const shown = { agents: state.agents, board: state.board, snapshot, view: choice, now: state.now, tasks: shownProgress(progress, glide, clock) }
+  const shown = { agents, board, snapshot, view: choice, now: state.now, tasks: shownProgress(progress, glide, clock) }
   const nodes: any[] = graphicBody(ui, shown, Math.max(20, Math.floor(screen.width / CELL)), ground).filter(Boolean)
   // the server's notice is the mod's notice, or the one about a replaced binary
   const notice = error ? view.offline.note : view.notice

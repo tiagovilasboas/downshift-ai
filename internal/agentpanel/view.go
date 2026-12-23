@@ -124,7 +124,8 @@ type Input struct {
 func Build(in Input) View {
 	sp := Speaker{Lang: in.Lang}
 	agents := Sweep(in.Roster.Agents, in.Now)
-	in.Roster.Tasks = SweepTasks(in.Roster.Tasks, in.Now)
+	tasks := in.Roster.Tasks
+	in.Roster.Tasks = SweepTasks(tasks, in.Now)
 	c := countOf(agents)
 	shown, hidden := rows(agents)
 	busy := c.Active > 0 || progressOf(in.Roster.Tasks).Running > 0
@@ -162,7 +163,7 @@ func Build(in Input) View {
 		v.Details = append(v.Details, *card)
 	}
 	if in.WithState {
-		v.State = paneState(in, agents)
+		v.State = paneState(in, settle(in.Roster.Agents, in.Now), tasks)
 	}
 	for _, k := range []string{"refresh", "all", "active", "details", "less", "hideBand", "showBand"} {
 		v.Buttons[k] = sp.T("button." + k)

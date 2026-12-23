@@ -23,6 +23,22 @@ const (
 // agent silent past StaleAfter marked stale and kept live until GoneAfter.
 // An interrupted or closed turn with no answer is cancelled, never completed.
 func Sweep(agents []Agent, now time.Time) []Agent {
+	out := settle(agents, now)
+	for i, a := range out {
+		silent := now.Sub(a.Touched)
+		if a.Status == Running && silent > StaleAfter {
+			a.Status = Stale
+		}
+		a.live = a.Status == Running || (a.Status == Stale && silent <= GoneAfter)
+		out[i] = a
+	}
+	return out
+}
+
+// settle puts the harness's states in the mod's vocabulary, dates every agent
+// and caps the list. Silence is not judged here: a page runs the mod's own
+// sweep on this, the terminal runs Sweep.
+func settle(agents []Agent, now time.Time) []Agent {
 	out := make([]Agent, 0, len(agents))
 	for _, a := range agents {
 		switch a.Status {
@@ -32,21 +48,16 @@ func Sweep(agents []Agent, now time.Time) []Agent {
 		if _, ok := looks[a.Status]; !ok {
 			a.Status = Pending
 		}
-		touched := a.Touched
-		if touched.IsZero() {
-			touched = a.Started
+		if a.Touched.IsZero() {
+			a.Touched = a.Started
 		}
-		if touched.IsZero() {
-			touched = now
+		if a.Touched.IsZero() {
+			a.Touched = now
 		}
 		ended := !a.Ended.IsZero() && !a.Ended.After(now)
 		if ended && (a.Status == Running || a.Status == Stale) {
 			a.Status = Completed
 		}
-		if a.Status == Running && !ended && now.Sub(touched) > StaleAfter {
-			a.Status = Stale
-		}
-		a.live = !ended && (a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter))
 		out = append(out, a)
 	}
 	return bounded(out)

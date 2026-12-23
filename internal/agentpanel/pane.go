@@ -57,6 +57,7 @@ type PaneTask struct {
 	Subject   string   `json:"subject"`
 	Status    string   `json:"status"`
 	BlockedBy []string `json:"blockedBy"`
+	TouchedAt int64    `json:"touchedAt,omitempty"`
 }
 
 // paneKeys are the panel fields the mod's parsePanel reads.
@@ -68,7 +69,7 @@ var paneKeys = []string{
 
 // paneState builds the state from swept agents. A changed binary clears the
 // release fields, as Snap does.
-func paneState(in Input, agents []Agent) *PaneState {
+func paneState(in Input, agents []Agent, tasks []Task) *PaneState {
 	s := &PaneState{Now: in.Now.UnixMilli(), Harness: in.Harness, Agents: []PaneAgent{}, Board: PaneBoard{Source: "none", Tasks: []PaneTask{}}}
 	listed := map[string]bool{}
 	for _, a := range agents {
@@ -77,9 +78,13 @@ func paneState(in Input, agents []Agent) *PaneState {
 	for _, a := range agents {
 		s.Agents = append(s.Agents, paneAgent(a, listed, in.Roster.RootModel, in.Now))
 	}
-	for i, t := range in.Roster.Tasks {
+	for i, t := range tasks[:min(len(tasks), MaxTasks)] {
 		s.Board.Source = "plan"
-		s.Board.Tasks = append(s.Board.Tasks, PaneTask{ID: strconv.Itoa(i), Subject: Clean(t.Label, 80), Status: t.Status, BlockedBy: []string{}})
+		task := PaneTask{ID: strconv.Itoa(i), Subject: Clean(t.Label, 80), Status: t.Status, BlockedBy: []string{}}
+		if !t.Touched.IsZero() {
+			task.TouchedAt = t.Touched.UnixMilli()
+		}
+		s.Board.Tasks = append(s.Board.Tasks, task)
 	}
 	var full map[string]json.RawMessage
 	if in.Snap != nil && json.Unmarshal(in.Snap.Raw, &full) == nil {

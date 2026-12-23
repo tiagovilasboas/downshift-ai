@@ -105,6 +105,8 @@ const webSteps = `
   want("a refresh keeps the drawings and buttons", kept.every(n => all().includes(n)) && all().includes(button));
   press("Details");
   want("details adds the task list and the cards", ["ship it", "from the session plan", "COMPACTOR", "ROUTING", "EFFICIENCY", "Requested inherit · effective haiku-5-5"].every(s => text(app).includes(s)));
+  agent.touchedAt = state.now - 121000; await tick();
+  want("the mod's sweep marks a silent agent stale", all().some(n => n.tag === "img" && n.alt === "stale"));
   up = false; await tick();
   want("a failed refresh is not live", text(app).includes(" not live") && text(app).includes("OFFLINE NOTE"));
   up = true; await tick();
