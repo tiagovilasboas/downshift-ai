@@ -44,6 +44,10 @@ func Run(o Options) int {
 	if !failed && !o.Undo {
 		failed = pruneBinaries(o, plans)
 	}
+	// Not after a declined or failed write that left nothing new to trust.
+	if o.OfferHookTrust != nil && (proceed || !failed) {
+		o.OfferHookTrust(o, targets)
+	}
 	if !proceed {
 		if failed {
 			return 1

@@ -417,6 +417,25 @@ before asking Codex to spawn a subagent. Until the hook is trusted, Codex skips
 it and the subagent keeps the session model unchanged. `downshift doctor` reports
 this as the `hook trust` row ([harness matrix](../reference/harness-matrix.md#hook-trust)).
 
+`downshift setup` offers to do this for you. After writing its files (or when
+nothing changed), it shows the event, matcher and full command of each wired
+Downshift hook that Codex does not trust and asks:
+
+```text
+Trust these 3 hooks in ~/.codex/config.toml? codex will run them without asking until they change. [y/N]
+```
+
+The default is no. `--yes`, a `--dry-run` and a stdin that is not a terminal
+never answer it, so `downshift update --yes` never writes trust either; the
+wizard asks it separately. On yes, setup backs up `config.toml`, has
+`codex app-server` record the hash of exactly the hooks shown, and reports
+success only when Codex lists them as trusted. Disabled hooks and other tools'
+hooks are left alone. When `codex` is missing, too old or does not answer,
+setup says trust was not verified and you use `/hooks`.
+
+`setup --undo` does not remove these `[hooks.state]` entries. Each one holds the
+hash of one exact command, so it does nothing once the hook is gone.
+
 On Codex, downshift routes **two axes at once**: the model tier and the
 reasoning effort (`low` for trivial work, up to `high` for frontier work).
 For a session that offers GPT-6 Sol and Luna, a trivial subagent can route

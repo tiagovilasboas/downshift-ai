@@ -172,6 +172,17 @@ func hookSnippet(w doctorWiring, h doctorHook, command string) string {
 	return fmt.Sprintf(`{"command":%q}`, command)
 }
 
+// wiredCommands lists the hook commands of a parsed hook file, in the shape the
+// harness declares.
+func wiredCommands(raw any, w doctorWiring) []foundCommand {
+	var cmds []foundCommand
+	collectCommands(raw, nil, &cmds)
+	if w.Group != "" {
+		cmds = namedHookCommands(cmds, w.Hooks)
+	}
+	return cmds
+}
+
 // checkHarness is the orchestrator: read the hook file, report how the hooks
 // are wired, then the evidence that they run.
 func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorWiring, pathBin string, events doctorEvents) {
@@ -185,11 +196,7 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	if !ok {
 		return
 	}
-	var cmds []foundCommand
-	collectCommands(raw, nil, &cmds)
-	if w.Group != "" {
-		cmds = namedHookCommands(cmds, w.Hooks)
-	}
+	cmds := wiredCommands(raw, w)
 	checkMainPolicy(add, h, raw)
 	checkModelForce(add, nc.Caps, raw, file, env.Getenv)
 	execOn := env.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled()

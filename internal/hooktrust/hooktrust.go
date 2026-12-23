@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package hooktrust reads what a harness says about the trust of its hooks, by
-// asking `<command> app-server` (JSON-RPC, one object per line over stdio) for
-// `hooks/list`. It only reads: it never writes trust. Every error means "not
-// verified", never that a hook is untrusted.
+// Package hooktrust reads and records what a harness says about the trust of
+// its hooks, by asking `<command> app-server` (JSON-RPC, one object per line
+// over stdio): `hooks/list` to read, `config/batchWrite` to record the hash of a
+// hook the user accepted. Asking the user is the caller's job. Every error means
+// "not verified", never that a hook is untrusted.
 package hooktrust
 
 import (
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -54,12 +56,70 @@ const (
 	maxOutput = 1 << 20     // bytes read from the server in one call
 	exitGrace = time.Second // wait after closing stdin before killing
 	initID    = 1
-	listID    = 2
+	callID    = 2
 )
 
 // List returns the hooks the server sees from dir. ctx bounds the whole call;
-// the server is always reaped before List returns.
+// the server is always reaped before it returns.
 func (c Client) List(ctx context.Context, dir string) ([]Hook, error) {
+	raw, err := c.call(ctx, "hooks/list", map[string]any{"cwds": []string{dir}})
+	if err != nil {
+		return nil, err
+	}
+	var res struct {
+		Data []struct {
+			Hooks []Hook `json:"hooks"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &res); err != nil || res.Data == nil {
+		return nil, errors.New("hooks/list: unexpected result")
+	}
+	var hooks []Hook
+	for _, entry := range res.Data {
+		hooks = append(hooks, entry.Hooks...)
+	}
+	return hooks, nil
+}
+
+// Trust records, for each hook key, the hash the user accepted. It upserts
+// those entries only and leaves every other setting as it is.
+func (c Client) Trust(ctx context.Context, hashes map[string]string) error {
+	state := map[string]any{}
+	for key, hash := range hashes {
+		state[key] = map[string]any{"trusted_hash": hash}
+	}
+	_, err := c.call(ctx, "config/batchWrite", map[string]any{
+		"edits":            []map[string]any{{"keyPath": "hooks.state", "value": state, "mergeStrategy": "upsert"}},
+		"reloadUserConfig": true,
+	})
+	return err
+}
+
+// Match returns the listed entries for one wired hook: same source file, event,
+// matcher and exact command. Another tool's hook never matches.
+func Match(listed []Hook, file, event, matcher, command string) []Hook {
+	var out []Hook
+	for _, h := range listed {
+		if h.Command == command && h.Matcher == matcher && strings.EqualFold(h.Event, event) && sameFile(h.SourcePath, file) {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// sameFile compares the files, not the spelling: symlinks and, on Windows,
+// letter case and separators differ between the two sides.
+func sameFile(a, b string) bool {
+	if a == b {
+		return true
+	}
+	ai, aerr := os.Stat(a)
+	bi, berr := os.Stat(b)
+	return aerr == nil && berr == nil && os.SameFile(ai, bi)
+}
+
+// call starts a server, completes the handshake, makes one request and reaps it.
+func (c Client) call(ctx context.Context, method string, params any) (json.RawMessage, error) {
 	cmd := exec.Command(c.Command, "app-server")
 	ownProcessGroup(cmd)
 	cmd.WaitDelay = exitGrace
@@ -85,11 +145,11 @@ func (c Client) List(ctx context.Context, dir string) ([]Hook, error) {
 		shutdown(cmd, stdin)
 	}()
 
-	hooks, err := c.converse(stdin, stdout, dir)
+	raw, err := c.converse(stdin, stdout, method, params)
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return nil, ctxErr
 	}
-	return hooks, err
+	return raw, err
 }
 
 // shutdown closes stdin, which makes the server exit, kills it if it does not,
@@ -101,9 +161,9 @@ func shutdown(cmd *exec.Cmd, stdin io.Closer) {
 	_ = cmd.Wait()
 }
 
-// converse runs the handshake and hooks/list. stdin stays open until the reply
+// converse runs the handshake and one request. stdin stays open until the reply
 // arrives: the server exits when it closes.
-func (c Client) converse(w io.Writer, r io.Reader, dir string) ([]Hook, error) {
+func (c Client) converse(w io.Writer, r io.Reader, method string, params any) (json.RawMessage, error) {
 	out := bufio.NewScanner(io.LimitReader(r, maxOutput))
 	out.Buffer(nil, maxOutput)
 
@@ -119,26 +179,10 @@ func (c Client) converse(w io.Writer, r io.Reader, dir string) ([]Hook, error) {
 	if err := send(w, map[string]any{"method": "initialized"}); err != nil {
 		return nil, err
 	}
-	if err := send(w, map[string]any{"id": listID, "method": "hooks/list", "params": map[string]any{"cwds": []string{dir}}}); err != nil {
+	if err := send(w, map[string]any{"id": callID, "method": method, "params": params}); err != nil {
 		return nil, err
 	}
-	raw, err := reply(out, listID, "hooks/list")
-	if err != nil {
-		return nil, err
-	}
-	var res struct {
-		Data []struct {
-			Hooks []Hook `json:"hooks"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(raw, &res); err != nil || res.Data == nil {
-		return nil, errors.New("hooks/list: unexpected result")
-	}
-	var hooks []Hook
-	for _, entry := range res.Data {
-		hooks = append(hooks, entry.Hooks...)
-	}
-	return hooks, nil
+	return reply(out, callID, method)
 }
 
 func send(w io.Writer, msg map[string]any) error {

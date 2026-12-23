@@ -22,7 +22,7 @@ downshift setup [harness...] [flags]
 **Flags:**
 - `--dry-run` — Preview changes without applying
 - `--undo` — Restore from backup
-- `--yes`, `-y` — Skip the wizard and the confirmation prompt
+- `--yes`, `-y` — Skip the wizard and the confirmation prompt. It never trusts hooks
 - `--tui` — Open the wizard even when stdin is not a terminal
 - `--no-tui` — Plain prompts even in a terminal
 - `--no-plugin` — Skip plugin installation (Claude Code)
@@ -34,6 +34,8 @@ downshift setup [harness...] [flags]
 - `--keep-binaries` — Keep other `downshift` binaries on PATH
 - `--you-should-know` — Turn on the "You should know" mod (each check is a billed background request)
 - `--no-mcp` — Do not register the MCP server (`downshift mcp serve`) in Claude Code (through `claude mcp add -s user`) and Codex (a marked block in `~/.codex/config.toml`). Registration is on by default and shown in the dry run first; `--undo` removes only what setup added. `--mcp` is deprecated (registration is the default) and still accepted
+
+**Codex hook trust:** after writing, or when nothing changed, setup lists the wired Downshift hooks Codex does not trust and asks separately (default no) before recording their trust. Only a terminal answers it; `--yes`, `--dry-run` and piped stdin never do. `--undo` leaves the trust entries ([install guide](../guides/install.md#trust-the-hook-before-testing)).
 
 **Examples:**
 ```bash

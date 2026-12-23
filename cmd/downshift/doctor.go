@@ -64,7 +64,7 @@ func defaultDoctorEnv(cat *catalog.Catalog) doctorEnv {
 		BuildInfo:  debug.ReadBuildInfo,
 		Companions: func() []contextopt.Provider { return companions(contextRegistry()) },
 		Gateways:   defaultDoctorGateways,
-		ListHooks:  doctorListHooks,
+		ListHooks:  listHarnessHooks,
 		Now:        time.Now, Getenv: os.Getenv, Cat: cat}
 }
 

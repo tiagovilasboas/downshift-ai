@@ -40,6 +40,16 @@ func fakeServer(mode string) {
 		case "initialize":
 			fmt.Println(`{"method":"some/notification","params":{}}`)
 			fmt.Printf("{\"id\":%d,\"result\":{}}\n", msg.ID)
+		case "config/batchWrite":
+			if mode == "write-error" {
+				fmt.Printf("{\"id\":%d,\"error\":{\"message\":\"read only\"}}\n", msg.ID)
+				continue
+			}
+			if !strings.Contains(in.Text(), `"keyPath":"hooks.state","mergeStrategy":"upsert","value":{"k":{"trusted_hash":"sha256:x"}}}],"reloadUserConfig":true`) {
+				fmt.Printf("{\"id\":%d,\"error\":{\"message\":\"bad edit\"}}\n", msg.ID)
+				continue
+			}
+			fmt.Printf("{\"id\":%d,\"result\":{}}\n", msg.ID)
 		case "hooks/list":
 			switch mode {
 			case "ok":
@@ -112,5 +122,34 @@ func TestListFailures(t *testing.T) {
 func TestListMissingBinary(t *testing.T) {
 	if _, err := (Client{Command: "downshift-no-such-binary"}).List(context.Background(), "."); err == nil {
 		t.Fatal("want error")
+	}
+}
+
+func TestTrust(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := Client{Command: exe, Version: "test"}
+	for mode, want := range map[string]string{"ok": "", "write-error": "read only"} {
+		t.Setenv(fakeEnv, mode)
+		err := c.Trust(context.Background(), map[string]string{"k": "sha256:x"})
+		if (want == "" && err != nil) || (want != "" && (err == nil || !strings.Contains(err.Error(), want))) {
+			t.Fatalf("%s: err = %v", mode, err)
+		}
+	}
+}
+
+func TestMatch(t *testing.T) {
+	ours := Hook{Event: "preToolUse", Matcher: "m", Command: "c", SourcePath: "/f"}
+	other := ours
+	other.Command = "other"
+	if got := Match([]Hook{other, ours}, "/f", "PreToolUse", "m", "c"); len(got) != 1 || got[0] != ours {
+		t.Fatalf("Match = %+v", got)
+	}
+	for _, args := range [][4]string{{"/g", "PreToolUse", "m", "c"}, {"/f", "PostToolUse", "m", "c"}, {"/f", "PreToolUse", "n", "c"}} {
+		if got := Match([]Hook{ours}, args[0], args[1], args[2], args[3]); len(got) != 0 {
+			t.Fatalf("Match%v = %+v", args, got)
+		}
 	}
 }

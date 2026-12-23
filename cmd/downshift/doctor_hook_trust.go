@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -21,9 +20,14 @@ import (
 // hookTrustTimeout caps the whole call: start, handshake and hooks/list.
 const hookTrustTimeout = 10 * time.Second
 
-// doctorListHooks is a package variable so tests never start a real server.
-var doctorListHooks = func(ctx context.Context, command, dir string) ([]hooktrust.Hook, error) {
+// listHarnessHooks and trustHarnessHooks are package variables so tests never
+// start a real server. Doctor only lists; setup also records trust.
+var listHarnessHooks = func(ctx context.Context, command, dir string) ([]hooktrust.Hook, error) {
 	return hooktrust.Client{Command: command, Version: buildVersion}.List(ctx, dir)
+}
+
+var trustHarnessHooks = func(ctx context.Context, command string, hashes map[string]string) error {
+	return hooktrust.Client{Command: command, Version: buildVersion}.Trust(ctx, hashes)
 }
 
 // checkHookTrust judges only the hooks found wired in file, so another tool's
@@ -69,14 +73,11 @@ func checkHookTrust(add func(id, status, detail, fix string), env doctorEnv, nc 
 	add("hook trust", status, detail, w.Activate)
 }
 
-// trustOf finds the listed entries for one wired hook, matched by source file,
-// event, matcher and exact command. One trusted, enabled entry is enough.
+// trustOf judges the listed entries for one wired hook. One trusted, enabled
+// entry is enough.
 func trustOf(listed []hooktrust.Hook, file string, f wiredHook) (state string, trusted bool) {
 	state = "not listed"
-	for _, h := range listed {
-		if h.Command != f.Command || h.Matcher != f.Matcher || !strings.EqualFold(h.Event, f.Spec.Event) || !sameFile(h.SourcePath, file) {
-			continue
-		}
+	for _, h := range hooktrust.Match(listed, file, f.Spec.Event, f.Matcher, f.Command) {
 		switch {
 		case !h.Enabled:
 			state = "disabled"
@@ -87,15 +88,4 @@ func trustOf(listed []hooktrust.Hook, file string, f wiredHook) (state string, t
 		}
 	}
 	return state, false
-}
-
-// sameFile compares the files, not the spelling: symlinks and, on Windows,
-// letter case and separators differ between the two sides.
-func sameFile(a, b string) bool {
-	if a == b {
-		return true
-	}
-	ai, aerr := os.Stat(a)
-	bi, berr := os.Stat(b)
-	return aerr == nil && berr == nil && os.SameFile(ai, bi)
 }

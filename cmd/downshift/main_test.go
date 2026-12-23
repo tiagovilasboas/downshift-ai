@@ -31,8 +31,11 @@ func TestMain(m *testing.M) {
 	// Tests run hooks; the background refresh must never start a real harness CLI.
 	discoverRefreshSpawn = func(string) error { return nil }
 	// No test starts a real harness server.
-	doctorListHooks = func(context.Context, string, string) ([]hooktrust.Hook, error) {
+	listHarnessHooks = func(context.Context, string, string) ([]hooktrust.Hook, error) {
 		return nil, errors.New("disabled in tests")
+	}
+	trustHarnessHooks = func(context.Context, string, map[string]string) error {
+		return errors.New("disabled in tests")
 	}
 	fromcore.Install(catalog.Load())
 	pinGoCaches()
