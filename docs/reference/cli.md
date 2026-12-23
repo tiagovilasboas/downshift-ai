@@ -204,8 +204,8 @@ The result feeds the acceptance figures of `downshift loop report` and `downshif
 
 ### `downshift loop`
 
-Run an engineering loop: do a task, run a sensor command, and retry on failure, moving up a tier
-(cascade) when a cheaper one keeps failing.
+A sensor retry loop: runs your check, retries on failure and records the outcome. It does not do the
+task or change the model.
 
 ```bash
 downshift loop [--task=DESC] [--sensor=CMD] [--iterations=N] [--timeout=DUR] [--session=ID] [--model=ID] [--json] [-- <sensor-cmd>]
@@ -219,7 +219,7 @@ downshift loop report [--session=ID] [--json]
 - `--iterations` — Maximum iterations before the tripwire stops the loop (default: 3)
 - `--timeout` — Maximum duration of the loop (default: 5m)
 - `--session` — Session id for telemetry and cascade tracking
-- `--model` — The model running the task, when known (used to pick the cascade step)
+- `--model` — The model running the task, when known
 - `--batch` — Run the tasks of a JSON array `[{"task","sensor","model"}]` in order; stops at the first failure
 - `--continue-on-error` — With `--batch`, keep going after a failed task
 - `--json` — Print the result as JSON
@@ -475,7 +475,7 @@ downshift compact -- git status
 
 **Exit codes:**
 - Returns the wrapped command's exit code
-- Compaction only happens on exit 0 with empty stderr
+- A clean run is compacted. A failing run keeps its exit code and is compacted only for the tools listed in [Failing runs](../features/compaction.md#failing-runs); other failures stay raw unless the output is over 16 KB (see [balanced cuts](../guides/ccr.md))
 - 126 when the command is outside the allowlist (nothing runs)
 
 **Allowlist query** (`--allowlisted`): answers whether argv is allowlisted
@@ -978,7 +978,7 @@ Maintainer tool: `downshift probe <event>` records a hook payload's field names 
 | `DOWNSHIFT_EXEC` | Enable/disable compaction | `1` |
 | `DOWNSHIFT_EXEC_TIMEOUT` | Optional Go duration (such as `30s` or `2m`) to bound `downshift compact` child execution and exit `124` on timeout; unset or invalid means no timeout | unset |
 | `DOWNSHIFT_BALANCED` | `0` keeps every compacted output lossless. On (the default), an output over 16 KB whose raw output CCR stored is cut to its head, tail and failure lines (a diff to its headers and first hunk lines, a search to its first matches per file); the marker names the `downshift retrieve` id. Output over the 2 MB hold limit is spooled to a temporary file and printed as its head, tail and retrieve id. Overrides `"balanced"` in the config file; the threshold and line caps are the config keys `balanced_threshold_kb`, `balanced_log_head`, `balanced_log_tail`, `balanced_hunk_lines`, `balanced_diff_lines`, `balanced_matches_per_file`, `balanced_match_lines` ([ccr.md](../guides/ccr.md)) | `1` |
-| `DOWNSHIFT_POST_COMPACT` | `0` turns off post-run compaction: on a harness whose hook can replace a tool's result after it ran (Claude Code), a shell output the pre-run rewrite did not wrap (a pipe, a redirect, a long command) and a large Grep or Glob result are compacted before the model reads them, with the raw text kept by CCR. Read results are never changed. Off whenever `DOWNSHIFT_EXEC=0` or `"exec": false` | `1` |
+| `DOWNSHIFT_POST_COMPACT` | `0` turns off post-run compaction: on a harness whose hook can replace a tool's result after it ran (Claude Code), a shell output the pre-run rewrite did not wrap (a pipe, a redirect, a long command) and a large Grep or Glob result are compacted before the model reads them, with the raw text kept by CCR. A `Read` over 32 KiB (over 8 KiB for lock, generated and log files) is cut to its head and tail once CCR stored it, and a repeated `Read` of the same content is trimmed. Off whenever `DOWNSHIFT_EXEC=0` or `"exec": false` | `1` |
 | `DOWNSHIFT_DESKTOP_DELTA` | `0` sends every agent-desktop read as the whole compact view, never a delta from the previous read ([agent-desktop](../guides/agent-desktop.md)) | `1` |
 | `DOWNSHIFT_LEARNING` | Enable/disable learning | `1` |
 | `DOWNSHIFT_STATE_DIR` | State directory | `~/.downshift` |

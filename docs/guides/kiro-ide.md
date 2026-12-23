@@ -50,27 +50,13 @@ brew install tiagovilasboas/tap/downshift
 
 ### 3.2. Configure MCP server
 
-Create or edit `.kiro/settings/mcp.json` in your workspace (or `~/.kiro/settings/mcp.json` for global):
+Run `downshift setup kiro` (preview with `--dry-run`) and choose the *Complete* profile: it registers the MCP server and writes the hooks to `~/.kiro/hooks/downshift.json`. Restart Kiro IDE afterwards. To register only the MCP server by hand, create or edit `.kiro/settings/mcp.json` in your workspace (or `~/.kiro/settings/mcp.json` for global):
 
 ```json
 {
   "mcpServers": {
     "downshift": {
       "command": "downshift",
-      "args": ["mcp", "serve"],
-      "disabled": false
-    }
-  }
-}
-```
-
-If `downshift` is not in PATH, use the full path:
-
-```json
-{
-  "mcpServers": {
-    "downshift": {
-      "command": "/opt/homebrew/bin/downshift",
       "args": ["mcp", "serve"],
       "disabled": false
     }

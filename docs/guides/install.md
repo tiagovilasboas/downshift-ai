@@ -121,9 +121,9 @@ If doctor reports `binary shadowed`, another `downshift` earlier on `PATH` (for 
 
 `downshift version` reports the release even for a `go install …@v0.33.20` build (it falls back to the module version Go records). Doctor's `version sync` row compares the binary with the stamps setup left behind, offline: the Claude Code plugin's recorded version and the OpenCode bridge (a copy of what the binary embeds). A mismatch fails the check with the fix `downshift setup --yes`. The `newest on PATH` row runs `downshift version` on each copy on `PATH` and warns when the one that runs first is not the newest. `downshift doctor --check-latest` also asks the GitHub releases API for the latest tag (one request, 2 s timeout, cached 24 h under the state dir in `latest_release.json`); no network call happens without the flag or from a hook, and an offline answer is "unknown", never a failure.
 
-**Step 4 — Confirm it's working.** Open a new Claude Code session and ask it to spawn a subagent for a trivial task. Then run `downshift session --why`: it lists each subagent with the model it asked for, the model it got and the reason. When the orchestrator starts the spawn's prompt with `[tier=small]`, the subagent runs on the small-tier model.
+**Step 4 — Confirm it's working.** Open a new Claude Code session and ask it to spawn a subagent for a trivial task. Then run `downshift session --why`: it explains the latest subagent decision of the session, with the model it asked for, the model it ran on and the reason. `downshift session` lists all of them. When the orchestrator starts the spawn's prompt with `[tier=small]`, the subagent runs on the small-tier model.
 
-A reason in that list means the hook fired and decided before the subagent started.
+A reason there means the hook fired and decided before the subagent started.
 Whether the harness applied it is a separate fact; `downshift stats` separates
 `rewrite_emitted` from honored, and the matrix says what is verified per plan.
 
@@ -207,7 +207,7 @@ go install github.com/tiagovilasboas/downshift-ai/cmd/downshift@latest
 > export PATH="$HOME/go/bin:$PATH"   # current session
 > echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc  # permanent
 > ```
-> The `curl` installer above avoids this by installing directly to `/usr/local/bin`.
+> The `curl` installer above avoids this: a first install goes to `/usr/local/bin` if it is writable, otherwise to a bin folder in your home (it warns if that folder is not on your PATH).
 
 Pre-built binaries for macOS (arm64/amd64), Linux (arm64/amd64), and Windows (amd64)
 are available on the [Releases](https://github.com/tiagovilasboas/downshift-ai/releases) page.
@@ -249,7 +249,7 @@ above) and replaces step 2 for Claude Code only. `downshift setup` does this ins
 
 or in two steps, `/plugin marketplace add tiagovilasboas/downshift-ai` then
 `/plugin install downshift@downshift`. The plugin wires `PreToolUse`,
-`PostToolUse`, `PostToolUseFailure`, `SubagentStop`, and `UserPromptSubmit` (for Downshift Code Intelligence) from
+`PostToolUse`, `PostToolUseFailure`, `SubagentStop`, and `SessionStart` from
 [`hooks/hooks.json`](../../hooks/hooks.json) (each entry only calls the binary),
 adds the `downshift-setup`, `downshift-audit` and `downshift-tune` skills, and the
 command below as `/downshift:status`.
@@ -438,13 +438,11 @@ hash of one exact command, so it does nothing once the hook is gone.
 
 On Codex, downshift routes **two axes at once**: the model tier and the
 reasoning effort (`low` for trivial work, up to `high` for frontier work).
-For a session that offers GPT-6 Sol and Luna, a trivial subagent can route
-from `gpt-6-sol` to `gpt-6-luna` at low effort — subject to the session
-allowlist and Codex accepting the rewritten input.
+Codex encrypts the spawn message, so the hook cannot read the task text or a
+`[tier=small]` hint in it; the event records `TASK_NOT_VISIBLE` (observed
+2026-12-23, codex-cli 0.163.0).
 
-Downshift applies the selected reasoning effort, except when a guardrail holds the decision (the spawn keeps its requested effort) or when the decision is unconfident and does not rewrite the model. A code review is a
-frontier task, so a `gpt-5.6-terra` session routes its subagent to
-`gpt-5.6-sol` at high effort. `gpt-6-astra` is marked `routing: "explicit_only"`
+Downshift applies the selected reasoning effort, except when a guardrail holds the decision (the spawn keeps its requested effort) or when the decision is unconfident and does not rewrite the model. `gpt-6-astra` is marked `routing: "explicit_only"`
 in the catalog. Routing never selects an `explicit_only` model in any
 direction: it is the owner's deliberate choice. If the current subagent is
 already running on Astra, the model is preserved unchanged. Cursor
@@ -455,10 +453,6 @@ opt-in that once let an upshift select an `explicit_only` model was removed
 2026-10-31.) To mark any other model as explicit-only, add
 `"routing": "explicit_only"` to its entry in `~/.downshift/catalog.json` (the
 state dir; `~/.harness-downshift/` is read only when it is the legacy dir in use).
-
-A purely mechanical prompt such as `Use a subagent to only list the .go files`
-is routed to `gpt-6-luna` at low effort when that exact id is in the session
-allowlist.
 
 > Codex's `multi_agent_v2` spawn schema is still evolving. downshift preserves
 > the reserved fields and fails open, but pin the exact Codex build you deploy
@@ -854,7 +848,7 @@ export PATH="$HOME/go/bin:$PATH"          # current session
 echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc  # permanent
 ```
 
-The `curl` installer (`install.sh`) avoids this by writing directly to `/usr/local/bin`.
+The `curl` installer (`install.sh`) avoids this: a first install goes to `/usr/local/bin` if it is writable, otherwise to a bin folder in your home (it warns if that folder is not on your PATH).
 
 ### The hook runs but the model is not being changed (Cursor)
 

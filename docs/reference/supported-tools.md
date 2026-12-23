@@ -1,7 +1,7 @@
 # Supported Tools
 
-Downshift compacts output from 70+ command families. Commands not on this list
-pass through unchanged.
+Downshift compacts output from 70+ command families. The hook leaves any other
+command as typed; `downshift compact -- <command>` refuses it with exit 126.
 
 ## Test Runners
 
@@ -145,7 +145,7 @@ are all counts, or its shape has no duration that can be cut safely. See
 | Psalm | `psalm` |
 | PHP-CS-Fixer | `php-cs-fixer check` |
 | Pint | `pint --test` |
-| Rector | `rector --dry-run` |
+| Rector | `rector process --dry-run` |
 
 ## Linters/Formatters
 
@@ -271,19 +271,13 @@ Why 300 lines: over this repository's 1,998 source and Markdown files (measured 
 
 | Tool | Commands |
 |------|----------|
-| nvm | `nvm list`, `nvm use`, `nvm install` |
-| rbenv | `rbenv versions`, `rbenv version` |
-| pyenv | `pyenv versions`, `pyenv version` |
 | asdf | `asdf list`, `asdf current` |
 | mise | `mise list`, `mise current`, `mise use` |
-| fnm | `fnm list`, `fnm use` |
-| volta | `volta list` |
-| proto | `proto list`, `proto run` |
 | direnv | `direnv status`, `direnv allow` |
 
 ## GitHub CLI
 
-All `gh` subcommands are supported:
+These `gh` subcommands are wrapped, except some write forms such as `gh auth login` and `gh release create`:
 
 `gh pr`, `gh run`, `gh api`, `gh issue`, `gh repo`, `gh auth`, `gh search`,
 `gh workflow`, `gh release`, `gh gist`, `gh browse`, `gh status`
