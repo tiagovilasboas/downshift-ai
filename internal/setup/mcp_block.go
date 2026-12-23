@@ -14,7 +14,9 @@ type mcpBlockParts struct {
 	before string // keys ahead of the first table: they stay above the block
 	after  string // other tables and comments: they move below the block
 	own    string // [mcp_servers.downshift] and its subtables
-	extra  string // the part of own that setup does not write: the user's keys and subtables
+	// what setup does not write in own: the user's keys of the main table, then
+	// the subtables, in that order so a key never lands in a subtable
+	keys, subtables string
 }
 
 func splitMcpBlock(block string) (p mcpBlockParts, err error) {
@@ -27,7 +29,7 @@ func splitMcpBlock(block string) (p mcpBlockParts, err error) {
 	if err != nil {
 		return p, err
 	}
-	var before, after, own, extra strings.Builder
+	var before, after, own, keys, subtables strings.Builder
 	table, ours, main, keyAhead := false, false, false, false
 	for _, u := range units {
 		if u.kind == tomlHeader {
@@ -41,14 +43,17 @@ func splitMcpBlock(block string) (p mcpBlockParts, err error) {
 			keyAhead = keyAhead || u.kind == tomlKeyValue
 		case ours && (u.kind == tomlHeader || u.kind == tomlKeyValue):
 			own.WriteString(u.text)
-			if !main || (u.kind == tomlKeyValue && !setupKey(u.text)) {
-				extra.WriteString(u.text)
+			switch {
+			case !main:
+				subtables.WriteString(u.text)
+			case u.kind == tomlKeyValue && !setupKey(u.text):
+				keys.WriteString(u.text)
 			}
 		default:
 			after.WriteString(u.text)
 		}
 	}
-	p = mcpBlockParts{before: before.String(), after: after.String(), own: own.String(), extra: extra.String()}
+	p = mcpBlockParts{before: before.String(), after: after.String(), own: own.String(), keys: keys.String(), subtables: subtables.String()}
 	if !keyAhead {
 		p.before, p.after = "", p.before+p.after
 	}
@@ -92,7 +97,7 @@ func MergeMcpBlock(before []byte, bin string) []byte {
 	if found {
 		p, _ = splitMcpBlock(text[start:stop])
 	}
-	body := strings.TrimRight(McpTOMLBody(bin)+"\n"+p.extra, "\r\n")
+	body := strings.TrimRight(McpTOMLBody(bin)+"\n"+p.keys+p.subtables, "\r\n")
 	if !p.foreign() {
 		return MergeMarkedBlock(before, McpBlockBegin, McpBlockEnd, body)
 	}

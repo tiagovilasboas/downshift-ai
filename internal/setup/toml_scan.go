@@ -163,7 +163,7 @@ func tomlKey(s string) (key string, n int) {
 		}
 		return key, n
 	}
-	for n < len(s) && !strings.ContainsRune(" \t.]", rune(s[n])) {
+	for n < len(s) && !strings.ContainsRune(" \t.]=", rune(s[n])) {
 		n++
 	}
 	return s[:n], n

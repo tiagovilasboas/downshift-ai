@@ -114,3 +114,17 @@ func TestMcpBlockKeepsOwnSubtablesInside(t *testing.T) {
 		t.Errorf("undo = %q", got)
 	}
 }
+
+// Valid TOML in other spellings: compact keys, and a subtable written before
+// the main table. A key must stay single and in its own table.
+func TestMcpBlockRewritesOtherSpellings(t *testing.T) {
+	in := McpBlockBegin + "\n[mcp_servers.downshift.env]\nK=\"v\"\n[mcp_servers.downshift]\ncommand=\"/old/ds\"\nargs=[\"mcp\",\"serve\"]\nenabled=false\n" + McpBlockEnd + "\n"
+	want := McpBlockBegin + "\n" + McpTOMLBody(ownBin) + "\nenabled=false\n[mcp_servers.downshift.env]\nK=\"v\"\n" + McpBlockEnd + "\n"
+	once := string(MergeMcpBlock([]byte(in), ownBin))
+	if once != want {
+		t.Errorf("after setup:\n%s\nwant:\n%s", once, want)
+	}
+	if twice := string(MergeMcpBlock([]byte(once), ownBin)); twice != once {
+		t.Errorf("not idempotent:\n%s", twice)
+	}
+}
