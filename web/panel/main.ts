@@ -146,7 +146,7 @@ const connect = (): Promise<void> =>
 
 globalThis.addEventListener('resize', draw)
 // back in view: show now, not at the next tick
-if (web) for (const back of ['visibilitychange', 'focus', 'pageshow']) addEventListener(back, () => void (document.hidden || refresh()), true)
+if (web) for (const back of ['visibilitychange', 'focus', 'pageshow']) addEventListener(back, () => void (document.hidden || refresh()))
 if (web) {
   // No host to ask for a theme: follow the system's, on a browser's background.
   document.documentElement.dataset.web = ''

@@ -38,7 +38,6 @@ var rosterSessionID = lazyre.New(`^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$`)
 type agentMeta struct {
 	AgentType     string `json:"agentType"`
 	Description   string `json:"description"`
-	SpawnDepth    int    `json:"spawnDepth"`
 	ParentAgentID string `json:"parentAgentId"`
 	Finished      bool   `json:"finished"`
 	StoppedByUser bool   `json:"stoppedByUser"`
@@ -182,10 +181,13 @@ func rosterAgent(path, id, conversation string) (agentpanel.Agent, bool) {
 		return agentpanel.Agent{}, false
 	}
 	meta, metaMod := readAgentMeta(strings.TrimSuffix(path, ".jsonl") + ".meta.json")
+	if log.records == 0 && metaMod.IsZero() {
+		return agentpanel.Agent{}, false // an empty or unreadable file names no agent
+	}
 	current := log.last.Sub(metaMod) <= resumeSlack
 	a := agentpanel.Agent{
 		ID: id, Parent: meta.ParentAgentID, Role: meta.AgentType, Task: meta.Description,
-		Model: log.model, Effort: log.effort, Depth: max(meta.SpawnDepth, 1),
+		Model: log.model, Effort: log.effort,
 		Started: log.started, Touched: st.ModTime(), PeakContext: log.peak, Tools: log.tools,
 		RequestedModel: meta.Model,
 	}
@@ -213,40 +215,13 @@ func rosterAgent(path, id, conversation string) (agentpanel.Agent, bool) {
 	return a, true
 }
 
-// spawnOrder puts the agents oldest first, each child after its parent; one
-// whose parent is not listed hangs from the conversation.
+// spawnOrder puts the agents oldest first, each child after its parent.
 func spawnOrder(agents []agentpanel.Agent, conversation string) []agentpanel.Agent {
-	listed := map[string]bool{}
-	for _, a := range agents {
-		listed[a.ID] = true
-	}
 	sort.SliceStable(agents, func(i, j int) bool {
 		if !agents[i].Started.Equal(agents[j].Started) {
 			return agents[i].Started.Before(agents[j].Started)
 		}
 		return agents[i].ID < agents[j].ID
 	})
-	children := map[string][]agentpanel.Agent{}
-	for _, a := range agents {
-		if !listed[a.Parent] {
-			a.Parent = conversation
-		}
-		children[a.Parent] = append(children[a.Parent], a)
-	}
-	var out []agentpanel.Agent
-	var walk func(string)
-	walk = func(parent string) {
-		next := children[parent]
-		delete(children, parent) // a parent cycle is walked once
-		for _, a := range next {
-			out = append(out, a)
-			walk(a.ID)
-		}
-	}
-	walk(conversation)
-	// a parent cycle is reached from no root: show its agents anyway
-	for _, a := range agents {
-		walk(a.Parent)
-	}
-	return out
+	return agentpanel.Order(agents, conversation)
 }

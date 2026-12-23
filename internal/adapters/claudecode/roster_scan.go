@@ -22,6 +22,8 @@ const (
 	rootTailBytes  = 1 << 20  // the orchestrator's model is read from the end of its transcript
 	maxRootBytes   = 16 << 20 // how far back a model is looked for, once
 	maxRosterCache = 2048
+	// rosterHeadBytes is read from the start of a transcript too large to read whole.
+	rosterHeadBytes = 1 << 20
 )
 
 // How a transcript's last turn left the agent.
@@ -38,6 +40,7 @@ type rosterLog struct {
 	started, last time.Time // first record; last user or assistant turn
 	end           int
 	tools         int // tool calls made
+	records       int // records that could be read
 }
 
 // rosterCache keeps the panel's 3 s redraw from reading unchanged files again.
@@ -118,7 +121,8 @@ func scanParent(path string) rosterLog {
 	}
 }
 
-// scanAgent reads one subagent transcript, at most maxTranscriptBytes of it.
+// scanAgent reads one subagent transcript, at most maxTranscriptBytes of it: of
+// a longer one the start and the end, so its state and model are the latest.
 func scanAgent(path string) (rosterLog, os.FileInfo, bool) {
 	f, st, ok := openPlain(path)
 	if !ok {
@@ -131,7 +135,26 @@ func scanAgent(path string) (rosterLog, os.FileInfo, bool) {
 		return e.log, st, true
 	}
 	var log rosterLog
-	rd := bufio.NewReaderSize(io.LimitReader(f, maxTranscriptBytes), maxRosterLine)
+	head := int64(maxTranscriptBytes)
+	if st.Size() > head {
+		head = rosterHeadBytes // when it started; the rest of the budget goes to the end
+	}
+	log.read(io.LimitReader(f, head))
+	if st.Size() > maxTranscriptBytes {
+		if _, err := f.Seek(rosterHeadBytes-maxTranscriptBytes, io.SeekEnd); err == nil {
+			log.read(io.LimitReader(f, maxTranscriptBytes-rosterHeadBytes)) // a cut first line does not decode
+		}
+	}
+	if len(rosterCache) >= maxRosterCache {
+		clear(rosterCache)
+	}
+	rosterCache[path] = rosterEntry{st.Size(), st.ModTime(), log}
+	return log, st, true
+}
+
+// read takes every whole record of r.
+func (l *rosterLog) read(r io.Reader) {
+	rd := bufio.NewReaderSize(r, maxRosterLine)
 	skipping := false
 	for {
 		line, err := rd.ReadSlice('\n')
@@ -140,18 +163,13 @@ func scanAgent(path string) (rosterLog, os.FileInfo, bool) {
 			continue
 		}
 		if !skipping {
-			log.add(line, true) // a half-written line does not decode
+			l.add(line, true) // a half-written line does not decode
 		}
 		skipping = false
 		if err != nil {
-			break
+			return
 		}
 	}
-	if len(rosterCache) >= maxRosterCache {
-		clear(rosterCache)
-	}
-	rosterCache[path] = rosterEntry{st.Size(), st.ModTime(), log}
-	return log, st, true
 }
 
 // add takes one record. A subagent's records are all marked isSidechain; the
@@ -173,6 +191,7 @@ func (l *rosterLog) add(line []byte, sidechain bool) {
 	if json.Unmarshal(line, &row) != nil || (row.Sidechain && !sidechain) {
 		return
 	}
+	l.records++
 	ts, _ := time.Parse(time.RFC3339Nano, row.Timestamp)
 	if l.started.IsZero() {
 		l.started = ts
