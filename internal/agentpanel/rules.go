@@ -11,13 +11,6 @@ import (
 	"unicode"
 )
 
-// The mod's thresholds (features/agents/stale.ts, metrics/agent-row.ts).
-const (
-	StaleAfter   = 120 * time.Second
-	GoneAfter    = 600 * time.Second
-	MaxAgentRows = 5
-)
-
 // Look is a status's mark and colour (shared/ui/status.ts).
 type Look struct{ Mark, Color string }
 
@@ -65,39 +58,6 @@ func Elapsed(d time.Duration) string {
 		return fmt.Sprintf("%dm %02ds", m, s%60)
 	}
 	return fmt.Sprintf("%dh %dm", m/60, m%60)
-}
-
-// Sweep is stale.ts: the harness's states in the mod's vocabulary, a running
-// agent silent past StaleAfter marked stale and kept live until GoneAfter.
-// An interrupted or closed turn with no answer is cancelled, never completed.
-func Sweep(agents []Agent, now time.Time) []Agent {
-	out := make([]Agent, 0, len(agents))
-	for _, a := range agents {
-		switch a.Status {
-		case "interrupted", "closed":
-			a.Status = Cancelled
-		}
-		if _, ok := looks[a.Status]; !ok {
-			a.Status = Pending
-		}
-		touched := a.Touched
-		if touched.IsZero() {
-			touched = a.Started
-		}
-		if touched.IsZero() {
-			touched = now
-		}
-		ended := !a.Ended.IsZero() && !a.Ended.After(now)
-		if ended && (a.Status == Running || a.Status == Stale) {
-			a.Status = Completed
-		}
-		if a.Status == Running && !ended && now.Sub(touched) > StaleAfter {
-			a.Status = Stale
-		}
-		a.live = !ended && (a.Status == Running || (a.Status == Stale && now.Sub(touched) <= GoneAfter))
-		out = append(out, a)
-	}
-	return out
 }
 
 // Counts of a swept list, as normalize.ts agentCounts: only a running agent
@@ -173,6 +133,7 @@ func fit(s string, width int) string {
 type progress struct {
 	Total, Completed, Blocked, Running int
 	Percent                            *int
+	Stale                              int
 }
 
 func progressOf(tasks []Task) progress {
@@ -185,6 +146,8 @@ func progressOf(tasks []Task) progress {
 			p.Blocked++
 		case Running:
 			p.Running++
+		case Stale:
+			p.Stale++
 		}
 	}
 	if p.Total > 0 {

@@ -124,6 +124,7 @@ type Input struct {
 func Build(in Input) View {
 	sp := Speaker{Lang: in.Lang}
 	agents := Sweep(in.Roster.Agents, in.Now)
+	in.Roster.Tasks = SweepTasks(in.Roster.Tasks, in.Now)
 	c := countOf(agents)
 	shown, hidden := rows(agents)
 	busy := c.Active > 0 || progressOf(in.Roster.Tasks).Running > 0
@@ -180,6 +181,9 @@ func tasksCard(sp Speaker, tasks []Task) TasksCard {
 	}
 	if p.Blocked > 0 {
 		card.Alerts = append(card.Alerts, sp.TN("tasks.blocked", p.Blocked))
+	}
+	if p.Stale > 0 {
+		card.Alerts = append(card.Alerts, sp.TN("tasks.stale", p.Stale))
 	}
 	for _, t := range tasks {
 		label := Clean(t.Label, 80)

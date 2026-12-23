@@ -47,6 +47,7 @@ type Agent struct {
 // Task is one step of the conversation's task list (Codex: update_plan).
 type Task struct {
 	Label, Status string
+	Touched       time.Time // last change of its status or label; zero when unknown
 }
 
 // Roster is what an adapter reads for one conversation.
