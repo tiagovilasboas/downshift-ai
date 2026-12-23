@@ -7,7 +7,7 @@
 // styles and animations stay inside it and nothing in it becomes markup here.
 
 import type { Child, VNode } from './ui'
-import { HUE } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
+import { HUE, TRACK } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
 
 type Drawn = Node & { key?: string }
 
@@ -42,19 +42,27 @@ function make(n: Child, inline: boolean): Drawn {
   return el
 }
 
-/** The robots and the logo keep their own colours; every other drawing takes the page's. */
 const ROBOT = 24
 const PILL = 20
-const PAGE = { alive: '#56d3a5', working: '#60adcf', warn: '#e7bf2d', fail: '#e79494' }
+/** T3 Code's tones, for the browser page only: the app tab keeps the pane's own. */
+const T3 = { alive: '#56d3a5', working: '#60adcf', warn: '#e7bf2d', fail: '#e79494', text: '#d4d4d4', quiet: '#a1a1a1', track: 'rgba(255,255,255,0.1)' }
+const T3_LIGHT_TRACK = 'rgba(24,24,27,0.1)'
 
-/** Repaints a drawing: a status pill in a row says "working", the header's says "alive". */
+/**
+ * Repaints a drawing in T3 Code's tones; robots and logo keep their colours. A
+ * pill in a row says "working", the header's says "alive".
+ */
 function painted(p: Record<string, any>, inHeader: boolean): string {
+  const page = document.documentElement.dataset
   const isPill = p.height === PILL && p.width > PILL * 1.5
-  if (p.height >= ROBOT || (p.height === PILL && !isPill)) return p.source
+  if (page.web === undefined || p.height >= ROBOT || (p.height === PILL && !isPill)) return p.source
   return p.source
-    .replaceAll(HUE.green, isPill && !inHeader ? PAGE.working : PAGE.alive)
-    .replaceAll(HUE.orange, PAGE.warn)
-    .replaceAll(HUE.red, PAGE.fail)
+    .replaceAll(HUE.green, isPill && !inHeader ? T3.working : T3.alive)
+    .replaceAll(HUE.orange, T3.warn)
+    .replaceAll(HUE.red, T3.fail)
+    .replaceAll(HUE.light, T3.text)
+    .replaceAll(HUE.gray, T3.quiet)
+    .replaceAll(TRACK, page.theme === 'light' ? T3_LIGHT_TRACK : T3.track)
 }
 
 function dress(el: any, n: VNode, inline: boolean, inHeader: boolean): void {
