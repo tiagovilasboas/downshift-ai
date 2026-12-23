@@ -28,7 +28,7 @@ Source: `internal/catalog/catalog.json` (`version` 2, `updated` 2026-10-16), USD
 
 A Haiku child costs 75% less than Opus and 50% less than Sonnet on uncached input and output tokens. On cache reads the
 gap to Opus is 50% and the gap to Sonnet is zero ($0.10 / 1M tokens for both). A subagent's traffic is mostly cached context (the one transcript
-checked in [beta-exit.md](../reference/beta-exit.md#pillar-3--billing-beforeafter-real-dollars) had 18 input, 311
+checked in [beta-exit.md](../reference/beta-exit.md#pillar-3--routed-versus-control-comparison-tokens-only) had 18 input, 311
 output and 82,900 cache tokens, and cache reads exceeded 98% of total tokens in the four-arm battery), so "75%" is the ceiling of one token class, not the saving on a child. Crucially, downshifting from Sonnet to Haiku produces **zero price reduction on prompt cache reads**. Rung A also
 assumes the same tokens on both models and a task that passes on the cheaper one; both assumptions are what rungs C
 to E test. Detailed source-to-claim reconciliation: [anthropic-references-benchmark-reconciliation-2026-11-07.md](../evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md).

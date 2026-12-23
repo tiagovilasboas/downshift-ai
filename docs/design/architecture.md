@@ -522,8 +522,9 @@ These were re-measured on 2026-11-15. Nothing here is hidden elsewhere.
 6. **Output replacement after the run is Claude Code only.** Claude Code accepts
    a replacement (`updatedToolOutput`) and Downshift sends one for shell and
    search results through `internal/postrun`, while `Read` results stay
-   untouched up to 64 KiB and use the balanced middle cut above
-   `postrun.ReadThreshold` (64 KiB) since `v0.18.0`.
+   untouched up to 32 KiB (`postrun.ReadThreshold`; 8 KiB for lock, generated
+   and log files) and use the balanced middle cut above it (64 KiB from
+   `v0.18.0` until `v0.33.15`).
    Every other harness declares no `ReplacesToolOutput`, so the sensor there
    reports a hypothetical reduction and compaction is the command rewrite or the
    direct `downshift compact` call. See the
