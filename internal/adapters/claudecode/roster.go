@@ -123,7 +123,7 @@ func ReadRoster(conversation string, _ time.Time) (agentpanel.Roster, bool) {
 			agents = append(agents, a)
 		}
 	}
-	roster.Agents = spawnOrder(agents, conversation, seen)
+	roster.Agents = spawnOrder(agents, conversation)
 	return roster, true
 }
 
@@ -214,7 +214,11 @@ func rosterAgent(path, id, conversation string) (agentpanel.Agent, bool) {
 
 // spawnOrder puts the agents oldest first, each child after its parent; one
 // whose parent is not listed hangs from the conversation.
-func spawnOrder(agents []agentpanel.Agent, conversation string, listed map[string]bool) []agentpanel.Agent {
+func spawnOrder(agents []agentpanel.Agent, conversation string) []agentpanel.Agent {
+	listed := map[string]bool{}
+	for _, a := range agents {
+		listed[a.ID] = true
+	}
 	sort.SliceStable(agents, func(i, j int) bool {
 		if !agents[i].Started.Equal(agents[j].Started) {
 			return agents[i].Started.Before(agents[j].Started)
@@ -239,5 +243,9 @@ func spawnOrder(agents []agentpanel.Agent, conversation string, listed map[strin
 		}
 	}
 	walk(conversation)
+	// a parent cycle is reached from no root: show its agents anyway
+	for _, a := range agents {
+		walk(a.Parent)
+	}
 	return out
 }

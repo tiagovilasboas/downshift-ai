@@ -104,8 +104,9 @@ async function refresh() {
   } catch (e: any) {
     error = String(e.message || e)
     draw()
+  } finally {
+    busy = false
   }
-  busy = false
 }
 
 addEventListener('message', ({ source, data: m }: any) => {
