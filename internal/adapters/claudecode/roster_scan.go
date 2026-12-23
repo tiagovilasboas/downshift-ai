@@ -18,8 +18,9 @@ import (
 )
 
 const (
-	maxRosterLine  = 1 << 20 // a longer line is skipped, not decoded
-	rootTailBytes  = 1 << 20 // the orchestrator's model is read from the end of its transcript
+	maxRosterLine  = 1 << 20  // a longer line is skipped, not decoded
+	rootTailBytes  = 1 << 20  // the orchestrator's model is read from the end of its transcript
+	maxRootBytes   = 16 << 20 // how far back a model is looked for, once
 	maxRosterCache = 2048
 )
 
@@ -42,6 +43,7 @@ type rosterLog struct {
 var (
 	rosterMu    sync.Mutex
 	rosterCache = map[string]rosterEntry{}
+	rootSeen    = map[string]rosterLog{} // the last model read per parent transcript
 )
 
 type rosterEntry struct {
@@ -82,17 +84,37 @@ func readTail(path string, limit int64) ([]byte, os.FileInfo, bool) {
 	return raw, st, err == nil
 }
 
-// scanParent reads the orchestrator's latest model and effort.
+// scanParent reads the orchestrator's latest model and effort. Large records
+// (screenshots) can fill the whole tail with no assistant turn in it: the last
+// model read for the file is kept, and with none it looks further back.
 func scanParent(path string) rosterLog {
-	var log rosterLog
-	raw, _, ok := readTail(path, rootTailBytes)
-	if !ok {
-		return log
+	rosterMu.Lock()
+	defer rosterMu.Unlock()
+	seen, known := rootSeen[path]
+	for limit := int64(rootTailBytes); ; limit *= 4 {
+		var log rosterLog
+		raw, st, ok := readTail(path, limit)
+		if !ok {
+			return log
+		}
+		for _, line := range bytes.Split(raw, []byte{'\n'}) {
+			log.add(line, false)
+		}
+		if log.model != "" {
+			if len(rootSeen) >= maxRosterCache {
+				clear(rootSeen)
+			}
+			rootSeen[path] = log
+			return log
+		}
+		if known {
+			log.model, log.effort = seen.model, seen.effort
+			return log
+		}
+		if st.Size() <= limit || limit >= maxRootBytes {
+			return log
+		}
 	}
-	for _, line := range bytes.Split(raw, []byte{'\n'}) {
-		log.add(line, false)
-	}
-	return log
 }
 
 // scanAgent reads one subagent transcript, at most maxTranscriptBytes of it.
