@@ -120,7 +120,7 @@ func checkLastEvent(add func(id, status, detail, fix string), env doctorEnv, h s
 // not usage or baseline rows.
 func isDecision(ev telemetry.Event) bool {
 	switch ev.Outcome {
-	case "usage", "baseline", "":
+	case "usage", "baseline", "resolved", "child_ended", "":
 		return false
 	}
 	return ev.Verdict != ""
