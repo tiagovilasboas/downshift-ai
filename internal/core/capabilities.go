@@ -32,6 +32,9 @@ type HarnessCapabilities struct {
 	// model, ignoring the call and a hook's rewrite (observed on Claude Code
 	// v2.1.310, 2026-10-29). Empty means none is known.
 	ModelForceEnv string
+	// HookTrustCommand is the binary whose `app-server` reports hook trust,
+	// where the harness skips an untrusted hook. Empty: no trust gate.
+	HookTrustCommand string
 	// ClientEnv names the variable with the running build's binary: each build has its own models.
 	ClientEnv string
 	// NativeSessionEnv names the environment variable holding the path of the
@@ -175,13 +178,6 @@ type HarnessCapabilities struct {
 // ShellPOSIX is the HarnessCapabilities.ShellDialect of a POSIX shell.
 const ShellPOSIX = "posix"
 
-// UsageSource values for HarnessCapabilities.UsageSource.
-const (
-	UsagePayload    = "payload"
-	UsageTranscript = "transcript"
-	UsageNone       = "none"
-)
-
 // Per-harness capability table. Adapters import these instead of
 // declaring HarnessCapabilities inline.
 var (
@@ -213,7 +209,7 @@ var (
 	// ShellEnv CODEX_THREAD_ID is in every agent shell (codex-rs exec_env.rs);
 	// SessionEnv CODEX_SESSION_ID equals the hook session_id, shared by child
 	// agents (`inject_session_env`, Codex >= 0.155; checked 2026-12-14).
-	CodexCaps = HarnessCapabilities{ContextLogFormat: "codex-jsonl", ContextLogDir: ".codex/sessions", HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", ShellCallEnv: "CODEX_TOOL_CALL_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
+	CodexCaps = HarnessCapabilities{HookTrustCommand: "codex", ContextLogFormat: "codex-jsonl", ContextLogDir: ".codex/sessions", HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", ShellCallEnv: "CODEX_TOOL_CALL_ID", MCPCaps: codexMCP, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:

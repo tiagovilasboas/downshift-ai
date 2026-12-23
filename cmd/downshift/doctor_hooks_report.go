@@ -40,7 +40,7 @@ func matchWiredHooks(cmds []foundCommand, specs []doctorHook) (found []wiredHook
 				continue
 			}
 			if bin, ok := matchHook(c.Command, spec); ok {
-				found = append(found, wiredHook{Spec: spec, Bin: bin, Command: c.Command})
+				found = append(found, wiredHook{Spec: spec, Bin: bin, Command: c.Command, Matcher: c.Matcher})
 				hit = true
 				break
 			}

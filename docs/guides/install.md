@@ -414,7 +414,8 @@ After saving the configuration, start Codex and run:
 
 Review and trust the `downshift codex` hook, then start a **new session**
 before asking Codex to spawn a subagent. Until the hook is trusted, Codex skips
-it and the subagent keeps the session model unchanged.
+it and the subagent keeps the session model unchanged. `downshift doctor` reports
+this as the `hook trust` row ([harness matrix](../reference/harness-matrix.md#hook-trust)).
 
 On Codex, downshift routes **two axes at once**: the model tier and the
 reasoning effort (`low` for trivial work, up to `high` for frontier work).

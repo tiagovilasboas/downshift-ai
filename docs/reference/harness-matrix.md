@@ -203,6 +203,7 @@ so flip the code and this table together. `NativeUsageSource` and
 | `WorkerReadOnlyVerified` | yes | no | no | no | no | no | no | A read-only worker was verified unable to write. |
 | `SessionWideTranscript` | yes (nested spawn, 2026-11-06, Claude Code 2.1.319: transcript_path verified, nested spawn payload unverified) | no | no | no | no | no | no | A hook fired inside a subagent still gets the main session's `transcript_path`, so a nested spawn (a subagent spawning a subagent) cannot read its parent's model from it. With `agent_id` set the baseline is unknown and the spawn is held; no parent model is recorded. Other harnesses: nesting not assessed. See the note below. |
 | `ReplacesToolOutput` | yes (shell, search, read and other: Bash, Grep/Glob, Read >64 KiB, WebFetch and mcp__*) | no | no | no | no | no | no | A hook answer can replace a tool's result after the tool ran, before the model reads it. The shared post-run compaction (`internal/postrun`) runs only where this is declared. See [Replace tool output after the run](#replace-tool-output-after-the-run-2026-11-10). |
+| `HookTrustCommand` | no | no | yes (`codex`) | no | no | no | no | The harness skips a new or changed hook until the user trusts it. Where set, doctor asks `<command> app-server` `hooks/list` and prints the `hook trust` row ([Hook trust](#hook-trust)). |
 | `ContextLogFormat` | yes (`claude-jsonl`, log dir `.claude/projects`) | no | yes (`codex-jsonl`, token calibration only) | no | no | yes (`antigravity-jsonl`, log dir `.gemini/antigravity/brain`: token calibration; the same transcript gives the orchestrator's context size, see [Large context](#large-context)) | no | The session-log reader for token calibration or fixed context. Empty means no readable log; see [Fixed context per turn](#fixed-context-per-turn-contextlogformat-2026-12-08). |
 | `ToolDenyKey` | yes (`permissions.deny`) | no | no | no | no | no | no | The settings key that drops a built-in tool from context; with the session log it feeds the doctor row `unused-tools` and `downshift tools deny-unused`. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
 | `ToolDenyLocalFile` | yes (`.claude/settings.local.json`, below the project) | no | no | no | no | no | no | The file `downshift tools deny-unused` (scope `local`) appends to. See [Unused built-in tools](#unused-built-in-tools-tooldenykey-2026-12-09). |
@@ -210,6 +211,20 @@ so flip the code and this table together. `NativeUsageSource` and
 | `OutputCaps` | yes (shell: success whole up to 30,000 B else a 2,000 B preview; failure 10,000 B) | no | yes (shell: 40,000 B, from 10,000 tokens at Codex's 4 bytes per token; MCP: 48,000 B) | no | no | no | yes (shell, Read, search and MCP: 51,200 B head; the 2,000-line limit is not modelled) | The harness's default limit on what the model receives of a tool's output, per kind; accounting measures a cut against it. See [Default output limits](#default-output-limits). |
 
 **Nested spawns (Claude Code 2.1.319, 2026-11-06).** Verified live: a `PreToolUse` hook fired inside a subagent (a Bash call) carries `agent_id` and `agent_type`, and its `session_id` and `transcript_path` equal the main session's; the subagent's own transcript appears only as `agent_transcript_path` on `SubagentStop`. Verified live: a subagent has no `Agent` tool, even when its definition lists one (two runs), so a nested `Agent` spawn could not be captured and its `PreToolUse` payload is **unverified**; routes that do nest (teammates, workflow agents) are not captured here either (workflow agents never reach `PreToolUse`, see the evidence note of 2026-10-11). The rule follows the documented hook input: a spawn with `agent_id` set and no model named by the call, the agent definition or the environment is held with an unknown baseline, and the main model is not recorded as its `parent_model`; a model the call names, or a parent model the mod reports, still routes as usual. Test: `TestHookE2E_ClaudeCodeNestedSpawn`. Telemetry keys decisions by the main session's hash, so a nested spawn counts under the main session, once. Detailed write-up and reconciliation: the maintainer's private research notes.
+
+## Hook trust
+
+Codex skips a new or changed hook until the user trusts it in `/hooks`. `downshift doctor` asks `codex app-server` (`hooks/list`, read only, 10 s limit, `CODEX_HOME` inherited) and prints `hook trust` for the Downshift hooks wired in `~/.codex/hooks.json`, matched by source file, event, matcher and exact command:
+
+| Row | Meaning |
+|---|---|
+| `ok` | every wired Downshift hook is trusted (or managed) and enabled |
+| `fail` | the model-routing hook is untrusted, modified or disabled, so Codex skips it; run `/hooks`, trust the Downshift hooks, open a new session |
+| `warn` | another Downshift hook is skipped, or trust could not be verified (no `codex` on PATH, no `hooks/list`, timeout, hook not listed) |
+
+The server is not started when no Downshift hook is wired. When `CODEX_HOME` points elsewhere, Codex does not list the hooks in `~/.codex/hooks.json` and the row says `not listed`. Windows behaviour is not verified live.
+
+Codex also encrypts the spawn message, so a `[tier=small]` hint written in it is unreadable by the hook and the event records `TASK_NOT_VISIBLE` (observed 2026-12-23, codex-cli 0.163.0, with trusted hooks).
 
 ## Decision linkage (current model and post-spawn cost)
 

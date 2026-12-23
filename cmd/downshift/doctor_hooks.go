@@ -152,6 +152,7 @@ type wiredHook struct {
 	Spec    doctorHook
 	Bin     string
 	Command string
+	Matcher string // of the entry that holds Command
 }
 
 func hookSnippet(w doctorWiring, h doctorHook, command string) string {
@@ -202,6 +203,7 @@ func checkHarness(rep *doctorReport, env doctorEnv, nc core.NamedCaps, w doctorW
 	reportWiring(add, h, w, file, pathBin, viaPlugin, found, missing)
 	checkInstalledPluginHooks(add, env.Home, h, viaPlugin) // reads the plugin's own hooks.json
 	checkHookOverlap(add, env.Verbose, w, file, raw, viaPlugin, execOn)
+	checkHookTrust(add, env, nc, w, file, found)
 	// With the plugin carrying the hooks, found is empty: no hook binary to check.
 	checkFeatureFlags(add, env.Home, w)
 	checkEvidence(add, env, nc, file, found, pathBin, events, activationFix(env.Home, w))

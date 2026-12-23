@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/contextopt"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/gateway"
+	"github.com/tiagovilasboas/downshift-ai/internal/hooktrust"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
@@ -44,11 +46,13 @@ type doctorEnv struct {
 	Companions func() []contextopt.Provider
 	// Gateways lists local router gateways to probe. Nil skips the gateway check.
 	Gateways func() []gateway.Gateway
-	Now      func() time.Time
-	Getenv   func(string) string
-	Cat      *catalog.Catalog
-	Verbose  bool
-	Harness  string
+	// ListHooks asks a harness for the trust of its hooks; nil skips the row.
+	ListHooks func(ctx context.Context, command, dir string) ([]hooktrust.Hook, error)
+	Now       func() time.Time
+	Getenv    func(string) string
+	Cat       *catalog.Catalog
+	Verbose   bool
+	Harness   string
 }
 
 func defaultDoctorEnv(cat *catalog.Catalog) doctorEnv {
@@ -60,6 +64,7 @@ func defaultDoctorEnv(cat *catalog.Catalog) doctorEnv {
 		BuildInfo:  debug.ReadBuildInfo,
 		Companions: func() []contextopt.Provider { return companions(contextRegistry()) },
 		Gateways:   defaultDoctorGateways,
+		ListHooks:  doctorListHooks,
 		Now:        time.Now, Getenv: os.Getenv, Cat: cat}
 }
 
