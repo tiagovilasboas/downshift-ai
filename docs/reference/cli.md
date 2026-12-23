@@ -414,7 +414,8 @@ pane says why, and several also warn on stderr. `--harness` always wins.
 `--web` serves the same page as the app tab to a browser on this machine, for
 example the built-in browser of an app such as T3 Code. It
 prints one URL and runs in the foreground until Ctrl-C, or until 30 minutes pass
-without a request (a hidden page asks for nothing):
+without a request (a page left open in a hidden tab asks once a minute, so it
+keeps the server up):
 
 ```
 http://127.0.0.1:<port>/?harness=<name>[&session=<id>]#token=<token>
@@ -424,11 +425,13 @@ http://127.0.0.1:<port>/?harness=<name>[&session=<id>]#token=<token>
 one shows an error and nothing else. The server listens on 127.0.0.1 only, on a
 free port unless `--port` is given. The data needs a token, new on every
 run; with `--port` it is kept in the private state folder, so an open page
-reconnects when the server starts again. The token
+reconnects when the server starts again. That kept token has no end date: to
+change it, delete `panel-web.token` from the state folder (`~/.downshift`) and
+start again. The token
 stays after the `#` and so is never sent in the request line or a referrer; the
 server checks the `Host` header, answers `GET` only, sends no CORS header and
 sets a strict content security policy. Whoever has the URL can read the task
-names while the server runs.
+names whenever the server runs with that token.
 
 The Claude Code form is for places where the mod does not draw: a plain terminal,
 or T3 Code through its terminal (the panel inside that terminal was not tested).

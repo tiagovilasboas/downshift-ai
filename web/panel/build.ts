@@ -29,11 +29,14 @@ function hash(): string {
   return sum.digest('hex')
 }
 
-/** The pane's code is Claude Code's alone in three places. A missing line fails the build. */
+/** The pane's code is Claude Code's alone in a few places. A missing line fails the build. */
 const EDITS: Record<string, [string, string][]> = {
   // the one-harness figures read the harness of the conversation shown
   'features/metrics/savings.ts': [["export const HARNESS = 'claude-code'", "export let HARNESS = 'claude-code'\nexport const setHarness = (h: string) => void (HARNESS = h)"]],
   // the orchestrator is at work in its own turn too, not only while an agent runs
+  'features/dashboard/desktop/agents.tsx': [
+    ['rows.length > 0 && orchestratorRow(ui, input.agents)', '(rows.length > 0 || orchestratorOf(input.agents).isActive) && orchestratorRow(ui, input.agents)'],
+  ],
   'features/metrics/normalize.ts': [
     ["isActive: shown.some(a => a.status === 'running') }", "isActive: rootBusy || shown.some(a => a.status === 'running') }"],
     ['export function orchestratorOf(', 'let rootBusy = false\nexport const setRootBusy = (busy: boolean) => void (rootBusy = busy)\nexport function orchestratorOf('],

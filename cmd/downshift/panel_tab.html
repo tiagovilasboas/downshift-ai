@@ -32,6 +32,7 @@ main{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:colu
 .c-success{color:var(--accent)}.c-claude{color:var(--warn)}.c-error{color:var(--fail)}.c-info{color:var(--info)}.c-subtle{color:var(--dim)}.c-text{color:var(--fg)}
 /* T3 Code keeps colour for states: titles, figures, icons and buttons are neutral there */
 [data-web] :is(.w-semibold.c-success,.w-semibold.c-claude,button .c-success){color:var(--fg)}
+[data-web] .framed .c-success:not(.w-semibold){color:var(--dim)}
 [data-web] .art:has(+.w-semibold):not([height="20"]){filter:grayscale(1);opacity:.8}
 /* a tile: its label on one line, its note whole */
 .row>.s-caption.w-semibold{font-size:11px;white-space:nowrap}

@@ -105,6 +105,9 @@ const webSteps = `
   want("a refresh keeps the drawings and buttons", kept.every(n => all().includes(n)) && all().includes(button));
   press("Details");
   want("details adds the task list and the cards", ["ship it", "from the session plan", "COMPACTOR", "ROUTING", "EFFICIENCY", "Requested inherit · effective haiku-5-5"].every(s => text(app).includes(s)));
+  state.agents = []; state.rootBusy = true; await tick();
+  want("the orchestrator shows while it works alone", all().some(n => n.alt === "orchestrator running"));
+  state.agents = [agent]; state.rootBusy = false; await tick();
   agent.touchedAt = state.now - 121000; await tick();
   want("the mod's sweep marks a silent agent stale", all().some(n => n.tag === "img" && n.alt === "stale"));
   up = false; await tick();
