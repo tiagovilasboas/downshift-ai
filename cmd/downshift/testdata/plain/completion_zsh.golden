@@ -93,7 +93,7 @@ _downshift() {
     opencode)
       compadd -- '--help' '--plain' '--version' ;;
     panel)
-      compadd -- '--all' '--bar' '--details' '--harness' '--interval' '--json' '--once' '--session' '--stream' '--help' '--plain' '--version' ;;
+      compadd -- '--all' '--bar' '--details' '--harness' '--interval' '--json' '--once' '--port' '--session' '--stream' '--web' '--help' '--plain' '--version' ;;
     plan)
       compadd -- '--json' '--help' '--plain' '--version' ;;
     playbook)

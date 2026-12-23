@@ -27,6 +27,7 @@ type panelFlags struct {
 	bar, asJSON, stream bool
 	all, details, once  bool
 	tab                 bool // a tab of the harness's app, which owns this process
+	pinned              bool // --session named the conversation
 	interval            time.Duration
 }
 
@@ -36,8 +37,12 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var f panelFlags
 	fs := flag.NewFlagSet("panel", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.StringVar(&f.harness, "harness", "codex", "whose conversation to show")
+	var web bool
+	var port int
+	fs.StringVar(&f.harness, "harness", "", "whose conversation to show (default: the one whose session variable is set, else codex)")
 	fs.StringVar(&f.session, "session", "", "conversation id (default: the harness's session variable, else the latest)")
+	fs.BoolVar(&web, "web", false, "serve the pane to a browser on this machine")
+	fs.IntVar(&port, "port", 0, "port for --web (default: a free one)")
 	fs.BoolVar(&f.bar, "bar", false, "the band only")
 	fs.BoolVar(&f.asJSON, "json", false, "the whole view as JSON, once")
 	fs.BoolVar(&f.stream, "stream", false, "one JSON view per line read on stdin")
@@ -52,15 +57,26 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "downshift panel: unexpected argument %q (use --harness=%s)\n", fs.Arg(0), fs.Arg(0))
 		return 2
 	}
+	if web && (f.bar || f.asJSON || f.stream || f.once) {
+		fmt.Fprintln(stderr, "downshift panel: --web takes no --bar, --json, --stream or --once")
+		return 2
+	}
+	var shown string // says which harness is shown when nothing named one
+	if f.harness == "" {
+		f.harness, shown = detectHarness(stderr)
+	}
 	src, ok := rosterSources[f.harness]
 	if !ok {
 		fmt.Fprintf(stderr, "downshift panel: no panel for %q (use %s)\n", f.harness, strings.Join(slices.Sorted(maps.Keys(rosterSources)), ", "))
 		return 2
 	}
-	if f.session == "" {
+	f.pinned = f.session != ""
+	if !f.pinned {
 		f.session = conversationFromEnv(f.harness)
 	}
 	switch {
+	case web:
+		return panelServe(f, port, stdout, stderr)
 	case f.stream:
 		return panelStream(f, src, newBinaryWatch(launchPath()), stdin, stdout)
 	case f.asJSON:
@@ -70,7 +86,7 @@ func runPanel(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	for {
 		change := watch.check()
 		v := buildPanelView(f, src, time.Now(), change)
-		text := strings.Join(agentpanel.PaneLines(v, f.all, f.details), "\n")
+		text := shown + strings.Join(agentpanel.PaneLines(v, f.all, f.details), "\n")
 		if f.bar {
 			text = v.BandText
 			if change != (binaryChange{}) && v.Notice != nil {

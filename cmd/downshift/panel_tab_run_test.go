@@ -62,18 +62,67 @@ const tabSteps = `
 })();
 `
 
-func TestPanelTabFollowsTheConnection(t *testing.T) {
-	if jsRuntime == "" {
-		t.Skip("needs node or bun")
-	}
+// webHost turns the fake host into a browser tab on the --web server: the page
+// is its own parent, and fetch answers in place of the host.
+const webHost = `
+let status = 200, asked, posted = 0, light;
+globalThis.location = { hash: "#token=T", search: "?harness=codex", reload() {} };
+globalThis.parent = globalThis;
+globalThis.postMessage = () => { posted++; };
+globalThis.matchMedia = () => ({ matches: true, addEventListener: (_, f) => { light = f; } });
+globalThis.AbortSignal = { timeout: () => null };
+globalThis.fetch = async (url, o) => {
+  asked = { url, auth: o.headers.Authorization };
+  if (!up) throw new Error("down");
+  return { ok: status === 200, status, json: async () => status === 200 ? { view } : { error: "unknown conversation" } };
+};
+`
+
+const webSteps = `
+(async () => {
+  await settle();
+  want("live from the server", text(app).includes("● LIVE") && posted === 0);
+  want("asks with the token and the query", asked.url === "view?harness=codex" && asked.auth === "Bearer T");
+  want("follows the system theme", document.documentElement.dataset.theme === "light");
+  up = false; await tick();
+  want("a failed refresh is not live", !text(app).includes("LIVE") && text(app).includes("WAITING") && text(app).includes("OFFLINE NOTE"));
+  up = true; await tick();
+  want("live again", text(app).includes("● LIVE"));
+  status = 404; await tick();
+  want("an unknown conversation clears the screen", text(app).trim() === "unknown conversation");
+})();
+`
+
+func pageScript(t *testing.T) string {
+	t.Helper()
 	_, page, ok := strings.Cut(panelTabHTML, "<script>")
 	page, _, end := strings.Cut(page, "</script>")
 	if !ok || !end {
 		t.Fatal("the page has no script")
 	}
+	return page
+}
+
+func TestPanelPageInABrowser(t *testing.T) {
+	if jsRuntime == "" {
+		t.Skip("needs node or bun")
+	}
+	runPage(t, tabHost+webHost+"{"+pageScript(t)+"}\n"+webSteps)
+}
+
+func TestPanelTabFollowsTheConnection(t *testing.T) {
+	if jsRuntime == "" {
+		t.Skip("needs node or bun")
+	}
+	page := pageScript(t)
+	runPage(t, tabHost+"up = false;\n{"+page+"}\n"+tabSteps)
+}
+
+// runPage runs a script made of a fake browser, the page and the steps.
+func runPage(t *testing.T, script string) {
+	t.Helper()
 	file := filepath.Join(t.TempDir(), "tab.cjs")
-	// The page is a block of its own: it names its root app too.
-	if err := os.WriteFile(file, []byte(tabHost+"up = false;\n{"+page+"}\n"+tabSteps), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte(script), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command(jsRuntime, file).CombinedOutput(); err != nil {

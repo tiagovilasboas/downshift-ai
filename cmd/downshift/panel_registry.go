@@ -4,7 +4,11 @@
 package main
 
 import (
+	"fmt"
+	"io"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,6 +31,30 @@ var rosterSources = map[string]rosterSource{
 	"antigravity": {antigravity.LatestConversation, antigravity.ReadRoster},
 	"claude-code": {claudecode.LatestConversation, claudecode.ReadRoster},
 	"codex":       {codex.LatestConversation, codex.ReadRoster},
+}
+
+// defaultPanelHarness is shown when the environment does not name exactly one.
+const defaultPanelHarness = "codex"
+
+// detectHarness is the one harness whose session variable is set. With none or
+// several it is the default, and the line returned says so; several also warns,
+// since one harness run inside another leaves both sets of variables.
+func detectHarness(stderr io.Writer) (harness, shown string) {
+	var found []string
+	for _, name := range slices.Sorted(maps.Keys(rosterSources)) {
+		if conversationFromEnv(name) != "" {
+			found = append(found, name)
+		}
+	}
+	switch len(found) {
+	case 1:
+		return found[0], ""
+	case 0:
+		return defaultPanelHarness, "Showing " + defaultPanelHarness + ": no session variable is set (--harness picks another)\n"
+	}
+	why := "session variables of " + strings.Join(found, " and ") + " are set"
+	fmt.Fprintf(stderr, "downshift panel: %s; showing %s (--harness picks another)\n", why, defaultPanelHarness)
+	return defaultPanelHarness, "Showing " + defaultPanelHarness + ": " + why + " (--harness picks another)\n"
 }
 
 // conversationFromEnv is the conversation the harness says this command runs

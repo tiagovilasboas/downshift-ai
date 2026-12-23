@@ -393,19 +393,40 @@ Press `q` to quit.
 ### `downshift panel`
 
 The band and pane of the Claude Code `downshift-agents` mod outside a mod: the
-same figures, rules and copy. `--harness` picks whose logs to read (default
-`codex`); no message text is shown or kept.
+same figures, rules and copy. No message text is shown or kept.
 
 ```bash
 downshift panel
 downshift panel --harness=claude-code
+downshift panel --web
 ```
+
+Without `--harness`, the harness whose session variable is set is shown. With
+none set, or several (one harness run inside another), `codex` is shown, the
+pane says why, and several also warn on stderr. `--harness` always wins.
 
 | `--harness` | Reads | Conversation without `--session` |
 | --- | --- | --- |
 | `codex` | rollouts under `$CODEX_HOME/sessions`: agents and plan | `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, else the latest |
 | `antigravity` | brain transcripts: agents | the latest |
 | `claude-code` | transcripts under `$CLAUDE_CONFIG_DIR/projects` and `~/.claude/projects`: agents, no task list | `CLAUDE_CODE_SESSION_ID`, else the latest |
+
+`--web` serves the same page as the app tab to a browser on this machine, for
+example the built-in browser of an app such as T3 Code (untested there). It
+prints one URL and runs in the foreground until Ctrl-C, or until 30 minutes pass
+without a request (a hidden page asks for nothing):
+
+```
+http://127.0.0.1:<port>/?harness=<name>[&session=<id>]#token=<token>
+```
+
+`harness` and `session` can be edited to show another conversation; an unknown
+one shows an error and nothing else. The server listens on 127.0.0.1 only, on a
+free port unless `--port` is given. The data needs the token of the run, which
+stays after the `#` and so is never sent in the request line or a referrer; the
+server checks the `Host` header, answers `GET` only, sends no CORS header and
+sets a strict content security policy. Whoever has the URL can read the task
+names while the server runs.
 
 The Claude Code form is for places where the mod does not draw: a plain terminal,
 or T3 Code through its terminal (the panel inside that terminal was not tested).

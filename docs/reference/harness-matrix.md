@@ -632,12 +632,14 @@ Downshift bundles no Claude Code mods: the vendored ones were removed on 2026-10
 
 Owner decision: Codex only, changed 2026-12-23: Claude Code also has `downshift panel`, for places where its mod may not draw (Antigravity has a reader too). The figures, rules and copy are the `downshift-agents` mod's, in `internal/agentpanel`; a harness needs a reader for its own subagent and plan logs.
 
-| Harness | Band and pane |
-| --- | --- |
-| Claude Code | the `downshift-agents` mod inside Claude Code, and `downshift panel --harness=claude-code` (terminal); agents read from the session transcripts, no task list. T3 Code: through its terminal, not tested there |
-| Codex | a tab in the desktop app (`downshift mcp serve`, no configuration) and `downshift panel` (terminal, any OS); agents and plan read from `$CODEX_HOME/sessions` rollouts |
-| Antigravity | `downshift panel --harness=antigravity` (terminal); agents read from brain transcripts, no task list |
-| Cursor, Kiro, KiroCrew, OpenCode | none: `downshift panel --harness=X` refuses; `downshift session` and `report` still show their figures |
+| Harness | Terminal (`downshift panel`) | App tab (`downshift mcp serve`) | Browser (`downshift panel --web`) | Its own |
+| --- | --- | --- | --- | --- |
+| Claude Code | fallback where its mod does not draw; no task list | none | fallback, same reader | the `downshift-agents` mod, inside Claude Code |
+| Codex | agents and plan from `$CODEX_HOME/sessions` rollouts | desktop app, no configuration | yes | none |
+| Antigravity | agents from brain transcripts; no task list | none | yes | none |
+| Cursor, Kiro, KiroCrew, OpenCode | none | none | none | none; `downshift session` and `report` still show their figures |
+
+One screen: the figures and copy are built in `internal/agentpanel`, the tab and the browser draw the same page, and a harness adds only its reader. The browser page was not tested inside T3 Code, an example of an app with a built-in browser; nor was the terminal panel there.
 
 The Codex tab was opened in the desktop app 26.1215 on macOS on 2026-12-22; Windows was not tested. It names its conversation in each call, so the tab shows that one and not the latest. It does not open by itself when a subagent starts, and setup cannot pin it: the pins are private state of the app, which Downshift does not write. The app orders the shortcuts by the tabs opened in the last 7 days, unless the user chose them with Customize. A Codex plugin would not change that: the app highlights a new plugin only when it was installed from its own screen. With a fake local model endpoint, neither the CLI 0.163.0 nor the app's engine 0.179.0 put the `panel` tool in the model request.
 

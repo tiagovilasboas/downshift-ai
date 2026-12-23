@@ -463,13 +463,19 @@
     },
     {
       "name": "panel",
-      "summary": "The agents band and pane for a harness with no mod API (Codex)",
+      "summary": "The agents band and pane, in a terminal or a browser",
       "flags": [
         {
           "name": "--harness"
         },
         {
           "name": "--session"
+        },
+        {
+          "name": "--web"
+        },
+        {
+          "name": "--port"
         },
         {
           "name": "--bar"
