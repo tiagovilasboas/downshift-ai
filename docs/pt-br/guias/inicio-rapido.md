@@ -11,7 +11,7 @@ Configure o **Downshift** no seu ambiente de desenvolvimento em menos de 5 minut
 ## Pré-requisitos
 
 - **Sistema Operacional:** macOS, Linux ou Windows (via WSL ou nativo)
-- **Harness de IA:** Pelo menos um agente suportado instalado no ambiente (Claude Code, Codex, Cursor, OpenCode, Antigravity, Kiro IDE ou KiroCrew)
+- **Harness de IA:** pelo menos um destes instalado: Claude Code (suportado); Codex, OpenCode, KiroCrew ou Kiro IDE (beta); Cursor ou Antigravity (experimentais). Veja a [matriz de suporte](../../reference/harness-matrix.md#support-tiers).
 - **Terminal:** `bash`, `zsh` ou shell equivalente
 
 ---
@@ -22,6 +22,12 @@ Execute o instalador oficial via curl no seu terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | sh
+```
+
+Windows (PowerShell, amd64):
+
+```powershell
+irm https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.ps1 | iex
 ```
 
 O script baixa o binário pré-compilado para a sua arquitetura e sistema operacional e o posiciona no seu `PATH` (geralmente em `/usr/local/bin` ou `~/.local/bin`).
@@ -106,10 +112,10 @@ Go test: PASS (53 packages ok, 4 without tests) under github.com/tiagovilasboas/
 ok accounting
 ok adapters/antigravity
 ...
-[downshift compact: 3956 to 998 bytes; downshift retrieve 4a12b8c9d0e1]
+[downshift retrieve 4a12b8c9d0e1]
 ```
 
-- **Economia Imediata:** Mais de 70% de redução de tokens gastos desnecessariamente na janela de contexto.
+- **Economia Imediata:** Cerca de 75% menos bytes nesse exemplo.
 - **Transparência de Status:** O status de saída (`PASS` ou `FAIL`) e o código de saída (*exit code*) do processo são transmitidos de forma fidedigna.
 
 ---
@@ -117,7 +123,7 @@ ok adapters/antigravity
 ## Passo 5: Recuperando a Saída Bruta via CCR
 
 Note a linha final inserida pelo compactor com o identificador do CCR:
-`[downshift compact: ... downshift retrieve 4a12b8c9d0e1]`
+`[downshift retrieve 4a12b8c9d0e1]`
 
 O CCR (*Command Context Recovery*) armazena localmente a saída original completa. Se o seu agente ou você precisar ver qualquer linha suprimida:
 

@@ -11,8 +11,8 @@ spends money), a project tier floor, a quota and credit gate, session view
 and statusline, telemetry and token reports, context
 policy from `setup` and documented companions; one sentence
 and a status word for each is in the
-[README](../../README.md#the-suite-at-a-glance) and the
-[docs index](../README.md#the-suite-in-one-table).
+[README](../../README.md) and the
+[docs index](../README.md).
 
 This page covers **companions**: separate tools whose levers Downshift does
 not own, above all compressing what the agent reads in the request path.

@@ -40,7 +40,7 @@ Quando o seu harness de desenvolvimento (como Claude Code, Codex ou Cursor) cria
 [Harness executa o subagente no modelo adequado (ex: 'small')]
 ```
 
-Apenas os atributos `model` e `reasoning_effort` são passados pela reescrita; todos os demais parâmetros do subagente (como ferramentas liberadas, diretório de trabalho e instruções) são preservados de maneira idêntica.
+A reescrita altera apenas o `model` e a chave de esforço (`effort` ou `reasoning_effort`, conforme o harness); todos os demais parâmetros do subagente (como ferramentas liberadas, diretório de trabalho e instruções) são preservados sem alteração.
 
 ---
 
@@ -53,7 +53,7 @@ O Downshift avalia cada solicitação de subagente através de uma esteira orden
 | **1** | **Modelo Fixado (*Pinned*)** | Se o orquestrador ou o usuário fixou um modelo específico, ele é **mantido intacto**. |
 | **2** | **Perfil Declarado (*Profile*)** | Se houver um perfil em `policy.json` que case com a tag ou tipo do subagente, suas regras são aplicadas. |
 | **3** | **Regra Ordenada Declarada** | A primeira regra customizada do `policy.json` que casar com tipo, esforço ou limites de cota vence. |
-| **4** | **Dica de Tier do Orquestrador** | Se o orquestrador sugeriu `[tier=small|mid|frontier]`, o Downshift move o subagente para baixo até o tier indicado. |
+| **4** | **Dica de Tier do Orquestrador** | Se o orquestrador sugeriu `[tier=small\|mid\|frontier]`, o Downshift move o subagente para baixo até o tier indicado. |
 | **5** | **Classificação da Tarefa (*Task Class*)** | Se a tarefa for classificada com alta certeza como `TRIVIAL` ou `SIMPLE` e **não pertencer a categorias de risco**, ela desce para `small`. Tarefas `MEDIUM` ou `COMPLEX` nunca descem por esta regra. |
 | **6** | **Modelo Solicitado Mantido (*Fallback*)** | Nenhuma regra casou ou houve incerteza: o modelo solicitado originalmente é mantido na íntegra. |
 
@@ -161,5 +161,5 @@ Ao executar `downshift mcp serve`, o Downshift expõe um conjunto de 13 ferramen
 - `status`: Informa a integridade de cotas, janelas de consumo e histórico da sessão.
 - `apply`: Simula qual tier e modelo seriam aplicados para determinada tarefa antes do disparo.
 - `plan`: Valida planos de delegação em lote.
-- `playbook`: Consulta instruções padronizadas de trabalho para subagentes em frentes de Backend, Frontend e Arquitetura.
+- `playbook`: Consulta as regras de trabalho entregues aos subagentes (veja `downshift playbook list`).
 - `delegate`, `collect`, `cancel`, `diff`, `send`, `steer`, `release`: Primitivas avançadas para ciclo de vida de workers isolados em worktrees de Git.

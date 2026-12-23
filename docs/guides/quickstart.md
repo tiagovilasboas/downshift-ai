@@ -5,12 +5,18 @@ Get Downshift running in 5 minutes.
 ## Prerequisites
 
 - An AI coding agent (Claude Code, Codex, Cursor, or KiroCrew)
-- macOS, Linux, or Windows (WSL)
+- macOS, Linux, or Windows (amd64)
 
 ## Install
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | sh
+```
+
+Windows (PowerShell, amd64):
+
+```powershell
+irm https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.ps1 | iex
 ```
 
 If it reports that a release has no archive for your platform, choose another tag from [Releases](https://github.com/tiagovilasboas/downshift-ai/releases) (`sh -s <tag>`); see [install troubleshooting](install.md#404-when-downloading-no-archive-for-this-release).

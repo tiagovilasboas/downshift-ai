@@ -2,20 +2,20 @@
 
 Downshift is organized around **Domain Architecture Layers** following Clean Architecture, Single Responsibility Principle (SRP), and strict domain boundaries. Every domain encapsulates its own logic, telemetry, and contracts without leaky cross-imports or circular dependencies.
 
-Downshift gives your coding agent the right model and less noise, with no extra AI call. Everything runs locally. Prompts are never stored, nothing goes over the network, and every hook fails open.
+Downshift gives your coding agent the right model and less noise, with no extra AI call. Routing and compaction run locally. Prompts are never stored, no telemetry leaves your machine, and every hook fails open.
 
 ## What it does
 
 | Pillar | What you get | Status |
 |---|---|---|
 | **1. Model routing per subagent** | Each subagent gets a right-sized model and effort. When Downshift is unsure, your model stays. | Implemented. Claude Code Supported (Completed); Codex, Kiro and KiroCrew Beta (Functional); OpenCode Beta; Cursor and Antigravity Experimental. See the [harness matrix](reference/harness-matrix.md). |
-| **2. The Compactor** (`downshift compact`) | Shorter output from allowlisted commands, chains, `agent-desktop` reads, and large tool outputs (`WebFetch`, `mcp__*`, `Read` > 64 KiB on Claude Code). Keeps exit codes and leaves failures raw. It is not the `/compact` command. | Implemented, on by default. Pre-run rewrite runs on Claude Code, OpenCode (bridge), and read-only commands on Codex/Cursor/Antigravity; Claude Code also compacts shell (2 to 16 KiB by kind, 4 KiB otherwise), search (> 2 KiB or 40 lines), `WebFetch` (> 4 KiB), `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut over 64 KiB) and `Read` (> 64 KiB) post-run; elsewhere the agent runs `downshift compact -- <command>`. |
+| **2. The Compactor** (`downshift compact`) | Shorter output from allowlisted commands, chains, `agent-desktop` reads, and large tool outputs (`WebFetch`, `mcp__*`, `Read` > 32 KiB on Claude Code). Keeps exit codes and keeps failure details. It is not the `/compact` command. | Implemented, on by default. Pre-run rewrite runs on Claude Code, OpenCode (bridge), and read-only commands on Codex/Cursor/Antigravity; Claude Code also compacts shell (2 to 16 KiB by kind, 4 KiB otherwise), search (> 2 KiB or 40 lines), `WebFetch` (> 4 KiB), `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut over 64 KiB) and `Read` (> 32 KiB) post-run; elsewhere the agent runs `downshift compact -- <command>`. |
 | **4. Accounting** (v1) | Measures what routing saves: `Saved = C_baseline − C_actual`. Documents +15% positive bias on downshifted runs and compaction pricing. See [reference/accounting.md](reference/accounting.md). | Implemented. |
 
 Numbers keep their qualifiers:
 
-- Routing: up to about 12% cheaper on mechanical tasks in one controlled trial (one operator, three runs per cell, Claude Code, 2026-10-15, list price, checks verify structure, not quality). No savings from natural use are attributable yet. See [the A/B record](evidence/subagent-routing-ab-2026-10-15.md).
-- Compaction: measured in bytes on a synthetic test corpus. 82.3% on the 26 of 248 files it compacted, 23.7% overall. Your mix will differ. See [the corpus record](evidence/compaction-corpus-2026-10-21.md).
+- Routing: after decision O8, no saving is shown: on mechanical tasks the routed arm spent 4.7% more billable tokens (20 matched pairs, Claude Code, 2026-11-16, [the mechanical study](evidence/post-o8-mechanical-study-2026-11-16.md)), and the quota-unit study failed its verdict ([record](evidence/routing-quota-study-2026-11-16.md)); no savings from natural use are attributable yet.
+- Compaction: measured in bytes on a synthetic corpus, counting only the outputs the compactor cut ([current totals](reference/bench.md)). On an older corpus that also counted files left raw, the overall cut was 23.7% ([2026-10-21](evidence/compaction-corpus-2026-10-21.md)). Your mix will differ.
 - Reports show tokens, not dollars.
 
 Direction and the research behind it: [true north](true-north.md).
@@ -37,7 +37,7 @@ Markdown file names under `docs/` are lowercase kebab-case; only names a tool re
 | Domain Layer | Clean Architecture / SRP Role | Key Responsibilities & Invariants | Core Packages | Status | Specifications & Primary Docs |
 |---|---|---|---|---|---|
 | **Domain 1: Subagent Model Routing & Guardrails** | Core Domain / Business Logic | Deterministic subagent routing, signal scoring, hash boost, R1-R9 guardrails, project tier floor, session discovery & quota gates. Bounded reads, fail open. | `internal/core`, `internal/classify`, `internal/fuse`, `internal/session`, `internal/quotamodel`, `internal/catalog` | Implemented; honored on Claude Code | [domains/subagent-routing.md](domains/subagent-routing.md), [design/architecture.md](design/architecture.md) |
-| **Domain 3: Output Compaction & Context Optimization** | Supporting Domain / Optimization | Native pre-run/direct Compactor + CCR (`downshift compact`), post-run compaction on Claude Code (`internal/postrun`: shell 2-16 KiB by kind, 4 KiB otherwise; search > 2 KiB or 40 lines; `WebFetch` > 4 KiB; `mcp__*` JSON prune from 512 B, repeated-doc dedup, balanced cut > 64 KiB; `Read` > 64 KiB), `agent-desktop` read/delta compaction, observe-only fallback sensor, companion detection, session context policy. | `internal/execwrap`, `internal/postrun`, `internal/ccr`, `internal/compressor`, `internal/desktopview`, `internal/contextopt`, `internal/sensor`, `providers/headroom` | Implemented; active pre/post-run on Claude Code, direct CLI everywhere | [domains/context-optimization.md](domains/context-optimization.md), [design/context-optimization.md](design/context-optimization.md) |
+| **Domain 3: Output Compaction & Context Optimization** | Supporting Domain / Optimization | Native pre-run/direct Compactor + CCR (`downshift compact`), post-run compaction on Claude Code (`internal/postrun`: shell 2-16 KiB by kind, 4 KiB otherwise; search > 2 KiB or 40 lines; `WebFetch` > 4 KiB; `mcp__*` JSON prune from 512 B, repeated-doc dedup, balanced cut > 64 KiB; `Read` > 32 KiB), `agent-desktop` read/delta compaction, observe-only fallback sensor, companion detection, session context policy. | `internal/execwrap`, `internal/postrun`, `internal/ccr`, `internal/compressor`, `internal/desktopview`, `internal/contextopt`, `internal/sensor`, `providers/headroom` | Implemented; active pre/post-run on Claude Code, direct CLI everywhere | [domains/context-optimization.md](domains/context-optimization.md), [design/context-optimization.md](design/context-optimization.md) |
 | **Domain 4: Observability, Evidence & Verification** | Telemetry, Auditing & Evaluation | Prompt-free event logging (`events.jsonl`, `exec-events.jsonl`, 6 rotated compactor log generations), token savings & skill adoption reports (`stats`, `report`), verification reports (`verification: passed|failed|none`), capability matrix, evidence ladder (rungs A-E). | `internal/telemetry`, `internal/childend`, `internal/hookport`, `internal/benchmark`, `internal/outcome` | Implemented; estimates, not an invoice | [domains/observability-telemetry.md](domains/observability-telemetry.md), [reference/capability-matrix.md](reference/capability-matrix.md) |
 | **Domain 5: Harness Adapters & Packaging** | Interface Adapters & Delivery | Harness-specific edge I/O (Claude Code, Cursor, Codex, OpenCode, Kiro, KiroCrew, Antigravity), fail-open runner (`runHookAdapter`), 5 packaging layers (Memory, Skills via `SkillsDir` incl. `ponytail`, Hooks, Agents, Plugin incl. `web-motion`), mods (`downshift-agents`). Zero policy in adapters. | `internal/adapters/*`, `cmd/downshift`, `plugins`, `mods` | Supported to Experimental per harness | [domains/harness-adapters-packaging.md](domains/harness-adapters-packaging.md), [reference/harness-matrix.md](reference/harness-matrix.md) |
 
@@ -84,7 +84,6 @@ The subagent routing domain applies the orchestrator's model choice to delegated
 | [reference/session-discovery.md](reference/session-discovery.md) | Reference | `models discover`: harness-native model discovery and ranking |
 | [reference/complexity-weights.md](reference/complexity-weights.md) | Reference | Signal weights, tier thresholds, and per-harness model mapping |
 | [examples/session-models.example.json](examples/session-models.example.json) | Example | Sample session model configurations across harnesses |
-| [../README.md#the-llms-it-knows](../README.md#the-llms-it-knows) | Reference | Embedded catalog, families per harness, `explicit_only` handling |
 | [design/minilm-semantic.md](design/minilm-semantic.md) | Design | Semantic boost: in-process word-hash embedder (raise-only gate) |
 | [design/router-generalization.md](design/router-generalization.md) | Design | Eval methodology and holdout discipline |
 | [design/routing-v2.md](design/routing-v2.md) | Design | Router v2 architecture (experimental) |
@@ -100,7 +99,7 @@ The subagent routing domain applies the orchestrator's model choice to delegated
 
 ## Domain 3: Output Compaction & Context Optimization
 
-The output compaction and context optimization domain manages context window consumption across pre-run, direct, and post-run paths. The Compactor (`downshift compact`) compresses allowlisted command families, `agent-desktop` (`snapshot`/`find`) reads/deltas, and supported chains/pipes, storing recoverable raw output locally in CCR (on by default). On Claude Code (`ReplacesToolOutput`), `PostToolUse` actively compacts shell outputs from 2 to 16 KiB by kind (4 KiB otherwise), search outputs over 2 KiB or 40 lines, `WebFetch` outputs over 4 KiB, `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut over 64 KiB), and `Read` outputs over 64 KiB (preserving head and tail verbatim), including in suppressed permission modes and background runs (`v0.18.1`). Where a harness does not declare `ReplacesToolOutput`, the standalone `downshift context` sensor stays observe-only. Companion tools (a compression proxy, for example) are detected on PATH and recorded via `downshift context enable headroom`, but never installed, launched, or wrapped. Context policy also configures initial session posture (`opusplan`, plan mode; You should know is opt-in).
+The output compaction and context optimization domain manages context window consumption across pre-run, direct, and post-run paths. The Compactor (`downshift compact`) compresses allowlisted command families, `agent-desktop` (`snapshot`/`find`) reads/deltas, and supported chains/pipes, storing recoverable raw output locally in CCR (on by default). On Claude Code (`ReplacesToolOutput`), `PostToolUse` actively compacts shell outputs from 2 to 16 KiB by kind (4 KiB otherwise), search outputs over 2 KiB or 40 lines, `WebFetch` outputs over 4 KiB, `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut over 64 KiB), and `Read` outputs over 32 KiB (preserving head and tail verbatim), including in suppressed permission modes and background runs (`v0.18.1`). Where a harness does not declare `ReplacesToolOutput`, the standalone `downshift context` sensor stays observe-only. Companion tools (a compression proxy, for example) are detected on PATH and recorded via `downshift context enable headroom`, but never installed, launched, or wrapped. Context policy also configures initial session posture (`opusplan`, plan mode; You should know is opt-in).
 
 | Doc | Type | Topic |
 |-----|------|-------|
@@ -203,7 +202,6 @@ The harness adapters and packaging domain connects Downshift's core intelligence
 | Doc | Topic |
 |-----|-------|
 | [brand/rename.md](brand/rename.md) | Harness → Downshift rename history |
-| [brand/readme-hero.md](brand/readme-hero.md) | README hero drafts and messaging |
 
 ---
 
@@ -214,8 +212,3 @@ Not required for install. See [reference/publishing-boundaries.md](reference/pub
 | Doc | Topic |
 |-----|-------|
 | [internal/README.md](internal/README.md) | Maintainer documentation index |
-| [internal/launch-waves.md](internal/launch-waves.md) | Launch execution checklist |
-| [internal/backlog.md](internal/backlog.md) | Maintainer backlog (stub) |
-| [internal/next-steps.md](internal/next-steps.md) | Maintainer checklist (stub) |
-| [internal/gap-tasks.md](internal/gap-tasks.md) | Runtime and evidence task queue |
-| [internal/engineering-loop-maintainer.md](internal/engineering-loop-maintainer.md) | Promotion / dsmon appendix |

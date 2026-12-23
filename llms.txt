@@ -5,21 +5,23 @@
 
 Downshift gives a coding agent the right model and less noise, with no extra
 AI call. It runs locally as a single Go binary (CLI: downshift) through hooks in
-the coding harness. Prompts are never stored, nothing goes over the network,
-and every hook fails open. Two pillars, in this order:
+the coding harness. Prompts are never stored, routing and compaction make no
+network call (background refreshes of the model list and the latest-release
+cache may), and every hook fails open. Two pillars, in this order:
 
 1. Model choice per subagent. The orchestrator (the session's LLM) chooses the
    model and effort of each spawn; a PreToolUse hook applies that choice within
    your declared policy.json and measures the result. Downshift adds no LLM
    call of its own; when it cannot read the request, the session's model stays. Every spawn is routed
-   (the control group was removed on 2026-11-02). Implemented. Harness status: Claude Code
-   Completed (rewrite observed honored), Codex and Cursor Functional, OpenCode
-   Beta, Antigravity and KiroCrew Experimental (docs/reference/harness-matrix.md).
+   (the control group was removed on 2026-11-02). Implemented. Support tier:
+   Claude Code Supported; Codex, OpenCode, KiroCrew and Kiro IDE Beta; Cursor
+   and Antigravity Experimental (docs/reference/harness-matrix.md).
 2. The Compactor (downshift compact). Shorter output from allowlisted commands:
    every git subcommand and the listed test and build families (the git-* row
-   of the harness matrix). It keeps the exit code and leaves failures raw. It
+   of the harness matrix). It keeps the exit code and keeps failure details. It
    is not the /compact command. Implemented, on by default. Automatic rewrite
-   into compact form is Claude Code only; elsewhere the agent runs
+   runs on Claude Code and OpenCode, and on single read-only commands on Codex,
+   Cursor and Antigravity; elsewhere the agent runs
    `downshift compact -- <command>`.
    Desktop reads: `agent-desktop snapshot` and `find` (accessibility-tree JSON)
    are re-encoded one line per element with every field kept; a repeat read
@@ -27,10 +29,12 @@ and every hook fails open. Two pillars, in this order:
    Synthetic fixtures: 53-60% fewer bytes on a first read, about 97% on a
    repeat read (docs/guides/agent-desktop.md).
 
-Numbers keep their qualifiers. Routing: up to about 12% cheaper on mechanical tasks
-in one controlled trial (one operator, three runs per cell, Claude Code, 2026-10-15, list price;
-checks verify structure, not quality); no savings from natural use are
-attributable yet (docs/evidence/subagent-routing-ab-2026-10-15.md). Compaction:
+Numbers keep their qualifiers. Routing: after decision O8, no saving is shown:
+on mechanical tasks the routed arm spent 4.7% more billable tokens (20 matched
+pairs, Claude Code, 2026-11-16,
+docs/evidence/post-o8-mechanical-study-2026-11-16.md), and the quota-unit study
+failed its verdict (docs/evidence/routing-quota-study-2026-11-16.md); no savings
+from natural use are attributable yet. Compaction:
 bytes on the current 202-fixture synthetic corpus (command output and
 agent-desktop reads): 72.8% fewer with CCR on, 57.6% with it off, 57.5% on the
 131 lossless fixtures (docs/reference/bench.md, `make bench`). Reports show
@@ -44,7 +48,7 @@ The suite (one sentence each; status words from docs/reference/capability-matrix
   - Applying the orchestrator's choice: a PreToolUse hook sets one subagent's model
     and effort as chosen, within your declared policy. Implemented; honored on Claude Code.
   - Guardrails, doubt never spends money: R1-R9 hold unconfident downshifts,
-    upshifts and frontier picks; risk categories keep a floor. Implemented.
+    upshifts and frontier picks. Implemented.
   - Project tier floor: .downshift/policy.json raises a minimum tier, never lowers.
     Implemented, every harness.
   - Quota and credit gate: hook marks or native snapshots hold rewrites to models
@@ -53,8 +57,8 @@ The suite (one sentence each; status words from docs/reference/capability-matrix
     stderr line per spawn; statusline Claude Code only. Implemented.
   - Telemetry and token reports: prompt-free events.jsonl, downshift stats /
     report. Implemented; estimates.
-  - Context policy: setup sets opusplan, plan mode, You should know for unset
-    keys (Claude Code only); native compressor observes bytes. Implemented, limited.
+  - Context policy: setup can set opusplan and plan mode for unset keys (Claude
+    Code only; You should know is opt-in); native compressor observes bytes. Implemented, limited.
   - Companions: a compression proxy (detected and recorded),
     never installed or wrapped. docs/guides/companions.md
   - Evidence ladder: rungs A-E; rung D reached once (2026-10-15), rung E not
@@ -115,7 +119,6 @@ Assisted setup for AI agents (ask the user before any write outside the repo):
   5. ask the user to open a new harness session; `downshift session` shows the subagent tree
 Contributing / architecture for this repo: AGENTS.md and CONTRIBUTING.md
 Primary harness: Claude Code (most complete, most verified); every adapter gets every feature.
-Harness status (four words): Completed = Claude Code; Functional = Codex, Cursor; Beta = OpenCode; Experimental (proof of concept) = KiroCrew, Antigravity.
 Cursor setup: downshift setup cursor merges preToolUse (Task, Shell), beforeShellExecution, subagentStop (end cursor), sessionStart and beforeSubmitPrompt (cursor-touch for composer baseline cache in ~/.downshift/cursor-composer-model.json). docs/guides/install.md#install-cursor
 Evidence per harness: docs/reference/harness-matrix.md
 Companions (compression proxies, detected and recorded, never installed by Downshift;
