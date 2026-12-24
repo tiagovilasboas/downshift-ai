@@ -1,4 +1,4 @@
-Go test: ok: 1 pkg
+Go test: FAIL (1 of 2 packages failed)
 === RUN   TestCharge
     billing_test.go:42: got 100, want 110
 --- FAIL: TestCharge (0.01s)
