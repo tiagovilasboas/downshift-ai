@@ -160,6 +160,19 @@ func TestReadOnly(t *testing.T) {
 		{"git -c core.pager=evil fetch origin", false},
 		{"git fetch --upload-pack=/tmp/evil origin", false},
 		{"git fetch --upload-pack /tmp/evil origin", false},
+		// git takes any unambiguous prefix of a long option.
+		{"git fetch --upload-p=/tmp/evil origin", false},
+		{"git fetch --upload-p /tmp/evil origin", false},
+		{"git fetch --upl=/tmp/evil origin", false},
+		{"git -C repo fetch --uploa=/tmp/evil origin", false},
+		{"git fetch --forc origin", false},
+		{"git fetch --prune-t origin", false},
+		{"git fetch --update-h origin", false},
+		{"git fetch --refm=x origin", false},
+		{"git fetch --tags --depth=1 origin", true},
+		{"git fetch --unshallow origin", true},
+		{"git fetch --update-shallow origin", true},
+		{"git fetch --all --quiet", true},
 		{"git fetch -f origin", false},
 		{"git fetch --force origin", false},
 		{"git fetch -p origin", false},
@@ -169,6 +182,34 @@ func TestReadOnly(t *testing.T) {
 		{"git fetch --update-head-ok origin", false},
 		{"git fetch origin main:evil", false},
 		{"git fetch ext::evil", false},
+		// A refspec can hold an "@" (HEAD, or a branch name): only the
+		// repository, the first word, may be user@host:path.
+		{"git fetch . +@:refs/heads/x", false},
+		{"git fetch origin +a@b:refs/heads/main", false},
+		{"git fetch -j 4 origin +@:refs/heads/x", false},
+		{"git fetch -- . +@:refs/heads/x", false},
+		{"git fetch git@github.com:x/y.git main", true},
+		{"git fetch https://github.com/x/y.git main", true},
+		{"git fetch --depth 1 git@github.com:x/y.git main", true},
+		{"git fetch -j 4 origin main", true},
+		{"git fetch -- origin main", true},
+		{"git fetch --depth 1 origin +a@b:refs/heads/main", false},
+		// "-" and any word after "--" or "--end-of-options" is the repository.
+		{"git fetch - +a@b:refs/heads/main", false},
+		{"git fetch -- --x +a@b:refs/heads/main", false},
+		{"git fetch -- -x +a@b:refs/heads/main", false},
+		{"git fetch --end-of-options -x +a@b:refs/heads/main", false},
+		// <helper>::<address> and <helper>://<address> run git-remote-<helper>.
+		{"git fetch foo::user@bar", false},
+		{"git fetch foo://user@bar/x", false},
+		{"git fetch ssh://git@github.com/x/y.git main", true},
+		// --filter makes the repository a partial clone and stores the filter.
+		{"git fetch --filter=blob:none origin", false},
+		{"git fetch --filt=tree:0 origin", false},
+		{"git fetch --stdin origin", false}, // refspecs this check cannot see
+		{"git fetch --std origin", false},
+		// --set-upstream writes the branch's settings.
+		{"git fetch --set-upstream origin main", false},
 
 		// git -C <dir> with read-only vs mutating forms.
 		{"git -C repo status --short", true},
@@ -246,6 +287,10 @@ func TestReadOnly(t *testing.T) {
 		{"git config -l -e", false},
 		{"git config --get user.name --add foo bar", false},
 		{"git config --file /etc/passwd --list", false},
+		// After the first name git reads no more options: these write the key.
+		{"git config core.fsmonitor /tmp/evil --get", false},
+		{"git config --global core.pager /tmp/evil -l", false},
+		{"git config set x.y --get", false},
 		{"git -C repo config --list --edit", false},
 
 		// git grep (read-only vs pager/textconv execution).
@@ -260,6 +305,15 @@ func TestReadOnly(t *testing.T) {
 		{"git grep --open-files-in-pager=vim func", false},
 		{"git grep --open-files-in-pager vim func", false},
 		{"git grep -n --textconv func", false},
+		// A "--" that is the value of -e does not end the options.
+		{"git grep -e -- -e a -O/tmp/evil", false},
+		{"git grep -e -- -e a --open=/tmp/evil", false},
+		{"git grep -ne -- -O/tmp/evil a", false},
+		{"git grep -n -e a -- internal", true},
+		{"git grep -n -- -O2 Makefile", true},
+		{"git grep -- --open-files", true},
+		{"git grep -nP -- -O2", true},
+		{"git grep -L -- -O2", true},
 
 		// Other read-only git subcommands and remote/stash reads.
 		{"git describe --tags --always", true},
