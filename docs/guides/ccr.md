@@ -95,6 +95,11 @@ A harness tool result (not a shell command) has its own sizes: `WebFetch` is cut
 read back 39% to 83% of the MCP results of 4 KiB and more that were cut (one operator, 30
 days), and none of 143 under 4 KiB.
 
+Neither is cut when the call came from a subagent known to have no way to run
+`downshift retrieve` (Claude Code's built-in `web-fetch`, or a definition whose `tools` has
+no shell and no Downshift retrieve tool): the result passes whole and is logged as
+`no_retrieve`. A type with no definition found keeps the cut.
+
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
 off; `downshift doctor` shows the mode, the threshold and the line caps in effect as
 `compactor mode`.

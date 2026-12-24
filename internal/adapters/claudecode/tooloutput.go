@@ -47,6 +47,9 @@ func ParseToolOutput(raw []byte) (hookport.ToolOutput, bool) {
 	if out.Session == "" {
 		out.Session = sessionFromTranscript(stringFieldAny(payload, "transcript_path"))
 	}
+	if out.VerboseKind != "" {
+		out.NoRetrieve = agentCannotRetrieve(stringFieldAny(payload, "cwd"), stringFieldAny(payload, "agent_type"))
+	}
 	if input, ok := payload["tool_input"].(map[string]any); ok {
 		out.Command, _ = input["command"].(string)
 		if out.Category == core.CategoryRead || out.VerboseKind == "mcp" {

@@ -16,12 +16,17 @@ const uncutFamilyOther = accounting.UncutFamilyOther
 
 // uncutPassed says whether a run's output reached the model uncut by a failure
 // to recognise or hold it: not compacted, an actual run, and neither a
-// deliberately short output nor a failed command kept whole.
+// deliberately short output, nor a failed command kept whole, nor a result kept
+// whole for an agent that could not read a cut back.
 func uncutPassed(e execwrap.Event) bool {
 	if e.Compacted || e.NotARun() {
 		return false
 	}
-	return e.Passthrough != execwrap.PassthroughSmallOutput && e.Passthrough != execwrap.PassthroughNonZeroExit
+	switch e.Passthrough {
+	case execwrap.PassthroughSmallOutput, execwrap.PassthroughNonZeroExit, execwrap.PassthroughNoRetrieve:
+		return false
+	}
+	return true
 }
 
 // uncutFacts sums, per harness and command family, the bytes the model saw of

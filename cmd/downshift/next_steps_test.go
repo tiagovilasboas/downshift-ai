@@ -172,7 +172,8 @@ func TestUncutFacts(t *testing.T) {
 		ev("claude-code", "go-test", 9*mb, "", true, ts),                               // compacted: not uncut
 		ev("claude-code", "go-test", 9*mb, execwrap.PassthroughNonZeroExit, false, ts), // failed, kept on purpose
 		ev("claude-code", "git-log", 9*mb, execwrap.PassthroughSmallOutput, false, ts),
-		ev("claude-code", "other-old", 9*mb, execwrap.PassthroughUnrecognized, false, old), // out of window
+		ev("claude-code", execwrap.FamilyFetchTool, 9*mb, execwrap.PassthroughNoRetrieve, false, ts), // whole on purpose
+		ev("claude-code", "other-old", 9*mb, execwrap.PassthroughUnrecognized, false, old),           // out of window
 		ev("codex", "go-build", 3*mb, execwrap.PassthroughUnrecognized, false, ts),
 		ev("", "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
 		ev(execwrap.HarnessUnknown, "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
