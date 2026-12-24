@@ -1,4 +1,4 @@
-Go test: ok: 3 pkgs
+Go test: FAIL (1 of 4 packages failed)
 === RUN   TestSlow
 panic: test timed out after 30s
 	running tests:

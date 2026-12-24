@@ -1,4 +1,4 @@
-Go test: ok: 3 pkgs
+Go test: FAIL (1 of 4 packages failed)
 --- FAIL: TestBoom (0.00s)
 panic: runtime error: invalid memory address or nil pointer dereference [recovered]
 	panic: runtime error: invalid memory address or nil pointer dereference

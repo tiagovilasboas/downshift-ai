@@ -1,4 +1,4 @@
-Go test: ok: 30 pkgs
+Go test: FAIL (1 of 31 packages failed)
 --- FAIL: TestCharge (0.01s)
     billing_test.go:42: got 100, want 110
 FAIL	example.com/acme/widget/internal/billing	0.087s
