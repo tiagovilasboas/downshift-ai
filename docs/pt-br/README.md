@@ -1,27 +1,38 @@
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../brand/downshift-mark-darkbg.svg">
-  <img src="../brand/downshift-mark-lightbg.svg" alt="Símbolo do Downshift" width="90">
+  <img src="../brand/downshift-mark-lightbg.svg" alt="Símbolo do Downshift" width="80">
 </picture>
 
 # Downshift
 
 ### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
-[![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-hero-dark.svg">
+  <img src="../brand/readme-media/readme-hero-light.svg" width="860" alt="Robô orquestrador envia uma linha azul a dois agentes; do outro lado, linhas longas saem de um terminal, uma prensa as encurta para um agente, e um desvio arquiva o original numa caixa">
+</picture>
+</p>
 
-Agentes de programação com IA gastam boa parte do contexto com logs de teste, saída de build e status, e cada subagente roda no seu modelo principal, a menos que algo defina outro. Isso queima tokens e enche a janela de contexto. Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures (corpus sintético, com a saída bruta guardada localmente; 57,6% sem isso). Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
+Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures (corpus sintético, com a saída bruta guardada localmente; 57,6% sem isso). Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
 
-Neutro em relação a fornecedores por design: Claude Code é suportado; Codex, OpenCode, KiroCrew e Kiro IDE estão em beta; Cursor e Antigravity são experimentais. Consulte a [matriz de suporte](../reference/harness-matrix.md) para recursos e limitações.
+```bash
+curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | bash
+```
 
-[Comece aqui](#comece-aqui) · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md) · [Site](https://downshift-ai.app/pt-br/)
+<sub>macOS e Linux · [Windows e Homebrew](#comece-aqui)</sub>
 
+**[Comece aqui](#comece-aqui)** · [Documentação](../guides/install.md) · [Suporte por harness](../reference/harness-matrix.md) · [Evidências](#o-que-as-evidências-mostram) · [Como contribuir](../../CONTRIBUTING.md) · [Site](https://downshift-ai.app/pt-br/)<br>
 [English](../../README.md) · [Português (Brasil)](README.md)
 
-**Open source · Apache 2.0 · Maturidade do produto: beta**
+<a href="https://github.com/tiagovilasboas/downshift-ai/releases"><img src="https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai" alt="Release mais recente" align="absmiddle"></a>
+Open source · [Apache 2.0](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE) · Maturidade do produto: beta
 </div>
 
-![Agentes do Downshift trabalhando juntos sobre um fundo escuro](../brand/readme-media/hero.png)
+Agentes de programação com IA gastam boa parte do contexto com logs de teste, saída de build e status, e cada subagente roda no seu modelo principal, a menos que algo defina outro. Isso queima tokens e enche a janela de contexto.
+
+Neutro em relação a fornecedores por design: Claude Code é suportado; Codex, OpenCode, KiroCrew e Kiro IDE estão em beta; Cursor e Antigravity são experimentais. Consulte a [matriz de suporte](../reference/harness-matrix.md) para recursos e limitações.
 
 ## Veja em um comando
 
@@ -41,11 +52,7 @@ Se o Downshift economiza tokens para você, **dê uma estrela no repositório** 
 
 ## Comece aqui
 
-Instale um binário de release compatível, escolha seu harness, revise a configuração proposta e verifique a instalação. Para o roteamento integrado, o harness compatível precisa estar instalado; o compactor também pode ser executado diretamente como CLI independente. O assistente interativo pode configurar hooks, MCP, skills e política de sessão conforme suas escolhas. Ele mostra as alterações propostas e pede confirmação antes de gravar. No Claude Code, o perfil *Complete* e o `--yes` também definem `"model": "opusplan"` e iniciam as sessões em modo de plano quando essas chaves não estão definidas; `--no-session-policy` pula as duas.
-
-Os pacotes de release atendem macOS e Linux em arm64 e amd64, e Windows em amd64. A disponibilidade dos arquivos varia conforme o release; confira a página de releases para sua plataforma e os arquivos de verificação. Há suporte a Homebrew (`tiagovilasboas/tap`), instalador shell (`install.sh`) e Windows PowerShell (`install.ps1`).
-
-[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Instalação](../guides/install.md) · [Início rápido](guias/inicio-rapido.md) · [Configuração](../guides/config.md) · [Atualizar](../reference/cli.md#downshift-update) · [Desfazer configuração](../reference/cli.md#downshift-setup) · [Desinstalar](../reference/cli.md#downshift-uninstall)
+Instale um binário de release compatível, escolha seu harness, revise a configuração proposta e verifique a instalação.
 
 **macOS e Linux**
 
@@ -71,9 +78,29 @@ downshift doctor
 
 Abra uma nova sessão do harness, deixe-a criar um subagente e rode `downshift session`.
 
-[![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/docs-install-dark.svg">
+  <img src="../brand/readme-media/docs-install-light.svg" width="560" alt="Um plugue ligado à tomada; o cabo azul termina em um robô agente ao lado de uma placa de visto">
+</picture>
+</p>
+
+Para o roteamento integrado, o harness compatível precisa estar instalado; o compactor também pode ser executado diretamente como CLI independente. O assistente interativo pode configurar hooks, MCP, skills e política de sessão conforme suas escolhas. Ele mostra as alterações propostas e pede confirmação antes de gravar. No Claude Code, o perfil *Complete* e o `--yes` também definem `"model": "opusplan"` e iniciam as sessões em modo de plano quando essas chaves não estão definidas; `--no-session-policy` pula as duas.
+
+Os pacotes de release atendem macOS e Linux em arm64 e amd64, e Windows em amd64. A disponibilidade dos arquivos varia conforme o release; confira a página de releases para sua plataforma e os arquivos de verificação. Há suporte a Homebrew (`tiagovilasboas/tap`), instalador shell (`install.sh`) e Windows PowerShell (`install.ps1`).
+
+[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Instalação](../guides/install.md) · [Início rápido](guias/inicio-rapido.md) · [Configuração](../guides/config.md) · [Atualizar](../reference/cli.md#downshift-update) · [Desfazer configuração](../reference/cli.md#downshift-setup) · [Desinstalar](../reference/cli.md#downshift-uninstall)
 
 **O que mudou:** [Release mais recente](https://github.com/tiagovilasboas/downshift-ai/releases/latest) · [Changelog](../../CHANGELOG.md)
+
+Os diagramas desta página ficam recolhidos. Abra um e selecione-o para vê-lo em tamanho maior. Os rótulos das artes estão em inglês; o texto da seção explica cada fluxo em português.
+
+<details>
+<summary>Diagrama: da configuração a uma sessão verificada</summary>
+
+[![O assistente interativo detecta harnesses, permite escolher componentes e revisar alterações, grava após a confirmação e depois o usuário verifica a configuração](../brand/readme-media/setup-flow.svg)](../brand/readme-media/setup-flow.png)
+
+</details>
 
 ## Otimização de tokens para agentes de programação
 
@@ -86,33 +113,50 @@ O Downshift atua em dois pontos: encurta a saída dos comandos suportados antes 
 | **Roteamento de modelo & esforço por subagente** | Aplica o tier do modelo e o nível de esforço de raciocínio na criação do subagente conforme a política, preservando capacidade de fronteira para decisões complexas. |
 | **Relatórios locais & telemetria** | Mede tokens, estimativas relativas em unidades de cota, trabalho mecânico na sessão principal e cobertura sem enviar prompts, código ou caminhos para fora da máquina. |
 
-### Pilha completa
-
-O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" pelo grafo, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
-
 [Quando usar o Downshift](../guides/when-to-use.md) · [Arquitetura](../design/architecture.md)
-
-Selecione um diagrama para vê-lo em tamanho maior. Os rótulos das artes estão em inglês; o texto abaixo explica cada fluxo em português.
 
 ## Onde o Downshift atua
 
+O Downshift participa em dois pontos distintos: a criação de um subagente pode ser verificada contra a política e os modelos conhecidos da sessão, e a saída de comandos suportados pode ser compactada antes de chegar ao agente. Integração e observação variam entre harnesses; a execução direta do compactor está disponível quando não há encapsulamento automático.
+
+<details>
+<summary>Diagrama: os dois pontos em que o Downshift atua</summary>
+
 [![Um harness de programação acessa o Downshift por caminhos separados de roteamento de subagentes e execução de comandos; as observações dependem do harness](../brand/readme-media/operating-surfaces.svg)](../brand/readme-media/operating-surfaces.png)
 
-O Downshift participa em dois pontos distintos: a criação de um subagente pode ser verificada contra a política e os modelos conhecidos da sessão, e a saída de comandos suportados pode ser compactada antes de chegar ao agente. Integração e observação variam entre harnesses; a execução direta do compactor está disponível quando não há encapsulamento automático.
+</details>
 
 ## Reduza a saída dos comandos e mantenha os detalhes
 
-[![Um comando de desenvolvimento gera uma saída completa; o Downshift mostra uma versão menor ao agente, enquanto a saída bruta elegível pode ser armazenada localmente com CCR e recuperada depois](../brand/readme-media/compaction.svg)](../brand/readme-media/compaction.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/value-error-kept-dark.svg">
+  <img src="../brand/readme-media/value-error-kept-light.svg" width="560" alt="Sete linhas cinza entram numa prensa; uma sai em verde e passa sob uma lupa até um robô agente">
+</picture>
+</p>
 
 Um comando suportado é executado normalmente. O Downshift mostra uma versão mais curta ao agente, preservando o código de saída e os detalhes de falhas. Com o **Command Context Recovery (CCR)** ativado, a saída bruta elegível pode ser armazenada localmente e recuperada depois; linhas repetidas podem ser agrupadas no resultado exibido. O encapsulamento depende do harness, e a execução direta do compactor está disponível. A redução da saída varia conforme o comando e o formato.
 
 ```bash
+# Roda qualquer comando permitido pelo compactor:
 downshift compact -- go test ./...
 ```
 
+O Downshift reconhece formas específicas de comandos de teste, build, lint, Git e infraestrutura. Formatos reconhecidos podem ser compactados ou repassados conforme a família e a saída. Formatos de saída desconhecidos permanecem brutos; um comando fora da lista permitida é recusado pelo encapsulador e pode ser executado diretamente. Os detalhes de falhas e o código de saída são preservados. Consulte a referência de ferramentas para conhecer as formas exatas.
+
+<details>
+<summary>Diagrama: saída bruta, compactor e resultado mais curto</summary>
+
+[![Um comando de desenvolvimento gera uma saída completa; o Downshift mostra uma versão menor ao agente, enquanto a saída bruta elegível pode ser armazenada localmente com CCR e recuperada depois](../brand/readme-media/compaction.svg)](../brand/readme-media/compaction.png)
+
+</details>
+
+<details>
+<summary>Diagrama: famílias de comandos reconhecidas</summary>
+
 [![As famílias reconhecidas incluem testes, builds e verificações, Git e infraestrutura; o comportamento depende do comando e do formato de saída](../brand/readme-media/command-families.svg)](../brand/readme-media/command-families.png)
 
-O Downshift reconhece formas específicas de comandos de teste, build, lint, Git e infraestrutura. Formatos reconhecidos podem ser compactados ou repassados conforme a família e a saída. Formatos de saída desconhecidos permanecem brutos; um comando fora da lista permitida é recusado pelo encapsulador e pode ser executado diretamente. Os detalhes de falhas e o código de saída são preservados. Consulte a referência de ferramentas para conhecer as formas exatas.
+</details>
 
 [Compactação](guias/compactacao-e-ccr.md) · [Ferramentas suportadas](../reference/supported-tools.md) · [CCR](../guides/ccr.md)
 
@@ -134,17 +178,34 @@ downshift compact -- agent-desktop snapshot --app Files -i
 
 ## Roteie subagentes dentro da sua política
 
-[![O orquestrador delega o trabalho; o Downshift verifica a política, os modelos conhecidos da sessão e as capacidades do harness antes de aplicar uma escolha ou manter o modelo solicitado](../brand/readme-media/routing.svg)](../brand/readme-media/routing.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/value-routing-dark.svg">
+  <img src="../brand/readme-media/value-routing-light.svg" width="560" alt="Robô orquestrador com duas linhas azuis: uma desce ao agente com cubo pequeno no bloco baixo, outra vai ao agente com cubo grande no bloco alto">
+</picture>
+</p>
 
 O orquestrador escolhe o trabalho a delegar. O Downshift aplica decisões de modelo na criação do subagente, sujeito à sua política e às informações de modelos conhecidas para aquele harness e sessão. Quando não consegue estabelecer uma escolha segura, mantém o modelo solicitado.
 
 A profundidade da integração varia. Uma reescrita emitida pelo Downshift, por si só, não comprova que o harness a aplicou. O código de roteamento do Downshift não faz uma chamada adicional a LLM. A escolha se aplica à criação do subagente; o Downshift não altera o modelo da sessão principal no meio do turno.
 
+<details>
+<summary>Diagrama: roteamento de modelos dentro da sua política</summary>
+
+[![O orquestrador delega o trabalho; o Downshift verifica a política, os modelos conhecidos da sessão e as capacidades do harness antes de aplicar uma escolha ou manter o modelo solicitado](../brand/readme-media/routing.svg)](../brand/readme-media/routing.png)
+
+</details>
+
 [Roteamento de modelos](guias/roteamento-de-modelos.md) · [Política](../guides/policy.md) · [Modelos da sessão](../reference/session-models.md)
 
 ## Veja seus agentes em ação
 
-![Ilustração conceitual inspirada no painel Downshift Agents: um agente líder coordena agentes especialistas](../brand/readme-media/agents.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-agents-dark.svg">
+  <img src="../brand/readme-media/readme-agents-light.svg" width="600" alt="Robô orquestrador ligado por linhas azuis a três agentes, junto a uma tela, um sinal de visto e uma lupa; três linhas verdes estão reunidas aos seus pés">
+</picture>
+</p>
 
 O Downshift inclui perfis de agentes e playbooks de orquestração para pesquisa, implementação, revisão, segurança, documentação e outras atividades. Um líder coordena o trabalho independente e reúne os resultados.
 
@@ -155,16 +216,18 @@ No chat do seu harness de programação, descreva sua tarefa e digite:
 - `downshift full-power` (alias `potencia-total`): ativa os líderes de domínio respeitando o teto de capacidade da sessão.
 - `downshift shift <squad>`: ativa um domínio específico (`core`, `quality`, `security`, `leadership`).
 
+[Guia de agentes](../guides/agents.md) · [Catálogo de agentes](../agents/README.md) · [Skills](../../skills/README.md)
+
+### O painel de agentes
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/agents-panel-dark.png">
-  <img src="../brand/readme-media/agents-panel-light.png" width="420" alt="Um robô orquestrador no opus-5-6 está no degrau de cima; uma linha azul desce até dois robôs agentes, os dois rodando no sonnet-5-6 depois que o Downshift trocou o modelo">
+  <img src="../brand/readme-media/agents-panel-light.png" width="380" alt="Um robô orquestrador no opus-5-6 está no degrau de cima; uma linha azul desce até dois robôs agentes, os dois rodando no sonnet-5-6 depois que o Downshift trocou o modelo">
 </picture>
 </p>
 
 *Desenho feito com linhas reais do painel de agentes do Downshift, que reproduz uma sessão gravada do Claude Code, com os nomes das tarefas traduzidos. `✓` indica que o modelo foi observado; `⇄` indica que o Downshift trocou o modelo pedido para o subagente. Não é um benchmark.*
-
-[Guia de agentes](../guides/agents.md) · [Catálogo de agentes](../agents/README.md) · [Skills](../../skills/README.md)
 
 ## Funciona com seu harness de programação
 
@@ -182,19 +245,37 @@ O Downshift foi criado com Claude Code e oferece suporte a outros harnesses em d
 
 Os modelos disponíveis para um harness ou sessão não são considerados disponíveis automaticamente em outro. Consulte a [matriz completa de harnesses](../reference/harness-matrix.md) para detalhes de integração, evidências e limites.
 
+### Pilha completa
+
+O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o roteamento escolhe modelo e esforço por subagente (cota), o `downshift compact` corta a saída de comandos antes de o modelo vê-la (o original fica guardado para `downshift retrieve`), um indexador de grafo de código como o Graphify responde "onde está X?" pelo grafo, e o proxy Headroom comprime o que ainda chega à API. O Downshift é dono das duas primeiras e nunca instala as outras duas. A economia combinada ainda não foi medida; depende de um benchmark. [A pilha completa (EN)](../guides/companions.md#the-full-stack)
+
 ## O que as evidências mostram
 
-| Medição | Resultado | Escopo |
-| --- | --- | --- |
-| Compactação na sessão inteira | **4,9% [1,6%, 8,3%] menos tokens faturáveis** | Estudo controlado no Claude Code, 90 execuções em três tarefas com muita saída, mesma aceitação (29 de 45 em cada braço). Uma tarefa concentra a maior parte do efeito, e o teste de aceitação dela falhou em todas as execuções; só nas execuções aceitas o resultado é 0,8% [-3,3%, 4,9%], sem economia demonstrada ([estudo](../evidence/compaction-token-study-v2-2026-12-09.md)). |
-| Negar ferramentas nativas sem uso | **32,8% [25,8%, 39,3%] menos leituras de cache**; tokens faturáveis sem mudança | Estudo controlado no Claude Code em duas tarefas, com 20 ferramentas negadas e a mesma aceitação (40 de 40 em cada braço). Só conta onde o plano contabiliza leituras de cache ([estudo](../evidence/tools-deny-study-2026-12-09.md)). |
-| Effort `low` contra `medium` | **8,2% [3,1%, 12,8%] menos tokens faturáveis** | Estudo controlado no Claude Code em duas tarefas, mesma aceitação (40 de 40). Uma tarefa concentra a maior parte. É evidência para o effort que o usuário ou o orquestrador escolhe; o Downshift não o define ([estudo](../evidence/effort-study-2026-12-10.md)). |
-| Compactação de saída sem perda | **57,5% menos bytes** | 131 fixtures sem perda em um corpus sintético. |
-| Compactação de saída com CCR | **72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada, menos a de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada. |
-| Compactação balanced, saídas grandes | **80,9% menos bytes** | 4 saídas reais deste repositório acima de 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45,2% só com o compressor sem perda. As linhas cortadas voltam com `downshift retrieve`. |
-| Roteamento de subagentes | **24,1% menos tokens por execução aceita** | Estudo controlado com 46 execuções no Claude Code para tarefas mecânicas, realizado antes da decisão O8. |
-
 São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano.
+
+**Estudos controlados no Claude Code**
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/docs-ab-results-dark.svg">
+  <img src="../brand/readme-media/docs-ab-results-light.svg" width="560" alt="Dois caminhos iguais saem de um robô orquestrador, cada um com robô agente e visto; só um passa por uma cancela">
+</picture>
+</p>
+
+| Medição e resultado | Escopo |
+| --- | --- |
+| Compactação na sessão inteira<br>**4,9% [1,6%, 8,3%] menos tokens faturáveis** | Estudo controlado no Claude Code, 90 execuções em três tarefas com muita saída, mesma aceitação (29 de 45 em cada braço). Uma tarefa concentra a maior parte do efeito, e o teste de aceitação dela falhou em todas as execuções; só nas execuções aceitas o resultado é 0,8% [-3,3%, 4,9%], sem economia demonstrada ([estudo](../evidence/compaction-token-study-v2-2026-12-09.md)). |
+| Negar ferramentas nativas sem uso<br>**32,8% [25,8%, 39,3%] menos leituras de cache**; tokens faturáveis sem mudança | Estudo controlado no Claude Code em duas tarefas, com 20 ferramentas negadas e a mesma aceitação (40 de 40 em cada braço). Só conta onde o plano contabiliza leituras de cache ([estudo](../evidence/tools-deny-study-2026-12-09.md)). |
+| Effort `low` contra `medium`<br>**8,2% [3,1%, 12,8%] menos tokens faturáveis** | Estudo controlado no Claude Code em duas tarefas, mesma aceitação (40 de 40). Uma tarefa concentra a maior parte. É evidência para o effort que o usuário ou o orquestrador escolhe; o Downshift não o define ([estudo](../evidence/effort-study-2026-12-10.md)). |
+| Roteamento de subagentes<br>**24,1% menos tokens por execução aceita** | Estudo controlado com 46 execuções no Claude Code para tarefas mecânicas, realizado antes da decisão O8. |
+
+**Compactação de saída, medida em bytes**
+
+| Medição e resultado | Escopo |
+| --- | --- |
+| Compactação de saída sem perda<br>**57,5% menos bytes** | 131 fixtures sem perda em um corpus sintético. |
+| Compactação de saída com CCR<br>**72,8% menos bytes** | Corpus sintético de 202 fixtures (57,6% com CCR desligado), saída de comandos e leituras do agent-desktop; repetições exibidas podem ser agrupadas e a saída bruta pode ser recuperada, menos a de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada. |
+| Compactação balanced, saídas grandes<br>**80,9% menos bytes** | 4 saídas reais deste repositório acima de 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45,2% só com o compressor sem perda. As linhas cortadas voltam com `downshift retrieve`. |
 
 [Benchmark de compactação](referencia/benchmarks.md) · [Estudo de roteamento](../evidence/four-arm-mechanical-2026-10-21.md) · [Guia de evidências](../guides/evidence.md)
 
@@ -208,7 +289,7 @@ make bench-proof
 
 Para rodar testes pareados **Off vs. Downshift** ao vivo no Claude Code ou no Codex (medindo taxa de aceitação objetiva com `go test` oculto além de tokens faturáveis e `cache hit %`), use o kit em [como reproduzir o benchmark](../guides/reproduce-benchmark.md).
 
-O projeto também publica estudos com resultado negativo ao lado dos positivos: dois lotes controlados pré-v0.20 no Claude Code não mostraram queda nos tokens faturáveis quando os comandos já vinham curtos ou encadeados ([estudo de compactação](../evidence/compaction-token-study-2026-11-16.md), [estudo pós-O8](../evidence/post-o8-mechanical-study-2026-11-16.md)) — o que motivou as expansões de corte pós-execução (4 KiB), pipes/cadeias e saída não classificada na `v0.18`–`v0.20`.
+O projeto também publica estudos com resultado negativo ao lado dos positivos: dois lotes controlados pré-v0.20 no Claude Code não mostraram queda nos tokens faturáveis quando os comandos já vinham curtos ou encadeados ([estudo de compactação](../evidence/compaction-token-study-2026-11-16.md), [estudo pós-O8](../evidence/post-o8-mechanical-study-2026-11-16.md)), o que motivou as expansões de corte pós-execução (4 KiB), pipes/cadeias e saída não classificada na `v0.18`–`v0.20`.
 
 ## AI FinOps para agentes de programação
 
@@ -233,6 +314,11 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 
 ## Feito para inspeção e controle
 
+- Hooks falham abertos: erros ou timeouts mantêm a criação do subagente solicitada sem alteração.
+- O roteamento é local e não faz uma chamada adicional a LLM. A telemetria registra contagens, hashes e tempos, sem registrar prompts.
+- O CCR pode armazenar saídas brutas de comandos localmente. A sanitização cobre formatos comuns de credenciais, mas segredos em formatos arbitrários podem permanecer; consulte as [limitações de saída bruta](../reference/known-limitations.md#raw-output-kept-by-ccr) e a configuração antes de usá-lo com saídas sensíveis.
+- Workers com escrita exigem ativação explícita e usam worktrees separados. O Downshift não mescla suas branches nem oferece uma etapa de aprovação para deploys e outras ações de risco.
+
 | Comando | Descrição e Finalidade |
 |---|---|
 | `downshift setup [--dry-run]` | Configura hooks nos harnesses detectados com prévia |
@@ -245,11 +331,6 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 | `downshift policy check` | Valida sintaxe e semântica do `policy.json` |
 | `downshift quota` | Diagnóstico de cotas e janelas de consumo dos provedores |
 | `downshift mcp serve` | Inicia servidor MCP local via stdio (13 ferramentas nativas) |
-
-- Hooks falham abertos: erros ou timeouts mantêm a criação do subagente solicitada sem alteração.
-- O roteamento é local e não faz uma chamada adicional a LLM. A telemetria registra contagens, hashes e tempos, sem registrar prompts.
-- O CCR pode armazenar saídas brutas de comandos localmente. A sanitização cobre formatos comuns de credenciais, mas segredos em formatos arbitrários podem permanecer; consulte as [limitações de saída bruta](../reference/known-limitations.md#raw-output-kept-by-ccr) e a configuração antes de usá-lo com saídas sensíveis.
-- Workers com escrita exigem ativação explícita e usam worktrees separados. O Downshift não mescla suas branches nem oferece uma etapa de aprovação para deploys e outras ações de risco.
 
 [Segurança](../features/safety.md) · [Telemetria](../features/telemetry.md) · [Limitações conhecidas](../reference/known-limitations.md)
 
@@ -267,9 +348,17 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 
 **Qual a diferença para o `CLAUDE_CODE_SUBAGENT_MODEL`?** Essa variável define um modelo padrão para todo subagente que nada mais configura. O Downshift aplica o modelo escolhido para cada subagente dentro de uma política declarada, mantém o modelo pedido na dúvida, registra onde os tokens rodaram e tem integrações para Codex e OpenCode (Beta) e Cursor (Experimental).
 
+## Documentação e comunidade
 
+[Início rápido](guias/inicio-rapido.md) · [Referência de CLI](../reference/cli.md) · [Arquitetura](../design/architecture.md) · [English](../../README.md) · [Artigo: como economizar tokens no Claude Code](https://dev.to/tiagovilasboas/como-economizar-tokens-no-claude-code-conheca-o-downshift-4f0m)
 
-## Navegação da Documentação
+Guias no site: [Limite de uso do Claude Code](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/) · [Limite semanal](https://downshift-ai.app/pt-br/guias/limite-semanal-claude-code/) · [Subagentes e o limite de uso](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/) · [Limite de uso do Codex](https://downshift-ai.app/pt-br/guias/limite-de-uso-codex/) · [Economizar tokens](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/) · [Todos os guias](https://downshift-ai.app/pt-br/guias/)
+
+Encontrou um problema ou quer contribuir? Leia o [guia de contribuição](../../CONTRIBUTING.md) ou [abra uma issue](https://github.com/tiagovilasboas/downshift-ai/issues).
+
+<a id="navegação-da-documentação"></a>
+<details>
+<summary>Arquitetura em português, documento por documento</summary>
 
 A estrutura abaixo detalha cada etapa do ciclo de vida da requisição, combinando os objetivos de arquitetura de produto com os respectivos pontos de código:
 
@@ -289,14 +378,7 @@ A estrutura abaixo detalha cada etapa do ciclo de vida da requisição, combinan
 | [13 · Plugin, skills e agente (EN)](../design/architecture.md#packaging-layers-what-an-agent-harness-loads) | Empacotamento | As cinco camadas que um harness carrega: memória (`AGENTS.md`), skills (`skills/`), hooks (binário; `hooks/hooks.json` no plugin), agente de exemplo (`agents/`) e o plugin do Claude Code (`/plugin install downshift --marketplace tiagovilasboas/downshift-ai`) |
 | [14 · Companions (EN)](../guides/companions.md) | Ecossistema | Headroom como companion padrão (detectado e registrado, nunca instalado pelo Downshift), mods do Claude Code recomendados (You should know, Token Weather, Replay Theater, reflect-mod), padrões que o Downshift segue mas não empacota |
 
-
-## Documentação e comunidade
-
-[Início rápido](guias/inicio-rapido.md) · [Referência de CLI](../reference/cli.md) · [Arquitetura](../design/architecture.md) · [English](../../README.md) · [Artigo: como economizar tokens no Claude Code](https://dev.to/tiagovilasboas/como-economizar-tokens-no-claude-code-conheca-o-downshift-4f0m)
-
-Guias no site: [Limite de uso do Claude Code](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/) · [Limite semanal](https://downshift-ai.app/pt-br/guias/limite-semanal-claude-code/) · [Subagentes e o limite de uso](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/) · [Limite de uso do Codex](https://downshift-ai.app/pt-br/guias/limite-de-uso-codex/) · [Economizar tokens](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/) · [Todos os guias](https://downshift-ai.app/pt-br/guias/)
-
-Encontrou um problema ou quer contribuir? Leia o [guia de contribuição](../../CONTRIBUTING.md) ou [abra uma issue](https://github.com/tiagovilasboas/downshift-ai/issues).
+</details>
 
 ## Licença
 
