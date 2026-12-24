@@ -4,7 +4,6 @@
 package compressor
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
@@ -91,20 +90,12 @@ func compactFailedGoTest(input string) (string, bool) {
 	}
 	kept = dropBareFail(kept, failKept)
 
-	var parts []string
-	if okPkgs > 0 {
-		if okPkgs == 1 {
-			parts = append(parts, "ok: 1 pkg")
-		} else {
-			parts = append(parts, fmt.Sprintf("ok: %d pkgs", okPkgs))
-		}
-	}
-	// The passed tests are not counted in the view: the agent acts on the
-	// failures, and CCR keeps every PASS line.
-
+	// The header names the failure, not the packages that passed. The passed
+	// tests are not counted: the agent acts on the failures, and CCR keeps
+	// every PASS line.
 	header := ""
-	if len(parts) > 0 {
-		header = "Go test: " + strings.Join(parts, ", ") + "\n"
+	if okPkgs > 0 {
+		header = "Go test: " + goFailedVerdict(countGoPackages(lines)) + "\n"
 	}
 
 	body := strings.Join(kept, "\n") + "\n"

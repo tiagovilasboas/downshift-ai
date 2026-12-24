@@ -33,6 +33,16 @@ func compactFailedGoTestJSON(text string) (string, string) {
 	}
 	var kept []string
 	cutTests, okPkgs := 0, 0
+	// package results, from the events that name no test
+	failedPkgs, totalPkgs := 0, 0
+	for key, action := range result {
+		if strings.HasSuffix(key, "\x00") {
+			totalPkgs++
+			if action == "fail" {
+				failedPkgs++
+			}
+		}
+	}
 	for _, e := range events {
 		key := e.Package + "\x00" + e.Test
 		cut := false
@@ -54,6 +64,6 @@ func compactFailedGoTestJSON(text string) (string, string) {
 	if okPkgs == 0 && cutTests == 0 {
 		return "", "go_test_json_failed_run_no_gain"
 	}
-	head := fmt.Sprintf("Go test -json: ok: %d packages, %d passing tests cut (failures kept verbatim)\n", okPkgs, cutTests)
+	head := fmt.Sprintf("Go test -json: %s, %d passing tests cut (failures kept verbatim)\n", goFailedVerdict(failedPkgs, totalPkgs), cutTests)
 	return head + strings.Join(kept, "\n") + "\n", ""
 }

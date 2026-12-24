@@ -1,4 +1,4 @@
-Go test: ok: 2 pkgs
+Go test: FAIL (1 of 3 packages failed)
 ==================
 WARNING: DATA RACE
 Write at 0x00c0000b4010 by goroutine 8:

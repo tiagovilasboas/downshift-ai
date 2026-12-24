@@ -52,7 +52,7 @@ it also drops and trims lines, as its row below lists. For `cargo build`,
 
 | Tool | What is cut | Summary line |
 |------|-------------|--------------|
-| `go test` | `ok` package lines, `--- PASS` lines and the `=== RUN` headers of passing tests | `Go test: ... (failures kept verbatim)` |
+| `go test` | `ok` package lines, `--- PASS` lines and the `=== RUN` headers of passing tests | `Go test: FAIL (1 of 5 packages failed)` |
 | `vitest` 3, 4 and 5 | files marked `✓`, and passed tests and suites in the test tree of a file that failed | `Vitest: N passing files, M passing test lines cut (failures kept verbatim)` |
 | `playwright test` (list reporter) | `✓` lines of tests that passed at their first attempt | `Playwright: N passing tests cut (failures kept verbatim)` |
 | `jest` (also direct `jest`, whose report is on stderr) | passing files and passing test lines | `Jest: N passing files, M passing test lines cut (failures kept verbatim)` |

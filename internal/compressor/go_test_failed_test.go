@@ -181,8 +181,8 @@ func TestCompressFailedGoTestBenchmarkMultiPackagePanic(t *testing.T) {
 	}
 
 	// Must contain short header:
-	if !strings.HasPrefix(out, "Go test: ok: 1 pkg\n") {
-		t.Errorf("expected header 'Go test: ok: 1 pkg', got: %q", strings.Split(out, "\n")[0])
+	if !strings.HasPrefix(out, "Go test: FAIL (2 of 3 packages failed)\n") {
+		t.Errorf("expected header 'Go test: FAIL (2 of 3 packages failed)', got: %q", strings.Split(out, "\n")[0])
 	}
 
 	// Must achieve substantial reduction (>40%):

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A failed `go test` summary states the failure first (`Go test: FAIL (1 of 5 packages failed)`) instead of `ok: 4 pkgs`, also with `-v` and `-json`.
+- The "On a lighter model" tile of the agents pane has a caption that fits (`of subagent tokens`); the Routing note says what counts as a lighter model.
 - `setup` and `setup --undo` keep a key written right below Downshift's MCP block in Codex's `config.toml` in its own table; it could end up in another one (`#584`).
 - The token that `downshift panel --web --port` keeps is replaced at the first start after 7 days; it had no end date (`#584`).
 
