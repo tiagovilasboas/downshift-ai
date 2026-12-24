@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 )
@@ -36,6 +37,19 @@ func TestWebTokenSurvivesARestartOnlyWithAPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(dir, webTokenFile)
+	for _, c := range []struct {
+		age  time.Duration
+		same bool
+	}{{webTokenMaxAge - time.Hour, true}, {webTokenMaxAge + time.Hour, false}, {-time.Hour, false}} {
+		before, made := token(true), time.Now().Add(-c.age)
+		if err := os.Chtimes(file, made, made); err != nil {
+			t.Fatal(err)
+		}
+		if same := token(true) == before; same != c.same {
+			t.Errorf("token made %v ago: reused = %v, want %v", c.age, same, c.same)
+		}
+	}
+	kept = token(true)
 	if err := os.WriteFile(file, []byte("short"), 0o600); err != nil {
 		t.Fatal(err)
 	}
