@@ -15,7 +15,10 @@ import (
 // numbers and times only.
 const FollowedStepsFile = "next-steps-followed.json"
 
-const followedStepsVersion = 1
+// followedStepsVersion goes up when a step's measure changes, because an old
+// record would compare two different measures. 2 (2026-12-23) leaves the runs
+// kept whole on purpose out of the uncut output.
+const followedStepsVersion = 2
 
 type followedStepsFile struct {
 	Version int          `json:"version"`

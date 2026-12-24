@@ -18,6 +18,7 @@ const detailFamilies = 8
 var notCompactedLabel = map[string]string{
 	"unrecognized_output": "output shape not recognized",
 	"small_output":        "output already short",
+	"no_retrieve":         "agent has no tool to read a cut back",
 	"nonzero_exit":        "command failed, output kept whole",
 	"refused":             "not allowlisted, did not run",
 	"too_large":           "over the hold limit, raw output not kept",

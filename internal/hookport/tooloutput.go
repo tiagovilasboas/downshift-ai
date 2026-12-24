@@ -38,6 +38,10 @@ type ToolOutput struct {
 	// it the repeat-read dedup keys on session plus agent, so a child never
 	// gets a pointer to text only its parent read.
 	Agent string
+	// NoRetrieve is set when the agent that made the call is known to have no
+	// tool that can run `downshift retrieve` (no shell, no retrieve MCP tool).
+	// Text cut from its result would be lost to it. False when unknown.
+	NoRetrieve bool
 	// Command is the shell command that ran (shell tools only).
 	Command string
 	// ToolInput holds the raw JSON tool_input object when needed by a shared

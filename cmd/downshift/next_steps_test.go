@@ -172,7 +172,8 @@ func TestUncutFacts(t *testing.T) {
 		ev("claude-code", "go-test", 9*mb, "", true, ts),                               // compacted: not uncut
 		ev("claude-code", "go-test", 9*mb, execwrap.PassthroughNonZeroExit, false, ts), // failed, kept on purpose
 		ev("claude-code", "git-log", 9*mb, execwrap.PassthroughSmallOutput, false, ts),
-		ev("claude-code", "other-old", 9*mb, execwrap.PassthroughUnrecognized, false, old), // out of window
+		ev("claude-code", execwrap.FamilyFetchTool, 9*mb, execwrap.PassthroughNoRetrieve, false, ts), // whole on purpose
+		ev("claude-code", "other-old", 9*mb, execwrap.PassthroughUnrecognized, false, old),           // out of window
 		ev("codex", "go-build", 3*mb, execwrap.PassthroughUnrecognized, false, ts),
 		ev("", "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
 		ev(execwrap.HarnessUnknown, "x", 9*mb, execwrap.PassthroughUnrecognized, false, ts),
@@ -211,6 +212,15 @@ func TestUncutFactsDirectAndPostRun(t *testing.T) {
 			e.Entry = execwrap.EntryPostToolUse
 			e.Limit = execwrap.OutputLimit{InlineBytes: 1000, OverflowBytes: 2000}
 		}, 2000},
+		{"post-run wc is whole by design", func(e *execwrap.Event) {
+			e.Entry, e.Family = execwrap.EntryPostToolUse, execwrap.FamilyWc
+		}, 0},
+		{"post-run agent-desktop is whole by design", func(e *execwrap.Event) {
+			e.Entry, e.Family = execwrap.EntryPostToolUse, execwrap.FamilyAgentDesktop
+		}, 0},
+		{"wrapped agent-desktop has a compressor", func(e *execwrap.Event) {
+			e.Entry, e.Family = execwrap.EntryHook, execwrap.FamilyAgentDesktop
+		}, 4 * mb},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -250,13 +260,66 @@ func TestUncutFactsSplitOtherByProgram(t *testing.T) {
 	}
 }
 
+// A run with no compressor counts only when it is over the size a cut applies
+// from: thousands of small outputs are not something to act on.
+func TestUncutFactsSkipSmallRunsWithNoCompressor(t *testing.T) {
+	ts := time.Now().UTC().Format(time.RFC3339)
+	ev := func(f execwrap.Family, raw int64) execwrap.Event {
+		return execwrap.Event{TS: ts, Harness: "claude-code", Entry: execwrap.EntryPostToolUse, Family: f, RawBytes: raw, EmittedBytes: raw, Passthrough: execwrap.PassthroughUnrecognized, Prog: "curl"}
+	}
+	limit := int64(execwrap.PostRunDefaultThreshold)
+	facts := uncutFacts([]execwrap.Event{ev("", limit), ev("other", 10), ev("", limit+1), ev("go-build", 10)}, time.Time{})
+	if len(facts) != 1 || len(facts[0].Families) != 2 {
+		t.Fatalf("facts = %+v", facts)
+	}
+	other, build := facts[0].Families[0], facts[0].Families[1]
+	if other.Family != accounting.UncutFamilyOther || other.Runs != 1 || other.Bytes != limit+1 {
+		t.Errorf("no-compressor bucket = %+v, want the one run over the limit", other)
+	}
+	if build.Family != "go-build" || build.Runs != 1 {
+		t.Errorf("a family with a compressor counts at any size, got %+v", build)
+	}
+	if p := facts[0].OtherPrograms; len(p) != 1 || p[0].Bytes != limit+1 {
+		t.Errorf("programs = %+v", p)
+	}
+}
+
+// A read of several files is kept whole up to 16 KiB on purpose, and the row does
+// not say how many files it read, so only a longer file read counts as uncut. A
+// heredoc command is no file read, even when cat writes the document.
+func TestUncutFactsSkipFileReadsKeptWhole(t *testing.T) {
+	ts := time.Now().UTC().Format(time.RFC3339)
+	ev := func(f execwrap.Family, prog string, raw int64) execwrap.Event {
+		return execwrap.Event{TS: ts, Harness: "claude-code", Entry: execwrap.EntryPostToolUse, Family: f, RawBytes: raw, EmittedBytes: raw, Passthrough: execwrap.PassthroughUnrecognized, Prog: prog}
+	}
+	limit := int64(execwrap.OutputFiles.PostRunThreshold())
+	facts := uncutFacts([]execwrap.Event{
+		ev("other", "cat", 10_022), ev("other", "sed", limit), ev(execwrap.FamilyFileRead, "", limit),
+		ev("other", "cat", limit+1), ev(execwrap.FamilyFileRead, "", limit+2),
+	}, time.Time{})
+	if len(facts) != 1 || len(facts[0].Families) != 2 {
+		t.Fatalf("facts = %+v", facts)
+	}
+	if f := facts[0].Families; f[0].Bytes != limit+2 || f[1].Bytes != limit+1 || f[0].Runs+f[1].Runs != 2 {
+		t.Errorf("families = %+v, want one run each over %d bytes", f, limit)
+	}
+	heredoc := ev("other", "cat", 10_022)
+	heredoc.Kind = execwrap.KindHeredoc
+	if got := uncutFacts([]execwrap.Event{heredoc}, time.Time{}); len(got) != 1 {
+		t.Errorf("facts = %+v, want the heredoc run over the default threshold", got)
+	}
+}
+
 func TestUncutProgramFallsBackToCodes(t *testing.T) {
 	for _, tc := range []struct {
 		ev   execwrap.Event
 		want string
 	}{
-		{execwrap.Event{Program: "grep", Prog: "sed"}, "grep"},
+		{execwrap.Event{Program: "cd", Prog: "sed", Head: "sed"}, "sed"}, // `cd x && sed ...`
+		{execwrap.Event{Program: "graphify", Prog: "unknown", Head: "unknown"}, "graphify"},
+		{execwrap.Event{Program: "cd", Prog: "unknown", Head: "unknown"}, accounting.UncutUnknownProgram},
 		{execwrap.Event{Prog: "sed", Head: "cat"}, "sed"},
+		{execwrap.Event{Program: "source", Prog: "source", Head: "source"}, "source"}, // the script's output
 		{execwrap.Event{Head: "cat"}, "cat"},
 		{execwrap.Event{Prog: "unknown", Head: "unknown"}, accounting.UncutUnknownProgram},
 		{execwrap.Event{}, accounting.UncutUnknownProgram},

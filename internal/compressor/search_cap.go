@@ -6,7 +6,6 @@ package compressor
 import (
 	"fmt"
 	"strings"
-	"unicode/utf8"
 )
 
 // Caps of CapSearchRows. Measured over 14 days of real search output led by
@@ -16,7 +15,12 @@ const (
 	searchCapPerFile = 25 // rows kept per file
 	searchCapTotal   = 200
 	searchCapCells   = 80 // bytes a kept row keeps once rows are dropped
-	searchCutMark    = " …"
+	// searchCapText is what a kept row keeps after its path, however long the
+	// path is up to searchPathMax. A longer "path" is text before the first ":"
+	// of a minified line.
+	searchCapText = searchCapCells / 2
+	searchPathMax = 256
+	searchCutMark = " …"
 	// searchCapMinParsed is the share, in tenths, of non-separator lines that
 	// must parse as a file row before anything is cut. File lists (grep -l)
 	// and counted lists (uniq -c) parse as nothing; 9 tenths tolerates the
@@ -41,9 +45,11 @@ type searchGroup struct {
 // path that has a match; a Windows drive prefix belongs to the path. "--"
 // separators stay with the file before them and are kept only between kept
 // rows. Lines that do not parse follow the row before them. Once a row is
-// dropped, every kept row longer than searchCapCells is cut there. Each file
-// that lost rows ends with a count, and one line counts the files left out
-// whole. It reports false, and the caller keeps text, when fewer than
+// dropped, a long directory that every line starts with is printed once, first,
+// and taken off the rows; a kept row longer than searchCapCells is then cut
+// there, or searchCapText after its path if that is further. Each file that
+// lost rows ends with a count, and one line counts the files left out whole. It
+// reports false, and the caller keeps text, when fewer than
 // searchCapMinParsed tenths of the lines are file rows, when no row is
 // dropped, or when the result is not shorter. The caller stores the raw text
 // first: every dropped byte comes back with `downshift retrieve`.
@@ -67,14 +73,18 @@ func CapSearchRows(text []byte) ([]byte, bool) {
 	if !dropped && leftFiles == 0 {
 		return text, false
 	}
+	dir := sharedDir(order, groups)
+	if dir != "" {
+		fmt.Fprintf(&b, "(paths start with %s)\n", dir)
+	}
 	shown = 0
 	for _, f := range order[:len(order)-leftFiles] {
 		g := groups[f]
 		n := min(min(g.rows, searchCapPerFile), searchCapTotal-shown)
-		writeGroup(&b, g, n)
+		writeGroup(&b, g, n, dir, f)
 		shown += n
 		if more := g.rows - n; more > 0 {
-			fmt.Fprintf(&b, "  … %d more in %s\n", more, groupName(f))
+			fmt.Fprintf(&b, "  … %d more in %s\n", more, groupName(strings.TrimPrefix(f, dir)))
 		}
 	}
 	if leftFiles > 0 {
@@ -127,8 +137,9 @@ func groupSearchRows(lines []string) (map[string]*searchGroup, []string, bool) {
 	return groups, order, total > 0 && parsed*10 >= total*searchCapMinParsed
 }
 
-// writeGroup writes the first n rows of g, a separator only between rows.
-func writeGroup(b *strings.Builder, g *searchGroup, n int) {
+// writeGroup writes the first n rows of g, the group of file, without dir. It
+// writes a separator only between rows.
+func writeGroup(b *strings.Builder, g *searchGroup, n int, dir, file string) {
 	written, pending := 0, false
 	for _, l := range g.lines {
 		if written == n {
@@ -142,7 +153,7 @@ func writeGroup(b *strings.Builder, g *searchGroup, n int) {
 			b.WriteString(searchSeparator + "\n")
 			pending = false
 		}
-		b.WriteString(capRow(l) + "\n")
+		b.WriteString(capRow(strings.TrimPrefix(l, dir), strings.TrimPrefix(file, dir)) + "\n")
 		written++
 	}
 }
@@ -234,17 +245,4 @@ func groupName(f string) string {
 		return "lines without a file"
 	}
 	return f
-}
-
-// capRow cuts a row longer than searchCapCells, never inside a character.
-// A row only a few bytes over is kept: the mark would not make it shorter.
-func capRow(l string) string {
-	if len(l) <= searchCapCells+len(searchCutMark) {
-		return l
-	}
-	n := searchCapCells
-	for n > 0 && !utf8.RuneStart(l[n]) {
-		n--
-	}
-	return l[:n] + searchCutMark
 }

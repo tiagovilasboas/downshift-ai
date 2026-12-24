@@ -226,3 +226,17 @@ func TestStepRecordsStore(t *testing.T) {
 		t.Errorf("another version must read as empty: %+v", got)
 	}
 }
+
+// Version 1 measured the uncut output with the runs kept whole on purpose in it:
+// against that number the new, smaller one would read as a step the user
+// followed, so the records start again.
+func TestLoadStepRecordsStartsAgainAfterVersion1(t *testing.T) {
+	path := filepath.Join(t.TempDir(), FollowedStepsFile)
+	old := `{"version":1,"steps":[{"id":"` + string(StepUncutOutput) + `","harness":"claude-code","shown_at":1}]}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadStepRecords(path); got != nil {
+		t.Errorf("records = %+v, want none", got)
+	}
+}
