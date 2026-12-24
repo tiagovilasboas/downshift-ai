@@ -10,6 +10,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/hooktrust"
@@ -66,6 +69,12 @@ func offerTargetTrust(o setup.Options, t setup.Target, w doctorWiring, command s
 		return nil
 	}
 
+	for _, p := range pending {
+		if hidesText(p.wired.Command) || hidesText(p.wired.Matcher) {
+			return fmt.Errorf("a hook in %s has characters a terminal can hide, so trust was not offered: matcher %+q, command %+q",
+				setup.Display(o.Home, file), p.wired.Matcher, p.wired.Command)
+		}
+	}
 	fmt.Fprintf(o.Out, "\n%s: these Downshift hooks are not trusted, so %s skips them:\n", t.Name, t.Name)
 	for _, p := range pending {
 		fmt.Fprintf(o.Out, "  %s, matcher %s (%s)\n    %s\n", p.wired.Spec.Event, p.wired.Matcher, p.listed.TrustStatus, p.wired.Command)
@@ -87,6 +96,13 @@ func offerTargetTrust(o setup.Options, t setup.Target, w doctorWiring, command s
 		return nil
 	}
 	return writeTrust(o, t, command, config, pending)
+}
+
+// hidesText reports whether s holds a character that is not drawn as itself: a
+// control or escape character, a direction mark, or a space other than the plain
+// one. What the person reads would then not be what the harness runs.
+func hidesText(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return !unicode.IsPrint(r) }) || !utf8.ValidString(s)
 }
 
 // writeTrust records the hashes of exactly what was shown: it lists again right

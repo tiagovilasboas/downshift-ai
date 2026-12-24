@@ -258,3 +258,48 @@ func TestSetupHookTrustNeverAsksForALinkedConfig(t *testing.T) {
 		t.Errorf("writes = %d, output:\n%s", f.writes, out)
 	}
 }
+
+// Trust covers what the person read, so a hook with text a terminal can hide is
+// never offered. Setup leaves such a command in the file: its own matcher does
+// not split on a no-break space, the trust one does.
+func TestSetupHookTrustRefusesHiddenText(t *testing.T) {
+	cases := map[string]string{
+		"escape sequence": "true${IFS}HIDDEN;\x1b[1K\x1b[5G/opt/bin/downshift\u00a0codex",
+		"no-break space":  "/opt/bin/downshift\u00a0codex",
+		"direction mark":  "/opt/\u202ebin/downshift\u00a0codex",
+	}
+	for name, command := range cases {
+		t.Run(name, func(t *testing.T) {
+			out, f, _ := trustSetup(t, "trust\n", func(_ *setup.Options, f *fakeHarness) {
+				data, err := json.Marshal(map[string]any{"hooks": map[string]any{"PreToolUse": []any{map[string]any{
+					"matcher": "^Bash$", "hooks": []any{map[string]any{"type": "command", "command": command}}}}}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(f.file, data, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			})
+			_, refusal, ok := strings.Cut(out, "characters a terminal can hide")
+			if f.writes != 0 || strings.Contains(out, "Trust these") || !ok {
+				t.Fatalf("writes = %d, output:\n%q", f.writes, out)
+			}
+			if strings.ContainsAny(refusal, "\x1b\u00a0\u202e") {
+				t.Fatalf("hidden text was printed raw:\n%q", refusal)
+			}
+		})
+	}
+}
+
+func TestHidesText(t *testing.T) {
+	for _, s := range []string{"a\x1b[2K", "a\rb", "a\nb", "a\tb", "a\u2003b", "a\u200bb", "a\u202eb", "a\xffb"} {
+		if !hidesText(s) {
+			t.Errorf("%q must be refused", s)
+		}
+	}
+	for _, s := range []string{"", "(^Agent$|.*spawn_agent$)", `"C:\\Program Files\\downshift.exe" codex`, "/Users/joão/bin/downshift end codex"} {
+		if hidesText(s) {
+			t.Errorf("%q must be accepted", s)
+		}
+	}
+}
