@@ -7,7 +7,7 @@
 // styles and animations stay inside it and nothing in it becomes markup here.
 
 import type { Child, VNode } from './ui'
-import { HUE, TRACK } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
+import { HUE, INK, TRACK } from '../../mods/downshift-agents/hooks/shared/ui/svg/shapes'
 
 type Drawn = Node & { key?: string }
 
@@ -44,9 +44,14 @@ function make(n: Child, inline: boolean): Drawn {
 
 const ROBOT = 24
 const PILL = 20
-/** T3 Code's tones, for the browser page only: the app tab keeps the pane's own. */
-const T3 = { alive: '#56d3a5', working: '#60adcf', warn: '#e7bf2d', fail: '#e79494', text: '#d4d4d4', quiet: '#a1a1a1', track: 'rgba(255,255,255,0.1)' }
-const T3_LIGHT_TRACK = 'rgba(24,24,27,0.1)'
+/**
+ * T3 Code's tones, for the browser page only: the app tab keeps the pane's own.
+ * On light, a pill is a pale tint with dark text, as its badges are.
+ */
+const T3 = {
+  dark: { alive: '#56d3a5', working: '#60adcf', warn: '#e7bf2d', fail: '#e79494', text: '#d4d4d4', quiet: '#a1a1a1', ink: INK, track: 'rgba(255,255,255,0.1)', edge: '0.55' },
+  light: { alive: '#007a55', working: '#0069a8', warn: '#b04800', fail: '#c10007', text: '#52525b', quiet: '#666666', ink: '#ffffff', track: 'rgba(24,24,27,0.1)', edge: '0.2' },
+}
 
 /**
  * Repaints a drawing in T3 Code's tones; robots and logo keep their colours. A
@@ -56,13 +61,16 @@ function painted(p: Record<string, any>, inHeader: boolean): string {
   const page = document.documentElement.dataset
   const isPill = p.height === PILL && p.width > PILL * 1.5
   if (page.web === undefined || p.height >= ROBOT || (p.height === PILL && !isPill)) return p.source
+  const tone = page.theme === 'light' ? T3.light : T3.dark
   return p.source
-    .replaceAll(HUE.green, isPill && !inHeader ? T3.working : T3.alive)
-    .replaceAll(HUE.orange, T3.warn)
-    .replaceAll(HUE.red, T3.fail)
-    .replaceAll(HUE.light, T3.text)
-    .replaceAll(HUE.gray, T3.quiet)
-    .replaceAll(TRACK, page.theme === 'light' ? T3_LIGHT_TRACK : T3.track)
+    .replaceAll(HUE.green, isPill && !inHeader ? tone.working : tone.alive)
+    .replaceAll(HUE.orange, tone.warn)
+    .replaceAll(HUE.red, tone.fail)
+    .replaceAll(HUE.light, tone.text)
+    .replaceAll(HUE.gray, tone.quiet)
+    .replaceAll(INK, tone.ink)
+    .replaceAll(TRACK, tone.track)
+    .replaceAll('stroke-opacity="0.55"', `stroke-opacity="${tone.edge}"`)
 }
 
 function dress(el: any, n: VNode, inline: boolean, inHeader: boolean): void {
