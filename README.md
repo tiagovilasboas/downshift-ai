@@ -91,13 +91,6 @@ downshift doctor
 
 Open a new harness session, let it spawn a subagent, then run `downshift session`.
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/docs-install-dark.svg">
-  <img src="docs/brand/readme-media/docs-install-light.svg" width="560" alt="A plug connected to a wall socket; its blue cable ends at an agent robot beside a check tile">
-</picture>
-</p>
-
 For integrated routing, the relevant supported harness must be installed; the direct compactor can also be run as a standalone CLI. The interactive setup wizard can configure hooks, MCP, skills and session policy depending on your selections. It shows its proposed changes and asks before writing. On Claude Code, the *Complete* profile and `--yes` also set `"model": "opusplan"` and start sessions in plan mode where you have not set those keys; `--no-session-policy` skips both.
 
 Release archives target macOS and Linux on arm64 and amd64, and Windows on amd64. Asset availability varies by release; check the release page for your platform and verification files. Homebrew (`tiagovilasboas/tap`), macOS/Linux (`install.sh`), and Windows PowerShell (`install.ps1`) are supported.
@@ -140,13 +133,6 @@ Downshift participates at two distinct points: a subagent spawn can be checked a
 </details>
 
 ## Reduce command output, keep the details
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/value-error-kept-dark.svg">
-  <img src="docs/brand/readme-media/value-error-kept-light.svg" width="560" alt="Seven grey lines enter a press; one comes out in green and runs under a magnifier to an agent robot">
-</picture>
-</p>
 
 A supported command runs as usual. Downshift gives the agent a shorter view while preserving the exit code and failure details. With **Command Context Recovery (CCR)** enabled, eligible raw output can be stored locally and retrieved later; repeated lines may be folded in the displayed result. Wrapping depends on the harness, and direct compactor invocation is available. Output reduction varies by command and format.
 
@@ -191,13 +177,6 @@ downshift compact -- agent-desktop snapshot --app Files -i
 
 ## Route subagents within your policy
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/value-routing-dark.svg">
-  <img src="docs/brand/readme-media/value-routing-light.svg" width="560" alt="Orchestrator robot with two blue lines: down to an agent with a small cube on a low block, across to one with a large cube on a tall block">
-</picture>
-</p>
-
 The orchestrator chooses the work to delegate. Downshift applies model decisions at the subagent spawn boundary, subject to your policy and the model information known for that harness and session. When it cannot establish a safe choice, the requested model stays in place.
 
 Integration depth varies. A rewrite emitted by Downshift does not by itself prove that the harness honored it. Downshift's routing code makes no additional LLM call. The choice applies to a subagent spawn; Downshift does not change the main session's model mid-turn.
@@ -212,13 +191,6 @@ Integration depth varies. A rewrite emitted by Downshift does not by itself prov
 [Model routing](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/routing.md) · [Policy](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/policy.md) · [Session models](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/session-models.md)
 
 ## See your agents at work
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-agents-dark.svg">
-  <img src="docs/brand/readme-media/readme-agents-light.svg" width="600" alt="Orchestrator robot linked by blue lines to three agents, beside a screen, a check mark and a magnifier; three green lines are gathered at its feet">
-</picture>
-</p>
 
 Downshift includes agent profiles and orchestration playbooks for research, implementation, review, security, documentation and more. A lead coordinates independent work and brings the results together.
 
@@ -267,13 +239,6 @@ Downshift recommends four layers, each cutting a different spend: routing picks 
 These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
 
 **Controlled Claude Code studies**
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/docs-ab-results-dark.svg">
-  <img src="docs/brand/readme-media/docs-ab-results-light.svg" width="560" alt="Two equal paths leave one orchestrator robot, each with an agent robot and a check tile; only one passes a gate">
-</picture>
-</p>
 
 | Measurement and result | Scope |
 | --- | --- |
