@@ -108,6 +108,18 @@ Os diagramas desta página ficam recolhidos. Abra um e selecione-o para vê-lo e
 
 </details>
 
+## Por que o nome Downshift
+
+Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha. Com agente de código é igual.
+
+**A marcha certa para a tarefa.** Para renomear uma variável, não preciso do modelo mais caro. E quando o teste passa, o agente não precisa ler o log inteiro para saber disso. Você define a política e o agente principal escolhe o modelo de cada subagente. O Downshift aplica essa escolha, encurta a saída dos comandos e conta os tokens.
+
+**Para caber no plano de entrada.** Quem ganha em real pensa duas vezes antes de sair do Claude Pro para o Max, ou do ChatGPT Plus para o Pro: o preço sobe umas cinco vezes. O Claude Code e o Codex já vêm nesses planos de entrada, então o jeito é fazer o limite render. É para isso que o Downshift existe. Ele é grátis e de código aberto.
+
+**Por que talvez você não conheça.** O Downshift ainda não é popular, e foi escolha minha. Eu queria primeiro ter algo que valesse a pena usar, que economizasse tokens, orquestrasse agentes e mostrasse as medições com as ressalvas. Agora é hora de divulgar.
+
+<sub>Tiago Vilas Boas, autor do Downshift. Preços mensais vistos em 24/12/2026: Claude Pro US$ 20 e Max US$ 100; ChatGPT Plus R$ 99,90 e Pro a partir de R$ 525. [Preços do Claude](https://claude.com/pricing) · [Preços do ChatGPT](https://chatgpt.com/pricing)</sub>
+
 ## Otimização de tokens para agentes de programação
 
 O Downshift atua em dois pontos: encurta a saída dos comandos suportados antes que o agente a leia e aplica o modelo e o esforço escolhidos para cada subagente dentro da sua política. Quanto isso economiza depende da carga de trabalho; veja [as evidências](#o-que-as-evidências-mostram).
