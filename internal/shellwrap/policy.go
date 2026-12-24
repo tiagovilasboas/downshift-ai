@@ -25,7 +25,8 @@ type Result struct {
 	// execwrap.Skip*); empty when the command was wrapped or advised.
 	Skip string
 	// SkipMetachar and SkipFamily refine a metachar Skip: the class of the
-	// metacharacter and the family named before it. Fixed codes, no text.
+	// metacharacter and the family named before it, empty when that family would
+	// not be wrapped alone either. Fixed codes, no text.
 	SkipMetachar string
 	SkipFamily   string
 	// SkipKind is the execwrap.MetacharKind of a metachar Skip, a fixed code.
@@ -129,7 +130,7 @@ func rewriteDecision(caps core.HarnessCapabilities, rw RewriteAdapter) (execwrap
 		return execwrap.Decision{}, "", false
 	}
 	d := decide(caps.ShellDialect, command, rw.ShellBlocked, caps.CanRewriteShellCommand)
-	d = refuseBackground(rw, refuseQuotedUnderQuotedRules(rw, d))
+	d = refuseReviewed(rw, refuseBackground(rw, refuseQuotedUnderQuotedRules(rw, d)))
 	limit := caps.RewriteImpliesApproval || caps.UnknownUserRules || promptsSuppressed(rw)
 	return limitToReadOnly(limit, d, command), command, true
 }
@@ -140,7 +141,11 @@ func handleRewrite(caps core.HarnessCapabilities, rw RewriteAdapter, sessionTag,
 		return Result{}
 	}
 	if !d.Rewrite {
-		return skipped(d, command)
+		res := skipped(d, command)
+		if inputReviewed(rw) {
+			res.SkipFamily = "" // run alone it would not be wrapped either
+		}
+		return res
 	}
 	wrapped := d.Command
 	if sessionTag != "" {

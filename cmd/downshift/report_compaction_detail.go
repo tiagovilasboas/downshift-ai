@@ -38,6 +38,7 @@ var skippedLabel = map[string]string{
 	"abs_path":        "binary given by absolute path",
 	"empty":           "empty command",
 	"advised":         "advice added, command blocked until re-run wrapped",
+	"reviewed_input":  "auto mode, output left to the post-run cut",
 }
 
 // detailLabel words a passthrough_detail code for people.

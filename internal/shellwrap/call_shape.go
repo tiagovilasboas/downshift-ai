@@ -30,6 +30,37 @@ type PromptReporter interface {
 	ShellPromptsSuppressed() bool
 }
 
+// ReasonReviewed is the skip code for a shell call whose input the harness
+// reviewed before the hook ran. A hook that then changes the input can get the
+// call refused, and later calls of the same response with it, so the command
+// stays as written and its output is left to the post-run cut, where the
+// harness has one.
+const ReasonReviewed = "reviewed_input"
+
+// ReviewReporter is implemented by adapters whose payload says whether the
+// harness reviews a call's input before the hook runs. The adapter maps its own
+// mode names to this answer; the policy on it lives here.
+type ReviewReporter interface {
+	// ShellInputReviewed reports that the harness reviewed this call's input
+	// before the hook ran and can refuse it once the hook changes it.
+	ShellInputReviewed() bool
+}
+
+// inputReviewed reports whether ev's harness reviewed the call first; an
+// adapter that cannot tell counts as not reviewed.
+func inputReviewed(ev any) bool {
+	r, ok := ev.(ReviewReporter)
+	return ok && r.ShellInputReviewed()
+}
+
+// refuseReviewed keeps a shell call the harness already reviewed as written.
+func refuseReviewed(ev any, d execwrap.Decision) execwrap.Decision {
+	if d.Rewrite && inputReviewed(ev) {
+		return execwrap.Decision{Family: d.Family, Reason: ReasonReviewed}
+	}
+	return d
+}
+
 // refuseBackground keeps a background shell call as written.
 func refuseBackground(ev any, d execwrap.Decision) execwrap.Decision {
 	if !d.Rewrite {

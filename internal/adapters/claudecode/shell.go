@@ -48,13 +48,21 @@ func (ev Event) ShellRunsInBackground() bool {
 // promptingModes are the permission modes in which Claude Code still asks the
 // user before a tool call that no allow rule covers. An empty mode (an older
 // payload without the field) is the default mode. auto is one: its classifier
-// reviews every call, the rewritten command included, in place of the prompt.
+// stands in for the prompt (ShellInputReviewed says when it reads the input).
 var promptingModes = map[string]bool{"": true, "default": true, "plan": true, "acceptEdits": true, "auto": true}
 
 // ShellPromptsSuppressed reports a permission mode in which Claude Code runs
 // shell calls without asking (bypassPermissions, dontAsk). Any mode this
 // adapter does not know counts as one, so a new mode fails safe.
 func (ev Event) ShellPromptsSuppressed() bool { return !promptingModes[ev.PermissionMode] }
+
+// autoMode is the permission mode in which a classifier decides on tool calls.
+const autoMode = "auto"
+
+// ShellInputReviewed reports auto mode: Claude Code can deny a call whose input
+// a hook changed after the classifier reviewed it (hooks reference, "PreToolUse
+// updatedInput in auto mode", read 2026-12-23).
+func (ev Event) ShellInputReviewed() bool { return ev.PermissionMode == autoMode }
 
 // shellOutput is the PreToolUse answer that replaces the shell command. It
 // carries no permissionDecision on purpose: the harness's own permission flow
