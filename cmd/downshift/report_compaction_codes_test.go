@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/shellwrap"
 )
 
 // The report shows the top passthrough details and metachar classes in both
@@ -18,12 +19,13 @@ func TestCompactionDetailShowsCodes(t *testing.T) {
 		Harness: "claude-code", Commands: 3,
 		PassthroughDetails: []accounting.ReasonCount{{Reason: "cr", Count: 2}, {Reason: "anti_loop_bypass", Count: 1}},
 		SkipMetachars:      []accounting.ReasonCount{{Reason: "pipe", Count: 5}},
+		Skipped:            []accounting.ReasonCount{{Reason: shellwrap.ReasonReviewed, Count: 4}},
 	}, {Harness: "kirocrew"}}}
 	var md, txt bytes.Buffer
 	printCompactionDetailMarkdown(&md, d)
 	printCompactionDetailText(&txt, d)
 	for name, out := range map[string]string{"markdown": md.String(), "text": txt.String()} {
-		for _, want := range []string{"carriage return", "repeated failure in session; raw output kept to break loop", "| pipe"} {
+		for _, want := range []string{"carriage return", "repeated failure in session; raw output kept to break loop", "| pipe", "auto mode, output left to the post-run cut"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s output lacks %q:\n%s", name, want, out)
 			}

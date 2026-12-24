@@ -123,7 +123,7 @@ An agent that drives desktop apps with `agent-desktop` reads the app's accessibi
 
 - **First read of a window:** one line per element, every field kept (a test decodes it back to the same JSON).
 - **Repeat read of the same window:** only the lines that changed, with the full read one `downshift retrieve` away.
-- **Every harness:** automatic in Claude Code (and in read-only pre-run rewrites where supported); elsewhere through `downshift compact -- agent-desktop snapshot ...`.
+- **Every harness:** automatic in Claude Code outside auto mode (and in read-only pre-run rewrites where supported); elsewhere through `downshift compact -- agent-desktop snapshot ...`.
 
 On synthetic fixtures, a first read had 53–60% fewer bytes, a repeat read after one action 97% fewer, and a read, act, verify loop of three reads 84.9% fewer. Not yet measured on a live desktop.
 

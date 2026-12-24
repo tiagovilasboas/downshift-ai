@@ -355,7 +355,7 @@ func TestPostRun_NoCutWithoutCCR(t *testing.T) {
 	}
 }
 
-// When pre-run skips a non-read-only command (permission_mode: dontAsk or
+// When pre-run skips a command (any in permission_mode auto, a non-read-only one in dontAsk or
 // bypassPermissions, or run_in_background: true), post-run still compacts and logs the output.
 func TestPostRun_SuppressedModeAndBackgroundCompacted(t *testing.T) {
 	stdout := verboseGoTest(40)
@@ -367,6 +367,7 @@ func TestPostRun_SuppressedModeAndBackgroundCompacted(t *testing.T) {
 		{"dontAsk mode go test", "dontAsk", false},
 		{"bypassPermissions mode go test", "bypassPermissions", false},
 		{"background go test in default mode", "default", true},
+		{"auto mode go test", "auto", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
