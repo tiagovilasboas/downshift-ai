@@ -39,7 +39,8 @@ func bashCallPayload(t *testing.T, command, cwd, mode string, background bool) s
 // (--disallowedTools, --settings, server-managed policy) is the only guard and
 // would not match the wrapped command, so only one read-only command is
 // wrapped. A background call is never wrapped: the compactor holds output
-// until the command exits.
+// until the command exits. In auto mode nothing is wrapped: Claude Code reviewed
+// the input before the hook ran and can refuse a call the hook then changes.
 func TestShellRewrite_PermissionModeAndBackground(t *testing.T) {
 	wrapped := func(cmd string) string {
 		return "'" + testExe + "' compact --harness=claude-code --session=" + testSession + " -- " + cmd
@@ -54,11 +55,13 @@ func TestShellRewrite_PermissionModeAndBackground(t *testing.T) {
 		{"bypassPermissions mutating gh", "bypassPermissions", false, "gh pr merge 12 --squash", ""},
 		{"bypassPermissions test runner", "bypassPermissions", false, "go test ./...", ""},
 		{"bypassPermissions read-only git", "bypassPermissions", false, "git status", wrapped("git status")},
-		{"auto mode git push", "auto", false, "git push origin feat/x", wrapped("git push origin feat/x")},
-		{"auto mode git -C push", "auto", false, "git -C /tmp/r push", wrapped("git -C /tmp/r push")},
-		{"auto mode cat", "auto", false, "cat notes.md", wrapped("cat notes.md")},
-		{"auto mode sed range", "auto", false, "sed -n 1,400p notes.md", wrapped("sed -n 1,400p notes.md")},
-		{"auto mode test runner", "auto", false, "go test ./...", wrapped("go test ./...")},
+		{"auto mode git push", "auto", false, "git push origin feat/x", ""},
+		{"auto mode read-only git", "auto", false, "git status", ""},
+		{"auto mode cat", "auto", false, "cat notes.md", ""},
+		{"auto mode test runner", "auto", false, "go test ./...", ""},
+		{"default mode git push", "default", false, "git push origin feat/x", wrapped("git push origin feat/x")},
+		{"default mode git -C push", "default", false, "git -C /tmp/r push", wrapped("git -C /tmp/r push")},
+		{"default mode sed range", "default", false, "sed -n 1,400p notes.md", wrapped("sed -n 1,400p notes.md")},
 		{"bypassPermissions git push", "bypassPermissions", false, "git push origin feat/x", ""},
 		{"dontAsk git -C push", "dontAsk", false, "git -C /tmp/r push", ""},
 		{"auto mode substitution", "auto", false, "git push $(git remote)", ""},

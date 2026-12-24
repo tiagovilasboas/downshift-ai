@@ -85,8 +85,9 @@ func fixedMeasure(sessions []fixedcontext.Session, k accounting.StepKey, from, t
 }
 
 // chainMeasure: the allowlisted commands left unwrapped inside a pipe, chain
-// or redirect, over every allowlisted command the hook saw (those plus the
-// ones it wrapped).
+// or redirect, over every allowlisted command the hook could wrap (those plus
+// the ones it wrapped; a call the harness reviewed first names no family and is
+// in neither).
 func chainMeasure(skips []execwrap.SkipEvent, exec []execwrap.Event, harness string, from, to time.Time) accounting.StepMeasure {
 	var m accounting.StepMeasure
 	for _, s := range skips {
