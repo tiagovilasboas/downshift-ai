@@ -41,7 +41,7 @@ Vendor-neutral by design: Claude Code is supported; Codex, OpenCode, KiroCrew an
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-phone-en-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/brand/readme-media/demo-phone-en-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-en-dark.svg">
-  <img src="docs/brand/readme-media/demo-en-light.svg" width="860" alt="Claude desktop app with the Downshift bar and agents pane, in four moments: a request being typed, a failing test read in 13 of 147 lines, three subagents running on three models, and a 185-line diff read in 22 lines">
+  <img src="docs/brand/readme-media/demo-en-light.svg" width="860" alt="Claude desktop app with the Downshift bar and agents pane, in four moments: a request being typed, a failing test run read in 13 of 147 lines, three subagents running on three models, and a 185-line diff read in 22 lines">
 </picture>
 </p>
 

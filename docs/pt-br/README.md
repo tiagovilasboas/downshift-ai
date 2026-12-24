@@ -41,7 +41,7 @@ Neutro em relação a fornecedores por design: Claude Code é suportado; Codex, 
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-phone-pt-dark.svg">
   <source media="(max-width: 600px)" srcset="../brand/readme-media/demo-phone-pt-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-pt-dark.svg">
-  <img src="../brand/readme-media/demo-pt-light.svg" width="860" alt="Aplicativo do Claude com a barra e o painel de agentes do Downshift, em quatro momentos: um pedido sendo digitado, um teste que falha lido em 13 de 147 linhas, três subagentes rodando em três modelos e um diff de 185 linhas lido em 22">
+  <img src="../brand/readme-media/demo-pt-light.svg" width="860" alt="Aplicativo do Claude com a barra e o painel de agentes do Downshift, em quatro momentos: um pedido sendo digitado, uma rodada de testes com falha lida em 13 de 147 linhas, três subagentes rodando em três modelos e um diff de 185 linhas lido em 22">
 </picture>
 </p>
 
