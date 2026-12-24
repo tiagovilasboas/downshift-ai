@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `setup` (and `update`, which runs it) lists the Downshift hooks Codex does not trust, shows each full command, and records trust only after the person types `trust` in a terminal; `--yes`, `--dry-run` and piped input never write it. `doctor` has a `hook trust` row for Codex that fails when Codex skips the model-routing hook because it is untrusted, modified or disabled (`#584`).
+- `setup` (and `update`, which runs it) lists the Downshift hooks Codex does not trust, shows each full command, and records trust only after the person types `trust` in a terminal; `--yes`, `--dry-run` and piped input never write it, and a hook with characters a terminal can hide is refused. `doctor` has a `hook trust` row for Codex that fails when Codex skips the model-routing hook because it is untrusted, modified or disabled (`#584`).
 - `downshift panel --web` serves the agents panel to a browser on this machine, for example the one built into T3 Code, and `downshift panel --harness=claude-code` reads Claude Code conversations; without `--harness`, the panel follows the harness whose session variable is set (`#584`).
 
 ### Changed
