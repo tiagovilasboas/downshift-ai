@@ -1,27 +1,38 @@
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/downshift-mark-darkbg.svg">
-  <img src="docs/brand/downshift-mark-lightbg.svg" alt="Downshift mark" width="90">
+  <img src="docs/brand/downshift-mark-lightbg.svg" alt="Downshift mark" width="80">
 </picture>
 
 # Downshift
 
 ### Save tokens with Claude Code, Codex and other coding agents.
 
-[![Latest release](https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai)](https://github.com/tiagovilasboas/downshift-ai/releases) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE)
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-hero-dark.svg">
+  <img src="docs/brand/readme-media/readme-hero-light.svg" width="860" alt="Orchestrator robot sends a blue line to two agents; from the other side, long lines leave a terminal, a press shortens them for one agent, and a branch files the original in a box">
+</picture>
+</p>
 
-AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window. Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark (synthetic corpus, raw output kept locally for recovery; 57.6% with that off). It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
+Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark (synthetic corpus, raw output kept locally for recovery; 57.6% with that off). It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
 
-Vendor-neutral by design: Claude Code is supported; Codex, OpenCode, KiroCrew and Kiro IDE are beta; Cursor and Antigravity are experimental. See the [harness matrix](docs/reference/harness-matrix.md) for capabilities and limitations.
+```bash
+curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | bash
+```
 
-[Get started](#get-started) · [Documentation](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Harness support](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) · [Evidence](#what-the-evidence-shows) · [Contributing](https://github.com/tiagovilasboas/downshift-ai/blob/main/CONTRIBUTING.md) · [Website](https://downshift-ai.app/)
+<sub>macOS and Linux · [Windows and Homebrew](#get-started)</sub>
 
+**[Get started](#get-started)** · [Documentation](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Harness support](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) · [Evidence](#what-the-evidence-shows) · [Contributing](https://github.com/tiagovilasboas/downshift-ai/blob/main/CONTRIBUTING.md) · [Website](https://downshift-ai.app/)<br>
 [English](README.md) · [Português (Brasil)](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/pt-br/README.md)
 
-**Open source · Apache 2.0 · Product status: beta**
+<a href="https://github.com/tiagovilasboas/downshift-ai/releases"><img src="https://img.shields.io/github/v/release/tiagovilasboas/downshift-ai" alt="Latest release" align="absmiddle"></a>
+Open source · [Apache 2.0](https://github.com/tiagovilasboas/downshift-ai/blob/main/LICENSE) · Product status: beta
 </div>
 
-![Downshift agents working together on a dark background](docs/brand/readme-media/hero.png)
+AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window.
+
+Vendor-neutral by design: Claude Code is supported; Codex, OpenCode, KiroCrew and Kiro IDE are beta; Cursor and Antigravity are experimental. See the [harness matrix](docs/reference/harness-matrix.md) for capabilities and limitations.
 
 ## See it on one command
 
@@ -41,11 +52,7 @@ If Downshift saves you tokens, **star the repository** (the ★ Star button at t
 
 ## Get started
 
-Install a compatible release binary, choose your harness, review the proposed configuration, and verify the setup. For integrated routing, the relevant supported harness must be installed; the direct compactor can also be run as a standalone CLI. The interactive setup wizard can configure hooks, MCP, skills and session policy depending on your selections. It shows its proposed changes and asks before writing. On Claude Code, the *Complete* profile and `--yes` also set `"model": "opusplan"` and start sessions in plan mode where you have not set those keys; `--no-session-policy` skips both.
-
-Release archives target macOS and Linux on arm64 and amd64, and Windows on amd64. Asset availability varies by release; check the release page for your platform and verification files. Homebrew (`tiagovilasboas/tap`), macOS/Linux (`install.sh`), and Windows PowerShell (`install.ps1`) are supported.
-
-[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Installation guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Quickstart](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/quickstart.md) · [Configuration](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/config.md) · [Update](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-update) · [Undo setup](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-setup) · [Uninstall](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-uninstall)
+Install a compatible release binary, choose your harness, review the proposed configuration, and verify the setup.
 
 **macOS and Linux**
 
@@ -71,9 +78,29 @@ downshift doctor
 
 Open a new harness session, let it spawn a subagent, then run `downshift session`.
 
-[![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/docs-install-dark.svg">
+  <img src="docs/brand/readme-media/docs-install-light.svg" width="560" alt="A plug connected to a wall socket; its blue cable ends at an agent robot beside a check tile">
+</picture>
+</p>
+
+For integrated routing, the relevant supported harness must be installed; the direct compactor can also be run as a standalone CLI. The interactive setup wizard can configure hooks, MCP, skills and session policy depending on your selections. It shows its proposed changes and asks before writing. On Claude Code, the *Complete* profile and `--yes` also set `"model": "opusplan"` and start sessions in plan mode where you have not set those keys; `--no-session-policy` skips both.
+
+Release archives target macOS and Linux on arm64 and amd64, and Windows on amd64. Asset availability varies by release; check the release page for your platform and verification files. Homebrew (`tiagovilasboas/tap`), macOS/Linux (`install.sh`), and Windows PowerShell (`install.ps1`) are supported.
+
+[Releases](https://github.com/tiagovilasboas/downshift-ai/releases) · [Installation guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/install.md) · [Quickstart](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/quickstart.md) · [Configuration](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/config.md) · [Update](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-update) · [Undo setup](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-setup) · [Uninstall](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md#downshift-uninstall)
 
 **What changed:** [Latest release](https://github.com/tiagovilasboas/downshift-ai/releases/latest) · [Changelog](CHANGELOG.md)
+
+Diagrams on this page are folded. Open one and select it to view it at full size.
+
+<details>
+<summary>Diagram: from setup to a verified session</summary>
+
+[![Interactive setup detects harnesses, lets you choose components and review changes, writes after confirmation, then the user verifies the setup](docs/brand/readme-media/setup-flow.svg)](docs/brand/readme-media/setup-flow.png)
+
+</details>
 
 ## Token optimization for AI coding agents
 
@@ -86,34 +113,50 @@ Downshift works at two points: it shortens supported command output before the a
 | **Subagent model & effort routing** | Applies model tier and reasoning effort at the spawn boundary within your policy, keeping frontier capacity for complex decisions. |
 | **Local reporting & telemetry** | Tracks tokens, relative quota-unit estimates, main-session mechanical work, and uncompacted coverage without sending prompts or code outside your machine. |
 
-### Full stack
-
-Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" from the graph, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
-
 [See when to use Downshift](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/when-to-use.md) · [Explore the architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md)
-
-Select any diagram to view it at full size.
 
 ## Where Downshift works
 
+Downshift participates at two distinct points: a subagent spawn can be checked against policy and known session models, and supported command output can be compacted before it reaches the agent. Integration and observation differ across harnesses; direct compactor invocation is available where automatic wrapping is not.
+
+<details>
+<summary>Diagram: the two points where Downshift works</summary>
+
 [![A coding harness reaches Downshift through separate subagent routing and command execution paths; observations depend on the harness](docs/brand/readme-media/operating-surfaces.svg)](docs/brand/readme-media/operating-surfaces.png)
 
-Downshift participates at two distinct points: a subagent spawn can be checked against policy and known session models, and supported command output can be compacted before it reaches the agent. Integration and observation differ across harnesses; direct compactor invocation is available where automatic wrapping is not.
+</details>
 
 ## Reduce command output, keep the details
 
-[![A development command produces full output; Downshift gives the agent a shorter result while eligible raw output can be stored locally with CCR and retrieved later](docs/brand/readme-media/compaction.svg)](docs/brand/readme-media/compaction.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/value-error-kept-dark.svg">
+  <img src="docs/brand/readme-media/value-error-kept-light.svg" width="560" alt="Seven grey lines enter a press; one comes out in green and runs under a magnifier to an agent robot">
+</picture>
+</p>
 
 A supported command runs as usual. Downshift gives the agent a shorter view while preserving the exit code and failure details. With **Command Context Recovery (CCR)** enabled, eligible raw output can be stored locally and retrieved later; repeated lines may be folded in the displayed result. Wrapping depends on the harness, and direct compactor invocation is available. Output reduction varies by command and format.
-
-[![Recognized families include tests, builds and checks, Git, and infrastructure; behavior depends on the exact command and output format](docs/brand/readme-media/command-families.svg)](docs/brand/readme-media/command-families.png)
-
-Downshift recognizes selected test, build, lint, Git and infrastructure command forms. Recognized formats can be compacted or passed through depending on the family and output. Unknown output formats stay raw; a command outside the allowlist is refused by the wrapper and can be run directly. Failure details and the command exit code are preserved. See the supported-tools reference for exact forms.
 
 ```bash
 # Run any allowlisted command through the compactor:
 downshift compact -- go test ./...
 ```
+
+Downshift recognizes selected test, build, lint, Git and infrastructure command forms. Recognized formats can be compacted or passed through depending on the family and output. Unknown output formats stay raw; a command outside the allowlist is refused by the wrapper and can be run directly. Failure details and the command exit code are preserved. See the supported-tools reference for exact forms.
+
+<details>
+<summary>Diagram: raw output, compactor and shorter result</summary>
+
+[![A development command produces full output; Downshift gives the agent a shorter result while eligible raw output can be stored locally with CCR and retrieved later](docs/brand/readme-media/compaction.svg)](docs/brand/readme-media/compaction.png)
+
+</details>
+
+<details>
+<summary>Diagram: recognized command families</summary>
+
+[![Recognized families include tests, builds and checks, Git, and infrastructure; behavior depends on the exact command and output format](docs/brand/readme-media/command-families.svg)](docs/brand/readme-media/command-families.png)
+
+</details>
 
 [Compaction](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/compaction.md) · [Supported tools](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/supported-tools.md) · [CCR](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/ccr.md)
 
@@ -135,28 +178,36 @@ downshift compact -- agent-desktop snapshot --app Files -i
 
 ## Route subagents within your policy
 
-[![The orchestrator delegates work; Downshift checks the policy, known session models and harness capabilities before applying a model choice or keeping the requested model](docs/brand/readme-media/routing.svg)](docs/brand/readme-media/routing.png)
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/value-routing-dark.svg">
+  <img src="docs/brand/readme-media/value-routing-light.svg" width="560" alt="Orchestrator robot with two blue lines: down to an agent with a small cube on a low block, across to one with a large cube on a tall block">
+</picture>
+</p>
 
 The orchestrator chooses the work to delegate. Downshift applies model decisions at the subagent spawn boundary, subject to your policy and the model information known for that harness and session. When it cannot establish a safe choice, the requested model stays in place.
 
 Integration depth varies. A rewrite emitted by Downshift does not by itself prove that the harness honored it. Downshift's routing code makes no additional LLM call. The choice applies to a subagent spawn; Downshift does not change the main session's model mid-turn.
 
+<details>
+<summary>Diagram: model routing within your policy</summary>
+
+[![The orchestrator delegates work; Downshift checks the policy, known session models and harness capabilities before applying a model choice or keeping the requested model](docs/brand/readme-media/routing.svg)](docs/brand/readme-media/routing.png)
+
+</details>
+
 [Model routing](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/routing.md) · [Policy](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/policy.md) · [Session models](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/session-models.md)
 
 ## See your agents at work
 
-![Concept illustration inspired by the Downshift Agents panel: a lead coordinates specialist agents](docs/brand/readme-media/agents.png)
-
-Downshift includes agent profiles and orchestration playbooks for research, implementation, review, security, documentation and more. A lead coordinates independent work and brings the results together.
-
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/agents-panel-dark.png">
-  <img src="docs/brand/readme-media/agents-panel-light.png" width="420" alt="An orchestrator robot on opus-5-6 stands on the top step; a blue line leads down to two agent robots, both running on sonnet-5-6 after Downshift switched the model">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-agents-dark.svg">
+  <img src="docs/brand/readme-media/readme-agents-light.svg" width="600" alt="Orchestrator robot linked by blue lines to three agents, beside a screen, a check mark and a magnifier; three green lines are gathered at its feet">
 </picture>
 </p>
 
-*Drawn with real rows of the Downshift agents panel replaying a recorded Claude Code session, task names translated. `✓` means the model was observed; `⇄` means Downshift switched the spawn to a model other than the one it asked for. Not a benchmark.*
+Downshift includes agent profiles and orchestration playbooks for research, implementation, review, security, documentation and more. A lead coordinates independent work and brings the results together.
 
 <a id="5-agent-orchestration-context-triggers"></a>
 ### Agent orchestration (context triggers)
@@ -166,6 +217,17 @@ In your coding harness chat, describe your task and type:
 - `downshift shift <squad>`: activates a specific domain squad (`core`, `quality`, `security`, `leadership`).
 
 [Agent guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/agents.md) · [Agent catalog](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/agents/README.md) · [Skills](https://github.com/tiagovilasboas/downshift-ai/blob/main/skills/README.md)
+
+### The agents panel
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/agents-panel-dark.png">
+  <img src="docs/brand/readme-media/agents-panel-light.png" width="380" alt="An orchestrator robot on opus-5-6 stands on the top step; a blue line leads down to two agent robots, both running on sonnet-5-6 after Downshift switched the model">
+</picture>
+</p>
+
+*Drawn with real rows of the Downshift agents panel replaying a recorded Claude Code session, task names translated. `✓` means the model was observed; `⇄` means Downshift switched the spawn to a model other than the one it asked for. Not a benchmark.*
 
 ## Works with your coding harness
 
@@ -179,23 +241,41 @@ Downshift was built with Claude Code and supports other harnesses at different s
 | KiroCrew | Beta | Policy block and retry observed; no in-place rewrite. |
 | Kiro IDE | Beta | Hook payload captured live; observation-only, no rewrite. |
 | Cursor | Experimental | Rewrite emitted; executor honor unconfirmed. |
-| Antigravity | Experimental | One child observed on one build. |
+| Antigravity | Experimental | One child observed on one build (2.21.1); model rewrite unverified on 2.38. |
 
 Models available to one harness or session are not assumed to be available to another. See the [full harness matrix](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) for integration details, evidence and limits.
 
+### Full stack
+
+Downshift recommends four layers, each cutting a different spend: routing picks the model and effort per subagent (quota), `downshift compact` cuts command output before the model sees it (original kept for `downshift retrieve`), a code-graph indexer such as Graphify answers "where is X?" from the graph, and the Headroom proxy compresses what still reaches the API. Downshift owns the first two and never installs the other two. The combined saving is not measured yet; it is pending a benchmark. [The full stack](docs/guides/companions.md#the-full-stack)
+
 ## What the evidence shows
 
-| Measurement | Result | Scope |
-| --- | --- | --- |
-| Whole-session compaction | **4.9% [1.6%, 8.3%] fewer billable tokens** | Controlled Claude Code study, 90 runs on three output-heavy tasks, same acceptance (29 of 45 in each arm). One task carries most of the effect, and its acceptance check failed in every run; on accepted runs only the result is 0.8% [-3.3%, 4.9%], no saving shown ([study](docs/evidence/compaction-token-study-v2-2026-12-09.md)). |
-| Denying unused built-in tools | **32.8% [25.8%, 39.3%] fewer cache reads**; billable tokens unchanged | Controlled Claude Code study on two tasks with 20 tools denied, same acceptance (40 of 40 in each arm). Counts only where a plan counts cache reads ([study](docs/evidence/tools-deny-study-2026-12-09.md)). |
-| Effort `low` vs `medium` | **8.2% [3.1%, 12.8%] fewer billable tokens** | Controlled Claude Code study on two tasks, same acceptance (40 of 40). One task carries most of it. Evidence for the effort the user or orchestrator chooses; Downshift does not set it ([study](docs/evidence/effort-study-2026-12-10.md)). |
-| Lossless output compaction | **57.5% fewer bytes** | 131 lossless fixtures in a synthetic corpus. |
-| Output compaction with CCR | **72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. |
-| Balanced compaction, large outputs | **80.9% fewer bytes** | 4 real outputs of this repository over 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45.2% with the lossless compressor alone. Cut lines stay retrievable with `downshift retrieve`. |
-| Subagent routing | **24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
-
 These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
+
+**Controlled Claude Code studies**
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/docs-ab-results-dark.svg">
+  <img src="docs/brand/readme-media/docs-ab-results-light.svg" width="560" alt="Two equal paths leave one orchestrator robot, each with an agent robot and a check tile; only one passes a gate">
+</picture>
+</p>
+
+| Measurement and result | Scope |
+| --- | --- |
+| Whole-session compaction<br>**4.9% [1.6%, 8.3%] fewer billable tokens** | Controlled Claude Code study, 90 runs on three output-heavy tasks, same acceptance (29 of 45 in each arm). One task carries most of the effect, and its acceptance check failed in every run; on accepted runs only the result is 0.8% [-3.3%, 4.9%], no saving shown ([study](docs/evidence/compaction-token-study-v2-2026-12-09.md)). |
+| Denying unused built-in tools<br>**32.8% [25.8%, 39.3%] fewer cache reads**; billable tokens unchanged | Controlled Claude Code study on two tasks with 20 tools denied, same acceptance (40 of 40 in each arm). Counts only where a plan counts cache reads ([study](docs/evidence/tools-deny-study-2026-12-09.md)). |
+| Effort `low` vs `medium`<br>**8.2% [3.1%, 12.8%] fewer billable tokens** | Controlled Claude Code study on two tasks, same acceptance (40 of 40). One task carries most of it. Evidence for the effort the user or orchestrator chooses; Downshift does not set it ([study](docs/evidence/effort-study-2026-12-10.md)). |
+| Subagent routing<br>**24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
+
+**Output compaction, measured in bytes**
+
+| Measurement and result | Scope |
+| --- | --- |
+| Lossless output compaction<br>**57.5% fewer bytes** | 131 lossless fixtures in a synthetic corpus. |
+| Output compaction with CCR<br>**72.8% fewer bytes** | 202-fixture synthetic corpus (57.6% with CCR off), command output and agent-desktop reads; displayed repetitions may be folded and raw output is recoverable, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. |
+| Balanced compaction, large outputs<br>**80.9% fewer bytes** | 4 real outputs of this repository over 16 KB (`go test -v`, `git show`, `git log -p`, `grep -rn`); 45.2% with the lossless compressor alone. Cut lines stay retrievable with `downshift retrieve`. |
 
 [Compaction benchmark](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/bench.md) · [Routing study](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/evidence/four-arm-mechanical-2026-10-21.md) · [Evidence guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/evidence.md)
 
