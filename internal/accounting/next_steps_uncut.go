@@ -32,7 +32,8 @@ type UncutProgram struct {
 	Bytes int64
 }
 
-// UncutUnknownProgram names rows written before the program field existed.
+// UncutUnknownProgram names rows whose program is not known: no code for it, or
+// only the setup word a compound command starts with (`cd x && tool`).
 const UncutUnknownProgram = "unknown program"
 
 // UncutFact is a harness's uncut output, families largest first.
@@ -40,7 +41,7 @@ type UncutFact struct {
 	Harness  string
 	Families []UncutFamily
 	// OtherPrograms splits the "other" family by program, largest first; a row
-	// with no program name is UncutUnknownProgram.
+	// with no known program is UncutUnknownProgram.
 	OtherPrograms []UncutProgram
 }
 

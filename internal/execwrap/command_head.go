@@ -80,6 +80,10 @@ var trivialHeads = map[string]bool{
 	"test": true, "[": true, "[[": true, "read": true,
 }
 
+// IsSetupProgram reports a program that prepares the shell (cd, export, source
+// ...), so as the first word of a command it seldom names what printed.
+func IsSetupProgram(name string) bool { return trivialHeads[name] }
+
 // shellControlKeywords are shell syntax keywords skipped when finding the
 // inner command of a control-flow construct.
 var shellControlKeywords = map[string]bool{
