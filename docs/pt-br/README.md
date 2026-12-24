@@ -8,10 +8,10 @@
 
 ### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
-<p align="center">
+<p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/home-hero-motion-dark.svg">
-  <img src="../brand/readme-media/home-hero-motion-light.svg" width="640" alt="Robô orquestrador no degrau alto passa trabalho a um agente abaixo; uma prensa corta linhas longas em duas verdes para esse agente">
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-hero-dark.svg">
+  <img src="../brand/readme-media/readme-hero-light.svg" width="860" alt="Robô orquestrador envia uma linha azul a dois agentes; do outro lado, linhas longas saem de um terminal, uma prensa as encurta para um agente, e um desvio arquiva o original numa caixa">
 </picture>
 </p>
 
@@ -41,11 +41,11 @@ Neutro em relação a fornecedores por design: Claude Code é suportado; Codex, 
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-phone-pt-dark.svg">
   <source media="(max-width: 600px)" srcset="../brand/readme-media/demo-phone-pt-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-pt-dark.svg">
-  <img src="../brand/readme-media/demo-pt-light.svg" width="860" alt="Aplicativo do Claude com a barra e o painel de agentes do Downshift, em três momentos: um teste que falha lido em 13 de 147 linhas, três subagentes rodando em três modelos e um diff de 185 linhas lido em 22">
+  <img src="../brand/readme-media/demo-pt-light.svg" width="860" alt="Aplicativo do Claude com a barra e o painel de agentes do Downshift, em quatro momentos: um pedido sendo digitado, um teste que falha lido em 13 de 147 linhas, três subagentes rodando em três modelos e um diff de 185 linhas lido em 22">
 </picture>
 </p>
 
-*Projeto de exemplo, inspirado no One Billion Row Challenge. Uma execução, gravada em 24/12/2026 com o Downshift 0.43.0 no Claude Code; o resultado varia. As saídas e os números são dessa execução, e a barra e o painel são desenhados pelo código do próprio Downshift. A janela foi redesenhada; a conversa, os títulos das tarefas e dos agentes e o ritmo são da animação. [Veja passo a passo no site](https://downshift-ai.app/pt-br/#action).*
+*Projeto de exemplo, inspirado no One Billion Row Challenge. Uma execução, gravada em 24/12/2026 com o Downshift 0.43.0 no Claude Code; o resultado varia. As saídas e os números são dessa execução, e a barra e o painel são desenhados pelo código do próprio Downshift. Quem escolhe o modelo de cada subagente é o agente principal; o Downshift aplica a escolha. A janela foi redesenhada; o pedido, a conversa, os títulos das tarefas e dos agentes e o ritmo são da animação. [Veja passo a passo no site](https://downshift-ai.app/pt-br/#action).*
 
 ## Veja em um comando
 
@@ -144,7 +144,7 @@ O Downshift participa em dois pontos distintos: a criação de um subagente pode
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/value-error-kept-dark.svg">
-  <img src="../brand/readme-media/value-error-kept-light.svg" width="560" alt="Linhas cinza entram numa prensa; uma sai em verde e passa sob uma lupa até um robô agente">
+  <img src="../brand/readme-media/value-error-kept-light.svg" width="560" alt="Sete linhas cinza entram numa prensa; uma sai em verde e passa sob uma lupa até um robô agente">
 </picture>
 </p>
 
@@ -215,8 +215,8 @@ A profundidade da integração varia. Uma reescrita emitida pelo Downshift, por 
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/home-who-dark.svg">
-  <img src="../brand/readme-media/home-who-light.svg" width="560" alt="Robô orquestrador fica com um cubo grande no degrau alto; dois robôs agentes em degraus mais baixos têm um cubo pequeno cada">
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-agents-dark.svg">
+  <img src="../brand/readme-media/readme-agents-light.svg" width="600" alt="Robô orquestrador ligado por linhas azuis a três agentes, junto a uma tela, um sinal de visto e uma lupa; três linhas verdes estão reunidas aos seus pés">
 </picture>
 </p>
 
