@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `WebFetch` and `mcp__*` results are no longer cut for a subagent that has no tool to run `downshift retrieve`, such as Claude Code's built-in `web-fetch` agent or a definition whose `tools` list names no shell: the cut text was lost to it. The exec log records these results as `no_retrieve` (`#594`).
 - The Codex hook approves a git command only when git itself would read it as a command that reads: abbreviated `fetch` options, words after `--`, `config` flags after a name and `grep` flag values are now read the way git reads them. In doubt the hook answers nothing and Codex asks as usual. Cursor uses the same check for its rewrite (`#589`).
 - In Claude Code's auto mode, shell commands stay as written, so the approval check sees the command the agent wrote; the output is cut after the run instead (`#592`).
-- A cut search output keeps the match and whole paths, a directory shared by every row is printed once, and tables and listings are no longer folded as if they were logs (`#594`).
+- A cut search output keeps the match and whole paths, a directory shared by every row is printed once, and tables and listings are no longer folded as if they were logs; the size limit still applies (`#594`).
 - `report` charges a Codex MCP connection only for what Codex loads at the start of a session, and the uncut-output step no longer counts runs that are left whole on purpose (`#594`).
 - On the light theme of the browser page, status pills are a pale tint with dark text (`#586`).
 
