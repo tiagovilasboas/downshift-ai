@@ -61,6 +61,16 @@ jobs:
       - name: Test the race package filter
         run: bash scripts/test-ci-race-packages.sh
 
+      - name: Test the Dependabot guard
+        run: bash scripts/test-check-no-dependabot.sh
+
+      # A failure here skips test-checks, which turns the required `test` red.
+      - name: Dependabot stays off
+        env:
+          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: bash scripts/check-no-dependabot.sh
+
       - name: Classify changed paths
         id: classify
         env:
