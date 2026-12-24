@@ -34,6 +34,19 @@ Agentes de programação com IA gastam boa parte do contexto com logs de teste, 
 
 Neutro em relação a fornecedores por design: Claude Code é suportado; Codex, OpenCode, KiroCrew e Kiro IDE estão em beta; Cursor e Antigravity são experimentais. Consulte a [matriz de suporte](../reference/harness-matrix.md) para recursos e limitações.
 
+## Veja em ação
+
+<p align="center">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-phone-pt-dark.svg">
+  <source media="(max-width: 600px)" srcset="../brand/readme-media/demo-phone-pt-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/demo-pt-dark.svg">
+  <img src="../brand/readme-media/demo-pt-light.svg" width="860" alt="Aplicativo do Claude com a barra e o painel de agentes do Downshift, em quatro momentos: um pedido sendo digitado, uma rodada de testes com falha lida em 13 de 147 linhas, três subagentes rodando em três modelos e um diff de 185 linhas lido em 22">
+</picture>
+</p>
+
+*Projeto de exemplo, inspirado no One Billion Row Challenge. Uma execução, gravada em 24/12/2026 com o Downshift 0.43.0 no Claude Code; o resultado varia. As saídas e os números são dessa execução, e a barra e o painel são desenhados pelo código do próprio Downshift. Quem escolhe o modelo de cada subagente é o agente principal; o Downshift aplica a escolha. A janela foi redesenhada; o pedido, a conversa, os títulos das tarefas e dos agentes e o ritmo são da animação. [Veja passo a passo no site](https://downshift-ai.app/pt-br/#action).*
+
 ## Veja em um comando
 
 `go test -v` em um pacote deste repositório, do jeito que o agente leria, puro e pelo Downshift:

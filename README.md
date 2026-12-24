@@ -34,6 +34,19 @@ AI coding agents spend much of their context on test logs, build output and stat
 
 Vendor-neutral by design: Claude Code is supported; Codex, OpenCode, KiroCrew and Kiro IDE are beta; Cursor and Antigravity are experimental. See the [harness matrix](docs/reference/harness-matrix.md) for capabilities and limitations.
 
+## See it in action
+
+<p align="center">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-phone-en-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/brand/readme-media/demo-phone-en-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-en-dark.svg">
+  <img src="docs/brand/readme-media/demo-en-light.svg" width="860" alt="Claude desktop app with the Downshift bar and agents pane, in four moments: a request being typed, a failing test run read in 13 of 147 lines, three subagents running on three models, and a 185-line diff read in 22 lines">
+</picture>
+</p>
+
+*Example project, inspired by the One Billion Row Challenge. One run, recorded on December 24, 2026 with Downshift 0.43.0 in Claude Code; results vary. The outputs and the numbers are from that run, and the bar and the pane are drawn by Downshift's own code. The main agent chooses the model of each subagent; Downshift applies the choice. The window is redrawn; the request, the conversation, the task and agent titles and the pacing belong to the animation. [Go through it step by step on the site](https://downshift-ai.app/#action).*
+
 ## See it on one command
 
 `go test -v` on one package of this repository, as the agent would read it, raw and through Downshift:
