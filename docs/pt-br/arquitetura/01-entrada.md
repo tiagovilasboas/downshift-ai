@@ -23,6 +23,8 @@ O harness cliente invoca o binário localmente via `stdin`:
 * **Cursor:** `downshift cursor` interceptando requisições da ferramenta `Task`.
 * **Antigravity:** `downshift antigravity` interceptando chamadas de `invoke_subagent`.
 * **KiroCrew:** `downshift kirocrew` operando em modo de política e bloqueio orientativo (`exit 0` / `exit 2`).
+* **OpenCode (beta):** `downshift opencode`, chamado pelo plugin ponte que o `downshift setup` instala.
+* **Kiro IDE (beta):** `downshift kiro` no `invoke_sub_agent`, só observação, sem reescrita.
 
 ### Limites e Proteções Operacionais
 * **Teto de Carga (Max Payload):** Payloads via `stdin` com tamanho superior a 1 MB são rejeitados com `PAYLOAD_TOO_LARGE` e não passam por classificação. Em clientes como o Codex, quando a interface tenta enviar a árvore inteira da conversa, essa barreira impede o consumo excessivo de memória do processo.

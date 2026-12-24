@@ -18,7 +18,7 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 | **Separação entre Catálogo e Permissões** | Impossibilita erros onde o subagente falharia por tentar usar um modelo não contratado pela conta. | Exige manutenção do arquivo de permissões da sessão (`session-models.json`). |
 | **Distinção entre Emissão e Aplicação** | Transparência nos relatórios: a telemetria não assume falsamente que o cliente acatou a instrução. | A confirmação final de uso depende do ecossistema do harness. |
 | **Honor inferido na mesma sessão** | Codex já conta o follow-up sem reescrever o log. | Claude sem `session_id` não entra nessa conta. |
-| **Graphify** | Removido em 2026-10-17. | Fora do produto. |
+| **Graphify fora do binário** | A integração interna foi removida em 2026-10-17, o que mantém o hook enxuto. | Quem quiser um indexador instala à parte: é um companion recomendado, que o Downshift nunca instala. |
 | **Zero-Leakage no log de eventos** | Logs seguros para compartilhamento público e relatórios de auditoria. | Não é possível recuperar o texto original do prompt a partir dos arquivos de telemetria. |
 
 ---
@@ -27,5 +27,6 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 
 Para consolidar a graduação formal para a versão 1.0 (conforme mapeado em [`docs/reference/beta-exit.md`](../../reference/beta-exit.md)), os passos finais são puramente empíricos:
 1. **Comparação em tokens (P3):** desde 31/10/2026 o pilar mede só tokens, sem dólar nem fatura. Os eventos de uso vinculados às decisões (P3.4 e P3.5) já foram atingidos; o grupo de controle foi removido em 02/11/2026, então a comparação roteado versus controle desenhada no pilar não pode mais ser medida.
-2. **Confirmação em Produção (P1.3):** Registrar a confirmação visual na interface do Claude Code demonstrando o executor filho rodando no modelo econômico reescrito. O Codex (P1.5) já tem evidência em 2026-10-02.
-3. **Evidência Multi-Ambiente (P2.3):** Incorporar dados consolidados anônimos de 2 ou mais desenvolvedores utilizando o roteador em suas rotinas diárias.
+2. **Cursor (P1.6):** confirmar, num plano Pro ou Ultra, que o executor filho aplica a reescrita. Claude Code (P1.3, 2026-10-06) e Codex (P1.5, 2026-10-02, aplicação inferida) já têm evidência.
+3. **Evidência de outros operadores (P2.3 e P2.4):** reunir exports anônimos de 2 ou mais desenvolvedores independentes.
+4. **Também abertos:** P4 (generalização em tarefas inéditas) e P5.3 e P5.4 (revalidação trimestral de Cursor e Codex).
