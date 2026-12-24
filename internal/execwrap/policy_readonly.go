@@ -96,10 +96,12 @@ var (
 	}
 	// gitWriteFlags write a file or run a configured program from a read subcommand.
 	gitWriteFlags = []string{"output", "ext-diff", "textconv"}
-	// gitFetchUnsafeFlags run a helper binary, force/prune refs or update HEAD.
+	// gitFetchUnsafeFlags run a helper binary, force/prune refs, update HEAD,
+	// write settings (set-upstream those of the branch, filter those of the
+	// remote) or read refspecs this check cannot see (stdin).
 	gitFetchUnsafeFlags = []string{
-		"c", "config", "upload-pack", "exec", "receive-pack",
-		"f", "force", "p", "prune", "P", "prune-tags", "u", "update-head-ok", "refmap",
+		"c", "config", "upload-pack", "exec", "receive-pack", "filter", "stdin",
+		"f", "force", "p", "prune", "P", "prune-tags", "u", "update-head-ok", "refmap", "set-upstream",
 	}
 	// findUnsafePrimaries execute commands or write files (defense in depth).
 	findUnsafePrimaries = []string{"exec", "execdir", "ok", "okdir", "delete", "fprint", "fprint0", "fprintf", "fls"}
@@ -139,132 +141,6 @@ var (
 	// versionListSubcommands are the mise/rtx/asdf subcommands that only list.
 	versionListSubcommands = map[string]bool{"list": true, "ls": true, "current": true}
 )
-
-// gitSubcommand strips leading `-C <dir>` pairs after "git" (matching
-// gitFamilyOf) and returns the subcommand and its arguments.
-func gitSubcommand(argv []string) (string, []string, bool) {
-	if len(argv) < 2 || argv[0] != "git" {
-		return "", nil, false
-	}
-	rest := argv[1:]
-	for len(rest) >= 2 && rest[0] == "-C" {
-		dir := rest[1]
-		if dir == "" || strings.HasPrefix(dir, "-") || !allSafe(dir) {
-			return "", nil, false
-		}
-		rest = rest[2:]
-	}
-	if len(rest) == 0 || strings.HasPrefix(rest[0], "-") {
-		return "", nil, false
-	}
-	return rest[0], rest[1:], true
-}
-
-func gitReadArgs(argv []string) bool {
-	_, args, ok := gitSubcommand(argv)
-	return ok && !namesFlag(args, gitWriteFlags...)
-}
-
-func gitFetchReadArgs(argv []string) bool {
-	_, args, ok := gitSubcommand(argv)
-	if !ok || namesFlag(args, gitWriteFlags...) || namesFlag(args, gitFetchUnsafeFlags...) {
-		return false
-	}
-	for _, a := range args {
-		if strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") {
-			if strings.ContainsAny(a[1:], "cfpPu") {
-				return false
-			}
-			continue
-		}
-		if strings.HasPrefix(a, "ext::") || strings.HasPrefix(a, "fd::") {
-			return false
-		}
-		if !strings.HasPrefix(a, "-") && strings.Contains(a, ":") &&
-			!strings.Contains(a, "://") && !strings.Contains(a, "@") {
-			return false
-		}
-	}
-	return true
-}
-
-func gitTagReadArgs(argv []string) bool {
-	_, args, ok := gitSubcommand(argv)
-	if !ok {
-		return false
-	}
-	if len(args) == 0 {
-		return true
-	}
-	explicitList, hasListFlag := false, false
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		name, _, hasEq := strings.Cut(a, "=")
-		switch {
-		case a == "-l" || a == "--list":
-			explicitList, hasListFlag = true, true
-		case a == "-n" || (strings.HasPrefix(a, "-n") && strings.TrimLeft(a[2:], "0123456789") == ""):
-			hasListFlag = true
-		case a == "--sort" && i+1 < len(args) && !strings.HasPrefix(args[i+1], "--"):
-			hasListFlag = true
-			i++
-		case strings.HasPrefix(a, "--sort="):
-			hasListFlag = true
-		case gitTagFilterFlags[name]:
-			hasListFlag = true
-			if !hasEq && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
-				i++
-			}
-		case strings.HasPrefix(a, "-") || !explicitList:
-			return false
-		}
-	}
-	return hasListFlag
-}
-
-func gitConfigReadArgs(argv []string) bool {
-	sub, args, ok := gitSubcommand(argv)
-	if !ok || sub != "config" {
-		return false
-	}
-	hasRead := false
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		switch {
-		case gitConfigReadFlags[a]:
-			hasRead = true
-		case gitConfigSafeFlags[a]:
-		case (a == "--type" || a == "--default") && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-"):
-			i++
-		case strings.HasPrefix(a, "--type=") || strings.HasPrefix(a, "--default="):
-		case strings.HasPrefix(a, "-"):
-			return false
-		}
-	}
-	return hasRead
-}
-
-func gitGrepReadArgs(argv []string) bool {
-	sub, args, ok := gitSubcommand(argv)
-	if !ok || sub != "grep" || namesFlag(args, gitWriteFlags...) || namesFlag(args, "O") {
-		return false
-	}
-	for _, a := range args {
-		if a == "--" {
-			break
-		}
-		if name, _, _ := strings.Cut(strings.TrimPrefix(a, "--"), "="); strings.HasPrefix(a, "--") {
-			// Reject unambiguous git long-option prefixes of pager/write flags (keep --text).
-			if name != "" && (strings.HasPrefix("open-files-in-pager", name) || (len(name) >= 2 && strings.HasPrefix("output", name)) ||
-				(len(name) >= 5 && (strings.HasPrefix("ext-diff", name) || strings.HasPrefix("textconv", name)))) {
-				return false
-			}
-		} else if strings.HasPrefix(a, "-") && strings.ContainsRune(a[1:], 'O') {
-			return false
-		}
-	}
-	return true
-}
 
 func ghReadArgs(argv []string) bool {
 	return len(argv) >= 3 && ghReadSubcommands[argv[1]][argv[2]] && !namesFlag(argv[3:], ghBrowserFlags...)

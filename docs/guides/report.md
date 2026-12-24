@@ -136,7 +136,7 @@ incomplete (`next_steps_partial`).
 |---|---|---|
 | Deny unused built-in tools (`downshift tools deny-unused --scope user --dry-run`) | the doctor unused-tools evidence: the newest 100 sessions of 30 days, tools not yet denied | cache-read tokens per turn, estimated; not billable tokens ([study](../evidence/tools-deny-study-2026-12-09.md)) |
 | An MCP server loaded in full and never called | the same read; the largest server carried in at least 10 sessions with zero calls | cache-read tokens per turn, estimated; you disable or defer it in the harness, Downshift does not |
-| Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; token saving not measured (run alone, the command is wrapped, but running it apart can take more turns; on Claude Code the post-run hook still cuts large outputs) |
+| Commands left unwrapped in a pipe, chain or redirect | skips whose command named an allowlisted family | calls, measured; token saving not measured (run alone, the command is wrapped, but running it apart can take more turns; calls made in Claude Code's auto mode are left out, because nothing is wrapped there; on Claude Code the post-run hook still cuts large outputs) |
 | Main-session work on a frontier model | the main-session mechanical work log | calls, measured; token saving not measured: delegating with a `[tier=small]` prompt moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost |
 | Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` session effort on a mid-tier model, two tasks ([study](../evidence/effort-study-2026-12-10.md)); the saving on small-tier children is not measured; shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
 | Output that reached the model uncut | per harness, runs left whole (output shape not recognised, too large, no reason recorded; short and failed runs excluded), summed by command family with the bytes the model saw (typed direct runs are left out; "other" is not counted as a family: runs no compressor covers, shown apart); shown from 1 MiB; kind `unmeasured` (`downshift learning suggestions` lists candidates) | bytes and runs, measured; the size of what passed, not a promised saving |
@@ -213,7 +213,8 @@ chat renders. Under the Compactor figures, each harness gets its own block:
   harness's commands equal the sum of its families.
 - **Left unwrapped by the hook**: why a shell call never reached the Compactor: a pipe, list, quote
   or redirect, a command too long, already wrapped, a family that is not allowlisted, a deny or ask
-  rule, the Compactor off, or a binary given by absolute path.
+  rule, the Compactor off, a binary given by absolute path, or auto mode, where Claude Code
+  reviewed the call first and the output is left to the post-run cut.
 
 These counts point at the next compressor to write (a large family that is rarely compacted) and at
 command shapes the hook cannot wrap. `--text` prints the same block as `COMPACTION DETAIL PER

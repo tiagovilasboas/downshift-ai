@@ -23,8 +23,8 @@ func WouldRewrite(harness, command string) bool {
 
 // WouldRewriteEvent reports whether Handle would rewrite ev in place on
 // harness, using the full handleRewrite decision path (caps, ShellCommand,
-// decide, refuseBackground, refuseQuotedUnderQuotedRules, and limitToReadOnly
-// with PromptReporter) without recording a skip or invoking ShellRewrite.
+// decide, refuseBackground, refuseReviewed, refuseQuotedUnderQuotedRules, and
+// limitToReadOnly with PromptReporter) without recording a skip or invoking ShellRewrite.
 func WouldRewriteEvent(harness string, ev any) bool {
 	caps, ok := core.CapsFor(harness)
 	if !ok {
