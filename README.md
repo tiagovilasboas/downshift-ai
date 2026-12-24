@@ -149,9 +149,14 @@ Integration depth varies. A rewrite emitted by Downshift does not by itself prov
 
 Downshift includes agent profiles and orchestration playbooks for research, implementation, review, security, documentation and more. A lead coordinates independent work and brings the results together.
 
-<p align="center"><img src="docs/brand/readme-media/agents-panel-illustration.png" width="420" alt="Sanitized illustration based on a Downshift Agents panel"></p>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/agents-panel-dark.png">
+  <img src="docs/brand/readme-media/agents-panel-light.png" width="420" alt="An orchestrator robot on opus-5-6 stands on the top step; a blue line leads down to two agent robots, both running on sonnet-5-6 after Downshift switched the model">
+</picture>
+</p>
 
-*Sanitized illustration based on a Claude Code session screenshot. Task labels, model names and session metrics are concealed. This is an edited visual preview, not a benchmark or an unaltered screenshot.*
+*Drawn with real rows of the Downshift agents panel replaying a recorded Claude Code session, task names translated. `✓` means the model was observed; `⇄` means Downshift switched the spawn to a model other than the one it asked for. Not a benchmark.*
 
 <a id="5-agent-orchestration-context-triggers"></a>
 ### Agent orchestration (context triggers)

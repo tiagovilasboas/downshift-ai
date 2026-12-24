@@ -226,7 +226,7 @@ Codex skips a new or changed hook until the user trusts it in `/hooks`. `downshi
 
 The server is not started when no Downshift hook is wired. When `CODEX_HOME` points elsewhere, Codex does not list the hooks in `~/.codex/hooks.json` and the row says `not listed`. Windows behaviour is not verified live.
 
-Codex also encrypts the spawn message, so a `[tier=small]` hint written in it is unreadable by the hook and the event records `TASK_NOT_VISIBLE` (observed 2026-12-23, codex-cli 0.163.0, with trusted hooks).
+Codex also encrypts the spawn message, so a `[tier=small]` hint written in it is unreadable by the hook and the event records `TASK_NOT_VISIBLE` (observed 2026-12-23, codex-cli 0.180.0, with trusted hooks; [record](../evidence/t3-code-2026-12-23.md)).
 
 ## Decision linkage (current model and post-spawn cost)
 

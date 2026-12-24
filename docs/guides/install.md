@@ -440,7 +440,7 @@ On Codex, downshift routes **two axes at once**: the model tier and the
 reasoning effort (`low` for trivial work, up to `high` for frontier work).
 Codex encrypts the spawn message, so the hook cannot read the task text or a
 `[tier=small]` hint in it; the event records `TASK_NOT_VISIBLE` (observed
-2026-12-23, codex-cli 0.163.0).
+2026-12-23, codex-cli 0.180.0; [record](../evidence/t3-code-2026-12-23.md)).
 
 Downshift applies the selected reasoning effort, except when a guardrail holds the decision (the spawn keeps its requested effort) or when the decision is unconfident and does not rewrite the model. `gpt-6-astra` is marked `routing: "explicit_only"`
 in the catalog. Routing never selects an `explicit_only` model in any

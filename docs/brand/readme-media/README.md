@@ -13,7 +13,7 @@ The assets in this directory support the English and Brazilian Portuguese projec
 | `command-families` | Recognized command families and pass-through limits. |
 | `routing` | Per-spawn policy, session models and harness behavior. |
 | `agents.png` | Concept illustration of independent agent work. |
-| `agents-panel-illustration.png` | AI-edited illustration based on a Claude Code panel screenshot; task labels, model names and session metrics have been concealed. It is not an unaltered screenshot. |
+| `agents-panel-dark.png` / `-light.png` | Drawing built with real rows and sprites of the agents panel, replaying a recorded Claude Code session with the task names translated; one file per GitHub theme. |
 | `compatibility` | Snapshot of harness status and routing evidence; check the current [matrix](../../reference/harness-matrix.md) before reuse. |
 | `evidence` | Separate benchmark results and their scope; see [compaction benchmark](../../reference/bench.md) and [routing study](../../evidence/four-arm-mechanical-2026-10-21.md). |
 | `social-cover.svg` / `.png` | Social cover using the official mark, with its background also provided separately. |
