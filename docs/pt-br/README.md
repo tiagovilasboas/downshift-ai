@@ -155,9 +155,14 @@ No chat do seu harness de programação, descreva sua tarefa e digite:
 - `downshift full-power` (alias `potencia-total`): ativa os líderes de domínio respeitando o teto de capacidade da sessão.
 - `downshift shift <squad>`: ativa um domínio específico (`core`, `quality`, `security`, `leadership`).
 
-<p align="center"><img src="../brand/readme-media/agents-panel-illustration.png" width="420" alt="Ilustração sanitizada baseada em um painel Downshift Agents"></p>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/agents-panel-dark.png">
+  <img src="../brand/readme-media/agents-panel-light.png" width="420" alt="Um robô orquestrador no opus-5-6 está no degrau de cima; uma linha azul desce até dois robôs agentes, os dois rodando no sonnet-5-6 depois que o Downshift trocou o modelo">
+</picture>
+</p>
 
-*Ilustração sanitizada baseada em um screenshot de uma sessão Claude Code. Nomes de tarefas, modelos e métricas da sessão foram ocultados. Esta é uma prévia visual editada, não um benchmark ou screenshot sem alterações.*
+*Desenho feito com linhas reais do painel de agentes do Downshift, que reproduz uma sessão gravada do Claude Code, com os nomes das tarefas traduzidos. `✓` indica que o modelo foi observado; `⇄` indica que o Downshift trocou o modelo pedido para o subagente. Não é um benchmark.*
 
 [Guia de agentes](../guides/agents.md) · [Catálogo de agentes](../agents/README.md) · [Skills](../../skills/README.md)
 
