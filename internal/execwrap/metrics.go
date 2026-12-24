@@ -54,6 +54,9 @@ const (
 	// (`downshift retrieve` or `mcp__downshift__retrieve`), which must never
 	// be re-compacted or re-stored.
 	PassthroughRetrieve = "retrieve"
+	// PassthroughNoRetrieve: the output would have been cut, but the agent that
+	// made the call has no tool to read the original back, so it got it whole.
+	PassthroughNoRetrieve = "no_retrieve"
 )
 
 // Event is one `downshift exec` run. It carries the family, byte counts, the

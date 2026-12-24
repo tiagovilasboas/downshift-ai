@@ -17,9 +17,9 @@ import (
 // inherit (inheritingAgentTypes) is defined by a Markdown file with a
 // frontmatter. Its `model:` line decides which model the child runs on when the
 // Task call names none: absent or `inherit` means the parent's model, anything
-// else is the author's explicit choice. The hook reads only that one line (and
-// `name:` to match a file to its type); the body of the file is never read or
-// stored.
+// else is the author's explicit choice. The hook reads only that line, `effort:`,
+// the tool lists and `name:` (to match a file to its type); the body of the file
+// is never read or stored.
 
 // builtinPinnedAgentTypes are Claude Code's built-in subagent types that run on
 // their own model, not the parent's (sub-agents docs, "Built-in subagents").
@@ -44,7 +44,7 @@ const (
 // never name a file outside an agents directory.
 var agentTypeRE = lazyre.New(`^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63}:)?[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-// agentDefinition is what a definition says about the child's model.
+// agentDefinition is what a definition says about the child's model and tools.
 type agentDefinition struct {
 	// Found is true when a definition file (or a built-in entry) was located.
 	Found bool
@@ -52,6 +52,9 @@ type agentDefinition struct {
 	Model string
 	// Effort is the frontmatter `effort:` value; empty means the session's.
 	Effort string
+	// Tools and DisallowedTools are the frontmatter tool lists; an empty Tools
+	// means the child inherits every tool.
+	Tools, DisallowedTools []string
 }
 
 // Inherits reports a found definition that leaves the model to the parent.
@@ -159,7 +162,7 @@ func pluginAgentDirs(plugin string) []string {
 // `name:` is it.
 func definitionInDir(dir, name string) agentDefinition {
 	if fm, ok := readFrontmatter(filepath.Join(dir, name+".md")); ok {
-		return agentDefinition{Found: true, Model: fm["model"], Effort: fm["effort"]}
+		return definitionOf(fm)
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -173,15 +176,24 @@ func definitionInDir(dir, name string) agentDefinition {
 			continue
 		}
 		if fm, ok := readFrontmatter(filepath.Join(dir, e.Name())); ok && fm["name"] == name {
-			return agentDefinition{Found: true, Model: fm["model"], Effort: fm["effort"]}
+			return definitionOf(fm)
 		}
 	}
 	return agentDefinition{}
 }
 
-// readFrontmatter returns the top-level `name`, `model` and `effort` values of
-// a file's YAML frontmatter. ok is false when the file is missing, unreadable
-// or has no frontmatter. Only those keys are kept.
+func definitionOf(fm map[string]string) agentDefinition {
+	return agentDefinition{Found: true, Model: fm["model"], Effort: fm["effort"],
+		Tools: toolList(fm["tools"]), DisallowedTools: toolList(fm["disallowedTools"])}
+}
+
+// frontmatterKeys are the top-level frontmatter keys readFrontmatter keeps; true
+// marks a list, whose block items (`- Read`) are joined with commas.
+var frontmatterKeys = map[string]bool{"name": false, "model": false, "effort": false, "tools": true, "disallowedTools": true}
+
+// readFrontmatter returns the frontmatterKeys values of a file's YAML
+// frontmatter. ok is false when the file is missing, unreadable or has no
+// frontmatter.
 func readFrontmatter(path string) (map[string]string, bool) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -194,6 +206,7 @@ func readFrontmatter(path string) (map[string]string, bool) {
 		return nil, false
 	}
 	out := map[string]string{}
+	list := "" // the list key whose block items follow
 	read := 0
 	for sc.Scan() {
 		line := sc.Text()
@@ -203,11 +216,21 @@ func readFrontmatter(path string) (map[string]string, bool) {
 		if strings.TrimSpace(line) == "---" {
 			return out, true
 		}
-		key, value, ok := strings.Cut(line, ":")
-		if !ok || key != "name" && key != "model" && key != "effort" {
+		if item, ok := strings.CutPrefix(strings.TrimSpace(line), "- "); ok && list != "" {
+			out[list] += "," + unquote(strings.TrimSpace(item))
 			continue
 		}
-		out[key] = unquote(strings.TrimSpace(value))
+		key, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		isList, kept := frontmatterKeys[key]
+		if list = ""; isList {
+			list = key
+		}
+		if kept {
+			out[key] = unquote(strings.TrimSpace(value))
+		}
 	}
 	return nil, false // no closing delimiter
 }

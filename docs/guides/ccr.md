@@ -34,7 +34,7 @@ what is acted on first, and the marker names the id to read the rest back:
 | test runs, builds, pushes, any log | the first 60 and last 80 lines, and every failure line in between (up to 300) with the 3 lines after it |
 | `git diff`, `git show` | every file and hunk header, the first 30 lines of each hunk, at most 250 in all |
 | `grep`, `rg`, `git grep` | the first 20 matches of each file, at most 250, then a count per file of the rest |
-| a command led by `grep`, `rg` or `git grep` that no family covers (`grep -rn x . \| sort`), and plain `rg` under 16 KB, at any size | rows grouped by file, the first 25 of each file and 200 in all, each kept row cut at 80 bytes once a row is dropped, a count per file of the rest. Only when nine lines in ten are search rows, never past an explicit `head -n N` / `tail -n N` the output fits |
+| a command led by `grep`, `rg` or `git grep` that no family covers (`grep -rn x . \| sort`), and plain `rg` under 16 KB, at any size | rows grouped by file, the first 25 of each file and 200 in all, each kept row cut at 80 bytes once a row is dropped (a directory over 40 bytes that every line starts with is printed once, first, and a row keeps at least 40 bytes after its path), a count per file of the rest. Only when nine lines in ten are search rows, never past an explicit `head -n N` / `tail -n N` the output fits |
 
 `git show REV:path` prints a file, not a patch, so it is cut as a file read: head, tail and a
 count of what is between. A text that also holds a patch keeps the diff cut.
@@ -84,16 +84,23 @@ one file, two in three for several, against one in a hundred for a cut search), 
 costs more than the cut saved. `cd`, `pwd`, `echo` and `true` segments are ignored; any
 doubt and a failed run keep 4 KiB; a configured `balanced_threshold_kb` replaces all four.
 
-A `sed -n A,Bp` read under 8 KiB (the measured median is about 1.4 KiB) passes whole and is
-counted as "no compressor": the lines were asked for, and the size is under the cut, not a
-missing compressor. Search rows are grouped by file at any size, every row kept, including
-rows that hold `error`, `fail` or `panic` when that is what was searched for.
+A `sed -n A,Bp` read under 8 KiB (the measured median is about 1.4 KiB) passes whole: the
+lines were asked for, and the size is under the cut. Inside a compound command its row says
+"no compressor", which is not a missing one, and the report's next step leaves it out
+unless an `echo` comes first, which then names the row.
+Search rows are grouped by file at any size, every row kept, including rows that hold
+`error`, `fail` or `panic` when that is what was searched for.
 
 A harness tool result (not a shell command) has its own sizes: `WebFetch` is cut above
 4 KiB and an `mcp__*` result above 64 KiB (`postrun.MCPBalanceThreshold`); a configured
 `balanced_threshold_kb` replaces both. MCP JSON is still pruned from 512 bytes. The agent
 read back 39% to 83% of the MCP results of 4 KiB and more that were cut (one operator, 30
 days), and none of 143 under 4 KiB.
+
+Neither is cut when the call came from a subagent known to have no way to run
+`downshift retrieve` (Claude Code's built-in `web-fetch`, or a definition whose `tools` has
+no shell and no Downshift retrieve tool): the result passes whole and is logged as
+`no_retrieve`. A type with no definition found keeps the cut.
 
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
 off; `downshift doctor` shows the mode, the threshold and the line caps in effect as

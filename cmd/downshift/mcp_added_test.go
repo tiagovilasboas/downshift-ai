@@ -146,7 +146,7 @@ func TestMCPFixedCharge(t *testing.T) {
 		{"deferring harness", "claude-code", 15157, 100, deferred},
 		{"deferring harness, case", "Claude-Code", 15157, 100, deferred},
 		{"never above full", "claude-code", 50, 100, 50},
-		{"non-deferring harness", "codex-mcp-client", 15157, 100, 15157},
+		{"codex defers too", "codex-mcp-client", 15309, 100, deferred},
 		{"unknown client", "other", 15157, 100, 15157},
 		{"empty client", "", 15157, 100, 15157},
 	}

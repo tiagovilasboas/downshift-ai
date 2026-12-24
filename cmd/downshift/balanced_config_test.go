@@ -105,6 +105,7 @@ func TestPassthroughReasonsHaveLabels(t *testing.T) {
 		execwrap.PassthroughSmallOutput, execwrap.PassthroughNonZeroExit, execwrap.PassthroughUnrecognized,
 		execwrap.PassthroughRefused, execwrap.PassthroughTooLarge, execwrap.PassthroughStderr,
 		execwrap.PassthroughHoldTimeout, execwrap.PassthroughNotRecorded, execwrap.PassthroughRetrieve,
+		execwrap.PassthroughNoRetrieve,
 	} {
 		if notCompactedLabel[r] == "" {
 			t.Errorf("reason %q has no label", r)
