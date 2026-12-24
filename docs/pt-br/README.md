@@ -91,13 +91,6 @@ downshift doctor
 
 Abra uma nova sessão do harness, deixe-a criar um subagente e rode `downshift session`.
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/docs-install-dark.svg">
-  <img src="../brand/readme-media/docs-install-light.svg" width="560" alt="Um plugue ligado à tomada; o cabo azul termina em um robô agente ao lado de uma placa de visto">
-</picture>
-</p>
-
 Para o roteamento integrado, o harness compatível precisa estar instalado; o compactor também pode ser executado diretamente como CLI independente. O assistente interativo pode configurar hooks, MCP, skills e política de sessão conforme suas escolhas. Ele mostra as alterações propostas e pede confirmação antes de gravar. No Claude Code, o perfil *Complete* e o `--yes` também definem `"model": "opusplan"` e iniciam as sessões em modo de plano quando essas chaves não estão definidas; `--no-session-policy` pula as duas.
 
 Os pacotes de release atendem macOS e Linux em arm64 e amd64, e Windows em amd64. A disponibilidade dos arquivos varia conforme o release; confira a página de releases para sua plataforma e os arquivos de verificação. Há suporte a Homebrew (`tiagovilasboas/tap`), instalador shell (`install.sh`) e Windows PowerShell (`install.ps1`).
@@ -140,13 +133,6 @@ O Downshift participa em dois pontos distintos: a criação de um subagente pode
 </details>
 
 ## Reduza a saída dos comandos e mantenha os detalhes
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/value-error-kept-dark.svg">
-  <img src="../brand/readme-media/value-error-kept-light.svg" width="560" alt="Sete linhas cinza entram numa prensa; uma sai em verde e passa sob uma lupa até um robô agente">
-</picture>
-</p>
 
 Um comando suportado é executado normalmente. O Downshift mostra uma versão mais curta ao agente, preservando o código de saída e os detalhes de falhas. Com o **Command Context Recovery (CCR)** ativado, a saída bruta elegível pode ser armazenada localmente e recuperada depois; linhas repetidas podem ser agrupadas no resultado exibido. O encapsulamento depende do harness, e a execução direta do compactor está disponível. A redução da saída varia conforme o comando e o formato.
 
@@ -191,13 +177,6 @@ downshift compact -- agent-desktop snapshot --app Files -i
 
 ## Roteie subagentes dentro da sua política
 
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/value-routing-dark.svg">
-  <img src="../brand/readme-media/value-routing-light.svg" width="560" alt="Robô orquestrador com duas linhas azuis: uma desce ao agente com cubo pequeno no bloco baixo, outra vai ao agente com cubo grande no bloco alto">
-</picture>
-</p>
-
 O orquestrador escolhe o trabalho a delegar. O Downshift aplica decisões de modelo na criação do subagente, sujeito à sua política e às informações de modelos conhecidas para aquele harness e sessão. Quando não consegue estabelecer uma escolha segura, mantém o modelo solicitado.
 
 A profundidade da integração varia. Uma reescrita emitida pelo Downshift, por si só, não comprova que o harness a aplicou. O código de roteamento do Downshift não faz uma chamada adicional a LLM. A escolha se aplica à criação do subagente; o Downshift não altera o modelo da sessão principal no meio do turno.
@@ -212,13 +191,6 @@ A profundidade da integração varia. Uma reescrita emitida pelo Downshift, por 
 [Roteamento de modelos](guias/roteamento-de-modelos.md) · [Política](../guides/policy.md) · [Modelos da sessão](../reference/session-models.md)
 
 ## Veja seus agentes em ação
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-agents-dark.svg">
-  <img src="../brand/readme-media/readme-agents-light.svg" width="600" alt="Robô orquestrador ligado por linhas azuis a três agentes, junto a uma tela, um sinal de visto e uma lupa; três linhas verdes estão reunidas aos seus pés">
-</picture>
-</p>
 
 O Downshift inclui perfis de agentes e playbooks de orquestração para pesquisa, implementação, revisão, segurança, documentação e outras atividades. Um líder coordena o trabalho independente e reúne os resultados.
 
@@ -267,13 +239,6 @@ O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o rot
 São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano.
 
 **Estudos controlados no Claude Code**
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/docs-ab-results-dark.svg">
-  <img src="../brand/readme-media/docs-ab-results-light.svg" width="560" alt="Dois caminhos iguais saem de um robô orquestrador, cada um com robô agente e visto; só um passa por uma cancela">
-</picture>
-</p>
 
 | Medição e resultado | Escopo |
 | --- | --- |
