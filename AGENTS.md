@@ -75,8 +75,8 @@ binary allow/block preToolUse, no in-place rewrite), compact is still available
 by invoking the command directly — the agent wraps the command itself. Tell
 users this: an unsupported harness still gets compaction via the command, even
 though it gets no automatic model routing. Auto-rewrite of a bare command into
-the compact form needs a shell-rewrite hook channel (`CanRewriteShellCommand`,
-Claude Code only); everywhere else it is the direct command.
+the compact form needs a shell-rewrite hook (`CanRewriteShellCommand`: Claude Code, OpenCode;
+single read-only commands on Codex, Cursor, Antigravity); elsewhere it is the direct command.
 
 ### Shared RAG memory
 

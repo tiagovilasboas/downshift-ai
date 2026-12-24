@@ -55,9 +55,9 @@ No quotes, no arguments — just the trigger command.
 
 ## Explicit syntax (optional)
 
-When you want to pass the task directly:
+When you want to pass the task directly, type it in the harness chat (these are not shell commands):
 
-```bash
+```text
 downshift full-power "add rate limiting with tests and docs"
 downshift shift coder "fix the nil pointer in pool.go"
 ```

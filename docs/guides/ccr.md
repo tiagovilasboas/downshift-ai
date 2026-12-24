@@ -145,7 +145,7 @@ cut after the run (a shell `cat`, `sed`, `head` or `tail` of a file is not cut o
 path, only checked for a repeat, see [Repeated file reads](#repeated-file-reads)), and only when CCR stored the raw text first: a log to its
 head, tail and failure lines, a search to the first matches of each file and a
 count of the rest, a file list to its head. The last line names the
-`downshift retrieve` id, as for a wrapped run. A Read result over 64 KiB (8 KiB
+`downshift retrieve` id, as for a wrapped run. A Read result over 32 KiB (8 KiB
 for a lock, generated or log file) keeps its head and tail and loses whole
 middle line ranges, and a repeated Read of the same content from 512 B up is
 checked by SHA-256 and trimmed to a pointer. With CCR off nothing is cut this way; `DOWNSHIFT_POST_COMPACT=0` turns the path

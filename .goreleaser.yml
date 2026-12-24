@@ -73,8 +73,7 @@ release:
   header: |
     ## Downshift {{ .Tag }}
 
-    Model control layer for coding harnesses (Claude Code, Cursor, Codex, and more).
-    The orchestrator chooses each subagent's model; Downshift applies it within your policy and measures the result. It adds no LLM call of its own.
+    Save tokens with Claude Code, Codex and other coding agents: Downshift compacts supported command output and applies the model and effort chosen for each subagent within your policy. It adds no LLM call of its own.
 
     Release notes: [docs/releases/{{ .Tag }}.md](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/releases/{{ .Tag }}.md) · [Known limitations](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/known-limitations.md).
 

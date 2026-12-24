@@ -56,7 +56,7 @@ product priorities, not a claim of equal release readiness across the three.
 | Theme | Deliverable |
 |-------|-------------|
 | Harness routing | Stable PreToolUse rewrites + adapter coverage; cross-harness `SkillsDir` parity (Claude Code, Codex, Cursor, OpenCode, Antigravity) and `kiro` `PostToolUse` wiring (`v0.18.1`) |
-| Compaction & CCR | Native `downshift compact` + Claude Code `PostToolUse` compaction from 4 KB (`Bash`, `WebFetch`, `mcp__*`, `Grep`, `Glob`, and `Read` > 64 KB), 2 MB CCR spooling + `retrieve`, 6-gen log retention, `agent-desktop` snapshot/delta, and `discover --dedup` (`v0.18.0`–`v0.18.1`) |
+| Compaction & CCR | Native `downshift compact` + Claude Code `PostToolUse` compaction from 4 KB (`Bash`, `WebFetch`, `mcp__*`, `Grep`, `Glob`, and `Read` > 32 KB), 2 MB CCR spooling + `retrieve`, 6-gen log retention, `agent-desktop` snapshot/delta, and `discover --dedup` (`v0.18.0`–`v0.18.1`) |
 | Honest telemetry | `rewrite_emitted` vs harness-reported honor (`resolved`), `doctor` post-run honor check, and `OutcomeSkillUsed` skill telemetry (`ponytail`, `v0.18.1`) |
 | Project controls | Optional per-project tier floor (`.downshift/policy.json`), counted in `stats`; how a child ended (`child_ended`) |
 | Session discovery | `downshift models discover` per harness ([session-discovery.md](reference/session-discovery.md)); Cursor and Antigravity sources, catalog as an opt-in fallback |
@@ -130,7 +130,7 @@ pillars P2 (multi-user exports) and P3 (routed-versus-control token comparison).
 - LLM-in-the-loop routing on the production hot path
 - Storing prompts in telemetry or training on raw task text
 - Line or commit caps on `git log`: `downshift retrieve` and the balanced cut already bound the size (note: `git diff`, `git show`, and `gh pr diff` over 120 lines summarise to per-file stats and hunk headers in `v0.18.0`, keeping the full diff in CCR)
-- Compacting `Read` results at or below 64 KB: smaller reads stay verbatim (`Read` over 64 KB cuts whole middle line ranges in `v0.18.0` `#138`, keeping head/tail verbatim and raw text in CCR so `Edit` still matches)
+- Compacting `Read` results at or below 32 KB: smaller reads stay verbatim (`Read` over 32 KB cuts whole middle line ranges, added in `v0.18.0` `#138`, keeping head/tail verbatim and raw text in CCR so `Edit` still matches)
 - Injecting flags (`-json`, `--porcelain`) into the user's command: the command runs as written
 
 ---

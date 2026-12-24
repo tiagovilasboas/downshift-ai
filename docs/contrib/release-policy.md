@@ -28,7 +28,7 @@ Documentation, polish, doctor wording, refactors and new tests wait for the next
 ## Checklist for the release the Author asked for
 
 1. `[Unreleased]` moved into the new `## [x.y.z] - date` section, with no heading left out.
-2. `docs/releases/vx.y.z.md` written, and the README, `install.sh` and install guide point at the new version.
+2. `docs/releases/vx.y.z.md` written, and `install.sh` and the install guide point at the new version. Release notes never go into a README; both READMEs link to the changelog.
 3. PR merged through `checks/merge-when-green.sh`, never `--auto`.
 4. Annotated tag on the merge commit; the release workflow must finish `release`, `verify-release` (Linux, macOS, Windows) and `publish-release`.
 5. The published release is not a draft, has all assets, and its checksum and cosign bundle verify.
