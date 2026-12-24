@@ -85,10 +85,47 @@ func (p mcpBlockParts) trailing(rest string) string {
 	return out + strings.TrimPrefix(rest, "\r\n")
 }
 
+// adoptKeysBelow moves the end marker below the keys that follow it, up to the
+// next table. The marker is only a comment: in TOML those keys belong to the
+// last table of the block, and would change table if that one moved or went away.
+func adoptKeysBelow(text string) string {
+	_, _, found, err := McpBlockBounds(text)
+	if !found || err != nil {
+		return text
+	}
+	at := strings.Index(text, McpBlockEnd)
+	line, rest, ok := strings.Cut(text[at:], "\n")
+	if !ok {
+		return text
+	}
+	units, err := splitTOML(rest)
+	if err != nil {
+		return text
+	}
+	size, keys := 0, 0
+	for _, u := range units {
+		if u.kind == tomlHeader {
+			break
+		}
+		size += len(u.text)
+		if u.kind == tomlKeyValue {
+			keys = size
+		}
+	}
+	if keys == 0 {
+		return text
+	}
+	moved := rest[:keys]
+	if !strings.HasSuffix(moved, "\n") {
+		moved += "\n"
+	}
+	return text[:at] + moved + line + "\n" + rest[keys:]
+}
+
 // MergeMcpBlock writes the managed block into config.toml. A file whose block
 // cannot be parsed is returned unchanged.
 func MergeMcpBlock(before []byte, bin string) []byte {
-	text := string(before)
+	text := adoptKeysBelow(string(before))
 	start, stop, found, err := McpBlockBounds(text)
 	if err != nil {
 		return before
@@ -99,7 +136,7 @@ func MergeMcpBlock(before []byte, bin string) []byte {
 	}
 	body := strings.TrimRight(McpTOMLBody(bin)+"\n"+p.keys+p.subtables, "\r\n")
 	if !p.foreign() {
-		return MergeMarkedBlock(before, McpBlockBegin, McpBlockEnd, body)
+		return MergeMarkedBlock([]byte(text), McpBlockBegin, McpBlockEnd, body)
 	}
 	block := McpBlockBegin + "\n" + body + "\n" + McpBlockEnd + "\n"
 	return []byte(text[:start] + p.before + block + p.trailing(text[stop:]))
@@ -108,6 +145,7 @@ func MergeMcpBlock(before []byte, bin string) []byte {
 // RemoveMcpBlock returns text without the managed block and the blank line
 // MergeMarkedBlock put before it, keeping what is not Downshift's.
 func RemoveMcpBlock(text string) string {
+	text = adoptKeysBelow(text)
 	start, stop, found, err := McpBlockBounds(text)
 	if !found || err != nil {
 		return text
@@ -123,6 +161,7 @@ func RemoveMcpBlock(text string) string {
 // mcpBlockText returns the managed block of text ("" when there is none),
 // without the lines that are not Downshift's: they are kept, never shown.
 func mcpBlockText(text string) string {
+	text = adoptKeysBelow(text)
 	start, stop, found, err := McpBlockBounds(text)
 	if !found || err != nil {
 		return ""

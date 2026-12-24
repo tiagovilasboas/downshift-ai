@@ -128,3 +128,38 @@ func TestMcpBlockRewritesOtherSpellings(t *testing.T) {
 		t.Errorf("not idempotent:\n%s", twice)
 	}
 }
+
+// A key right below the end marker belongs, in TOML, to the last table of the
+// block. It must stay in that table, whatever setup or undo does to the block.
+func TestMcpBlockKeepsTheTableOfAKeyBelowIt(t *testing.T) {
+	const other, tail = "[p]\nx = 1\n", "\n[z]\nb = 2\n"
+	sub := "[mcp_servers.downshift.env]\nK = \"v\"\n"
+	block := func(extra string) string {
+		return McpBlockBegin + "\n" + McpTOMLBody(ownBin) + "\n" + extra + McpBlockEnd + "\n"
+	}
+	cases := []struct{ name, in, setup, undo string }{
+		{"own table", "a = 1\n\n" + inBlock("", "") + "enabled = false\n" + tail, "a = 1\n\n" + block("enabled = false\n") + tail, "a = 1\n" + tail},
+		{"own subtable", inBlock("", sub) + "L = \"w\"\n" + tail, block(sub+"L = \"w\"\n") + tail, tail},
+		{"another table above ours", McpBlockBegin + "\n" + other + McpTOMLBody("/old/ds") + "\n" + McpBlockEnd + "\nenabled = false\n" + tail,
+			block("enabled = false\n") + other + tail, other + tail},
+		{"another table below ours", inBlock("", other) + "# why\ny = 2\n" + tail, block("") + other + "# why\ny = 2\n" + tail, other + "# why\ny = 2\n" + tail},
+		{"no newline at the end", inBlock("", "") + "enabled = false", block("enabled = false\n"), ""},
+		{"crlf", strings.ReplaceAll(inBlock("", other)+"y = 2\n"+tail, "\n", "\r\n"), block("") + strings.ReplaceAll(other+"y = 2\n"+tail, "\n", "\r\n"),
+			strings.ReplaceAll(other+"y = 2\n"+tail, "\n", "\r\n")},
+		{"only a comment", inBlock("", "") + "# mine\n" + tail, block("") + "# mine\n" + tail, "# mine\n" + tail},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			once := string(MergeMcpBlock([]byte(c.in), ownBin))
+			if once != c.setup {
+				t.Errorf("after setup:\n%q\nwant\n%q", once, c.setup)
+			}
+			if twice := string(MergeMcpBlock([]byte(once), ownBin)); twice != once {
+				t.Errorf("not idempotent:\n%q\n%q", once, twice)
+			}
+			if got := RemoveMcpBlock(c.in); got != c.undo {
+				t.Errorf("undo = %q, want %q", got, c.undo)
+			}
+		})
+	}
+}
