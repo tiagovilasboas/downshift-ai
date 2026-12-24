@@ -39,7 +39,7 @@ var unclassifiedWant = map[string]struct{ raw, out int }{
 	"curl_jq_json.txt":           {9057, 2542},
 	"docker_ps_table.txt":        {6103, 3331},
 	"error_traceback_middle.txt": {5244, 460},
-	"find_xargs_listing.txt":     {6480, 126},
+	"find_xargs_listing.txt":     {6480, 3492}, // 126 until 2026-12-23, when the near-repeat fold hid 178 of the 180 names
 	"grep_pipe_matches.txt":      {11376, 3598},
 	"grep_pipe_small.txt":        {3803, 2864},
 	"git_show_piped.txt":         {14932, 3543},

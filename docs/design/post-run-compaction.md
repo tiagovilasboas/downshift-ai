@@ -44,7 +44,10 @@ Rules:
   search (`grep`, `rg`, `git grep`) with exit 0 or 1, which gets
   `execwrap.CutSearch` at any size instead: rows are grouped by file, with 25
   kept per file and 200 in all, kept rows cut at 80 bytes once one is
-  dropped, and a count per file of the rest (`compressor.CapSearchRows`). It cuts only
+  dropped, and a count per file of the rest (`compressor.CapSearchRows`). A directory of
+  more than 40 bytes that every line starts with is printed once, first, and taken off
+  the rows, and a row keeps at least 40 bytes after a path of up to 256, so a long
+  absolute path never takes the place of the match. It cuts only
   when nine lines in ten are search rows (so a search chained with a file read,
   `grep -l` lists and `uniq -c` counts stay whole), never past an explicit
   `head -n N` or `tail -n N` the output fits, and it skips a leading `cd`.

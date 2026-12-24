@@ -52,12 +52,34 @@ func TestFoldNearRepeats(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		fmt.Fprintf(&ts, "2026-11-21T10:00:%02d worker %d processed job id=%d\n", i, i%3, 1000+i)
 	}
+	rows := func(n int, format string, args func(i int) []any) string {
+		var b strings.Builder
+		for i := 1; i <= n; i++ {
+			fmt.Fprintf(&b, format+"\n", args(i)...)
+		}
+		return b.String()
+	}
+	table := rows(30, "day 2026-11-%02d runs %d bytes %d reread %d", func(i int) []any { return []any{i, 100 + i*i%17, 90000 + i*i*131, i * i % 7} })
+	dated := rows(40, "content/blog/2026-%02d-%02d-beta-%d.md", func(i int) []any { return []any{1 + i/4, 1 + i*i%28, i} })
+	located := rows(40, "main.go:%d:%d: unused variable", func(i int) []any { return []any{10 + i*i, 10 + i%9} })
+	big := rows(40, "id %d%d done and stored in the table", func(i int) []any { return []any{int64(1) << 62, i * i} })
+	listing := rows(59, "2026-12-%02d 05:%02d:17 %d ./content/blog/post-%03d.md", func(i int) []any { return []any{1 + i/3, i, 9000 + i*i*37, i} })
+	unordered := rows(59, "2026-12-%02d 05:13:17 %d post-%03d.md", func(i int) []any { return []any{1 + i*i%28, 9000 + i*i*37, i} })
+	orders := rows(59, "%d 2026-12-08 05:%02d:17 paid %d.%02d", func(i int) []any { return []any{5000 + i, i, i * i * 7, i * i % 100} })
 	cases := []struct {
 		name string
 		in   string
 		ok   bool
 		want string
 	}{
+		{"file listing in time order kept", listing, false, ""},
+		{"listing out of time order kept", unordered, false, ""},
+		{"windows listing kept", strings.ReplaceAll(listing, "/", `\`), false, ""},
+		{"table with a time column kept", orders, false, ""},
+		{"table of numbers kept", table, false, ""},
+		{"dated file names kept", dated, false, ""},
+		{"line and column positions kept", located, false, ""},
+		{"numbers past 64 bits kept", big, false, ""},
 		{"timestamps fold", testPad + "start\n" + ts.String() + "end\n", true, "(8 similar lines)"},
 		{"two lines no-op", "a 1 b\na 2 b\nsomething else entirely here\n", false, ""},
 		{"tiny output no-op", "a 1\na 2\na 3\na 4\n", false, ""},
@@ -81,6 +103,20 @@ func TestFoldNearRepeats(t *testing.T) {
 				t.Fatalf("bad fold: %q", s)
 			}
 		})
+	}
+}
+
+// A counter that advances by one step loses nothing: the first line, the count
+// and the last line give every hidden one.
+func TestFoldNearRepeats_EvenCounters(t *testing.T) {
+	var b strings.Builder
+	for i := 1; i <= 40; i++ {
+		fmt.Fprintf(&b, "rendered page-%03d.png (%d of 40) to the output directory\n", i, i)
+	}
+	out, ok := FoldNearRepeats([]byte(b.String()))
+	want := "rendered page-001.png (1 of 40) to the output directory\n(38 similar lines)\nrendered page-040.png (40 of 40) to the output directory\n"
+	if !ok || string(out) != want {
+		t.Fatalf("ok = %v, got %q", ok, out)
 	}
 }
 
