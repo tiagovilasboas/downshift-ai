@@ -8,10 +8,10 @@
 
 ### Save tokens with Claude Code, Codex and other coding agents.
 
-<p>
+<p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-hero-dark.svg">
-  <img src="docs/brand/readme-media/readme-hero-light.svg" width="860" alt="Orchestrator robot sends a blue line to two agents; from the other side, long lines leave a terminal, a press shortens them for one agent, and a branch files the original in a box">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/home-hero-motion-dark.svg">
+  <img src="docs/brand/readme-media/home-hero-motion-light.svg" width="640" alt="Orchestrator robot on a high step hands work to an agent below; a press cuts long output lines to two green ones for that agent">
 </picture>
 </p>
 
@@ -33,6 +33,19 @@ Open source · [Apache 2.0](https://github.com/tiagovilasboas/downshift-ai/blob/
 AI coding agents spend much of their context on test logs, build output and status dumps, and every subagent runs on your main model unless something sets another. That burns tokens and fills the context window.
 
 Vendor-neutral by design: Claude Code is supported; Codex, OpenCode, KiroCrew and Kiro IDE are beta; Cursor and Antigravity are experimental. See the [harness matrix](docs/reference/harness-matrix.md) for capabilities and limitations.
+
+## See it in action
+
+<p align="center">
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-phone-en-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/brand/readme-media/demo-phone-en-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/demo-en-dark.svg">
+  <img src="docs/brand/readme-media/demo-en-light.svg" width="860" alt="Claude desktop app with the Downshift bar and agents pane, in three moments: a failing test read in 13 of 147 lines, three subagents running on three models, and a 185-line diff read in 22 lines">
+</picture>
+</p>
+
+*Example project, inspired by the One Billion Row Challenge. One run, recorded on December 24, 2026 with Downshift 0.43.0 in Claude Code; results vary. The outputs and the numbers are from that run, and the bar and the pane are drawn by Downshift's own code. The window is redrawn; the conversation, the task and agent titles and the pacing belong to the animation. [Go through it step by step on the site](https://downshift-ai.app/#action).*
 
 ## See it on one command
 
@@ -131,7 +144,7 @@ Downshift participates at two distinct points: a subagent spawn can be checked a
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/value-error-kept-dark.svg">
-  <img src="docs/brand/readme-media/value-error-kept-light.svg" width="560" alt="Seven grey lines enter a press; one comes out in green and runs under a magnifier to an agent robot">
+  <img src="docs/brand/readme-media/value-error-kept-light.svg" width="560" alt="Grey lines enter a press; one comes out in green and runs under a magnifier to an agent robot">
 </picture>
 </p>
 
@@ -202,8 +215,8 @@ Integration depth varies. A rewrite emitted by Downshift does not by itself prov
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-agents-dark.svg">
-  <img src="docs/brand/readme-media/readme-agents-light.svg" width="600" alt="Orchestrator robot linked by blue lines to three agents, beside a screen, a check mark and a magnifier; three green lines are gathered at its feet">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/home-who-dark.svg">
+  <img src="docs/brand/readme-media/home-who-light.svg" width="560" alt="Orchestrator robot keeps a large cube on the top step; two agent robots on lower steps each have a small cube">
 </picture>
 </p>
 
