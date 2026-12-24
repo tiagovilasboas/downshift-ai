@@ -43,7 +43,7 @@ func (o Options) TidyAfterExternalEdit(path string) error {
 	if err != nil {
 		return err
 	}
-	text := string(data)
+	text := adoptKeysBelow(string(data))
 	start, stop, found, err := McpBlockBounds(text)
 	if err != nil || !found {
 		return err

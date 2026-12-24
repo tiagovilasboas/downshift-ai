@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `setup` and `setup --undo` keep a key written right below Downshift's MCP block in Codex's `config.toml` in its own table; it could end up in another one (`#584`).
+- The token that `downshift panel --web --port` keeps is replaced at the first start after 7 days; it had no end date (`#584`).
+
 ## [0.43.0] - 2026-12-24
 
 ### Added
