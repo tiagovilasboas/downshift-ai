@@ -7,6 +7,7 @@ The assets in this directory support the English and Brazilian Portuguese projec
 | Asset | Purpose |
 | --- | --- |
 | `readme-hero-dark.svg` / `-light.svg` | Cover scene: work goes down to the agents, a press shortens the output one of them reads, and the original is filed. |
+| `demo-<en\|pt>-<dark\|light>.svg`, `demo-phone-…` | Four moments of the session recorded for the site's home, cycling every seven seconds; the first types the request. Only the last one shows with reduced motion. The phone files show on screens up to 600 px. |
 | `docs-install-dark.svg` / `-light.svg` | Get started: the hook is connected, then checked. |
 | `value-error-kept-dark.svg` / `-light.svg` | Command output: the line that says what broke gets through the cut and reaches the agent. |
 | `value-routing-dark.svg` / `-light.svg` | Routing: a small task on a low block, a large one on a tall block. |
