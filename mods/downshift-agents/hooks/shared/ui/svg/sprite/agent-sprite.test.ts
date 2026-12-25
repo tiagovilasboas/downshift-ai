@@ -9,7 +9,7 @@ import { expect, test } from 'claude-code/testing'
 import { activityOf, agentSprite, stateOf } from './agent-sprite'
 import { HUE } from '../shapes'
 import { ACTIVITIES } from './idle'
-import { headset, LEAD_ORANGE, orchestratorSprite } from './orchestrator'
+import { headset, LEAD_ORANGE, orchestratorSprite, santaHat } from './orchestrator'
 import { TOOL_PAINT } from './paint'
 import { poseOf } from './poses'
 import type { SpriteState } from './poses'
@@ -144,4 +144,18 @@ test('every agent wears the one orange, and the active orchestrator a stronger o
   expect(orchestratorSprite(true).source).toContain(`<g fill="${LEAD_ORANGE}"><rect`)
   expect(orchestratorSprite(false).source).not.toContain(LEAD_ORANGE)
   expect(LEAD_ORANGE).not.toBe(HUE.orange)
+})
+
+test('the orchestrator wears a Santa hat on 25 December only, active or idle', () => {
+  const red = `fill="${TOOL_PAINT.R}"`
+  for (const active of [true, false]) {
+    const on = (day: number, h: number, m = 0, month = 11) => orchestratorSprite(active, 28, new Date(2026, month, day, h, m)).source
+    expect(on(24, 23, 59)).not.toContain(red)
+    expect(on(25, 0)).toContain(red)
+    expect(on(25, 23, 59)).toContain(red)
+    expect(on(26, 0)).not.toContain(red)
+    expect(on(25, 12, 0, 10)).not.toContain(red)
+    expect(on(26, 0)).toBe(on(24, 12))
+  }
+  expect(frontIsClear(santaHat(headset(true, true)))).toBe(true)
 })

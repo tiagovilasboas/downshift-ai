@@ -8,7 +8,7 @@
 import { INK } from '../shapes'
 import type { Grid } from './pixels'
 
-/** Tool paints: graphite, dark graphite, metal, wood, blue, green, amber, paper. */
+/** Tool paints: graphite, dark graphite, metal, wood, blue, green, amber, paper, red. */
 export const TOOL_PAINT: Readonly<Record<string, string>> = {
   G: '#5F5E5A',
   H: '#444441',
@@ -18,6 +18,7 @@ export const TOOL_PAINT: Readonly<Record<string, string>> = {
   V: '#639922',
   O: '#EF9F27',
   C: '#F1EFE8',
+  R: '#D92B2B',
 }
 
 /** Bubble and hint gray: mid-tone, so it reads on either theme. */
