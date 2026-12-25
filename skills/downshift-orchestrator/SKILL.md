@@ -29,7 +29,7 @@ Agents (15 roles grouped by squad, with default tier):
 | `quality` | `reviewer` (mid), `tester` (small), `debugger` (mid) |
 | `security` | `security` (frontier) |
 | `performance` | `performance` (small) |
-| `docs` | `documenter` (mid) |
+| `support` | `documenter` (mid) |
 | `leadership` | `architect` (frontier), `platform` (mid), `ai` (frontier) |
 
 ## 3. Model, tier & effort

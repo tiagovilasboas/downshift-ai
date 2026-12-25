@@ -8,8 +8,9 @@ description: Fill the coverage inventory before a roadmap phase touching the Dow
 **When to load:** a roadmap phase, an architecture question, a BDI question, a
 compaction plan, an accounting plan, or any request that says "the whole thing".
 
-**This skill does not ship in the plugin.** Operators who install Downshift do
-not pay this context. It is a contributor-only procedure.
+**Contributor-only.** A procedure for working on the Downshift repository; it
+does nothing useful elsewhere. The Claude Code plugin lists it, but
+`downshift setup` does not install it.
 
 ## Step 1 — read the three sources (do not use `docs/archive/architecture-*.md`)
 
