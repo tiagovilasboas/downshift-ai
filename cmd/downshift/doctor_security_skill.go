@@ -11,8 +11,8 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
 
-// securityAuditSkill is Cloudflare's security-audit skill (MIT), used in
-// guidance mode during security reviews when it is installed. Downshift never
+// securityAuditSkill is Cloudflare's security-audit skill (MIT), used by the
+// security agent in guidance mode when it is installed. Downshift never
 // installs or bundles it; doctor only says whether it is there.
 const (
 	securityAuditSkill   = "security-audit"
@@ -44,7 +44,7 @@ func checkSecurityAuditSkill(rep *doctorReport, env doctorEnv) {
 		skill := filepath.Join(env.Home, filepath.FromSlash(t.SkillsDir), securityAuditSkill, "SKILL.md")
 		detail := "optional, not installed: " + securityAuditInstall
 		if _, err := os.Stat(skill); err == nil {
-			detail = "found (used in guidance mode during security reviews)"
+			detail = "found (security agent uses it in guidance mode)"
 		}
 		rep.add(doctorCheck{ID: "security skill", Harness: t.Name, Status: doctorOK, Detail: detail})
 	}

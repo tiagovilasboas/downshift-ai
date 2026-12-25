@@ -24,8 +24,8 @@ func TestEveryAgentDeclaresAValidTier(t *testing.T) {
 			t.Errorf("%s declares no valid default_tier (want small, mid or frontier)", f)
 		}
 	}
-	if len(declared) != 5 {
-		t.Errorf("declared agents = %d, want 5", len(declared))
+	if len(declared) != 15 {
+		t.Errorf("declared agents = %d, want 15", len(declared))
 	}
 }
 
@@ -33,9 +33,19 @@ func TestOfReadsTheDeclaredTiers(t *testing.T) {
 	want := map[string]contract.Tier{
 		"mechanical-worker": contract.TierSmall,
 		"researcher":        contract.TierSmall,
+		"tester":            contract.TierSmall,
+		"performance":       contract.TierSmall,
 		"coder":             contract.TierMid,
+		"coder-back":        contract.TierMid,
+		"coder-front":       contract.TierMid,
+		"refactor":          contract.TierMid,
 		"reviewer":          contract.TierMid,
+		"debugger":          contract.TierMid,
+		"documenter":        contract.TierMid,
+		"platform":          contract.TierMid,
 		"architect":         contract.TierFrontier,
+		"security":          contract.TierFrontier,
+		"ai":                contract.TierFrontier,
 	}
 	for name, tier := range want {
 		if got := Of("downshift:"+name, "downshift:"); got != tier {

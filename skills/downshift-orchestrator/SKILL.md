@@ -21,17 +21,16 @@ All triggers read the task from the message or recent chat context and dispatch 
 - **`downshift full-power` / `potencia-total`** (aliases: `full power`, `potência total`, `força total`, `downshift full force`): assemble only the canonical agents the task needs. Do not explore alone — delegate exploration to `researcher` or `architect`.
 - **`downshift shift <squad>`** or **`squad <target>` / `convoca` / `time`**: run a focused domain slice.
 
-Canonical agents (5):
+Agents (15 roles grouped by squad, with default tier):
 
-| Agent | Mode | Default tier | Role |
-|---|---|---|---|
-| `mechanical-worker` | write | small | Renames, formatting, boilerplate, running one command |
-| `researcher` | read | small | Code search, dependency tracing, summaries |
-| `coder` | write | mid | Bounded implementation, tests, refactors, fixes |
-| `reviewer` | read | mid | Code review, bug/flaky triage, security checks |
-| `architect` | read | frontier | Cross-module design, decomposition, high-risk review |
-
-Squad mapping: `core` → `coder`, `researcher`; `quality` → `reviewer`, `mechanical-worker`; `security` → `reviewer`, `architect` (sensitive paths first); `performance` → `researcher`, `coder`; `docs` → `mechanical-worker`; `leadership` → `architect`.
+| Squad | Agents (default tier) |
+|---|---|
+| `core` | `coder` (mid), `coder-back` (mid), `coder-front` (mid), `refactor` (mid), `researcher` (small), `mechanical-worker` (small) |
+| `quality` | `reviewer` (mid), `tester` (small), `debugger` (mid) |
+| `security` | `security` (frontier) |
+| `performance` | `performance` (small) |
+| `docs` | `documenter` (mid) |
+| `leadership` | `architect` (frontier), `platform` (mid), `ai` (frontier) |
 
 ## 3. Model, tier & effort
 
@@ -47,7 +46,7 @@ Other MCP helpers: `apply` (previews policy result for a chosen model and effort
 | Design, hard debugging, cross-module or high-risk decisions | frontier | high |
 
 - Pass `model` directly when supported; otherwise prefix the prompt with `[tier=small]` for mechanical work (`[tier=mid]` / `[tier=frontier]` when needed). Hints only move down, never up; pinned models and `.downshift/policy.json` floors win.
-- **Safety:** never send auth, secrets, payments, billing, schema migrations, or data-protection changes to a small model without reviewing the diff yourself. Escalate sensitive tasks to `architect` or `reviewer` before implementation.
+- **Safety:** never send auth, secrets, payments, billing, schema migrations, or data-protection changes to a small model without reviewing the diff yourself. Escalate sensitive tasks to `security` or `architect` before implementation.
 - See `downshift-effort` for matching reasoning and verification effort to stakes.
 
 ## 4. Worker envelope & lifecycle

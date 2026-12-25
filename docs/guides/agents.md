@@ -48,7 +48,7 @@ Available squads:
 2. **You say** `downshift full-power` or `downshift shift <squad>`
 3. **The orchestrator reads** your recent chat context
 4. **Extracts the task** from what you said
-5. **Routes automatically** using `agents/config.toml`
+5. **Selects matching agents** from [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md) and `agents/*.md`
 6. **Shows the plan** before executing
 
 No quotes, no arguments — just the trigger command.
@@ -93,23 +93,23 @@ Portuguese variants: `convoca`, `chama`, `time`, `potencia-total`
 ## How it works
 
 1. **You say** what you need (no "squad" prefix required)
-2. **The orchestrator reads** `agents/config.toml` for routing rules
-3. **Escalation patterns check** first for sensitive tasks
-4. **Task keywords match** against the `[routing]` table (first match wins)
-5. **Complexity detection** routes multi-component tasks to architect
+2. **The orchestrator follows** [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md)
+3. **Sensitive paths escalate** first (`security` or `architect` reviews before implementation)
+4. **The orchestrator picks** the smallest matching agent set and tier (`small` / `mid` / `frontier`)
+5. **Agent fronts declare** `default_tier`, `mode`, and `playbook` in `agents/*.md` (read by `internal/routing/agenttier`)
 6. **Routing shown inline** — you see which agent was selected
 7. **Agent spawns** with the right tier (small/mid/frontier)
 
-The routing is deterministic and file-based — no LLM call, no network, no memory
+The routing metadata is deterministic and file-based — no LLM call, no network, no memory
 required. Any harness that can read files can use the squad.
 
 ## Targets
 
 | Target | Agents | Best for |
 |--------|--------|----------|
-| `downshift` | all 12 | Full project work |
-| `core` | coder, refactor, researcher | Implementation |
-| `quality` | tester, debugger, reviewer | Testing, review |
+| `downshift` | up to 5 needed from all 15 | Full project work |
+| `core` | coder, coder-back, coder-front, refactor, researcher, mechanical-worker | Implementation |
+| `quality` | reviewer, tester, debugger | Testing, review |
 | `security` | security | Security audit |
 | `performance` | performance | Optimization |
 | `docs` | documenter | Documentation |
@@ -120,41 +120,25 @@ required. Any harness that can read files can use the squad.
 
 | Agent | Domain | Tier | Specialty |
 |-------|--------|------|-----------|
-| coder | core | mid | Implementation, TDD, bug fixes |
-| refactor | core | mid | Code restructuring, cleanup |
+| mechanical-worker | core | small | Bounded mechanical edits, renames, single command |
 | researcher | core | small | Code analysis, tracing |
+| coder | core | mid | Implementation, tests, bug fixes (any stack) |
+| coder-back | core | mid | Backend APIs, persistence, concurrency, idempotency |
+| coder-front | core | mid | Frontend UI, state, accessibility, motion |
+| refactor | core | mid | Code restructuring, cleanup |
 | tester | quality | small | Tests, coverage |
 | debugger | quality | mid | Failures, flaky tests |
 | reviewer | quality | mid | Code review |
 | security | security | frontier | Security audit |
-| performance | performance | mid | Profiling |
-| documenter | support | small | Documentation |
+| performance | performance | small | Profiling |
+| documenter | support | mid | Documentation |
 | architect | leadership | frontier | System design |
-| platform | leadership | frontier | Infra, DevOps |
+| platform | leadership | mid | Infra, DevOps |
 | ai | leadership | frontier | AI/LLM, FinOps |
-
-## Routing keywords
-
-Task keywords route to agents automatically. See `agents/config.toml` for the
-full table. Examples:
-
-| Keyword | Agent |
-|---------|-------|
-| `implement`, `add feature`, `bug fix` | coder |
-| `refactor`, `cleanup` | refactor |
-| `analyze`, `investigate`, `trace` | researcher |
-| `test`, `coverage` | tester |
-| `review`, `code review` | reviewer |
-| `security`, `audit`, `authentication`, `authorization` | security |
-| `architecture`, `design` | architect |
-
-When no keyword matches: `researcher` first (understand), then `architect` for
-complex multi-file tasks.
 
 ## Escalation protocol
 
-Some tasks **always** go through leadership first. The `[escalation]` section of
-`agents/config.toml` defines these patterns:
+Some tasks **always** go through `security` or `architect` first:
 
 - `authentication`, `authorization`, `oauth`
 - `payment`, `billing`
@@ -177,13 +161,13 @@ squad downshift "Add OAuth login"
 
 ## Tier selection
 
-Tiers recommend model size per agent:
+Tiers recommend model size per agent (`default_tier` in `agents/*.md`):
 
 | Tier | Agents | Use |
 |------|--------|-----|
-| small | researcher, tester, documenter | Mechanical work |
-| mid | coder, refactor, reviewer, debugger, performance | Most work |
-| frontier | architect, security, platform, ai | Complex decisions |
+| small | mechanical-worker, researcher, tester, performance | Mechanical work, lookups, test runs |
+| mid | coder, coder-back, coder-front, refactor, reviewer, debugger, documenter, platform | Most work |
+| frontier | architect, security, ai | Complex, high-stakes decisions |
 
 Override with `[tier=small]` prefix in the task prompt.
 
@@ -191,14 +175,12 @@ Override with `[tier=small]` prefix in the task prompt.
 
 | File | Purpose |
 |------|---------|
-| `agents/config.toml` | Routing, escalation, tiers, domains |
 | `docs/agents/routing.md` | Human-readable routing matrix |
 | `docs/agents/protocols/handoff.md` | Inter-agent transfer protocol |
 | `docs/agents/protocols/escalation.md` | Escalation triggers and flow |
 | `docs/agents/protocols/parallel-slices.md` | Parallel build in disjoint files: slice plan, waves, assembly |
-| `agents/*.md` | Individual agent personas |
-| `skills/downshift-squad/SKILL.md` | Skill for agent invocation |
-| `skills/downshift-orchestrator/SKILL.md` | Orchestrator with routing |
+| `agents/*.md` | Individual lean agent definitions (source of `default_tier`) |
+| `skills/downshift-orchestrator/SKILL.md` | Consolidated orchestrator and squad playbook |
 
 ## Cross-harness compatibility
 
@@ -209,7 +191,7 @@ The squad system works anywhere:
 | Claude Code | Natural language: "squad coder fix the bug" |
 | Cursor | Same as Claude Code |
 | Codex | Same as Claude Code |
-| Kiro Crew | Same, or load skill `downshift-squad` |
+| Kiro Crew | Same, or load skill `downshift-orchestrator` |
 
 No MCP tools, no memory system, no special integration required — just the
 prompt convention and file access.

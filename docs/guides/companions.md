@@ -486,8 +486,8 @@ never writes.
 ## Cloudflare security-audit skill (optional, used during security reviews)
 
 [security-audit](https://github.com/cloudflare/security-audit-skill), MIT, is
-Cloudflare's security review skill. The Downshift `architect` agent
-([agents/architect.md](../../agents/architect.md)) can use it in guidance mode
+Cloudflare's security review skill. The Downshift `security` agent
+([agents/security.md](../../agents/security.md)) can use it in guidance mode
 when it is installed during security reviews.
 The skill's full audit mode writes artifacts and needs an OS-enforced sandbox,
 so the read-only security agent never starts it; only you can ask for it.
