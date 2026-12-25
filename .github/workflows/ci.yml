@@ -46,9 +46,15 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
+      docs_md_only: ${{ steps.classify.outputs.docs_md_only }}
       go: ${{ steps.classify.outputs.go }}
       python: ${{ steps.classify.outputs.python }}
       os_sensitive: ${{ steps.classify.outputs.os_sensitive }}
+      os_matrix: ${{ steps.classify.outputs.os_matrix }}
+      bun: ${{ steps.classify.outputs.bun }}
+      node: ${{ steps.classify.outputs.node }}
+      compressor: ${{ steps.classify.outputs.compressor }}
+      race_shards: ${{ steps.classify.outputs.race_shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,14 +86,7 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-        run: |
-          eval "$(bash scripts/ci-classify-changes.sh)"
-          {
-            echo "docs_only=$docs_only"
-            echo "go=$go"
-            echo "python=$python"
-            echo "os_sensitive=$os_sensitive"
-          } >> "$GITHUB_OUTPUT"
+        run: bash scripts/ci-classify-changes.sh >> "$GITHUB_OUTPUT"
 
   # The required `test` check, split into parallel jobs so the go test wall no
   # longer runs behind vet/staticcheck/format on one runner. Three jobs:
@@ -127,26 +126,30 @@ jobs:
         if: needs.changes.outputs.go != '1'
         run: echo "No Go changes in diff."
 
+      - name: Docscheck (docs-only markdown)
+        if: needs.changes.outputs.docs_md_only == '1'
+        run: go test ./internal/docscheck
+
       - name: Build downshift CLI
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         run: go build -ldflags "-s -w" -o downshift ./cmd/downshift
 
       - name: Vet
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         run: go vet ./...
 
       - name: Test the Go package selection
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         run: bash scripts/test-ci-test-packages.sh
 
       - name: Staticcheck
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         # Pinned release; checks are in staticcheck.conf. Build it with the
         # module's toolchain (go.mod), or it rejects the go1.27 packages.
         run: GOTOOLCHAIN="$(go env GOVERSION)" go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
 
       - name: Format check
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         run: |
           if gofmt -l . | grep -q .; then
             echo "The following files need gofmt:"
@@ -155,21 +158,21 @@ jobs:
           fi
 
       - name: Adapter smoke tests
-        if: needs.changes.outputs.go == '1'
+        if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
         run: ./scripts/smoke-test.sh
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: needs.changes.outputs.docs_only != '1'
+        if: needs.changes.outputs.node == '1'
         with:
           node-version: "22"
 
       - name: Test Cursor quota decoder
-        if: needs.changes.outputs.docs_only != '1'
+        if: needs.changes.outputs.node == '1'
         run: node --test extensions/cursor-quota-bridge/extension/decoder.test.cjs
 
   test-shard:
     needs: changes
-    if: needs.changes.outputs.go == '1'
+    if: needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -266,7 +269,7 @@ jobs:
   # has no package.json or tsconfig.
   opencode-bun:
     needs: changes
-    if: needs.changes.outputs.go == '1'
+    if: needs.changes.outputs.bun == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -299,7 +302,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -318,6 +321,7 @@ jobs:
         # These internal packages are OS-portable and run in full on every OS.
         run: go test -timeout 15m ./internal/paths/ ./internal/execwrap/ ./internal/contextopt/ ./internal/hookctx/ ./internal/workers/ ./internal/evalrun/ ./internal/discovery/ ./internal/hooktrust/
       - name: Compactor guards (bench floor, lossless, raw corpus)
+        if: needs.changes.outputs.compressor == '1' || startsWith(github.ref, 'refs/tags/v')
         run: go test -timeout 5m ./internal/compressor/ -run 'BenchGuard|Lossless|CorpusRaw'
       - name: Test cmd/downshift (macOS only)
         # macOS runs the scoped setup/path tests; Windows runs the setup, path
@@ -344,13 +348,14 @@ jobs:
     needs: changes
     if: >-
       needs.changes.outputs.go == '1'
+      && needs.changes.outputs.docs_md_only != '1'
       && (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [core, cmd, compressor, rest]
+        shard: ${{ fromJSON(needs.changes.outputs.race_shards) }}
     env:
       DOWNSHIFT_TEST_TIMING: "1" # enforce wall-clock test budgets (internal/testenv/timing.go)
       RACE_SHARD: ${{ matrix.shard }}
@@ -410,7 +415,7 @@ jobs:
   e2e:
     needs: changes
     if: >-
-      (github.event_name == 'pull_request' && needs.changes.outputs.go == '1')
+      (github.event_name == 'pull_request' && needs.changes.outputs.go == '1' && needs.changes.outputs.docs_md_only != '1')
       || (github.event_name == 'push' && github.ref == 'refs/heads/main')
       || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
