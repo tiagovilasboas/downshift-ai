@@ -9,10 +9,7 @@
 ### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../brand/readme-media/readme-hero-dark.svg">
-  <img src="../brand/readme-media/readme-hero-light.svg" width="860" alt="Robô orquestrador envia uma linha azul a dois agentes; do outro lado, linhas longas saem de um terminal, uma prensa as encurta para um agente, e um desvio arquiva o original numa caixa">
-</picture>
+<img src="../brand/readme-media/readme-cover.webp" width="860" alt="Robô laranja de headset supervisionando de cima de um compactador. Uma picape preta traz caixas com saídas reais de comandos, 127 KB de go test e 96 KB de grep; caixas pequenas de 26 KB e 23 KB saem de empilhadeira para um caminhão">
 </p>
 
 Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures (corpus sintético, com a saída bruta guardada localmente; 57,6% sem isso). Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
@@ -58,6 +55,17 @@ Go test -v: PASS (19 passed, 0 failed, 0 skipped) in (cached)
 Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
 [downshift retrieve 8d11f1554dcf]
 ```
+
+Mais comandos, dos arquivos de teste públicos deste repositório, rodados na v0.44.0:
+
+| Comando | Antes | Depois | O que fica |
+| --- | --- | --- | --- |
+| `go test -v` | 127 KB | 9 KB | O resultado de 244 testes e o que foi pulado |
+| `git show` | 37 KB | 3 KB | O commit e seus 15 arquivos, com as linhas somadas e removidas |
+| `pytest` | 8,1 KB | 3,1 KB | Os 12 testes que falharam, com arquivo e linha |
+| `npm test` | 958 bytes | 736 bytes | A falha inteira: saída curta tem pouco para cortar |
+
+[Veja cada um antes e depois](https://downshift-ai.app/pt-br/#compare)
 
 Um teste que falha mantém os detalhes da falha e o código de saída, e `downshift retrieve <id>` devolve a saída original.
 
@@ -249,6 +257,8 @@ O Downshift recomenda quatro camadas, e cada uma corta um gasto diferente: o rot
 ## O que as evidências mostram
 
 São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano.
+
+**Na máquina do autor:** 21,5 milhões de tokens economizados nos 30 dias até 24 de dezembro de 2026, na estimativa líquida do `downshift report`. Inclui o trabalho no próprio Downshift e não é uma promessa: rode `downshift report` para ver o seu número ([como ele conta](https://downshift-ai.app/pt-br/docs/report/)).
 
 **Estudos controlados no Claude Code**
 

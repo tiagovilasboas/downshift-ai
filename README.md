@@ -9,10 +9,7 @@
 ### Save tokens with Claude Code, Codex and other coding agents.
 
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/readme-media/readme-hero-dark.svg">
-  <img src="docs/brand/readme-media/readme-hero-light.svg" width="860" alt="Orchestrator robot sends a blue line to two agents; from the other side, long lines leave a terminal, a press shortens them for one agent, and a branch files the original in a box">
-</picture>
+<img src="docs/brand/readme-media/readme-cover.webp" width="860" alt="Orange robot with a headset supervising from the top of a compactor. A black pickup brings crates marked with real command output, 127 KB of go test and 96 KB of grep; small crates of 26 KB and 23 KB leave on a forklift to a truck">
 </p>
 
 Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark (synthetic corpus, raw output kept locally for recovery; 57.6% with that off). It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
@@ -58,6 +55,17 @@ Go test -v: PASS (19 passed, 0 failed, 0 skipped) in (cached)
 Package: github.com/tiagovilasboas/downshift-ai/internal/docscheck
 [downshift retrieve 8d11f1554dcf]
 ```
+
+More commands, from the public test files of this repository, run through v0.44.0:
+
+| Command | Before | After | What stays |
+| --- | --- | --- | --- |
+| `go test -v` | 127 KB | 9 KB | The result of 244 tests, and what was skipped |
+| `git show` | 37 KB | 3 KB | The commit and its 15 files, with lines added and removed |
+| `pytest` | 8.1 KB | 3.1 KB | The 12 failing tests, with file and line |
+| `npm test` | 958 bytes | 736 bytes | The whole failure: short output has little to cut |
+
+[See each one before and after](https://downshift-ai.app/#compare)
 
 A failing test keeps its failure details and exit code, and `downshift retrieve <id>` returns the raw output.
 
@@ -249,6 +257,8 @@ Downshift recommends four layers, each cutting a different spend: routing picks 
 ## What the evidence shows
 
 These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
+
+**On the author's own machine:** 21.5M tokens saved in the 30 days to 24 December 2026, the net estimate of `downshift report`. It includes work on Downshift itself and is not a promise: run `downshift report` for your number ([how it counts](https://downshift-ai.app/docs/report/)).
 
 **Controlled Claude Code studies**
 
