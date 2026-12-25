@@ -6,7 +6,7 @@ package clispec
 // dailyCommands are the commands a person types: setup, the reports and the
 // compactor.
 var dailyCommands = []Command{
-	{Name: "setup", Summary: "Wire the hooks into every harness found (backup, diff, --undo)", Flags: f("--tui", "--no-tui", "--dry-run", "--undo", "--yes|-y", "--no-session-policy", "--you-should-know", "--no-plugin", "--no-mods", "--no-mcp", "--no-skills", "--no-steering", "--no-policy", "--keep-binaries", "--workers", "--allow-unsafe-binary", "!--mcp")},
+	{Name: "setup", Summary: "Wire the hooks into every harness found (backup, diff, --undo)", Flags: f("--tui", "--no-tui", "--dry-run", "--undo", "--yes|-y", "--no-session-policy", "--you-should-know", "--no-plugin", "--no-mods", "--no-mcp", "--no-skills", "--no-count", "--no-steering", "--no-policy", "--keep-binaries", "--workers", "--allow-unsafe-binary", "!--mcp")},
 	{Name: "update", Summary: "Install the latest release, then refresh every harness (asks first)", Flags: f("--check", "--yes|-y", "--version")},
 	{Name: "uninstall", Summary: "Restore harness hook configurations and remove wrappers", Flags: f("--dry-run", "--yes|-y", "--purge")},
 	{Name: "accept", Summary: "Record developer acceptance for code delivered by subagents", Flags: f("--session", "--used", "--discarded")},

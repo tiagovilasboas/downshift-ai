@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
+	"github.com/tiagovilasboas/downshift-ai/internal/installcount"
 	"github.com/tiagovilasboas/downshift-ai/internal/models"
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
@@ -65,6 +66,12 @@ func runSetup(args []string, in io.Reader, out, errw io.Writer) int {
 			opts.SmallTargets = resolveSmallTargets(md)
 		}
 	}
+	switch {
+	case flags.noCount:
+		opts.Count = setup.CountOff
+	case installcount.Allowed(os.Getenv):
+		opts.Count = setup.CountOn
+	}
 	if !flags.keepBinaries {
 		opts.BinDirs = setup.DefaultBinDirs(home)
 	}
@@ -99,6 +106,9 @@ func setupRun(o setup.Options) int {
 		o.OfferHookTrust = offerHookTrust
 	}
 	code := setup.Run(o)
+	if code == 0 && !o.Undo && !o.DryRun {
+		maybeCountInstall()
+	}
 	if code == 0 && !o.Undo {
 		if targets, code := setup.Select(o); code == 0 {
 			announceTab(o, targets)
@@ -126,7 +136,7 @@ func wantsSetupWizard(o setup.Options, tty bool) bool {
 	return (o.TUI || tty) && !o.NoTUI && !o.Yes && !o.DryRun && !o.Undo
 }
 
-const setupUsage = `usage: downshift setup [harness...] [--dry-run] [--undo [--all]] [--yes] [--tui] [--no-tui] [--no-session-policy] [--you-should-know] [--no-plugin] [--no-mods] [--no-mcp] [--no-skills] [--no-steering] [--workers off|read|write] [--no-policy] [--keep-binaries] [--allow-unsafe-binary]
+const setupUsage = `usage: downshift setup [harness...] [--dry-run] [--undo [--all]] [--yes] [--tui] [--no-tui] [--no-session-policy] [--you-should-know] [--no-plugin] [--no-mods] [--no-mcp] [--no-skills] [--no-steering] [--workers off|read|write] [--no-policy] [--no-count] [--keep-binaries] [--allow-unsafe-binary]
 
 Wire every Downshift hook into the harnesses found on this machine.
   --tui                run interactive terminal UI onboarding
@@ -164,6 +174,8 @@ Wire every Downshift hook into the harnesses found on this machine.
                        directory (see downshift policy init). Never offered
                        from the directory that holds the state directory
                        (usually HOME): that file is the user policy
+  --no-count           do not count this install, and keep it that way on updates.
+                       Counted, it sends one random id at most once a day
   --keep-binaries      do not offer to remove other downshift copies on PATH
                        and in the Go and per-user bin directories
   --allow-unsafe-binary

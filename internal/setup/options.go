@@ -60,6 +60,8 @@ type Options struct {
 	Out          io.Writer
 	Err          io.Writer
 
+	// Count is what to do about counting this install (install_count.go).
+	Count Count
 	// StateDir is where setup keeps what it generates (wrapper scripts).
 	// Empty means <Home>/.downshift.
 	StateDir string

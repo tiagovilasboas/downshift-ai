@@ -17,6 +17,7 @@ type setupArgFlags struct {
 	allowUnsafe  bool
 	noPolicy     bool
 	keepBinaries bool
+	noCount      bool
 }
 
 // defaultSetupOptions is what `downshift setup` runs with before any flag.
@@ -73,6 +74,8 @@ func parseSetupArgs(args []string, opts *setup.Options) (flags setupArgFlags, he
 			opts.NoSteering = true
 		case a == "--no-policy":
 			flags.noPolicy = true
+		case a == "--no-count":
+			flags.noCount = true
 		case a == "--allow-unsafe-binary":
 			flags.allowUnsafe = true
 		case a == "--keep-binaries":

@@ -315,7 +315,7 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 ## Feito para inspeção e controle
 
 - Hooks falham abertos: erros ou timeouts mantêm a criação do subagente solicitada sem alteração.
-- O roteamento é local e não faz uma chamada adicional a LLM. A telemetria registra contagens, hashes e tempos, sem registrar prompts.
+- O roteamento é local e não faz uma chamada adicional a LLM. A telemetria registra contagens, hashes e tempos, sem registrar prompts. O setup também pede para contar a instalação: um código aleatório, no máximo uma vez por dia de uso; `downshift setup --no-count` desliga ([detalhes](../features/telemetry.md#install-count)).
 - O CCR pode armazenar saídas brutas de comandos localmente. A sanitização cobre formatos comuns de credenciais, mas segredos em formatos arbitrários podem permanecer; consulte as [limitações de saída bruta](../reference/known-limitations.md#raw-output-kept-by-ccr) e a configuração antes de usá-lo com saídas sensíveis.
 - Workers com escrita exigem ativação explícita e usam worktrees separados. O Downshift não mescla suas branches nem oferece uma etapa de aprovação para deploys e outras ações de risco.
 

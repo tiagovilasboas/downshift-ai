@@ -47,6 +47,7 @@ func runHookAdapter[E any](
 	sessionModel := ""
 	defer func() { maybeRefreshDiscovery(harness, sessionModel) }()
 	defer maybeRefreshQuota(harness)
+	defer maybeCountInstall()
 	// Every write to the harness goes through the tap, so the text that
 	// reaches the model can be measured once the answer is out (hook_wire_tap.go).
 	tap, endTap := beginWireTap()

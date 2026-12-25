@@ -721,6 +721,9 @@
           "name": "--no-skills"
         },
         {
+          "name": "--no-count"
+        },
+        {
           "name": "--no-steering"
         },
         {

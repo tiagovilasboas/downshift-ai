@@ -29,6 +29,7 @@ downshift setup [harness...] [flags]
 - `--no-mods` — Skip the downshift-agents mod (Claude Code)
 - `--no-session-policy` — Skip session policy configuration
 - `--no-skills` — Skip the Downshift skills
+- `--no-count` — Do not count this install, now and on later updates ([what is sent](../features/telemetry.md#install-count)).
 - `--no-steering` — Skip the harness instructions file (steering and agent triggers). With `--undo`, `--no-skills` and `--no-steering` also skip restoring those files
 - `--no-policy` — Do not offer `.downshift/policy.json` in the current directory. Setup never offers it from the directory that holds the state directory (usually HOME): there that path is the user policy, so setup prints `policy: skipped:` and plans nothing
 - `--keep-binaries` — Keep other `downshift` binaries on PATH

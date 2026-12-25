@@ -23,6 +23,9 @@ func Run(o Options) int {
 		if mcpCode := mcpUndo(o, targets); mcpCode != 0 {
 			code = mcpCode
 		}
+		if code == 0 {
+			undoInstallCount(o)
+		}
 		return code
 	}
 
@@ -33,6 +36,9 @@ func Run(o Options) int {
 		plans = append(plans, p)
 	}
 	if p, ok := planWorkers(o); ok {
+		plans = append(plans, p)
+	}
+	if p, ok := planInstallCount(o); ok {
 		plans = append(plans, p)
 	}
 	plans = RefuseLinkedPlans(o.LinkBases(), plans)
