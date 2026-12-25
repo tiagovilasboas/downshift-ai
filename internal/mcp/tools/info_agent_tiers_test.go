@@ -72,7 +72,7 @@ func TestAgentDefaultTiersInPlaybookList(t *testing.T) {
 	for _, e := range l.AgentDefaultTiers {
 		tiers[e.Agent] = e.Tier
 	}
-	if tiers["mechanical-worker"] != "small" || tiers["coder"] != "mid" || tiers["coder-back"] != "mid" || tiers["coder-front"] != "mid" || tiers["architect"] != "frontier" {
+	if tiers["security"] != "frontier" || tiers["tester"] != "small" || tiers["coder"] != "mid" || tiers["architect"] != "frontier" || tiers["mechanical-worker"] != "small" {
 		t.Fatalf("agent tiers = %v", tiers)
 	}
 	var raw struct {

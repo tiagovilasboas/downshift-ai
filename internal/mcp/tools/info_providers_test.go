@@ -10,15 +10,17 @@ import (
 	"time"
 )
 
-// The providers description is one of the three channels that teach the
-// orchestrator to consult the live model list, so it must say to call providers
-// before every spawn, not once per session. This golden text is the sensor for
-// that guidance (docs/evidence/mcp-claude-code-2026-10-31.md, M6).
-func TestProvidersDescriptionAsksToCallBeforeEverySpawn(t *testing.T) {
-	for _, want := range []string{"before every subagent spawn", "not once per session", "Agent or Task"} {
+// The providers description teaches the orchestrator to consult the live model
+// list once per session (and again if quota is strained or a spawn fails),
+// matching mcpInstructions in cmd/downshift/cmd_mcp.go.
+func TestProvidersDescriptionAsksToCallOncePerSession(t *testing.T) {
+	for _, want := range []string{"once per session", "Agent or Task", "strained or a spawn fails"} {
 		if !strings.Contains(providersDesc, want) {
 			t.Errorf("providers description lacks %q: %s", want, providersDesc)
 		}
+	}
+	if strings.Contains(providersDesc, "not once per session") {
+		t.Errorf("providers description must not say 'not once per session': %s", providersDesc)
 	}
 }
 
@@ -98,8 +100,8 @@ func TestProvidersIncludeAgentTiers(t *testing.T) {
 	}
 	saved := len(fullEnv["data"]) - len(slimEnv["data"])
 	t.Logf("providers data JSON bytes: before(include_agent_tiers=true)=%d, after(default/slim)=%d, saved=%d", len(fullEnv["data"]), len(slimEnv["data"]), saved)
-	if saved < 800 {
-		t.Fatalf("expected >= 800 bytes saved by omitting agent_default_tiers, got %d (slim=%d, full=%d)", saved, len(slimEnv["data"]), len(fullEnv["data"]))
+	if saved < 250 {
+		t.Fatalf("expected >= 250 bytes saved by omitting agent_default_tiers, got %d (slim=%d, full=%d)", saved, len(slimEnv["data"]), len(fullEnv["data"]))
 	}
 	mustFail(t, d, "providers", `{"harness":"claude-code","include_agent_tiers":"yes"}`, "must be a boolean")
 }

@@ -1,14 +1,14 @@
 exit: 0
 --- stdout ---
-  General        default     912 chars
+  General        default     910 chars
   Backend        default     350 chars
   Frontend       default     493 chars
-  Research       default    1245 chars
-  Implementation default    1298 chars
-  Review         default    1394 chars
-  TDD Verification default    1305 chars
-  Documentation  default    1072 chars
-  Incident Rescue default    1154 chars
+  Research       default     693 chars
+  Implementation default     738 chars
+  Review         default     752 chars
+  TDD Verification default     663 chars
+  Documentation  default     586 chars
+  Incident Rescue default     604 chars
   Scout then Build default    1043 chars
   Cascade        default    1011 chars
   Audit at Scale default    1082 chars

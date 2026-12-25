@@ -11,8 +11,8 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 )
 
-// securityAuditSkill is Cloudflare's security-audit skill (MIT), which the
-// security agent loads in guidance mode when it is installed. Downshift never
+// securityAuditSkill is Cloudflare's security-audit skill (MIT), used by the
+// security agent in guidance mode when it is installed. Downshift never
 // installs or bundles it; doctor only says whether it is there.
 const (
 	securityAuditSkill   = "security-audit"

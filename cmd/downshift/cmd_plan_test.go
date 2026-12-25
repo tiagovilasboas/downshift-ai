@@ -20,11 +20,11 @@ func runPlanT(t *testing.T, stdin string, args ...string) (int, string, string) 
 	return code, out.String(), errb.String()
 }
 
-const planOK = `{"goal":"g","parts":[{"id":"a","title":"A","agent":"coder","points":3},{"id":"b","agent":"tester","points":2,"depends_on":["a"]}]}`
+const planOK = `{"goal":"g","parts":[{"id":"a","title":"A","agent":"coder","points":3},{"id":"b","agent":"reviewer","points":2,"depends_on":["a"]}]}`
 
 func TestPlanMarkdownAndJSON(t *testing.T) {
 	code, out, e := runPlanT(t, planOK)
-	if code != 0 || !strings.Contains(out, "| b | b | tester | ") || !strings.Contains(out, "Total: 5 points in 2 waves.") {
+	if code != 0 || !strings.Contains(out, "| b | b | reviewer | ") || !strings.Contains(out, "Total: 5 points in 2 waves.") {
 		t.Fatalf("code %d out %q err %q", code, out, e)
 	}
 	code, out, _ = runPlanT(t, planOK, "--json")

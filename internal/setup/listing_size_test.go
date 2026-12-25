@@ -98,7 +98,7 @@ func TestInstalledListingBytes(t *testing.T) {
 		{"unknown harness", "nope", func(t *testing.T, home string) int { installOwnedSkills(t, home); return 0 }},
 		{"setup's own skills", "claude-code", installOwnedSkills},
 		{"a user's skill in an installed name is not ours", "claude-code", func(t *testing.T, home string) int {
-			writeFile(t, filepath.Join(home, ".claude", "skills", skills.Ponytail, "SKILL.md"), "---\nname: ponytail\ndescription: mine\n---\n")
+			writeFile(t, filepath.Join(home, ".claude", "skills", skills.Audit, "SKILL.md"), "---\nname: downshift-audit\ndescription: mine\n---\n")
 			return 0
 		}},
 		{"a user's other skill is never counted", "claude-code", func(t *testing.T, home string) int {

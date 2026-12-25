@@ -91,7 +91,7 @@ func TestFixedContextChargedAgainOnRebuild(t *testing.T) {
 			t.Setenv("DOWNSHIFT_QUIET", "1")
 			steer := installTestSteering(t, home, tc.harness)
 			installTestSkill(t, home, tc.harness)
-			listing := len("ponytail") + len("smallest change")
+			listing := len("downshift-effort") + len("effort follows stakes")
 			// The MCP server stamped session "a" only: a new id after /clear
 			// falls back to the harness's newest stamp; a compaction counts
 			// the session's own stamp only.
