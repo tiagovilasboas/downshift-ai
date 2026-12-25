@@ -108,6 +108,18 @@ Diagrams on this page are folded. Open one and select it to view it at full size
 
 </details>
 
+## Why the name Downshift
+
+To downshift is to drop a gear. Nobody drives all day in the same gear. Coding agents are no different.
+
+**The right gear for the task.** I don't need the most expensive model to rename a variable. And when a test passes, the agent doesn't need to read the whole log to know it. You set the policy and the main agent picks the model for each subagent. Downshift applies that choice, shortens command output and counts the tokens.
+
+**Made to fit an entry plan.** If you are paid in Brazilian reais, you think twice before moving from Claude Pro to Max, or from ChatGPT Plus to Pro: the price goes up about five times. Claude Code and Codex already come with those entry plans, so the answer is to make the limit last. That is what Downshift is for. It is free and open source.
+
+**Why you may not know it yet.** Downshift is not popular yet, and that was my choice. First I wanted something worth using, something that saved tokens, orchestrated agents and showed its measurements with the caveats. Now it is time to spread the word.
+
+<sub>Tiago Vilas Boas, author of Downshift. Monthly prices seen on 2026-12-24: Claude Pro US$20 and Max US$100; in Brazil, ChatGPT Plus R$99.90 and Pro from R$525. [Claude pricing](https://claude.com/pricing) · [ChatGPT pricing](https://chatgpt.com/pricing)</sub>
+
 ## Token optimization for AI coding agents
 
 Downshift works at two points: it shortens supported command output before the agent reads it, and it applies the model and effort chosen for each subagent within your policy. How much that saves depends on the workload; see [the evidence](#what-the-evidence-shows).
