@@ -6,17 +6,13 @@
 
 # Downshift
 
-### Your AI agent reads too much.
-
-**Save tokens with Claude Code, Codex and other coding agents.**
+### Save tokens with Claude Code, Codex and other coding agents.
 
 <p>
 <img src="docs/brand/readme-media/readme-cover.webp" width="860" alt="Orange robot with a headset supervising from the top of a compactor. A black pickup brings crates marked with real command output, 127 KB of go test and 96 KB of grep; small crates of 26 KB and 23 KB leave on a forklift to a truck">
 </p>
 
-Downshift shortens the output of supported commands before the agent reads it, and keeps failures and exit codes. One real `go test` of our benchmark goes from **127 KB to 9 KB**. It also applies the model and effort chosen for each subagent, within your policy.
-
-<sub>Free · Runs locally · Apache 2.0 · Single Go binary · No extra LLM call. 72.8% fewer bytes on a 202-fixture benchmark (synthetic corpus, raw output kept locally for recovery; 57.6% with that off).</sub>
+Downshift is an open-source CLI that compacts supported command output before the agent reads it, with failures and exit codes kept: 72.8% fewer bytes on a 202-fixture benchmark (synthetic corpus, raw output kept locally for recovery; 57.6% with that off). It also applies the model and effort chosen for each subagent, within the policy you declare. Single Go binary.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | bash

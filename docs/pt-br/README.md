@@ -6,17 +6,13 @@
 
 # Downshift
 
-### Seu agente de IA lê demais.
-
-**Economize tokens no Claude Code, no Codex e em outros agentes de programação.**
+### Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 <p>
 <img src="../brand/readme-media/readme-cover.webp" width="860" alt="Robô laranja de headset supervisionando de cima de um compactador. Uma picape preta traz caixas com saídas reais de comandos, 127 KB de go test e 96 KB de grep; caixas pequenas de 26 KB e 23 KB saem de empilhadeira para um caminhão">
 </p>
 
-O Downshift encurta a saída dos comandos suportados antes que o agente a leia, e mantém as falhas e os códigos de saída. Um `go test` real do nosso benchmark cai de **127 KB para 9 KB**. Ele também aplica o modelo e o esforço escolhidos para cada subagente, dentro da sua política.
-
-<sub>Grátis · Roda na sua máquina · Apache 2.0 · Um único binário Go · Sem chamada extra de LLM. 72,8% menos bytes num benchmark de 202 fixtures (corpus sintético, com a saída bruta guardada localmente; 57,6% sem isso).</sub>
+Downshift é uma CLI open source que compacta a saída dos comandos suportados antes que o agente a leia, mantendo falhas e códigos de saída: 72,8% menos bytes num benchmark de 202 fixtures (corpus sintético, com a saída bruta guardada localmente; 57,6% sem isso). Também aplica o modelo e o esforço escolhidos para cada subagente, dentro da política que você declara. Um único binário Go.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tiagovilasboas/downshift-ai/main/install.sh | bash
