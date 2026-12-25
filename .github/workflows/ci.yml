@@ -50,6 +50,7 @@ jobs:
       go: ${{ steps.classify.outputs.go }}
       python: ${{ steps.classify.outputs.python }}
       os_sensitive: ${{ steps.classify.outputs.os_sensitive }}
+      os_matrix: ${{ steps.classify.outputs.os_matrix }}
       bun: ${{ steps.classify.outputs.bun }}
       node: ${{ steps.classify.outputs.node }}
       compressor: ${{ steps.classify.outputs.compressor }}
@@ -85,19 +86,7 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
-        run: |
-          eval "$(bash scripts/ci-classify-changes.sh)"
-          {
-            echo "docs_only=$docs_only"
-            echo "docs_md_only=$docs_md_only"
-            echo "go=$go"
-            echo "python=$python"
-            echo "os_sensitive=$os_sensitive"
-            echo "bun=$bun"
-            echo "node=$node"
-            echo "compressor=$compressor"
-            echo "race_shards=$race_shards"
-          } >> "$GITHUB_OUTPUT"
+        run: bash scripts/ci-classify-changes.sh >> "$GITHUB_OUTPUT"
 
   # The required `test` check, split into parallel jobs so the go test wall no
   # longer runs behind vet/staticcheck/format on one runner. Three jobs:
@@ -313,7 +302,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:

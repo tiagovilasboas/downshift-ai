@@ -117,10 +117,21 @@ check_field compressor-workflow compressor 1 "$PR" .github/workflows/ci.yml
 check_field compressor-off-cmd compressor 0 "$PR" cmd/downshift/main.go
 check_field compressor-main compressor 1 refs/heads/main docs/some-page.md
 
-check_field race-core-changed race_shards '["core","cmd","compressor","rest"]' "$PR" internal/core/route.go
-check_field race-cmd-only race_shards '["cmd","compressor","rest"]' "$PR" cmd/downshift/main.go
+check_field race-core-changed race_shards '["core","cmd","rest"]' "$PR" internal/core/route.go
+check_field race-cmd-only race_shards '["cmd","rest"]' "$PR" cmd/downshift/main.go
+check_field race-compressor-changed race_shards '["cmd","compressor","rest"]' "$PR" internal/compressor/x.go
+check_field race-compressor-dep race_shards '["cmd","compressor","rest"]' "$PR" internal/telemetry/x.go
+check_field race-workflow race_shards '["cmd","compressor","rest"]' "$PR" .github/workflows/ci.yml
 check_field race-empty-diff race_shards '["core","cmd","compressor","rest"]' "$PR"
 check_field race-tag-drops-core race_shards '["cmd","compressor","rest"]' refs/tags/v1.2.3 internal/core/route.go
+
+check_field os-matrix-cmd os_matrix '["windows-latest"]' "$PR" cmd/downshift/cmd_mcp.go
+check_field os-matrix-paths os_matrix '["windows-latest","macos-latest"]' "$PR" internal/paths/paths.go
+check_field os-matrix-setup os_matrix '["windows-latest","macos-latest"]' "$PR" internal/setup/skills.go
+check_field os-matrix-hooks os_matrix '["windows-latest","macos-latest"]' "$PR" hooks/hooks.json
+check_field os-matrix-workflow os_matrix '["windows-latest","macos-latest"]' "$PR" .github/workflows/ci.yml
+check_field os-matrix-main os_matrix '["windows-latest","macos-latest"]' refs/heads/main docs/some-page.md
+check_field os-matrix-tag os_matrix '["windows-latest","macos-latest"]' refs/tags/v1.2.3 docs/some-page.md
 
 [ "$fail" -eq 0 ] && echo "ci-classify-changes: all cases passed"
 exit "$fail"

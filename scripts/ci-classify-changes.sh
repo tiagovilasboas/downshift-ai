@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints shell-assignable flags: docs_only, docs_md_only, go, python,
-# os_sensitive, bun, node, compressor (0 or 1), and race_shards (JSON array).
+# os_sensitive, bun, node, compressor (0 or 1), os_matrix, and race_shards (JSON arrays).
 # Go is the default; see needs_go. os_sensitive gates the cross-OS test job.
 set -euo pipefail
 
@@ -55,12 +55,25 @@ needs_os() {
   return 1
 }
 
+# Paths whose behaviour differs specifically on macOS (or whose PR change
+# should run on macos-latest despite tighter runner concurrency).
+needs_os_macos() {
+  case "$1" in
+    internal/paths/* | internal/execwrap/* | internal/setup/* | hooks/* | .github/workflows/*)
+      return 0
+      ;;
+  esac
+  return 1
+}
+
 go=0
 python=0
 os_sensitive=0
+os_macos=0
 bun=0
 node=0
 compressor=0
+compressor_race=0
 core=0
 all_docs_md=1
 seen=0
@@ -76,6 +89,9 @@ while IFS= read -r f; do
   fi
   if needs_os "$f"; then
     os_sensitive=1
+  fi
+  if needs_os_macos "$f"; then
+    os_macos=1
   fi
   case "$f" in
     tests/ds04_observer_contract/*)
@@ -95,6 +111,10 @@ while IFS= read -r f; do
   case "$f" in
     internal/compressor/* | go.mod | go.sum | .github/workflows/*)
       compressor=1
+      compressor_race=1
+      ;;
+    internal/execwrap/* | internal/lazyre/* | internal/paths/* | internal/telemetry/*)
+      compressor_race=1
       ;;
   esac
   case "$f" in
@@ -109,9 +129,11 @@ if [ "$seen" -eq 0 ]; then
   go=1
   python=1
   os_sensitive=1
+  os_macos=1
   bun=1
   node=1
   compressor=1
+  compressor_race=1
   core=1
   all_docs_md=0
 fi
@@ -124,9 +146,11 @@ fi
 # main and tags are always checked in full on every OS, whatever the diff touched.
 if [[ "${GITHUB_REF:-}" == refs/heads/main ]] || [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
   os_sensitive=1
+  os_macos=1
   bun=1
   node=1
   compressor=1
+  compressor_race=1
   all_docs_md=0
 fi
 
@@ -140,14 +164,27 @@ else
   docs_md_only=0
 fi
 
-# Dynamic race shards: avoid spawning empty race (core) runners when
-# internal/core did not change (and tags always drop internal/core).
-if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
-  race_shards='["cmd","compressor","rest"]'
-elif [ "$core" -eq 1 ]; then
-  race_shards='["core","cmd","compressor","rest"]'
+# Dynamic race shards: avoid spawning empty race (core) or race (compressor)
+# runners when those packages (and compressor's local deps) did not change.
+race_shards="["
+sep=""
+if [[ "${GITHUB_REF:-}" != refs/tags/* ]] && [ "$core" -eq 1 ]; then
+  race_shards="${race_shards}${sep}\"core\""
+  sep=","
+fi
+race_shards="${race_shards}${sep}\"cmd\""
+sep=","
+if [ "$compressor_race" -eq 1 ]; then
+  race_shards="${race_shards}${sep}\"compressor\""
+fi
+race_shards="${race_shards},\"rest\"]"
+
+# Dynamic OS matrix: macOS runners have tighter concurrency, so PRs only add
+# macos-latest when paths affecting macOS change (tags/main/empty run both).
+if [ "$os_macos" -eq 1 ]; then
+  os_matrix='["windows-latest","macos-latest"]'
 else
-  race_shards='["cmd","compressor","rest"]'
+  os_matrix='["windows-latest"]'
 fi
 
 echo "docs_only=$docs_only"
@@ -155,6 +192,7 @@ echo "docs_md_only=$docs_md_only"
 echo "go=$go"
 echo "python=$python"
 echo "os_sensitive=$os_sensitive"
+echo "os_matrix=$os_matrix"
 echo "bun=$bun"
 echo "node=$node"
 echo "compressor=$compressor"
