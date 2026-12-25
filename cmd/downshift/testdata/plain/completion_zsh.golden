@@ -118,7 +118,7 @@ _downshift() {
     session)
       compadd -- '--brief' '--json' '--no-report' '--panel' '--pause' '--resume' '--session' '--tree' '--why' '--help' '--plain' '--version' ;;
     setup)
-      compadd -- '--allow-unsafe-binary' '--dry-run' '--keep-binaries' '--no-mcp' '--no-mods' '--no-plugin' '--no-policy' '--no-session-policy' '--no-skills' '--no-steering' '--no-tui' '--tui' '--undo' '--workers' '--yes' '--you-should-know' '--help' '--plain' '--version' ;;
+      compadd -- '--allow-unsafe-binary' '--dry-run' '--keep-binaries' '--no-count' '--no-mcp' '--no-mods' '--no-plugin' '--no-policy' '--no-session-policy' '--no-skills' '--no-steering' '--no-tui' '--tui' '--undo' '--workers' '--yes' '--you-should-know' '--help' '--plain' '--version' ;;
     stats)
       compadd -- '--by-harness' '--days' '--detail' '--export' '--recalibrate' '--since' '--help' '--plain' '--version' ;;
     tools)

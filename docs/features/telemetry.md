@@ -1,15 +1,32 @@
 # Telemetry & Observability
 
 Downshift records every routing decision locally so you can measure savings,
-debug issues, and validate changes — all without sending data anywhere.
+debug issues, and validate changes. These records never leave your machine.
 
 ## Privacy First
 
 All telemetry is:
 
 - **Local only** — stored in `~/.downshift/events.jsonl` (`DOWNSHIFT_EVENT_LOG` overrides the path)
-- **No network** — nothing sent to external services
+- **No network** — no routing, token or command record is sent to external services
 - **No prompts** — task content is never logged
+
+## Install count
+
+Accepting `downshift setup` (or the setup that `downshift update` runs) also accepts
+counting the install. Setup shows it before the question, as the file
+`~/.downshift/install.json`.
+
+- **What is sent:** one random id, created on your machine for this only. No
+  version, system, name, path, prompt or usage figure.
+- **When:** at most once per day of use, from a separate process, so no hook waits.
+- **Where:** `https://downshift-ai.app/api/installs/`, which stores the id and the
+  last day it was seen. The function does not store the IP address. An id not seen
+  for 13 months is deleted.
+- **What for:** the number of installs and of installs active in 7 and 30 days.
+- **Off:** `downshift setup --no-count`; updates keep it off. `DO_NOT_TRACK=1` and
+  `DOWNSHIFT_NO_NETWORK=1` also stop it, and CI is never counted.
+- **Older installs** are not counted until they accept a setup that shows this.
 
 ## What's Recorded
 

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Install count**: accepting `setup` or `update` also accepts sending one random id, at most once per day of use, to count installs and active installs. Setup shows it before its question; `downshift setup --no-count` turns it off for good. CI, `DO_NOT_TRACK=1` and `DOWNSHIFT_NO_NETWORK=1` are never counted ([what is sent](docs/features/telemetry.md#install-count)).
+
 ## [0.44.1] - 2026-12-25
 
 ### Added

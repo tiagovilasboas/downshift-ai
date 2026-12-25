@@ -305,7 +305,7 @@ How each finding maps to a design principle, and what it does not show: [True no
 ## Built for inspection and control
 
 - Hooks fail open: errors or timeouts leave the requested spawn unchanged.
-- Routing runs locally and makes no additional LLM call. Telemetry records counts, hashes and timings rather than prompts.
+- Routing runs locally and makes no additional LLM call. Telemetry records counts, hashes and timings rather than prompts. Setup also asks to count the install: one random id, at most once a day of use; `downshift setup --no-count` turns it off ([details](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/telemetry.md#install-count)).
 - CCR can store raw command output locally. Redaction covers common credential shapes, but secrets in arbitrary formats can remain; review the [raw-output limitations](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/known-limitations.md#raw-output-kept-by-ccr) and configuration before using sensitive output.
 - Write workers are opt-in and run in separate worktrees. Downshift does not merge their branches or provide an approval gate for deploys and other risky actions.
 
