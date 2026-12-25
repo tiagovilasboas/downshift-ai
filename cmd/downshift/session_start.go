@@ -19,7 +19,7 @@ import (
 // a short, factual pointer to the orchestrator's own choice, the only channel
 // that reaches the model before it decides how to delegate.
 const sessionStartContext = "Downshift is installed. You choose the model and effort of each subagent, by tier (small, mid, frontier), never by model name. " +
-	"Mechanical work: start its prompt with [tier=small] (moves down only). With the downshift MCP, call providers before each spawn."
+	"Mechanical work: start its prompt with [tier=small] (moves down only). With the downshift MCP, call providers once per session; again if quota is strained or a spawn fails."
 
 // runClaudeCodeSessionStart answers the SessionStart hook with the context line.
 // It fails open: any write error is ignored, because a hook that prints nothing
