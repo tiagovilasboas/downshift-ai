@@ -9,12 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-25
+
+### Changed
+
+- **Dynamic MCP tool surface & once-per-session `providers` (`#604`)**: `mcp serve` registers only the **6 info tools** when `workers=off`/`""` (2,479 B desc + 723 B instructions = 3,202 B, down from 13 tools / 7,160 B), **12 tools** (omits `diff`) when `workers=read`, and all **13 tools** when `workers=write`. `mcpInstructions`, `providersDesc`, and `downshift-orchestrator` now consistently instruct calling `providers` once per session (and again if quota is strained or a spawn fails).
+- **Consolidated orchestration skill & leaner default setup (`#604`)**: merged `downshift-squad` into `downshift-orchestrator` (459 → 69 lines) without keyword-table over-delegation or `agents/config.toml`; `setup` now installs only the 3 core skills (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`) by default while keeping `ponytail` and `agent-desktop` embedded as optional and cleaning legacy installs on `--undo`.
+- **15 lean role-based agents (`#604`)**: kept all 15 agent roles (`mechanical-worker`, `researcher`, `coder`, `coder-back`, `coder-front`, `refactor`, `tester`, `debugger`, `reviewer`, `security`, `performance`, `documenter`, `architect`, `platform`, `ai`), rewritten into short ~24–27 line operational contracts (1,096 → 375 lines total) and aligned `docs/agents/README.md`, `docs/agents/routing.md`, `docs/guides/agents.md`, `docs/guides/companions.md`, and `doctor`'s `security-audit` check.
+- **Playbooks without Mermaid & CLI drift fix (`#604`)**: removed Mermaid blocks from 6 playbooks (198 → 117 lines), replaced `downshift compactor --` with `downshift compact --`, and added regression test `TestShippedPlaybooksOmitMermaidAndCompactorCLI`.
+- **CI runner scoping & fast paths (`#605`)**: added a `docs_md_only` fast path (runs `go test ./internal/docscheck` only on safe markdown-only PRs), dynamic `race_shards` and `os_matrix` (skips idle `race (core)`, `race (compressor)`, and `macos-latest` runners when unaffected), path-scoped `opencode-bun`/`node`/`compressor` checks, and per-language CodeQL analysis.
+- **READMEs & docs (`#598`, `#600`, `#602`)**: explained the Downshift name and audience, added an animated demo, and dropped five extra robot scenes.
+- **Removed Dependabot (`#603`)**: deleted `.github/dependabot.yml` and added CI guard `scripts/check-no-dependabot.sh`.
+
 ### Fixed
 
-- A failed `go test` summary states the failure first (`Go test: FAIL (1 of 5 packages failed)`) instead of `ok: 4 pkgs`, also with `-v` and `-json`.
-- The "On a lighter model" tile of the agents pane has a caption that fits (`of subagent tokens`); the Routing note says what counts as a lighter model.
-- `setup` and `setup --undo` keep a key written right below Downshift's MCP block in Codex's `config.toml` in its own table; it could end up in another one (`#584`).
-- The token that `downshift panel --web --port` keeps is replaced at the first start after 7 days; it had no end date (`#584`).
+- A failed `go test` summary states the failure first (`Go test: FAIL (1 of 5 packages failed)`) instead of `ok: 4 pkgs`, also with `-v` and `-json` (`#599`).
+- The "On a lighter model" tile of the agents pane has a caption that fits (`of subagent tokens`); the Routing note says what counts as a lighter model (`#599`).
+- `setup` and `setup --undo` keep a key written right below Downshift's MCP block in Codex's `config.toml` in its own table; it could end up in another one (`#584`, `#597`).
+- The token that `downshift panel --web --port` keeps is replaced at the first start after 7 days; it had no end date (`#584`, `#597`).
 
 ## [0.43.0] - 2026-12-24
 
