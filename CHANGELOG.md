@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-25
+
+### Added
+
+- **Santa hat on 25 December**: the orchestrator of the agents pane, the app tab and `panel --web` wears a Santa hat for the whole of 25 December, by the machine's local date, and takes it off by itself on the 26th.
+
 ## [0.44.0] - 2026-12-25
 
 ### Changed
