@@ -42,7 +42,7 @@ independent, disjoint-file slices or heavy read-only exploration (cap: 5 agents 
 
 ```bash
 downshift full-power              # needed squad (max 5 agents)
-downshift shift <squad>           # core | quality | security | performance | docs | leadership | <agent>
+downshift shift <squad>           # core | quality | security | performance | support | leadership | <agent>
 potencia-total                    # Portuguese alias for full-power
 ```
 
