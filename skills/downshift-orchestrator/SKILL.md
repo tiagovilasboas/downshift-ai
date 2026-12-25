@@ -61,6 +61,9 @@ A worker sees only its brief and directory. Every delegated task must include:
 Accept output only when verification exits 0 and the diff stays inside allowed files.
 
 - `plan`: validate plan JSON (`goal`, `parts[]` with `id`, `title`, `agent`, `points`, `depends_on`, `files`) to compute tiers and waves.
+
+When MCP worker tools are enabled (`workers=read` or `write`; `diff` needs `write`):
+
 - `delegate`: spawn an isolated worker with the envelope above.
 - `collect`: read finished results and pass `ack` back. A `next` hint means the same task failed twice — replan instead of retrying blindly.
 - `diff`: inspect a write worker's changes instead of asking it to paste code.
