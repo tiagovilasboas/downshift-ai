@@ -3,7 +3,8 @@
 //
 // The main session's sprite: the same figure, no tool, wearing a headset with a
 // boom mic, the one who coordinates the rest. Active, it points to delegate and
-// its mic lights as it speaks; idle, it stands still.
+// its mic lights as it speaks; idle, it stands still. On 25 December it wears a
+// Santa hat, by the machine's own clock.
 
 import { HUE } from '../shapes'
 import type { Drawing } from '../shapes'
@@ -23,11 +24,26 @@ export function headset(speaking: boolean, pointing: boolean): Grid {
   return put(g, pointing ? [[0, 7], [1, 7]] : [[1, 7]], '#')
 }
 
+/** True on 25 December, local time. */
+export function isChristmas(now: Date): boolean {
+  return now.getMonth() === 11 && now.getDate() === 25
+}
+
+/** The Santa hat, pulled down over the headband until its brim touches the head. */
+export function santaHat(g: Grid): Grid {
+  put(g, span(5, 7, 0), 'R')
+  put(g, span(4, 8, 1), 'R')
+  put(g, span(3, 8, 2), 'R')
+  put(g, [[9, 1], ...span(3, 8, 3)], 'C')
+  return g
+}
+
 /** A deeper, more saturated orange than the agents' #d97757, so the lead stands out. */
 export const LEAD_ORANGE = '#e8590c'
 
 /** The orchestrator, strong orange and moving while it has agents running, gray and still otherwise. */
-export function orchestratorSprite(isActive: boolean, size = 28): Drawing {
-  const loop = isActive ? { frames: [headset(false, false), headset(true, true)], period: 1.2 } : { frames: [headset(false, false)], period: 0 }
+export function orchestratorSprite(isActive: boolean, size = 28, now = new Date()): Drawing {
+  const dress = (g: Grid): Grid => (isChristmas(now) ? santaHat(g) : g)
+  const loop = isActive ? { frames: [dress(headset(false, false)), dress(headset(true, true))], period: 1.2 } : { frames: [dress(headset(false, false))], period: 0 }
   return drawLoop(loop, { body: isActive ? LEAD_ORANGE : HUE.gray, eye: '#2c2c2a', bubble: '#888780' }, size)
 }
