@@ -252,5 +252,4 @@ squad coder "Add a migration to rename users table"
 
 See also:
 - [docs/agents/README.md](../agents/README.md) — Agent catalog
-- [agents/config.toml](../../agents/config.toml) — Routing configuration
-- [skills/downshift-squad/SKILL.md](../../skills/downshift-squad/SKILL.md) — Squad skill
+- [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md) — Orchestrator skill

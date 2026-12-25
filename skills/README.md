@@ -1,23 +1,29 @@
 # Skills shipped with Downshift
 
-Eight skills, eight jobs, no overlap. They are plain `SKILL.md` files any
-harness can read; the Claude Code plugin ships them as `/downshift:<name>`.
+Plain `SKILL.md` files any harness can read; the Claude Code plugin ships them
+as `/downshift:<name>`. `downshift setup` installs the 3 core skills by default
+(`downshift-audit`, `downshift-orchestrator`, `downshift-effort`). `ponytail`
+and `agent-desktop` remain embedded as opt-in/plugin skills; `web-motion` ships
+through the Claude Code plugin only.
 
 | Skill | Job | Writes? | When to stop using it |
 |---|---|---|---|
 | `downshift-setup` | install, repair and first validation of the hooks; dry-run before any write, backups and `--undo` | yes, after a yes | once `downshift doctor` is clean; a hand-copied install can delete it |
 | `downshift-audit` | independent, read-only inspection: is it wired, what did it do, what loads every session | never | keep; it is the second opinion |
+| `downshift-orchestrator` | unified delegation, squad triggers (`full-power`, `shift`, `squad`, `time`, `convoca`), canonical agents, once-per-session `providers`, worker envelope and lifecycle | never | keep; the orchestration layer |
+| `downshift-effort` | advisory skill: matches reasoning and verification effort to stakes (mechanical, ordinary, high) | never | keep next to `downshift-orchestrator` |
 | `harness-engineer` | six steps: restate, split by story points, parallelize, keep small work local, leave mechanical spawns unpinned, check with `session --why` and `report` | never | keep while you delegate work |
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
-| `downshift-squad` | invoke specialized agent squads for coordinated multi-agent work: `squad coder "task"`, `squad core "task"`, `squad downshift "full project"` | never | keep; the orchestration layer |
-| `agent-desktop` | desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep; falls back to computer use when the CLI is missing |
-| `ponytail` | lazy senior dev mode: smallest change that fully solves the task, delete > add, no abstraction for later | never | keep; the default coding philosophy |
+| `agent-desktop` | optional: desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep if automating desktop apps |
+| `ponytail` | optional: lazy senior dev mode — smallest change that fully solves the task, delete > add, no abstraction for later | never | keep as opt-in coding philosophy |
 | `web-motion` | playbook for smooth web animation on the compositor, including the agent-swarm build effect; used by `coder-front` | never | keep for frontend motion work; plugin only, see below |
 
-`downshift-effort` is an advisory skill: it tells the orchestrator how much
-reasoning and verification a task's stakes deserve (mechanical, ordinary, high) and
-never sets an effort value itself. Setup installs it next to `downshift-orchestrator`. It also installs `ponytail` and `downshift-squad` when the plugin lacks them.
-Inspired by an MIT-licensed skill, github.com/mmc7676/skills.
+`downshift-squad` was merged into `downshift-orchestrator`. Setup's `--undo`
+still removes previously installed `downshift-squad`, `ponytail` and
+`agent-desktop` files when a prior run backed them up.
+
+`downshift-effort` never sets an effort value itself; inspired by an MIT-licensed
+skill, github.com/mmc7676/skills.
 
 `web-motion` ships through the Claude Code plugin only. It is not in the `go:embed` list of `embed.go`, so `downshift setup` never writes a web-animation skill into a harness that has no use for it. Other harnesses can copy the folder by hand. It credits two MIT-licensed skills as inspiration (`emilkowalski/skills`, `mblode/agent-skills`); the text is original.
 

@@ -24,19 +24,18 @@ func TestEveryAgentDeclaresAValidTier(t *testing.T) {
 			t.Errorf("%s declares no valid default_tier (want small, mid or frontier)", f)
 		}
 	}
-	if len(declared) != 15 {
-		t.Errorf("declared agents = %d, want 15", len(declared))
+	if len(declared) != 5 {
+		t.Errorf("declared agents = %d, want 5", len(declared))
 	}
 }
 
 func TestOfReadsTheDeclaredTiers(t *testing.T) {
 	want := map[string]contract.Tier{
-		"mechanical-worker": contract.TierSmall, "tester": contract.TierSmall,
-		"researcher": contract.TierSmall, "performance": contract.TierSmall,
-		"coder": contract.TierMid, "coder-back": contract.TierMid, "coder-front": contract.TierMid,
-		"refactor": contract.TierMid, "documenter": contract.TierMid,
-		"reviewer": contract.TierMid, "debugger": contract.TierMid, "platform": contract.TierMid,
-		"architect": contract.TierFrontier, "ai": contract.TierFrontier, "security": contract.TierFrontier,
+		"mechanical-worker": contract.TierSmall,
+		"researcher":        contract.TierSmall,
+		"coder":             contract.TierMid,
+		"reviewer":          contract.TierMid,
+		"architect":         contract.TierFrontier,
 	}
 	for name, tier := range want {
 		if got := Of("downshift:"+name, "downshift:"); got != tier {
@@ -46,11 +45,11 @@ func TestOfReadsTheDeclaredTiers(t *testing.T) {
 	if got := Of("coder", ""); got != contract.TierMid {
 		t.Errorf("bare name with no prefix = %q, want mid", got)
 	}
-	if got := Of("coder-back", ""); got != contract.TierMid {
-		t.Errorf("bare name coder-back with no prefix = %q, want mid", got)
+	if got := Of("researcher", ""); got != contract.TierSmall {
+		t.Errorf("bare name researcher with no prefix = %q, want small", got)
 	}
-	if got := Of("coder-front", ""); got != contract.TierMid {
-		t.Errorf("bare name coder-front with no prefix = %q, want mid", got)
+	if got := Of("architect", ""); got != contract.TierFrontier {
+		t.Errorf("bare name architect with no prefix = %q, want frontier", got)
 	}
 	for _, other := range []string{"", "coder", "other:coder", "downshift:", "downshift:nope", "Explore", "downshift:README"} {
 		if got := Of(other, "downshift:"); got != contract.TierUnknown {

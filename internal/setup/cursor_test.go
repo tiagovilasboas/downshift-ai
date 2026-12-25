@@ -115,7 +115,7 @@ func TestSetupCursorSkills(t *testing.T) {
 	if code, out, _ := e.run("--yes", "cursor"); code != 0 {
 		t.Fatalf("setup exit %d\n%s", code, out)
 	}
-	for _, skill := range []string{"downshift-audit/SKILL.md", "ponytail/SKILL.md"} {
+	for _, skill := range []string{"downshift-audit/SKILL.md", "downshift-effort/SKILL.md"} {
 		got, err := os.ReadFile(e.path(".cursor/skills/" + skill))
 		if err != nil || !configfile.Owns(got) || !strings.HasPrefix(string(got), "---\n") {
 			t.Fatalf(".cursor/skills/%s missing, unmarked or frontmatter displaced: %v\n%.200s", skill, err, got)

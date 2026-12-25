@@ -98,8 +98,8 @@ func TestProvidersIncludeAgentTiers(t *testing.T) {
 	}
 	saved := len(fullEnv["data"]) - len(slimEnv["data"])
 	t.Logf("providers data JSON bytes: before(include_agent_tiers=true)=%d, after(default/slim)=%d, saved=%d", len(fullEnv["data"]), len(slimEnv["data"]), saved)
-	if saved < 800 {
-		t.Fatalf("expected >= 800 bytes saved by omitting agent_default_tiers, got %d (slim=%d, full=%d)", saved, len(slimEnv["data"]), len(fullEnv["data"]))
+	if saved < 250 {
+		t.Fatalf("expected >= 250 bytes saved by omitting agent_default_tiers, got %d (slim=%d, full=%d)", saved, len(slimEnv["data"]), len(fullEnv["data"]))
 	}
 	mustFail(t, d, "providers", `{"harness":"claude-code","include_agent_tiers":"yes"}`, "must be a boolean")
 }

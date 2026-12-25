@@ -18,11 +18,11 @@ func TestRoleTier(t *testing.T) {
 	cases := []struct {
 		agent, role, want string
 	}{
-		{"tester", "", "small"},
+		{"researcher", "", "small"},
 		{"architect", "", "frontier"},
-		{"tester", RolePlanner, "frontier"},
+		{"researcher", RolePlanner, "frontier"},
 		{"coder", RoleVerifier, "frontier"},
-		{"tester", RoleExecutor, "small"},
+		{"researcher", RoleExecutor, "small"},
 		{"coder", RoleExecutor, "mid"},
 		{"architect", RoleExecutor, "mid"},
 	}

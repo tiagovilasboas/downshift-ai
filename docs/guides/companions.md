@@ -483,12 +483,12 @@ not integrate with it; it follows the same contract: `downshift setup
 restores the backup, and the [audit skill](../../skills/downshift-audit/SKILL.md)
 never writes.
 
-## Cloudflare security-audit skill (optional, used by the security agent)
+## Cloudflare security-audit skill (optional, used during security reviews)
 
 [security-audit](https://github.com/cloudflare/security-audit-skill), MIT, is
-Cloudflare's security review skill. The Downshift `security` agent
-([agents/security.md](../../agents/security.md)) loads it in guidance mode
-when it is installed and keeps working from its own checklist when it is not.
+Cloudflare's security review skill. The Downshift `architect` agent
+([agents/architect.md](../../agents/architect.md)) can use it in guidance mode
+when it is installed during security reviews.
 The skill's full audit mode writes artifacts and needs an OS-enforced sandbox,
 so the read-only security agent never starts it; only you can ask for it.
 

@@ -15,8 +15,12 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/skills"
 )
 
-// installedSkills lists the skills setup installs, by folder name in skills.FS.
-var installedSkills = []string{skills.Audit, skills.Orchestrator, skills.Effort, skills.Squad, skills.Ponytail, skills.AgentDesktop}
+// installedSkills lists the core skills setup installs by default, by folder name in skills.FS.
+var installedSkills = []string{skills.Audit, skills.Orchestrator, skills.Effort}
+
+// legacySkills lists skills previously installed by default so --undo still
+// cleans them up when a prior setup run wrote them.
+var legacySkills = []string{"downshift-squad", skills.Ponytail, skills.AgentDesktop}
 
 // skillFiles returns the files of one embedded skill, as paths relative to the
 // skills directory ("downshift-audit/SKILL.md").
@@ -58,13 +62,25 @@ func skillPathsFor(o Options, t Target) []string {
 		return nil
 	}
 	var out []string
-	for _, name := range installedSkills {
-		files, _ := skillFiles(name)
+	seen := map[string]bool{}
+	addIfBackedUp := func(p string) {
+		if seen[p] {
+			return
+		}
+		if b, _ := o.LatestBackup(p); b != "" {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	for _, name := range append(append([]string(nil), installedSkills...), legacySkills...) {
+		files, err := skillFiles(name)
+		if err != nil {
+			// Removed from skills.FS (e.g. downshift-squad): check its SKILL.md directly.
+			addIfBackedUp(filepath.Join(o.Home, filepath.FromSlash(t.SkillsDir), name, "SKILL.md"))
+			continue
+		}
 		for _, f := range files {
-			p := filepath.Join(o.Home, filepath.FromSlash(t.SkillsDir), filepath.FromSlash(f))
-			if b, _ := o.LatestBackup(p); b != "" {
-				out = append(out, p)
-			}
+			addIfBackedUp(filepath.Join(o.Home, filepath.FromSlash(t.SkillsDir), filepath.FromSlash(f)))
 		}
 	}
 	return out

@@ -192,3 +192,16 @@ func TestSymlinkedPlaybookIsRefused(t *testing.T) {
 		t.Fatal("a symlinked playbook was followed")
 	}
 }
+
+func TestShippedPlaybooksOmitMermaidAndCompactorCLI(t *testing.T) {
+	sets := mustLoad(t, t.TempDir())
+	for _, s := range sets {
+		lower := strings.ToLower(s.Text)
+		if strings.Contains(lower, "```mermaid") {
+			t.Errorf("playbook %q contains a ```mermaid fence", s.ID)
+		}
+		if strings.Contains(lower, "downshift compactor") {
+			t.Errorf("playbook %q contains legacy \"downshift compactor\" command", s.ID)
+		}
+	}
+}

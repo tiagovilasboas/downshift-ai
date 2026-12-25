@@ -25,11 +25,11 @@ func installTestSkill(t *testing.T, home, harness string) {
 		if tg.Name != harness {
 			continue
 		}
-		path := filepath.Join(home, filepath.FromSlash(tg.SkillsDir), "ponytail", "SKILL.md")
+		path := filepath.Join(home, filepath.FromSlash(tg.SkillsDir), "downshift-effort", "SKILL.md")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		body := "---\nname: ponytail\ndescription: smallest change\n---\n" + configfile.OwnedNote + "body\n"
+		body := "---\nname: downshift-effort\ndescription: effort follows stakes\n---\n" + configfile.OwnedNote + "body\n"
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -83,7 +83,7 @@ func TestInstalledListingLoggedOncePerSession(t *testing.T) {
 					}
 				case r.Part == execwrap.PartListing:
 					listing++
-					if want := len("ponytail") + len("smallest change"); r.AddedBytes != int64(want) {
+					if want := len("downshift-effort") + len("effort follows stakes"); r.AddedBytes != int64(want) {
 						t.Fatalf("listing row %+v, want %d bytes", r, want)
 					}
 				default:

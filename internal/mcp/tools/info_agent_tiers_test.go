@@ -15,8 +15,8 @@ import (
 // only), so a harness that sends no agent type can still choose by it.
 func TestAgentDefaultTiersInProvidersForEveryHarness(t *testing.T) {
 	want := agenttier.List()
-	if len(want) != 15 {
-		t.Fatalf("agent table has %d entries, want 15", len(want))
+	if len(want) != 5 {
+		t.Fatalf("agent table has %d entries, want 5", len(want))
 	}
 	d := fullDeps()
 	d.Harnesses = func() []string {
@@ -72,7 +72,7 @@ func TestAgentDefaultTiersInPlaybookList(t *testing.T) {
 	for _, e := range l.AgentDefaultTiers {
 		tiers[e.Agent] = e.Tier
 	}
-	if tiers["mechanical-worker"] != "small" || tiers["coder"] != "mid" || tiers["coder-back"] != "mid" || tiers["coder-front"] != "mid" || tiers["architect"] != "frontier" {
+	if tiers["mechanical-worker"] != "small" || tiers["researcher"] != "small" || tiers["coder"] != "mid" || tiers["reviewer"] != "mid" || tiers["architect"] != "frontier" {
 		t.Fatalf("agent tiers = %v", tiers)
 	}
 	var raw struct {
