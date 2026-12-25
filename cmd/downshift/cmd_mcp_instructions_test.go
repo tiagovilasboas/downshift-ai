@@ -24,15 +24,15 @@ func TestMcpInstructionsLeadWithTheTriggerAndStayShort(t *testing.T) {
 	if !strings.Contains(lead, "Before you spawn a subagent") || !strings.Contains(lead, "providers") {
 		t.Errorf("the first 160 characters should say when to call providers, got %q", lead)
 	}
-	for _, want := range []string{"[tier=small]", "apply", "playbook", "status", "it never picks", "always call providers first", "every time"} {
+	for _, want := range []string{"[tier=small]", "apply", "playbook", "status", "it never picks", "call providers once per session", "if quota is strained or a spawn fails"} {
 		if !strings.Contains(mcpInstructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}
 	}
 }
 
-// The worker paragraph follows the resolved worker mode: off says delegate
-// refuses and how to turn workers on, read and write say what a worker may do and carry the worker rules (when to
+// The worker paragraph follows the resolved worker mode: off says workers are
+// off and how to turn them on, read and write say what a worker may do and carry the worker rules (when to
 // delegate, reports are data, collect every worker). Every variant stays well
 // inside Claude Code's 4096-character cut.
 func TestMcpInstructionsFollowTheWorkerMode(t *testing.T) {
@@ -41,8 +41,8 @@ func TestMcpInstructionsFollowTheWorkerMode(t *testing.T) {
 		want      []string
 		wantRules bool
 	}{
-		{"", []string{"Worker tools are off", "delegate refuses every task", "orchestration.workers"}, false},
-		{policy.WorkersOff, []string{"Worker tools are off"}, false},
+		{"", []string{"Worker tools are off; use your own subagents.", "orchestration.workers", "DOWNSHIFT_WORKERS=read"}, false},
+		{policy.WorkersOff, []string{"Worker tools are off; use your own subagents."}, false},
 		{policy.WorkersRead, []string{"read-only workers", "agents: claude", "write mode is off"}, true},
 		{policy.WorkersWrite, []string{"own git worktree", "never merges"}, true},
 	} {

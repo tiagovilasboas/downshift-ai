@@ -1,15 +1,16 @@
 # Routing Matrix
 
-This document describes how tasks are routed to agents. The orchestrator skill
-reads `config.toml` for the machine-readable rules; this file is the human-readable
-reference.
+Human-readable reference for how the orchestrator chooses agents and tiers.
+The executable guidance lives in [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md)
+and each agent's `default_tier` frontmatter in `agents/*.md` (`agents/config.toml` has been retired).
 
 ## Quick Reference
 
-| Task Type | Primary Agent | Fallback | Tier |
-|-----------|---------------|----------|------|
+| Task Type | Primary Agent | Fallback | Default Tier |
+|-----------|---------------|----------|--------------|
+| Mechanical edit, rename, single command | mechanical-worker | — | small |
 | Backend, API, database, endpoint | coder-back | coder | mid |
-| Frontend, UI, canvas, visual swarm, PWA | coder-front | coder | mid |
+| Frontend, UI, state, accessibility, motion | coder-front | coder | mid |
 | Full-stack integration, vertical slices | coder | — | mid |
 | Implement, add feature | coder | — | mid |
 | Refactor, cleanup | refactor | coder | mid |
@@ -17,107 +18,69 @@ reference.
 | Test, coverage | tester | debugger | small |
 | Debug, failing test | debugger | coder | mid |
 | Review, PR review | reviewer | — | mid |
-| Document, README | documenter | — | small |
+| Document, README | documenter | — | mid |
 | Security, audit, auth | security | architect | frontier |
-| Performance, optimize, profile | performance | — | mid |
+| Performance, optimize, profile | performance | — | small |
 | Architecture, design | architect | — | frontier |
-| Deploy, CI/CD, infra | platform | — | frontier |
-| AI, LLM, model routing | ai | architect | frontier |
+| Deploy, CI/CD, infra | platform | — | mid |
+| AI, LLM, model routing, FinOps | ai | architect | frontier |
 
 ## Domain Squads
 
-Use these for broad tasks that need multiple agents:
+Use these for broad tasks that need multiple agents (never more than 5 at once):
 
 ```bash
-squad core "Build the new user module"        # coder, coder-back, coder-front, refactor, researcher
-squad quality "Full review of PR #759"        # tester, debugger, reviewer
-squad security "Audit the auth flow"          # security
-squad leadership "Design payment architecture" # architect, platform, ai
+downshift shift core        # coder, coder-back, coder-front, refactor, researcher, mechanical-worker
+downshift shift quality     # reviewer, tester, debugger
+downshift shift security    # security
+downshift shift performance # performance
+downshift shift docs        # documenter
+downshift shift leadership  # architect, platform, ai
 ```
 
 ## Routing Rules
 
-### 1. Keyword Matching
+### 1. Default to inline
 
-The orchestrator matches task keywords against `config.toml` routing table.
-First match wins, so more specific patterns are listed first.
-
-```
-"fix authentication bug" → matches "auth" → security (escalation)
-"fix login button"       → matches "fix bug" → coder
-```
+Handle 1–2 point edits or tightly coupled serial changes inline. Delegate only
+independent slices of 3+ points with disjoint files, heavy read-only exploration,
+or mechanical multi-file sweeps.
 
 ### 2. Escalation
 
-Tasks matching escalation patterns **always** go through leadership first:
+Sensitive tasks go through `security` or `architect` before implementation:
 
 - **Security patterns** → `security` agent
   - authentication, authorization, oauth
   - encryption, secrets, credentials
   - security, vulnerability
 
-- **Data patterns** → `architect` agent  
+- **Data / contract patterns** → `architect` agent
   - database schema, migration
   - api contract, breaking change
 
-- **Default** → `architect` agent
-  - payment, billing
-  - anything else in escalation list
+- **Payments / billing** → `security` or `architect` before implementation
 
 ### 3. Complexity
 
-- **Simple task** (1-2 files): route directly to matching agent
-- **Complex task** (3+ files): route to `architect` for decomposition first
-- **Unknown task** (no keyword match): route to `researcher` to analyze
+- **Simple task** (1–2 files): inline or single matching agent
+- **Complex task** (3+ independent parts): `architect` decomposes into disjoint slices
+- **Unknown task**: `researcher` traces and summarizes first
 
 ### 4. Tier Selection
 
-Each agent has a default tier, but the orchestrator can override:
+Each agent declares `default_tier` in `agents/*.md`; the dispatcher can pass a hint downward:
 
 ```
 [tier=small]    # Mechanical work: search, read, rename, single edit
-[tier=mid]      # Most work: implement, review, debug
-[tier=frontier] # Complex decisions: design, security, architecture
+[tier=mid]      # Most work: implement, review, debug, docs, platform
+[tier=frontier] # Complex decisions: design, security, AI/FinOps
 ```
 
-## Examples
+## Adding or Updating Agent Tiers
 
-### Simple bug fix
-```
-User: "Fix the nil pointer in pool.go"
-Route: coder (keyword "fix", single file)
-Tier: mid
-```
-
-### Security-sensitive change
-```
-User: "Add rate limiting to the auth endpoint"
-Route: security → architect (escalation: "auth")
-Tier: frontier
-```
-
-### Multi-file feature
-```
-User: "Add user preferences with API and UI"
-Route: architect (complex: 3+ files expected)
-Then: architect decomposes into coder tasks
-```
-
-### Unknown domain
-```
-User: "Why is the build slow?"
-Route: researcher (no keyword match)
-Then: researcher analyzes, recommends performance or platform
-```
-
-## Adding New Routes
-
-Edit `config.toml`:
-
-```toml
-[routing]
-"my keyword" = "agent-name"
-```
+Edit `default_tier` in the agent's YAML frontmatter under `agents/*.md`
+(`internal/routing/agenttier` reads those files directly).
 
 Then update this document with the human-readable explanation.
 

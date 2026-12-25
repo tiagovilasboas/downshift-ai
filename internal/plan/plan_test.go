@@ -126,7 +126,7 @@ func TestSharedFileWarning(t *testing.T) {
 
 func TestRender(t *testing.T) {
 	a := part("a", "coder", 3)
-	b := part("b", "tester", 2, "a")
+	b := part("b", "reviewer", 2, "a")
 	b.Title = "pipe | title"
 	p, _ := Build(Input{Goal: "ship it", Parts: []Part{a, b}}, Gateway{}, Workers{}, shippedIDs)
 	md := p.Markdown()

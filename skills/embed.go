@@ -17,16 +17,15 @@ const Orchestrator = "downshift-orchestrator"
 // Effort is the advice that matches reasoning and verification effort to stakes.
 const Effort = "downshift-effort"
 
-// Squad invokes Downshift agent squads for coordinated multi-agent work.
-const Squad = "downshift-squad"
-
 // Ponytail is the lazy-senior-dev coding philosophy: the smallest complete change.
 const Ponytail = "ponytail"
 
 // AgentDesktop steers desktop-app work to the agent-desktop CLI over screenshots.
 const AgentDesktop = "agent-desktop"
 
-// FS holds every skill setup installs, one folder each.
+// FS holds every embedded skill, one folder each. Setup installs the core skills
+// (Audit, Orchestrator, Effort) by default; Ponytail and AgentDesktop remain
+// embedded as optional skills.
 //
-//go:embed agent-desktop downshift-audit downshift-effort downshift-orchestrator downshift-squad ponytail
+//go:embed agent-desktop downshift-audit downshift-effort downshift-orchestrator ponytail
 var FS embed.FS

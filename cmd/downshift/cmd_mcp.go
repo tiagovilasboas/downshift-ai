@@ -33,7 +33,7 @@ const mcpUsage = "usage: downshift mcp serve\n"
 // Claude Code puts these instructions in context at session start and cuts them
 // at 4096 characters, so the rule for when to call comes first and the whole
 // text stays short (code.claude.com/docs/en/mcp, read 2026-10-28).
-const mcpInstructions = "Before you spawn a subagent (Agent or Task tool), always call providers first: it lists the models and tiers on offer. Do it every time, not once per session. " +
+const mcpInstructions = "Before you spawn a subagent (Agent or Task tool), call providers once per session (and again if quota is strained or a spawn fails): it lists the models and tiers on offer. " +
 	"Mechanical work (search, read, rename, one command, small well-specified edit): start its prompt with [tier=small]. A hint only moves down; a pinned model or declared policy wins. Choose by tier, never by model name. " +
 	"apply previews a choice; playbook has worker rules; status, quota advice. " +
 	"Downshift applies your choice within the user's policy; it never picks. Results carry a quota strain block."
@@ -45,18 +45,36 @@ const mcpWorkerRules = " Delegate only work worth a separate process. A worker's
 
 // mcpInstructionsFor adds what the worker tools can do on this server, from the
 // mode resolved once at start (the instructions cannot change later in a
-// session). With workers off it says delegate will refuse and how to turn the
-// workers on, so a model does not plan around them.
+// session). With workers off it says they are off and how to turn them on, so
+// a model does not plan around them.
 func mcpInstructionsFor(w policy.Workers) string {
 	agents := strings.Join(w.Agents, " and ")
 	switch w.Mode {
 	case policy.WorkersRead:
 		return mcpInstructions + " delegate starts read-only workers (agents: " + agents + "); write mode is off." + mcpWorkerRules
 	case policy.WorkersWrite:
-		return mcpInstructions + " delegate starts workers (agents: " + agents + "); mode write ones run in their own git worktree, which Downshift never merges." + mcpWorkerRules
+		return mcpInstructions + " delegate starts workers (agents: " + agents + "); write uses its own git worktree, which Downshift never merges." + mcpWorkerRules
 	}
-	return mcpInstructions + " Worker tools are off, so delegate refuses every task: use your own subagents. " +
+	return mcpInstructions + " Worker tools are off; use your own subagents. " +
 		"The owner turns them on with orchestration.workers in ~/.downshift/policy.json or DOWNSHIFT_WORKERS=read."
+}
+
+// mcpToolsFor returns the MCP tools exposed for the resolved worker mode.
+// With workers off, only the info tools are registered. With read workers,
+// diff is omitted because it requires a write worktree.
+func mcpToolsFor(deps tools.Deps, mode policy.Workers) []tools.Tool {
+	list := tools.Info(deps)
+	switch mode.Mode {
+	case policy.WorkersRead:
+		for _, t := range tools.WorkTools(deps) {
+			if t.Name != "diff" {
+				list = append(list, t)
+			}
+		}
+	case policy.WorkersWrite:
+		list = append(list, tools.WorkTools(deps)...)
+	}
+	return list
 }
 
 // runMcp is `downshift mcp`. Only `serve` exists: an MCP server on standard
@@ -124,7 +142,7 @@ func serveMcp(ctx context.Context, cat *catalog.Catalog, root string, in io.Read
 	defer deps.Work.Close()
 	workers.SetAgentHarnesses(workerAgentHarnesses())
 	wireWorkerTokens(deps.Work, os.Getenv, errW)
-	all := tools.WithAdded(append(tools.Info(deps), tools.WorkTools(deps)...), recordMCPAdded)
+	all := tools.WithAdded(mcpToolsFor(deps, mode), recordMCPAdded)
 	instructions := mcpInstructionsFor(mode)
 	// The fixed-context row, plus the stamp a spawn hook reads to charge
 	// these instructions once per subagent (mcp_instructions_stamp.go).

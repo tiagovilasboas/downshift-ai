@@ -13,7 +13,7 @@ import (
 
 const goodPlan = `{"goal":"Export","parts":[
 {"id":"api","title":"Endpoint","agent":"coder","points":3,"files":["a.go"]},
-{"id":"tests","title":"Tests","agent":"tester","points":2,"depends_on":["api"]}]}`
+{"id":"tests","title":"Tests","agent":"reviewer","points":2,"depends_on":["api"]}]}`
 
 func planData(t *testing.T, d Deps, args string) planResult {
 	t.Helper()

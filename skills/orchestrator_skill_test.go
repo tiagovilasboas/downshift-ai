@@ -37,6 +37,7 @@ func TestOrchestratorDescriptionNamesTheTriggers(t *testing.T) {
 		"força total", "forca-total",
 		"downshift full force", "full-force",
 		"downshift shift <squad>",
+		"squad", "time", "convoca",
 	} {
 		if !strings.Contains(desc, want) {
 			t.Errorf("orchestrator description lacks %q", want)
@@ -44,13 +45,19 @@ func TestOrchestratorDescriptionNamesTheTriggers(t *testing.T) {
 	}
 }
 
-// The squad skill points full power at the orchestrator, its single owner.
-func TestSquadDescriptionPointsFullPowerToOrchestrator(t *testing.T) {
-	desc := skillDescription(t, Squad)
-	for _, want := range []string{"downshift full power", Orchestrator} {
-		if !strings.Contains(desc, want) {
-			t.Errorf("squad description lacks %q", want)
-		}
+// Keep the consolidated orchestrator playbook lean and self-contained.
+func TestOrchestratorSkillIsConciseAndSelfContained(t *testing.T) {
+	b, err := FS.ReadFile(Orchestrator + "/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	lines := strings.Count(text, "\n")
+	if lines > 100 {
+		t.Errorf("orchestrator skill has %d lines, want <= 100", lines)
+	}
+	if strings.Contains(text, "agents/config.toml") {
+		t.Errorf("orchestrator skill must not reference agents/config.toml")
 	}
 }
 

@@ -64,7 +64,7 @@ func TestNextStepsWorkersAndRoute(t *testing.T) {
 
 func TestNextStepsWavesAndPrompt(t *testing.T) {
 	p := buildNext(t, Gateway{}, Workers{},
-		Part{ID: "b", Title: "B", Agent: "tester", Points: 2, DependsOn: []string{"a"}, Files: []string{"b_test.go"}},
+		Part{ID: "b", Title: "B", Agent: "coder", Playbook: "tdd-verification", Points: 2, DependsOn: []string{"a"}, Files: []string{"b_test.go"}},
 		part("a", "coder", 3),
 		part("c", "coder", 1),
 	)
