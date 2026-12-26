@@ -219,7 +219,7 @@ Downshift includes agent profiles and orchestration playbooks for research, impl
 
 In your coding harness chat, describe your task and type:
 - `downshift full-power` (alias `potencia-total`): activates the domain leads within your session capacity ceiling.
-- `downshift shift <squad>`: activates a specific domain squad (`core`, `quality`, `security`, `leadership`).
+- `downshift shift <squad>`: activates a specific domain squad (`core`, `quality`, `security`, `performance`, `support`, `leadership`).
 
 [Agent guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/agents.md) · [Agent catalog](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/agents/README.md) · [Skills](https://github.com/tiagovilasboas/downshift-ai/blob/main/skills/README.md)
 

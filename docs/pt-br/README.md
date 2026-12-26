@@ -219,7 +219,7 @@ O Downshift inclui perfis de agentes e playbooks de orquestração para pesquisa
 
 No chat do seu harness de programação, descreva sua tarefa e digite:
 - `downshift full-power` (alias `potencia-total`): ativa os líderes de domínio respeitando o teto de capacidade da sessão.
-- `downshift shift <squad>`: ativa um domínio específico (`core`, `quality`, `security`, `leadership`).
+- `downshift shift <squad>`: ativa um domínio específico (`core`, `quality`, `security`, `performance`, `support`, `leadership`).
 
 [Guia de agentes](../guides/agents.md) · [Catálogo de agentes](../agents/README.md) · [Skills](../../skills/README.md)
 

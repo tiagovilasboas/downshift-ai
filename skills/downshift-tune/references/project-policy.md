@@ -14,7 +14,7 @@ inherits it.
 ```
 
 - Tiers `small`, `mid`, `frontier`. Classes `TRIVIAL`, `SIMPLE`, `MEDIUM`, `COMPLEX`.
-  Risk names are those in `internal/core/risk.go` (`secret`, `payment`, `destructive`, ...).
+  Risk names are those in `internal/classify/risk_signals.go` (`secret`, `payment`, `destructive`, ...).
 - Invalid or oversized files are ignored (fail open), so validate by eye and with
   `downshift policy check` run from the project directory.
 - Use it to stop rework, not to shave tokens: a floor only spends more, never less.

@@ -5,13 +5,13 @@ description: Lead playbook for delegating, invoking squads, and picking model an
 
 # Orchestrator playbook
 
-You choose the model and effort of each subagent. Downshift applies your choice against policy and measures it; it never calls an LLM or picks a model on its own.
+You choose the model and effort of each subagent. Downshift applies your choice against policy and measures it; it never calls an LLM and never moves a spawn up unless the user's policy says so. One default moves down without a hint: a clearly trivial or simple task with no risk signal goes to the small tier (`routing.by_class: false` turns it off; a pinned model is kept).
 
 ## 1. When to delegate vs. work inline
 
 - **Default to inline** for 1–2 story point edits, tightly coupled serial changes, or tasks where briefing and reviewing a worker costs more tokens than doing the work directly.
 - **Delegate** only independent slices of 3+ points with disjoint file boundaries, heavy read-only exploration, or mechanical multi-file sweeps. Split any part of 8+ points before spawning.
-- **Cap:** spawn up to 5 agents for `downshift full-power`, and respect `max_parallel[<harness>]` per wave from `playbook` (halved, min 1, when `status` shows a provider is `rate_limited` or strained). Spawn parallel parts in one turn.
+- **Cap:** the lower of two limits: 5 agents for a trigger, and `max_parallel[<harness>]` per wave from `playbook` (halved, min 1, when `status` shows a provider is `rate_limited` or strained). Spawn parallel parts in one turn.
 - If the task is ambiguous or has no context, ask one short question before dispatching.
 
 ## 2. Triggers
@@ -45,7 +45,7 @@ Other MCP helpers: `apply` (previews policy result for a chosen model and effort
 | Review, docs audit, tests, bounded implementation | mid | medium |
 | Design, hard debugging, cross-module or high-risk decisions | frontier | high |
 
-- Pass `model` directly when supported; otherwise prefix the prompt with `[tier=small]` for mechanical work (`[tier=mid]` / `[tier=frontier]` when needed). Hints only move down, never up; pinned models and `.downshift/policy.json` floors win.
+- Choose the tier first, never a model by name. Mechanical work always starts its prompt with `[tier=small]`. For another tier, pass as `model` one that `providers` lists for it, when the spawn tool takes `model`; otherwise use `[tier=mid]` to move down from a frontier session. Hints only move down, never up; pinned models and `.downshift/policy.json` floors win.
 - **Safety:** never send auth, secrets, payments, billing, schema migrations, or data-protection changes to a small model without reviewing the diff yourself. Escalate sensitive tasks to `security` or `architect` before implementation.
 - See `downshift-effort` for matching reasoning and verification effort to stakes.
 

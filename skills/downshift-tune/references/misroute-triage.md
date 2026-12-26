@@ -1,12 +1,14 @@
 # Misroute triage
 
 A misroute is a decision the user would not have made: a child that failed because its
-tier was too small, or a trivial task that kept the frontier tier. Fixing them is how
-the deterministic classifier improves; nothing is learned from raw usage.
+tier was too small, or a trivial task that kept the frontier tier. You choose the tier;
+Downshift's deterministic classifier feeds the reports, the declared floors and one default
+move down: a clearly simple task with no risk signal goes to small (`routing.by_class`).
+Reported misroutes are how it improves; nothing is learned from raw usage.
 
 ## Collect, without the prompt leaving the machine
 
-1. `downshift session --why` (or `/downshift --why`): the tier, the reason codes and the
+1. `downshift session --why` (in Claude Code, `/downshift:status --why`): the tier, the reason codes and the
    guardrail that held or moved the spawn.
 2. `downshift doctor`: the last hook decision and whether the hook fires at all.
 3. `downshift report`: rework and tokens per completed task for the period, to check

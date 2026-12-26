@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The plugin no longer ships two skills. `architecture-coverage` only serves work on this repository and moved to `.claude/skills/`. `harness-engineer` repeated `downshift-orchestrator`, so `/downshift:harness-engineer` is gone; use `/downshift:downshift-orchestrator`.
 
+### Fixed
+
+- **Agent instructions that contradicted each other**: the `documenter` agent and the docs playbook no longer credit this project's author in your documents; read-only agents are no longer told to write tests or fixes; workers report `path:line` instead of pasting the diff; the orchestrator skill chooses by tier like the MCP text and states the one default move down (`routing.by_class`); every squad list names all six squads; the tuning skill recommends `downshift compact` and states that Claude Code replaces long tool output.
+
 ## [0.44.1] - 2026-12-25
 
 ### Added
