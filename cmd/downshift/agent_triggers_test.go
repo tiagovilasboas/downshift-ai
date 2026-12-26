@@ -17,7 +17,7 @@ func TestTriggerTextNamesStrainCheckAndCap(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, body := range map[string]string{"agent-triggers.md": setup.AgentTriggers, "SKILL.md": string(skill)} {
-		for _, want := range []string{"`providers`", "`strain`", "5 ", "Do not explore alone", "full power"} {
+		for _, want := range []string{"`providers`", "`strain`", "5 ", "Explore directly when the scope is small", "full power"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s lacks %q", name, want)
 			}

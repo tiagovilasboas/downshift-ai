@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Agent triggers**: the lead explores small scopes itself and delegates exploration only when it is broad or splits into independent parts. `squad`, `convoca` and `time` start a squad only with a squad or target after them. Run `downshift setup` to refresh the installed block.
 - `AGENTS.md` points to the setup skill and the harness matrix instead of repeating them.
 
 ### Removed

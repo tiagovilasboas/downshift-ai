@@ -8,11 +8,11 @@ import (
 	"testing"
 )
 
-// The trigger phrase and the rule that makes a model dispatch at once, as the
-// always-loaded instructions must carry them.
+// The trigger phrase and the exploration rule, as the always-loaded
+// instructions must carry them.
 const (
 	triggerPhrase  = "`downshift full power`"
-	dispatchNowCue = "Do not explore alone."
+	explorationCue = "Explore directly when the scope is small."
 )
 
 func TestEveryInstructionsTargetCarriesTheAgentTriggers(t *testing.T) {
@@ -34,7 +34,7 @@ func TestAgentTriggersReachEveryHarnessFile(t *testing.T) {
 				t.Fatalf("setup exit %d\n%s", code, out)
 			}
 			body := e.read(h.steeringPath)
-			for _, want := range []string{triggerPhrase, dispatchNowCue, "downshift compactor --"} {
+			for _, want := range []string{triggerPhrase, explorationCue, "downshift compactor --"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s lacks %q", h.steeringPath, want)
 				}
@@ -53,7 +53,7 @@ func TestClaudeCodeGetsTheAgentTriggersBlockOnly(t *testing.T) {
 	if !strings.HasPrefix(body, "# My rules\n\nAnswer in Portuguese.\n\n"+AgentsBlockBegin) {
 		t.Errorf("user text not kept before the agents block:\n%s", body)
 	}
-	if !strings.HasSuffix(body, AgentsBlockEnd+"\n") || !strings.Contains(body, dispatchNowCue) {
+	if !strings.HasSuffix(body, AgentsBlockEnd+"\n") || !strings.Contains(body, explorationCue) {
 		t.Errorf("agents block missing or incomplete:\n%s", body)
 	}
 	if strings.Contains(body, "downshift compactor --") || strings.Contains(body, SteeringBlockBegin) {

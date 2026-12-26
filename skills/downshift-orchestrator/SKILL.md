@@ -1,6 +1,6 @@
 ---
 name: downshift-orchestrator
-description: Lead playbook for delegating, invoking squads, and picking model and effort. Triggers "downshift full power", "full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", "downshift shift <squad>", "squad", "time", "convoca".
+description: Lead playbook for delegating, invoking squads, and picking model and effort. Triggers "downshift full power", "full power", "full-power", "potência total", "potencia-total", "força total", "forca-total", "downshift full force", "full-force", "downshift shift <squad>", "squad <target>", "time <squad>", "convoca <squad>".
 ---
 
 # Orchestrator playbook
@@ -18,8 +18,8 @@ You choose the model and effort of each subagent. Downshift applies your choice 
 
 All triggers read the task from the message or recent chat context and dispatch matching canonical agents (never more than 5 at once; 1 for small or indivisible tasks).
 
-- **`downshift full-power` / `potencia-total`** (aliases: `full power`, `potência total`, `força total`, `downshift full force`): assemble only the canonical agents the task needs. Do not explore alone — delegate exploration to `researcher` or `architect`.
-- **`downshift shift <squad>`** or **`squad <target>` / `convoca` / `time`**: run a focused domain slice.
+- **`downshift full-power` / `potencia-total`** (aliases: `full power`, `potência total`, `força total`, `downshift full force`): assemble only the canonical agents the task needs. Explore directly when the scope is small; delegate exploration to `researcher` or `architect` only when it is broad or splits into independent parts.
+- **`downshift shift <squad>`** or **`squad <target>` / `convoca <squad>` / `time <squad>`**: run a focused domain slice. The bare words are not triggers.
 
 Agents (15 roles grouped by squad, with default tier):
 
