@@ -2,7 +2,7 @@
 
 # Release policy
 
-Decision of the Author, 2026-11-07. Four versions (0.10.0 to 0.11.2) went out within twelve hours, each cut by a different agent session. To an outside reader that reads as instability, not speed. These rules keep the cadence steady while the project is in beta.
+Decision of the Author, 2026-11-07. Four versions (0.10.0 to 0.11.2) went out within twelve hours, each cut by a different agent session. To an outside reader that reads as instability, not speed. These rules make sure every release has a reason and an owner while the project is in beta.
 
 ## Who cuts a release
 
@@ -21,7 +21,7 @@ Documentation, polish, doctor wording, refactors and new tests wait for the next
 
 ## Cadence
 
-- At most **one release per day**, and in practice one per week.
+- There is **no limit on releases per day** (decision of the Author, 2026-12-26, replacing the earlier limit of one). Each release still needs a reason from this page and the Author naming the version.
 - A minor bump (`0.x.0`) is for a new user-visible capability; the Author chooses it.
 - A tag is never moved or deleted once the Go proxy may have cached it. A bad tag is fixed forward with a new version.
 
