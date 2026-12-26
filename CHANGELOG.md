@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Agent instructions that contradicted each other**: the `documenter` agent and the docs playbook no longer credit this project's author in your documents; read-only agents are no longer told to write tests or fixes; workers report `path:line` instead of pasting the diff; the orchestrator skill chooses by tier like the MCP text and states the one default move down (`routing.by_class`); every squad list names all six squads; the tuning skill recommends `downshift compact` and states that Claude Code replaces long tool output.
+- **More agent text brought in line with the code**: `ponytail` starts only when you ask for it; the MCP, effort and tuning texts state the one default move to the small tier (`routing.by_class`); the installed steering says `downshift compact` instead of its older name; the research playbook follows the brief's limit; the audit skill runs `downshift policy check`; the docs playbook follows your repository's rule on commit authors.
 
 ## [0.44.1] - 2026-12-25
 

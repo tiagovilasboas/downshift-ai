@@ -34,7 +34,7 @@ func TestAgentTriggersReachEveryHarnessFile(t *testing.T) {
 				t.Fatalf("setup exit %d\n%s", code, out)
 			}
 			body := e.read(h.steeringPath)
-			for _, want := range []string{triggerPhrase, explorationCue, "downshift compactor --"} {
+			for _, want := range []string{triggerPhrase, explorationCue, "downshift compact --"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("%s lacks %q", h.steeringPath, want)
 				}
@@ -56,7 +56,7 @@ func TestClaudeCodeGetsTheAgentTriggersBlockOnly(t *testing.T) {
 	if !strings.HasSuffix(body, AgentsBlockEnd+"\n") || !strings.Contains(body, explorationCue) {
 		t.Errorf("agents block missing or incomplete:\n%s", body)
 	}
-	if strings.Contains(body, "downshift compactor --") || strings.Contains(body, SteeringBlockBegin) {
+	if strings.Contains(body, "downshift compact --") || strings.Contains(body, SteeringBlockBegin) {
 		t.Errorf("Claude Code compacts through its hook; the compact steering does not belong here:\n%s", body)
 	}
 	if code, out, _ := e.run("--yes", "claude-code"); code != 0 {

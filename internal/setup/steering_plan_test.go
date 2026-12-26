@@ -48,7 +48,7 @@ func TestSteeringInstallsEveryHarnessAndIsIdempotent(t *testing.T) {
 				t.Fatalf("setup exit %d\n%s", code, out)
 			}
 			first := e.read(h.steeringPath)
-			if !strings.Contains(first, "downshift compactor --") || !strings.Contains(first, "Allowlisted families: ") {
+			if !strings.Contains(first, "downshift compact --") || !strings.Contains(first, "Allowlisted families: ") {
 				t.Fatalf("steering incomplete:\n%s", first)
 			}
 			if code, out, _ := e.run("--yes", h.name); code != 0 || !strings.Contains(out, "already up to date") {
@@ -156,7 +156,7 @@ func TestSteeringNamesTheHarnessOnTheCompactor(t *testing.T) {
 			continue
 		}
 		got := steeringFor(tg)
-		if !strings.Contains(got, "downshift compactor --harness="+tg.Name+" -- ") || strings.Contains(got, compactCommand) {
+		if !strings.Contains(got, "downshift compact --harness="+tg.Name+" -- ") || strings.Contains(got, compactCommand) {
 			t.Errorf("%s steering does not name the harness on the compactor:\n%s", tg.Name, got)
 		}
 	}

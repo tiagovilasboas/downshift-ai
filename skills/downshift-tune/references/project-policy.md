@@ -15,8 +15,8 @@ inherits it.
 
 - Tiers `small`, `mid`, `frontier`. Classes `TRIVIAL`, `SIMPLE`, `MEDIUM`, `COMPLEX`.
   Risk names are those in `internal/classify/risk_signals.go` (`secret`, `payment`, `destructive`, ...).
-- Invalid or oversized files are ignored (fail open), so validate by eye and with
-  `downshift policy check` run from the project directory.
+- Invalid or oversized files are ignored (fail open), so validate with
+  `downshift policy check`, run from the project directory.
 - Use it to stop rework, not to shave tokens: a floor only spends more, never less.
   Propose one when `downshift stats` shows failed or respawned children on a risky
   repository, or when a low-risk repository needs no floor at all and the user can

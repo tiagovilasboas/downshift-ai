@@ -175,7 +175,7 @@ Override with `[tier=small]` prefix in the task prompt.
 
 | File | Purpose |
 |------|---------|
-| `docs/agents/routing.md` | Human-readable routing matrix |
+| `docs/agents/routing.md` | Pointer to where the routing rules live |
 | `docs/agents/protocols/handoff.md` | Inter-agent transfer protocol |
 | `docs/agents/protocols/escalation.md` | Escalation triggers and flow |
 | `docs/agents/protocols/parallel-slices.md` | Parallel build in disjoint files: slice plan, waves, assembly |

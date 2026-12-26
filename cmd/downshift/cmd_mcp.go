@@ -36,7 +36,7 @@ const mcpUsage = "usage: downshift mcp serve\n"
 const mcpInstructions = "Before you spawn a subagent (Agent or Task tool), call providers once per session (and again if quota is strained or a spawn fails): it lists the models and tiers on offer. " +
 	"Mechanical work (search, read, rename, one command, small well-specified edit): start its prompt with [tier=small]. A hint only moves down; a pinned model or declared policy wins. Choose by tier, never by model name. " +
 	"apply previews a choice; playbook has worker rules; status, quota advice. " +
-	"Downshift applies your choice within the user's policy; it never picks. Results carry a quota strain block."
+	"Downshift applies your choice within user policy; it only moves simple tasks down. Results carry a quota strain block."
 
 // mcpWorkerRules is said only when worker tools can run. The follow-up tools
 // (send, steer, diff, release) carry their own use in their descriptions.

@@ -4,20 +4,20 @@ When and how to escalate tasks to leadership agents.
 
 ## Escalation Triggers
 
-### Automatic Escalation
+### Sensitive work
 
-These patterns in `config.toml` trigger automatic routing to leadership:
+Nothing escalates by itself: the orchestrator applies this table before it sends the
+implementation to a worker.
 
-| Pattern | Target Agent | Reason |
-|---------|--------------|--------|
-| auth, authentication | security | Identity is security-critical |
-| authorization, access control | security | Permissions are security-critical |
+| Work | Agent | Reason |
+|------|-------|--------|
+| authentication, authorization, access control | security | Permissions are security-critical |
 | encryption, secrets, credentials | security | Crypto requires expertise |
-| payment, billing | architect | Money requires design review |
+| payment, billing | security or architect | Money requires a review first |
 | database schema, migration | architect | Data changes are hard to reverse |
 | api contract, breaking change | architect | Affects downstream consumers |
 
-### Manual Escalation
+### Anything else
 
 Escalate manually when you encounter:
 
@@ -33,7 +33,7 @@ Escalate manually when you encounter:
 escalation:
   from: <your-agent>
   to: <leadership-agent>
-  trigger: automatic | manual
+  trigger: sensitive | other
   
   # The original task
   task: "Add password reset flow"
@@ -41,7 +41,7 @@ escalation:
   # Why you're escalating
   reason: |
     Task involves auth tokens and email verification.
-    Automatic escalation: matches "auth" pattern.
+    Sensitive work: authentication.
   
   # What you've learned (if any)
   analysis:

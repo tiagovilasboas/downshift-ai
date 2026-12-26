@@ -24,7 +24,7 @@ func TestMcpInstructionsLeadWithTheTriggerAndStayShort(t *testing.T) {
 	if !strings.Contains(lead, "Before you spawn a subagent") || !strings.Contains(lead, "providers") {
 		t.Errorf("the first 160 characters should say when to call providers, got %q", lead)
 	}
-	for _, want := range []string{"[tier=small]", "apply", "playbook", "status", "it never picks", "call providers once per session", "if quota is strained or a spawn fails"} {
+	for _, want := range []string{"[tier=small]", "apply", "playbook", "status", "it only moves simple tasks down", "call providers once per session", "if quota is strained or a spawn fails"} {
 		if !strings.Contains(mcpInstructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}
