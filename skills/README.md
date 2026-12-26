@@ -12,13 +12,15 @@ through the Claude Code plugin only.
 | `downshift-audit` | independent, read-only inspection: is it wired, what did it do, what loads every session | never | keep; it is the second opinion |
 | `downshift-orchestrator` | unified delegation, squad triggers (`full-power`, `shift`, `squad <target>`, `time <squad>`, `convoca <squad>`), canonical agents, once-per-session `providers`, worker envelope and lifecycle | never | keep; the orchestration layer |
 | `downshift-effort` | advisory skill: matches reasoning and verification effort to stakes (mechanical, ordinary, high) | never | keep next to `downshift-orchestrator` |
-| `harness-engineer` | six steps: restate, split by story points, parallelize, keep small work local, leave mechanical spawns unpinned, check with `session --why` and `report` | never | keep while you delegate work |
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
 | `agent-desktop` | optional: desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep if automating desktop apps |
 | `ponytail` | optional: lazy senior dev mode — smallest change that fully solves the task, delete > add, no abstraction for later | never | keep as opt-in coding philosophy |
 | `web-motion` | playbook for smooth web animation on the compositor, including the agent-swarm build effect; used by `coder-front` | never | keep for frontend motion work; plugin only, see below |
 
-`downshift-squad` was merged into `downshift-orchestrator`. Setup's `--undo`
+Every folder here reaches users through the plugin. Contributor-only skills live
+in `.claude/skills/` instead.
+
+`downshift-squad` and `harness-engineer` were merged into `downshift-orchestrator`. Setup's `--undo`
 still removes previously installed `downshift-squad`, `ponytail` and
 `agent-desktop` files when a prior run backed them up.
 
@@ -39,12 +41,11 @@ tokenizer):
 | `downshift-tune/SKILL.md` | ~86 tokens | ~750 tokens, plus the one reference file it opens (~400 each) |
 | `downshift-audit/SKILL.md` | ~70 tokens | ~890 tokens |
 | `downshift-setup/SKILL.md` | ~66 tokens | ~730 tokens |
-| `harness-engineer/SKILL.md` (2026-10-21) | ~50 tokens | ~170 tokens |
 | `web-motion/SKILL.md` (2026-11-18) | ~40 tokens | ~2,000 tokens |
 | `agents/mechanical-worker.md` | ~55 tokens | ~270 tokens |
 | `commands/status.md` | ~16 tokens | ~90 tokens |
 
-About 430 tokens per session for the whole set when installed through the
+About 380 tokens per session for the whole set when installed through the
 plugin. A skill reduces nothing just by recommending a reduction; it pays off
 only when its advice is applied. Descriptions therefore trigger only when the
 user names Downshift or asks about its hooks and token use (the one exception is
