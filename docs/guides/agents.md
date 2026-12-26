@@ -88,7 +88,7 @@ squad quality "Full review of PR #758"
 squad downshift "Add rate limiting"   # same as downshift full-power "..."
 ```
 
-Portuguese variants: `convoca`, `chama`, `time`, `potencia-total`
+Portuguese variants: `convoca <squad>`, `chama <squad>`, `time <squad>`, `potencia-total`
 
 ## How it works
 
