@@ -37,10 +37,16 @@ func TestOrchestratorDescriptionNamesTheTriggers(t *testing.T) {
 		"força total", "forca-total",
 		"downshift full force", "full-force",
 		"downshift shift <squad>",
-		"squad", "time", "convoca",
+		"squad <target>", "time <squad>", "convoca <squad>",
 	} {
 		if !strings.Contains(desc, want) {
 			t.Errorf("orchestrator description lacks %q", want)
+		}
+	}
+	// Ordinary words must not start a squad on their own.
+	for _, bare := range []string{`"squad"`, `"time"`, `"convoca"`} {
+		if strings.Contains(desc, bare) {
+			t.Errorf("orchestrator description has the bare trigger %s", bare)
 		}
 	}
 }

@@ -10,7 +10,7 @@ through the Claude Code plugin only.
 |---|---|---|---|
 | `downshift-setup` | install, repair and first validation of the hooks; dry-run before any write, backups and `--undo` | yes, after a yes | once `downshift doctor` is clean; a hand-copied install can delete it |
 | `downshift-audit` | independent, read-only inspection: is it wired, what did it do, what loads every session | never | keep; it is the second opinion |
-| `downshift-orchestrator` | unified delegation, squad triggers (`full-power`, `shift`, `squad`, `time`, `convoca`), canonical agents, once-per-session `providers`, worker envelope and lifecycle | never | keep; the orchestration layer |
+| `downshift-orchestrator` | unified delegation, squad triggers (`full-power`, `shift`, `squad <target>`, `time <squad>`, `convoca <squad>`), canonical agents, once-per-session `providers`, worker envelope and lifecycle | never | keep; the orchestration layer |
 | `downshift-effort` | advisory skill: matches reasoning and verification effort to stakes (mechanical, ordinary, high) | never | keep next to `downshift-orchestrator` |
 | `harness-engineer` | six steps: restate, split by story points, parallelize, keep small work local, leave mechanical spawns unpinned, check with `session --why` and `report` | never | keep while you delegate work |
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
