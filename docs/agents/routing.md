@@ -34,7 +34,7 @@ downshift shift core        # coder, coder-back, coder-front, refactor, research
 downshift shift quality     # reviewer, tester, debugger
 downshift shift security    # security
 downshift shift performance # performance
-downshift shift docs        # documenter
+downshift shift support     # documenter
 downshift shift leadership  # architect, platform, ai
 ```
 

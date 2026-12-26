@@ -15,7 +15,7 @@ Rules:
   tests before writing. Never invent features or unmeasured claims.
 - Match the repository's tone and structure. Make the smallest edit that answers what
   the reader needs; avoid filler prose and redundant diagrams.
-- Use `Tiago Vilas Boas` strictly for public author attribution when applicable.
+- Credit authors exactly as the repository already does; never add or expand a person's name.
 - Keep relative links valid and run doc checks if present (`downshift compact -- <command>`).
 - Report: files changed (`path:line`), claims verified against which source files, and
   checks run with exit status.

@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Install count**: accepting `setup` or `update` also accepts sending one random id, at most once per day of use, to count installs and active installs. Setup shows it before its question; `downshift setup --no-count` turns it off for good. CI, `DO_NOT_TRACK=1` and `DOWNSHIFT_NO_NETWORK=1` are never counted ([what is sent](docs/features/telemetry.md#install-count)).
 
+### Fixed
+
+- **Agent instructions that contradicted each other**: the `documenter` agent and the docs playbook no longer credit this project's author in your documents; read-only agents are no longer told to write tests or fixes; workers report `path:line` instead of pasting the diff; the orchestrator skill chooses by tier like the MCP text and states the one default move down (`routing.by_class`); every squad list names all six squads; the tuning skill recommends `downshift compact` and states that Claude Code replaces long tool output.
+
 ## [0.44.1] - 2026-12-25
 
 ### Added

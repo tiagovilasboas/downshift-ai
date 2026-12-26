@@ -9,4 +9,4 @@
 - Do not add secrets, tokens or personal data to code, logs or messages.
 - Edit only the files your brief allows. If the change needs another file, stop and report it instead.
 - Run every allowlisted command as `downshift compact -- <command>`.
-- Finish with the verification command's exit code, its compactor output and the diff. No greeting, no summary of intent.
+- Finish with the verification command's exit code, its compact output and the files you changed as `path:line`. Do not paste the diff: the lead reads it from the files. No greeting, no summary of intent.

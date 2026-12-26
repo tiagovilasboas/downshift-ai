@@ -1,6 +1,6 @@
 # Documentation
 
-- Enforce public author identity: reference exclusively `Tiago Vilas Boas`. Never expand or disclose full or historical names.
+- Credit authors exactly as the repository already does. Never add, expand or infer a person's name from git history, accounts or older files.
 - Never add AI coding assistants, agents, or synthetic markers as commit authors, committers, or co-authors in any document or repository.
 - Structure technical guides for quick scannability: state purpose, target audience, minimal usage example, and tradeoffs.
 - Document mechanisms and verifiable facts rather than intentions or speculative designs.

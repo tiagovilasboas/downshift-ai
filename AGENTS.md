@@ -60,7 +60,7 @@ change this repository), read **[docs/guides/install.md](docs/guides/install.md)
 
 ### Agent Orchestration (context triggers)
 
-`downshift full-power` (aliases `full power`, `potencia-total`) activates the agents needed for the task within the session capacity and harness permissions; `downshift shift <squad>` activates a domain (`security`, `quality`, `core`, `leadership`). No quotes: describe your task in chat, then say the trigger. See [README §Agent Orchestration](README.md#5-agent-orchestration-context-triggers).
+`downshift full-power` (aliases `full power`, `potencia-total`) activates the agents needed for the task within the session capacity and harness permissions; `downshift shift <squad>` activates a domain (`core`, `quality`, `security`, `performance`, `support`, `leadership`). No quotes: describe your task in chat, then say the trigger. See [README §Agent Orchestration](README.md#5-agent-orchestration-context-triggers).
 
 ### Native compact works in ANY harness (supported or not)
 
