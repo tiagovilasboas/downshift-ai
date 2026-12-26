@@ -33,8 +33,9 @@ delete it; the plugin copy stays and costs one description line).
    Sonnet executes), sessions starting in plan mode, Claude Code's built-in You should know mod
    (each check is a billed background request: say so), a statusline. `--no-session-policy`
    skips the first three. Name the other things the diff adds, each with its opt-out:
-   the `downshift` MCP server in Claude Code and Codex (`--no-mcp`); the Downshift core skills
-   the plugin lacks (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`);
+   the `downshift` MCP server in Claude Code and Codex (`--no-mcp`); the Downshift skills
+   the plugin lacks (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`,
+   `ponytail`, `agent-desktop`);
    on Claude Code, the `downshift-agents` mod, a band above
    the prompt and a `/ds-agents` pane that only observe (`--no-mods`). Every harness with an instructions file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, ...) gets a marked block with the agent triggers (`downshift full power`), so the squad is called at once. `downshift setup
    claude-code --dry-run` limits the run to one harness.

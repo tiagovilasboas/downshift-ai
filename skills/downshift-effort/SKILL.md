@@ -7,7 +7,8 @@ description: Match reasoning and verification effort, incl. a subagent's, to tas
 
 Spend care where a mistake is costly, and nowhere else. This skill is advice to you, the
 orchestrator. It never sets an effort value: you choose the model and the effort of every
-spawn, and Downshift only applies your choice within the project policy (owner decision O8).
+spawn, and Downshift applies your choice within the project policy (owner decision O8). By default
+it also moves a clearly simple task with no risk signal to the small tier (`routing.by_class`).
 
 ## 1. Read the stakes first
 

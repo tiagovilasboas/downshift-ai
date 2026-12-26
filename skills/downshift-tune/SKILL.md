@@ -6,9 +6,10 @@ description: Tune session tokens and quota, evidence first. Only when the user n
 # Downshift tune
 
 Downshift does not track spend and does not measure money. It works simply and
-model-agnostically: the LLM picks the model, and Downshift only applies the
-`[tier=small]` hint (down only), the limits the user declares (a floor that only
-raises, the session allowlist, quota) and reports the result in tokens. This skill
+model-agnostically: the LLM picks the model, and Downshift applies the
+`[tier=small]` hint (down only), one default move down for a clearly simple task with no
+risk signal (`routing.by_class`), and the limits the user declares (a floor that only
+raises, the session allowlist, quota). It reports the result in tokens. This skill
 reduces the tokens and quota a session consumes, and the rework a wrong routing
 decision causes. Never promise a percentage. Never read or print task prompts.
 Every change to a file outside the repository is shown first and waits for the
@@ -41,8 +42,8 @@ Order by expected effect, then apply one at a time and re-measure:
    the frontier tier. [references/misroute-triage.md](references/misroute-triage.md)
 
 Routing itself needs no tuning here: it is deterministic and already applied. The LLM
-chooses the model; Downshift only carries the `[tier=small]` hint down and holds the
-limits the user declared. Do not teach the user to word prompts so the classifier picks a
+chooses the model; Downshift carries the `[tier=small]` hint down, moves a clearly simple
+task down (`routing.by_class: false` turns that off) and holds the limits the user declared. Do not teach the user to word prompts so the classifier picks a
 smaller tier; that moves risk, not tokens.
 
 ## 3. Report

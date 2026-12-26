@@ -23,8 +23,8 @@ Examples:
   downshift route --harness=claude-code --model=MODEL_ID
   downshift route --harness=claude-code --model=MODEL_ID --tier=small --json
 
-Downshift applies the policy you declared on top of your choice; it never picks
-a model of its own. No prompt text is accepted or printed.
+Downshift applies the policy you declared on top of your choice; on its own
+it only moves simple tasks down (routing.by_class). No prompt text is accepted or printed.
 
 Next: downshift policy check, to validate the policy file this reads
 `,

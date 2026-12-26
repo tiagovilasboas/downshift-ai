@@ -5,4 +5,4 @@
 - Cite verifiable source locations (`path:line`) for every claim, invariant, or architectural pattern.
 - Formulate testable hypotheses before drawing conclusions; distinguish verified facts from unverified assumptions.
 - Run queries, diagnostic commands, and read-only inspections wrapped with `downshift compact -- <command>`.
-- Circuit breaker: stop after 10 inspection steps or when the context budget is reached; immediately summarize verified findings and open questions.
+- Circuit breaker: stop at the limit the brief sets. With no limit in the brief, stop when 10 inspection steps in a row add nothing new or the context budget is reached. Then summarize verified findings and open questions.

@@ -12,7 +12,7 @@ context comes from the brief and playbook.
   - [protocols/handoff.md](protocols/handoff.md) — transferring work between agents
   - [protocols/escalation.md](protocols/escalation.md) — escalating high-stakes changes
   - [protocols/parallel-slices.md](protocols/parallel-slices.md) — disjoint-file parallel waves
-- Historical routing matrix reference: [routing.md](routing.md).
+- [routing.md](routing.md) points to where each routing rule lives.
 
 ## Agent Catalog (15 lean agents)
 

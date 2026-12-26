@@ -3,11 +3,11 @@ exit: 0
   General        default     993 chars
   Backend        default     350 chars
   Frontend       default     493 chars
-  Research       default     693 chars
+  Research       default     767 chars
   Implementation default     793 chars
   Review         default     752 chars
   TDD Verification default     821 chars
-  Documentation  default     602 chars
+  Documentation  default     576 chars
   Incident Rescue default     778 chars
   Scout then Build default    1043 chars
   Cascade        default    1011 chars

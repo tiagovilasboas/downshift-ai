@@ -41,8 +41,8 @@ Other MCP helpers: `apply` (previews policy result for a chosen model and effort
 | Kind of work | Tier | Effort |
 |---|---|---|
 | Read-only lookup: find, list, summarise files | small | low |
-| Mechanical edit: rename, format, boilerplate, one-file change | small | low |
-| Review, docs audit, tests, bounded implementation | mid | medium |
+| Mechanical work: rename, format, boilerplate, one-file change, running a test suite | small | low |
+| Review, docs audit, writing tests, bounded implementation | mid | medium |
 | Design, hard debugging, cross-module or high-risk decisions | frontier | high |
 
 - Choose the tier first, never a model by name. Mechanical work always starts its prompt with `[tier=small]`. For another tier, pass as `model` one that `providers` lists for it, when the spawn tool takes `model`; otherwise use `[tier=mid]` to move down from a frontier session. Hints only move down, never up; pinned models and `.downshift/policy.json` floors win.

@@ -1,10 +1,11 @@
 # Skills shipped with Downshift
 
 Plain `SKILL.md` files any harness can read; the Claude Code plugin ships them
-as `/downshift:<name>`. `downshift setup` installs the 3 core skills by default
-(`downshift-audit`, `downshift-orchestrator`, `downshift-effort`). `ponytail`
-and `agent-desktop` remain embedded as opt-in/plugin skills; `web-motion` ships
-through the Claude Code plugin only.
+as `/downshift:<name>`. `downshift setup` installs five by default:
+`downshift-audit`, `downshift-orchestrator`, `downshift-effort`, `ponytail` and
+`agent-desktop`. Installed is not active: `ponytail` starts only when you ask for
+it. `downshift-setup`, `downshift-tune` and `web-motion` ship through the Claude
+Code plugin only.
 
 | Skill | Job | Writes? | When to stop using it |
 |---|---|---|---|
@@ -13,16 +14,15 @@ through the Claude Code plugin only.
 | `downshift-orchestrator` | unified delegation, squad triggers (`full-power`, `shift`, `squad <target>`, `time <squad>`, `convoca <squad>`), canonical agents, once-per-session `providers`, worker envelope and lifecycle | never | keep; the orchestration layer |
 | `downshift-effort` | advisory skill: matches reasoning and verification effort to stakes (mechanical, ordinary, high) | never | keep next to `downshift-orchestrator` |
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
-| `agent-desktop` | optional: desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep if automating desktop apps |
-| `ponytail` | optional: lazy senior dev mode — smallest change that fully solves the task, delete > add, no abstraction for later | never | keep as opt-in coding philosophy |
+| `agent-desktop` | desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep if automating desktop apps |
+| `ponytail` | starts only on request: lazy senior dev mode — smallest change that fully solves the task, delete > add, no abstraction for later | never | keep as opt-in coding philosophy |
 | `web-motion` | playbook for smooth web animation on the compositor, including the agent-swarm build effect; used by `coder-front` | never | keep for frontend motion work; plugin only, see below |
 
 Every folder here reaches users through the plugin. Contributor-only skills live
 in `.claude/skills/` instead.
 
 `downshift-squad` and `harness-engineer` were merged into `downshift-orchestrator`. Setup's `--undo`
-still removes previously installed `downshift-squad`, `ponytail` and
-`agent-desktop` files when a prior run backed them up.
+still removes a previously installed `downshift-squad` when a prior run backed it up.
 
 `downshift-effort` never sets an effort value itself; inspired by an MIT-licensed
 skill, github.com/mmc7676/skills.

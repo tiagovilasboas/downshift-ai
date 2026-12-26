@@ -57,12 +57,12 @@ func mergeSteeringBlock(before []byte, body string) []byte {
 }
 
 // compactCommand is how the steering tells an agent to run the compactor.
-const compactCommand = "downshift compactor -- "
+const compactCommand = "downshift compact -- "
 
 // steeringFor is the target's steering with the compactor command naming the
-// harness (`downshift compactor --harness=<name> -- `), so a run the agent
+// harness (`downshift compact --harness=<name> -- `), so a run the agent
 // starts itself is counted for its harness even when the harness exports no
 // session variable to the shell.
 func steeringFor(t Target) string {
-	return strings.ReplaceAll(t.Steering.Content, compactCommand, "downshift compactor --harness="+t.Name+" -- ")
+	return strings.ReplaceAll(t.Steering.Content, compactCommand, "downshift compact --harness="+t.Name+" -- ")
 }
