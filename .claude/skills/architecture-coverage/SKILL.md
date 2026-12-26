@@ -8,17 +8,16 @@ description: Fill the coverage inventory before a roadmap phase touching the Dow
 **When to load:** a roadmap phase, an architecture question, a BDI question, a
 compaction plan, an accounting plan, or any request that says "the whole thing".
 
-**Contributor-only.** A procedure for working on the Downshift repository; it
-does nothing useful elsewhere. The Claude Code plugin lists it, but
-`downshift setup` does not install it.
+**Contributor-only.** A procedure for working on the Downshift repository. It
+lives in `.claude/skills/`, so neither the plugin nor `downshift setup` ships it.
 
 ## Step 1 — read the three sources (do not use `docs/archive/architecture-*.md`)
 
-1. [`docs/design/architecture.md`](../../docs/design/architecture.md) —
+1. [`docs/design/architecture.md`](../../../docs/design/architecture.md) —
    current import graph, domain map, known gaps.
-2. [`docs/domains/README.md`](../../docs/domains/README.md) — per-domain
+2. [`docs/domains/README.md`](../../../docs/domains/README.md) — per-domain
    boundaries and invariants.
-3. [`docs/reference/capability-matrix.md`](../../docs/reference/capability-matrix.md) —
+3. [`docs/reference/capability-matrix.md`](../../../docs/reference/capability-matrix.md) —
    what each harness can and cannot do today.
 
 `docs/archive/architecture-*.md` files are historical. Do not cite them as current.

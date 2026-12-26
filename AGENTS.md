@@ -47,15 +47,7 @@ Checklist and worked examples: [docs/contrib/layering.md](docs/contrib/layering.
 If the user asks to **install, configure, or debug hooks** on their machine (not to
 change this repository), read **[docs/guides/install.md](docs/guides/install.md)** first.
 
-- Assisted setup, in order: `curl …/install.sh` (or [Releases](https://github.com/tiagovilasboas/downshift-ai/releases)) when `downshift version` is missing or older than the latest release, then `which -a downshift` shows the new build first;
-  `downshift setup --dry-run` and show the diff to the user; only after a clear yes, `downshift setup --yes`;
-  then `downshift doctor --json` and handle each failed check with its `fix` (ask before any config write);
-  finally ask the user to open a **new** harness session and check `downshift session`, or in Claude Code `/downshift:status` (plugin) or `/downshift` (manual alias).
-- Before the yes, name what the diff adds besides hooks: MCP server (`--no-mcp`), skills incl. `ponytail` and `agent-desktop`, the `downshift-agents` mod (`--no-mods`). Procedure: [skills/downshift-setup](skills/downshift-setup/SKILL.md).
-- State dir: `~/.downshift` (legacy `~/.harness-downshift/`). See [docs/guides/config.md](docs/guides/config.md).
-- Session models: [docs/reference/session-models.md](docs/reference/session-models.md). Claude Code infers them from the current
-  model; other harnesses need a hook list, `downshift models discover` or `session-models.json`.
-- Plan / rewrite-honored limits: [docs/reference/harness-matrix.md](docs/reference/harness-matrix.md).
+- Follow [skills/downshift-setup](skills/downshift-setup/SKILL.md): dry-run first, show the diff and name everything it adds, write only after a clear yes.
 - Do not invent hook paths, matchers, or catalog entries without checking INSTALL and examples.
 
 ### Agent Orchestration (context triggers)
@@ -64,19 +56,7 @@ change this repository), read **[docs/guides/install.md](docs/guides/install.md)
 
 ### Native compact works in ANY harness (supported or not)
 
-`downshift compact -- <command>` cuts the output of an allowlisted test/build/
-status command (go test, git status, pytest, vitest, jest, tsc, cypress run,
-playwright test, next build, phpunit, cargo test, flutter test, dart test,
-gradle, maven, agent-desktop snapshot/find; the exact forms are in docs/reference/harness-matrix.md) to its PASS/FAIL summary and keeps the real
-exit code. It is a plain shell command, so it needs NO hook and NO adapter: it
-runs the same on every OS and in every harness, including one Downshift has no
-integration for. When a harness lacks a model-routing hook (KiroCrew has only a
-binary allow/block preToolUse, no in-place rewrite), compact is still available
-by invoking the command directly — the agent wraps the command itself. Tell
-users this: an unsupported harness still gets compaction via the command, even
-though it gets no automatic model routing. Auto-rewrite of a bare command into
-the compact form needs a shell-rewrite hook (`CanRewriteShellCommand`: Claude Code, OpenCode;
-single read-only commands on Codex, Cursor, Antigravity); elsewhere it is the direct command.
+`downshift compact -- <command>` is a plain shell command: it needs no hook or adapter and keeps the real exit code, so tell users it works even in an unsupported harness. Allowlist and auto-rewrite support: [harness-matrix.md](docs/reference/harness-matrix.md).
 
 ### Shared RAG memory
 
