@@ -128,7 +128,7 @@ func TestSetupInstallsSkillsForEveryCodeHarness(t *testing.T) {
 		".gemini/config/skills",
 		".kiro/skills",
 	}
-	skillsToCheck := []string{"downshift-effort/SKILL.md", auditSkill}
+	skillsToCheck := []string{"downshift-effort/SKILL.md", "ponytail/SKILL.md", "agent-desktop/SKILL.md", auditSkill}
 	for _, dir := range dirs {
 		for _, skill := range skillsToCheck {
 			p := e.path(filepath.FromSlash(dir + "/" + skill))
@@ -145,7 +145,7 @@ func TestSetupInstallsSkillsForEveryCodeHarness(t *testing.T) {
 		t.Fatalf("undo exit %d\n%s\n%s", code, out, errOut)
 	}
 	for _, dir := range dirs {
-		for _, folder := range []string{"downshift-effort", "downshift-audit"} {
+		for _, folder := range []string{"downshift-effort", "ponytail", "agent-desktop", "downshift-audit"} {
 			p := e.path(filepath.FromSlash(dir + "/" + folder))
 			if _, err := os.Stat(p); !os.IsNotExist(err) {
 				t.Errorf("%s/%s: skill folder left behind after undo: %v", dir, folder, err)

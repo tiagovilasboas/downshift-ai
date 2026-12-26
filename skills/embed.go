@@ -23,9 +23,8 @@ const Ponytail = "ponytail"
 // AgentDesktop steers desktop-app work to the agent-desktop CLI over screenshots.
 const AgentDesktop = "agent-desktop"
 
-// FS holds every embedded skill, one folder each. Setup installs the core skills
-// (Audit, Orchestrator, Effort) by default; Ponytail and AgentDesktop remain
-// embedded as optional skills.
+// FS holds every embedded skill, one folder each. Setup installs all of
+// them by default. Installed is not active: Ponytail starts only when asked for.
 //
 //go:embed agent-desktop downshift-audit downshift-effort downshift-orchestrator ponytail
 var FS embed.FS

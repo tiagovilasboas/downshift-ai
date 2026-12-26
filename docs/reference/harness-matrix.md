@@ -98,13 +98,14 @@ Packaging note: the plugin (`.claude-plugin/`, `hooks/hooks.json`, `agents/`)
 loads only on Claude Code. Every other harness gets the same hooks through
 `downshift setup` or the manual sections of
 [install.md](../guides/install.md); the skills under `skills/` are plain
-SKILL.md files any harness can read. `downshift setup` installs the three
-core skills (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`) into every harness target that declares
+SKILL.md files any harness can read. `downshift setup` installs five
+skills (`downshift-audit`, `downshift-orchestrator`, `downshift-effort`,
+`ponytail`, `agent-desktop`) into every harness target that declares
 `SkillsDir`: Claude Code (`~/.claude/skills`), Cursor (`~/.cursor/skills`),
 OpenCode (`~/.config/opencode/skills`), Codex (`~/.codex/skills`), Kiro IDE /
 KiroCrew (`~/.kiro/skills`), and Antigravity (`~/.gemini/config/skills`);
-`claude-desktop` has no `SkillsDir`; `ponytail`, `agent-desktop` and `web-motion`
-come with the plugin or a manual copy. Setup skips skills already carried by the
+`claude-desktop` has no `SkillsDir`; `web-motion` comes with the plugin or a
+manual copy. `ponytail` is installed but starts only when the user asks. Setup skips skills already carried by the
 Claude Code plugin when that plugin is active, and `--undo` removes only files
 that still carry the ownership phrase. Claude Code also wires a `PostToolUse`
 `Skill` matcher for `OutcomeSkillUsed` telemetry (allowlisted names such as

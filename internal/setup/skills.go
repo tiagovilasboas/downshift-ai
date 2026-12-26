@@ -15,12 +15,12 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/skills"
 )
 
-// installedSkills lists the core skills setup installs by default, by folder name in skills.FS.
-var installedSkills = []string{skills.Audit, skills.Orchestrator, skills.Effort}
+// installedSkills lists the skills setup installs by default, by folder name in skills.FS.
+var installedSkills = []string{skills.Audit, skills.Orchestrator, skills.Effort, skills.Ponytail, skills.AgentDesktop}
 
 // legacySkills lists skills previously installed by default so --undo still
 // cleans them up when a prior setup run wrote them.
-var legacySkills = []string{"downshift-squad", skills.Ponytail, skills.AgentDesktop}
+var legacySkills = []string{"downshift-squad"}
 
 // skillFiles returns the files of one embedded skill, as paths relative to the
 // skills directory ("downshift-audit/SKILL.md").

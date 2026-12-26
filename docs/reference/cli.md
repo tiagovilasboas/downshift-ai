@@ -636,8 +636,8 @@ downshift learning clear
 
 ### `downshift route`
 
-Show what Downshift would apply for one spawn, given the orchestrator's choice. It never picks a model on its own and
-accepts no prompt text.
+Show what Downshift would apply for one spawn, given the orchestrator's choice. On its own it only moves simple tasks
+down (`routing.by_class`). It accepts no prompt text.
 
 ```bash
 downshift route --harness=ID [--model=ID] [--effort=E] [--tier=T] [--agent-type=T] [--dir=DIR] [--json]
@@ -758,7 +758,7 @@ session delegated: id, state, agent and harness, read or write, elapsed, tokens 
 active ones and the most recent finished ones, with a count of any left out) and
 `apply {harness, model?, effort?, tier?, agent_type?, dir?}` (what would be applied, as `downshift route` computes it),
 `plan` (checks a delegation plan, as `downshift plan` does) and `retrieve` (reads back output the compactor kept in CCR).
-Every successful result is a JSON object with `data` and a `strain` block. The server never picks a model and accepts no
+Every successful result is a JSON object with `data` and a `strain` block. The server calls no model and accepts no
 task text; `dir` must be inside the directory the server was started in; string arguments are capped at 256 bytes (`dir`
 at 4096) and a result at 64 KiB.
 

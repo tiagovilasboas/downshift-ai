@@ -397,8 +397,8 @@ it from disk: the frontmatter `name` and `description` of each skill and agent f
 setup wrote (it carries the ownership marker, so a user's own skill is never counted)
 and, when the `downshift@downshift` plugin is enabled, of every skill, agent and command
 in its user install, with the `downshift:` prefix the listing shows. On a default
-Claude Code install measured from the repository's files that is about 1.7 KB for the
-six skills setup writes, or about 5.3 KB through the plugin (eleven skills, fifteen
+Claude Code install measured from the repository's files that is about 0.9 KB for the
+five skills setup writes, or about 2.9 KB through the plugin (eight skills, fifteen
 agents, one command). Still not netted: a skill or command body, which loads only when
 it is used; the listing in a subagent, which a Claude Code child does not get (it
 inherits no skills and has no Agent tool), so nothing is charged per spawn; the listing

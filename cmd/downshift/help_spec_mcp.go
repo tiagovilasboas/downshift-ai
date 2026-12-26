@@ -16,7 +16,7 @@ of 2025-11-25 and earlier, and the per-request metadata with server/discover of 
 
 Tools: providers (the models this harness offers now), playbook (the working rules for workers), status (quota advice), retrieve (output the compactor kept)
 and apply (what would be applied for a choice). Every result carries a strain block with the quota headroom. The server
-never picks a model for you and takes no task text. Standard output carries protocol messages only; logs go to
+calls no model and takes no task text. Standard output carries protocol messages only; logs go to
 standard error. Ends when the client closes its input.
 
 Flags:
