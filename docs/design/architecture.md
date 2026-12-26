@@ -485,8 +485,8 @@ layers through `downshift setup` and the docs.
 | 4 Agents | `agents/mechanical-worker.md` | one example with no pinned model ([subagents.md](../guides/subagents.md)) | Claude Code format; the rule applies everywhere |
 | 5 Plugin | `.claude-plugin/plugin.json`, `marketplace.json` | one install: hooks, command, skills, agent | Claude Code only |
 
-Contributor-only skills (`.claude/skills/downshift-layering`) stay out of the
-plugin. Companions (Headroom) are detected and documented, never
+Contributor-only skills (`.claude/skills/`: `downshift-layering`,
+`architecture-coverage`) stay out of the plugin. Companions (Headroom) are detected and documented, never
 bundled: [companions.md](../guides/companions.md).
 
 ## Known gaps and limits

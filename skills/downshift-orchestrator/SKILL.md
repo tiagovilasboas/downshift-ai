@@ -36,7 +36,7 @@ Agents (15 roles grouped by squad, with default tier):
 
 Call the MCP `providers` tool **once per session** and check its `strain` block (call again if strained or after a spawn failure). Pick only models listed by `providers`. Fallback when MCP is absent: run `downshift models available --harness <your harness>`.
 
-Other MCP helpers: `apply` (previews policy result for a chosen model and effort), `playbook` (worker rules and `max_parallel`), `status` (quota headroom and last decision; also `downshift session --why` and `downshift doctor`).
+Other MCP helpers: `apply` (previews policy result for a chosen model and effort), `playbook` (worker rules and `max_parallel`), `status` (quota headroom and last decision; also `downshift session --why`, `downshift report` for tokens, and `downshift doctor`).
 
 | Kind of work | Tier | Effort |
 |---|---|---|
