@@ -22,7 +22,7 @@ Run all four before proposing anything. Record what you observed, not what you a
 | Step | Command | What it tells you |
 |---|---|---|
 | Is routing on? | `downshift doctor --json` | failed checks, each with a `fix`; `companion` row says whether a context companion is recorded |
-| What did routing do? | `downshift stats --days=7` | decisions and held guardrails over the period; `frontier rewrites on doubt` above 0 is an alarm |
+| What did routing do? | `downshift stats --days=7 --detail` | decisions and held guardrails over the period; `frontier rewrites on doubt` above 0 is an alarm |
 | What loads every session? | `wc -c` on the always-loaded files (section 3 of the audit skill) plus the skill descriptions and MCP tool schemas | fixed context per session, in bytes (tokens ≈ bytes / 4, say it is an estimate) |
 | Where does tool output go? | `downshift context status`; `downshift context metrics` | native observe counts; whether a companion compressor is recorded |
 

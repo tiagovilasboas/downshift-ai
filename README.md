@@ -25,6 +25,8 @@ Save tokens with Claude Code, Codex and other coding agents.
 
 Downshift is an open-source CLI that shortens command output before your coding agent reads it. When a test fails, the agent still gets the error and exit code.
 
+To downshift is to drop a gear. Not every task needs the most expensive model, and not every log needs to be read in full. The goal is to make your plan's limit last. [Why the name](#why-the-name-downshift)
+
 <a id="where-downshift-works"></a>
 <a id="token-optimization-for-ai-coding-agents"></a>
 ## What you get
@@ -251,7 +253,7 @@ Downshift brings local AI cost observability and context engineering to coding a
 
 ## Why Downshift alongside native `/compact` and vendor routing?
 
-- **Prompt-cache safe by construction:** Downshift never swaps your main session's model mid-turn or rewrites past conversation history. Routing acts strictly on fresh subagent spawns and compaction acts before tool results enter context, while `downshift stats` / `downshift report` expose per-harness `cache hit %` and `cache write` counts directly ([Prompt-cache safety](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/prompt-cache-safety.md)).
+- **Prompt-cache safe by construction:** Downshift never swaps your main session's model mid-turn or rewrites past conversation history. Routing acts strictly on fresh subagent spawns and compaction acts before tool results enter context, while `downshift stats --detail` / `downshift report --full` expose per-harness `cache hit %` and `cache write` counts directly ([Prompt-cache safety](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/features/prompt-cache-safety.md)).
 - **Signal-first compaction with active anti-loop protection:** Six test runners keep failures verbatim; when an unrecognized failure hits a 2-attempt session loop (`anti_loop_bypass`), Downshift automatically bypasses lossy cuts to deliver full raw output, and `downshift report` tracks how often `downshift retrieve` had to pull cut bytes back (`% of cut`).
 - **Vendor-neutral by design:** integrations for several harnesses at different [support tiers](#works-with-your-coding-harness); `downshift compact -- <cmd>` runs in any shell.
 - **Transparent local FinOps & user-owned policy:** Vendors optimize inside opaque defaults. Downshift puts explicit tier floors and rules in `.downshift/policy.json` and measures rework by verdict, uncompacted coverage, and cache health locally without sending prompts off your machine.
@@ -324,9 +326,13 @@ That variable sets one default model for every subagent nothing else sets. Downs
 
 ## Why the name Downshift
 
-To downshift is to drop a gear. Nobody drives all day in the same gear. Coding agents are no different.
+To downshift is to drop a gear. Nobody drives all day in the same gear. Coding agents are no different: some tasks need more capability, others can be done with less.
 
-**The right gear for the task.** I don't need the most expensive model to rename a variable. And when a test passes, the agent doesn't need to read the whole log to know it. You set the policy and the main agent picks the model for each subagent. Downshift applies that choice, shortens command output and counts the tokens.
+**The right gear for each task**
+
+- **Your agent chooses.** You set the policy and the main agent picks the model for each subagent. Downshift applies that choice within your policy, where the harness allows it.
+- **Less noise in the context.** Downshift shortens supported output before the agent reads it. When a test passes, the agent doesn't need the whole log to know it.
+- **An open project.** Downshift is free and open source. The measurements and their limits are there to check.
 
 <details>
 <summary>Why I built Downshift and the research behind it</summary>

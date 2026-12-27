@@ -16,7 +16,7 @@ Canonical guide for humans and coding agents installing Downshift on a user mach
 After install:
 
 ```bash
-downshift doctor          # version, state dir (~/.downshift), hooks per harness
+downshift doctor --verbose  # version, state dir (~/.downshift), hooks per harness
 downshift models available --harness claude-code   # the models the orchestrator can choose from
 ```
 
@@ -111,7 +111,7 @@ For Claude Code, `setup` wires `PreToolUse` (matcher `Agent|Task`), `PostToolUse
 
 **Step 3 — Check the models** your harness offers:
 ```bash
-downshift doctor                                          # checklist: binary, hooks per harness, state
+downshift doctor --verbose                                # checklist: binary, hooks per harness, state
 downshift models available --harness claude-code          # the models, their tiers and where each came from
 ```
 
@@ -370,7 +370,7 @@ enabled = true
 Current Codex releases turn `hooks` on by default and earlier ones did not, so
 set it anyway. Codex also skips a new or changed hook until you trust it: run
 `/hooks` in Codex, trust the Downshift hooks, then open a new session.
-`downshift doctor` reads `~/.codex/config.toml` and reports `feature hooks`
+`downshift doctor --verbose` reads `~/.codex/config.toml` and reports `feature hooks`
 and `feature multi_agent_v2`; when the hooks are wired but no Codex event was
 ever recorded, its `last hook event` check names these steps as the fix.
 

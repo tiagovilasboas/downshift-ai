@@ -29,6 +29,10 @@ func printStatsShort(w io.Writer, nums accounting.Numbers, events []telemetry.Ev
 	rows := append(statsCompactorRows(nums), statsRoutingRows(events)...)
 	writeStatsRows(w, rows, width)
 
+	if n := readout.Aggregate(events).FrontierOnDoubt; n > 0 {
+		fmt.Fprintf(w, "\n  ! %d subagents moved to the heaviest model on a doubtful decision: downshift stats --detail\n", n)
+	}
+
 	added := q.AddedNotes()
 	for _, n := range q.Lines() {
 		if slices.Contains(added, n) {

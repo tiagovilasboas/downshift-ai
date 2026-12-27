@@ -9,7 +9,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/console/shared/command"
+	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
 // The default stats print one figure per line and point at --detail, which
@@ -71,6 +73,21 @@ func TestTerminalWidth_FromTheConsole(t *testing.T) {
 		t.Setenv(command.ColumnsEnv, v)
 		if got := terminalWidth(&bytes.Buffer{}); got != want {
 			t.Errorf("%s=%q: width %d, want %d", command.ColumnsEnv, v, got, want)
+		}
+	}
+}
+
+// A subagent moved to the heaviest model on a doubtful decision is an alarm:
+// the short stats say it, and stay silent when there is none.
+func TestStatsShort_WarnsAboutFrontierOnDoubt(t *testing.T) {
+	ev := telemetry.Event{Harness: "codex", Tier: telemetry.TierFrontier, Outcome: telemetry.OutcomeRewriteEmitted,
+		ReasonCodes: []string{telemetry.ReasonClassifierUnconfident}}
+	const alarm = "on a doubtful decision"
+	for want, events := range map[bool][]telemetry.Event{true: {ev}, false: nil} {
+		var b bytes.Buffer
+		printStatsShort(&b, accounting.Numbers{}, events, accounting.DataQuality{})
+		if got := strings.Contains(b.String(), alarm); got != want {
+			t.Errorf("alarm present = %v, want %v:\n%s", got, want, b.String())
 		}
 	}
 }

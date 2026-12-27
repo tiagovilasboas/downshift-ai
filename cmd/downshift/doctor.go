@@ -137,7 +137,7 @@ func runDoctor(args []string, w, errW io.Writer, cat *catalog.Catalog) int {
 		_ = enc.Encode(rep)
 	} else {
 		rep.home, rep.width = env.Home, terminalWidth(w)
-		rep.short = *harness == ""
+		rep.short = *harness == "" && !*checkLatest // the answer to --check-latest is a passing row
 		rep.writeText(w, env.Verbose, *quiet)
 	}
 	if rep.Failed > 0 {

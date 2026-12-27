@@ -13,6 +13,7 @@ import (
 // harness and the path, many the harness and the count.
 type fileTally struct {
 	one, many string
+	list      bool // name the files under a count, up to maxListed
 	order     []string
 	files     map[string][]string
 }
@@ -35,9 +36,25 @@ func (t *fileTally) print(w io.Writer) {
 			fmt.Fprintf(w, t.one, h, files[0])
 		} else {
 			fmt.Fprintf(w, t.many, h, len(files))
+			if t.list {
+				listFiles(w, files)
+			}
 		}
 	}
 	if len(t.order) > 0 {
 		fmt.Fprintln(w)
+	}
+}
+
+// maxListed keeps a listing short when an update refreshes every skill file.
+const maxListed = 6
+
+func listFiles(w io.Writer, files []string) {
+	for i, f := range files {
+		if i == maxListed {
+			fmt.Fprintf(w, "  and %d more\n", len(files)-maxListed)
+			return
+		}
+		fmt.Fprintf(w, "  %s\n", f)
 	}
 }

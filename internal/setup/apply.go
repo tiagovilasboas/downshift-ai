@@ -21,7 +21,7 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 	said := map[string]bool{}       // skip reasons already printed (one linked folder, one line)
 	same := fileTally{one: "%s: %s already up to date\n", many: "%s: %d files already up to date\n"}
 	created := fileTally{one: "%s: %s written (new file).\n", many: "%s: %d new files written.\n"}
-	replaced := fileTally{one: "%s: %s\n", many: "%s: %d files updated. A backup of each was kept: downshift setup --undo\n"}
+	replaced := fileTally{list: true, one: "%s: %s\n", many: "%s: %d files updated. A backup of each was kept: downshift setup --undo\n"}
 	for _, p := range plans {
 		shown := Display(o.Home, p.Path)
 		switch {

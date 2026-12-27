@@ -32,7 +32,7 @@ closed by a pilot any more.
    listed, build from `main`.
 2. Run `downshift setup`, then `downshift doctor`. PreToolUse, PostToolUse, PostToolUseFailure and
    SubagentStop must be wired for Claude Code.
-3. Spawn one trivial subagent, then run `downshift doctor` again. It must report completion as
+3. Spawn one trivial subagent, then run `downshift doctor --verbose` again. It must report completion as
    measurable for claude-code.
 4. Run `downshift stats --detail` and check that the requested model of that spawn is known. With
    an unknown requested model, savings are zero by construction and the pilot measures nothing.

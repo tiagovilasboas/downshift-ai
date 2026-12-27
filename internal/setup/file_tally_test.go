@@ -57,3 +57,17 @@ func TestApplyPlans_YesNamesFilesWithoutDiff(t *testing.T) {
 		t.Errorf("want the files named and no content:\n%s", got)
 	}
 }
+
+// Updated files are named under their count, so a run with --yes still says
+// what it changed; a long list is cut with the rest counted.
+func TestFileTally_ListsUpdatedFiles(t *testing.T) {
+	var out strings.Builder
+	tally := fileTally{one: "%s: %s\n", many: "%s: %d files updated.\n", list: true}
+	for i := range maxListed + 2 {
+		tally.add("codex", "~/f"+string(rune('a'+i)))
+	}
+	tally.print(&out)
+	if got := out.String(); !strings.Contains(got, "codex: 8 files updated.\n  ~/fa\n") || !strings.Contains(got, "  ~/ff\n  and 2 more\n") {
+		t.Errorf("got:\n%s", got)
+	}
+}

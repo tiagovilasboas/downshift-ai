@@ -18,7 +18,7 @@ Reading the log is all it does. Nothing is written, and nothing in it is a promp
 path: counts, rates and token counts. No output (text, JSON or Markdown) prints a dollar figure or a cross-harness total.
 
 The default output is short on purpose. The sections described below (rework per verdict, outcomes by agent,
-completion, command families, quota) are in `--full` and in `--json`; on a terminal, `downshift report` opens a
+completion, the per-family breakdown, quota) are in `--full` and in `--json`; on a terminal, `downshift report` opens a
 screen with tabs instead.
 
 Billable tokens per completed task need to see a child end. The full report has a "Completion measurable, by

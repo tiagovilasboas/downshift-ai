@@ -21,8 +21,12 @@ func TestSetupAndUndoKeepTablesCodexPutInTheBlock(t *testing.T) {
 		McpBlockEnd, "\n"+trust+McpBlockEnd, 1))
 	var first string
 	for i := range 2 {
-		if code, _, errOut := e.mcpRun(f, "codex", "--mcp", "--yes"); code != 0 {
+		code, out, errOut := e.mcpRun(f, "codex", "--mcp", "--yes")
+		if code != 0 {
 			t.Fatalf("setup again: %d %s", code, errOut)
+		}
+		if said := strings.Contains(out, "are kept and moved outside them"); said != (i == 0) {
+			t.Errorf("run %d: moved lines announced = %v\n%s", i, said, out)
 		}
 		got := e.read(".codex/config.toml")
 		if !strings.Contains(got, McpBlockEnd+"\n\n"+trust) {

@@ -47,7 +47,7 @@ Fields useful for graduation tracking:
 > Schema version 4 is tokens only (version 3 was too). **Breaking in version 4:** `tokens_rerouted` (its `cheaper`/`pricier`/`unchanged`/`unattributed` buckets, `by_pair`, `by_model` and `totals`) is gone, replaced by `routing_tokens`. The export has no dollar keys: `actual_cost_usd`, `real_saved_usd`, `real_cost_delta_usd`, `real_overspend_usd`, `max_session_cost_usd`, `max_subagent_cost_usd`, `actual_cost_events`, `real_cost_events`, `real_cost_inferred_baseline`, `cost_sessions` and `cost_subagents` are gone. `routing_tokens` is the source for the tokens that ran below the session model.
 
 `downshift stats` text (short and `--detail`) prints no dollar figure and takes no `--cost-per-unit`. The
-routing tokens are one line per harness. `downshift report` shows tokens per completed task and rework for the routed spawns. Machine readers use `routing_tokens` from the export.
+routing tokens are one line per harness. `downshift report --full` shows tokens per completed task and rework for the routed spawns. Machine readers use `routing_tokens` from the export.
 
 ## Routing tokens
 
