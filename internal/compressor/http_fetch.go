@@ -44,6 +44,9 @@ var fetchSecretWords = []string{"cookie", "auth", "token", "secret", "session", 
 // Authorization, ...) is replaced by [redacted]. A response that is short, a
 // status of 400 or more, or a view that is not shorter stays raw.
 func compressHTTPFetchView(input []byte, h CommandHint) ([]byte, bool, string) {
+	if h.KeepJSON && fetchBodyIsJSON(input, h) {
+		return input, false, "http_json_preserved"
+	}
 	if !h.HTTPHeaders && len(input) >= JSONPruneMinBytes {
 		if out, ok, reason := compressJSONPrune(input); ok {
 			return out, true, reason
@@ -89,6 +92,17 @@ func compressHTTPFetchView(input []byte, h CommandHint) ([]byte, bool, string) {
 		return input, false, "no_compression_gain"
 	}
 	return []byte(b.String()), true, "HTTP response capped"
+}
+
+// fetchBodyIsJSON reports whether the response body, after any printed header
+// blocks, is one JSON document.
+func fetchBodyIsJSON(input []byte, h CommandHint) bool {
+	body := string(input)
+	if h.HTTPHeaders {
+		var headers strings.Builder
+		body, _ = writeFetchHeaders(&headers, body)
+	}
+	return json.Valid([]byte(body))
 }
 
 // writeFetchMarker says what the view left out of a body of n bytes: how it

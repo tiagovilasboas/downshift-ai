@@ -123,7 +123,7 @@ func TestGitShowObjectCompactsSourceOutlineEvenUnderBalanceThreshold(t *testing.
 		"324: func Step29(s string) string {",
 		"[... 10 lines folded]",
 		"[downshift read:",
-		"full text: sed -n '1,334p' pkg/app.go]",
+		"full text: git show HEAD:pkg/app.go | sed -n '1,334p']",
 		"; original not kept]",
 	} {
 		if !strings.Contains(out, want) {
@@ -167,6 +167,47 @@ func TestGitShowObjectSkipsSecretPaths(t *testing.T) {
 		}
 		if strings.Contains(string(h.out), "[downshift read:") {
 			t.Errorf("%s: unexpectedly used FormatFileRead:\n%s", c.cmd, h.out)
+		}
+	}
+}
+
+// The working tree may hold another version of the file, so the note must name
+// the revision, for a source outline and for a JSON schema.
+func TestGitShowObjectNoteNamesTheRevision(t *testing.T) {
+	var js strings.Builder
+	js.WriteString("{\"version\": \"1.2.3\"")
+	for i := range 300 {
+		fmt.Fprintf(&js, ",\n\"dep-%d\": \"^%d.0.0\"", i, i)
+	}
+	js.WriteString("}\n")
+	for _, c := range []struct {
+		argv []string
+		raw  []byte
+		want string
+	}{
+		{[]string{"git", "show", "HEAD~1:package.json"}, []byte(js.String()), "full text: git show 'HEAD~1:package.json' | cat]"},
+		{[]string{"git", "-C", "my repo", "show", "HEAD:a.go"}, syntheticGoFile(30), "full text: git -C 'my repo' show HEAD:a.go | sed -n '1,334p']"},
+	} {
+		h := compactHeld(c.argv, c.raw, FamilyGitShow, 0, false, nil, nil, true, balanceConfig{})
+		if !h.compacted || !strings.Contains(string(h.out), c.want) {
+			t.Errorf("%q: compacted=%v, want %q in:\n%s", c.argv, h.compacted, c.want, h.out)
+		}
+	}
+}
+
+func TestGitShowIsNotWrappedIntoAPipeThatReadsItsText(t *testing.T) {
+	for cmd, want := range map[string]bool{
+		"git show HEAD:a.go | wc -l":             false,
+		"git show HEAD:a.go | grep -c x":         false,
+		"git show HEAD:a.go | head -50":          false,
+		"cd sub && git show HEAD:a.go | tail -5": false,
+		"git show 'HEAD:my file.go' | wc -l":     false,
+		"git show HEAD | grep foo":               false,
+		"git show HEAD:a.go":                     true,
+		"git show HEAD~1 --stat | head":          true,
+	} {
+		if d := Decide(cmd, exe); d.Rewrite != want {
+			t.Errorf("Decide(%q).Rewrite = %v (%s), want %v", cmd, d.Rewrite, d.Command, want)
 		}
 	}
 }

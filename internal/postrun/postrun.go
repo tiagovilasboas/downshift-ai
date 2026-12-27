@@ -22,9 +22,7 @@ package postrun
 import (
 	"cmp"
 	"slices"
-	"strings"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
@@ -159,6 +157,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 		}
 	}
 	family, argv := execwrap.SimpleFamily(in.Command)
+	alone := family != execwrap.FamilyNone
 	res := Result{Considered: true, Family: family, ExitCode: exit, Output: in}
 	if family == execwrap.FamilyNone {
 		res.Inner, res.Kind = execwrap.CompoundShape(in.Command)
@@ -173,11 +172,14 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	}
 	// A compound command that runs curl, wget or glab may carry credentials in
 	// its output: offer no store, so the output stays raw (never cut unstored).
+	// The fetch view needs no store, but cuts only while the store and the
+	// balanced cut are on: their off switches promise whole output.
+	fetchView := o.Balanced && o.Keep != nil
 	if family == execwrap.FamilyNone && execwrap.CompoundRefusesRawStore(in.Command) {
 		o.Keep = nil
 	}
 	out, cut := execwrap.Captured{}, false
-	if family == execwrap.FamilyNone && exit == 0 {
+	if fetchView && family == execwrap.FamilyNone && exit == 0 {
 		out, cut = compactShellFetch(in.Command, in.Stdout, res.Kind)
 	}
 	if !cut && family == execwrap.FamilyNone && o.Balanced {
@@ -196,6 +198,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 			// unclassified output alone.
 			shapes = execwrap.ShapesFor(in.Command, []byte(in.Stdout))
 		}
+		shapes.ObjectSlice = !alone && execwrap.ShowsObject(family, argv)
 		out = compactShellStream(argv, family, in.Stdout, exit, o, balanced, threshold, shapes)
 		if !out.Compacted && out.Detail != execwrap.DetailTable && family == execwrap.FamilyNone && exit == 0 && o.Balanced {
 			if sliceOut, ok := compactCompoundSlice(in.Command, in.Stdout, o); ok {
@@ -256,32 +259,6 @@ func recordKeptID(res *Result, id string) {
 func setShellMeta(res *Result, in hookport.ToolOutput) {
 	res.Head, res.Prog = execwrap.CommandHead(in.Command), execwrap.ProducerProgram(in.Command)
 	res.LineBucket = execwrap.LineBucket(execwrap.CountLines(in.Stdout) + execwrap.CountLines(in.Stderr))
-}
-
-// compactShellFetch compacts a single unallowlisted curl or wget command
-// store-free via FormatHTTPFetch when stdout is not reshaped by a pipe or redirect.
-func compactShellFetch(command, stdout, kind string) (execwrap.Captured, bool) {
-	prog := execwrap.ProgramName(command)
-	if stdout == "" || (prog != "curl" && prog != "wget") || (kind != "" && kind != execwrap.KindQuote && kind != execwrap.KindRedirect && kind != execwrap.KindGlob && kind != execwrap.KindOther) {
-		return execwrap.Captured{}, false
-	}
-	segs, ok := splitSafeChain(strings.TrimSpace(command))
-	if !ok || len(segs) != 1 {
-		return execwrap.Captured{}, false
-	}
-	var h compressor.CommandHint
-	if prog == "curl" {
-		if words, ok := lexShellWords(strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(segs[0]), " 2>&1"), " 2>/dev/null")); ok {
-			_, argv := stripLeadingEnv(words)
-			for _, a := range argv[1:] {
-				h.HTTPHeaders = h.HTTPHeaders || a == "--include" || a == "--head" || (len(a) > 1 && a[0] == '-' && a[1] != '-' && strings.ContainsAny(a[1:], "iI"))
-			}
-		}
-	}
-	if r := compressor.CompressCommandOutputHint([]byte(stdout), compressor.FormatHTTPFetch, 0, h); r.Applied && len(r.Output) < len(stdout) {
-		return execwrap.Captured{Output: r.Output, Compacted: true}, true
-	}
-	return execwrap.Captured{}, false
 }
 
 // settle undoes a result that would not shorten the output: the row then

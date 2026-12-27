@@ -25,6 +25,8 @@ type balanceConfig struct {
 	// bypassFail disables lossy cuts on failing runs when the session is in an
 	// active anti-loop failure streak, delivering full raw output instead.
 	bypassFail bool
+	// objectSlice is Shapes.ObjectSlice for this run.
+	objectSlice bool
 }
 
 // limit is the size above which the balanced cut applies.

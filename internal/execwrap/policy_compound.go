@@ -85,7 +85,7 @@ func decideCompound(trimmed, exe string) Decision {
 		inner.Family == FamilyBrewOutdated || inner.Family == FamilyBunPmLs) {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
-	if len(pipeSegs) > 0 && rowCutFamilies[inner.Family] {
+	if len(pipeSegs) > 0 && (rowCutFamilies[inner.Family] || gitShowFeedsPipe(inner, pipeKind.filter)) {
 		return Decision{Reason: ReasonUnsafeChar}
 	}
 	inner.Command = prefix + inner.Command + suffix
