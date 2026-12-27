@@ -23,7 +23,7 @@ Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 </div>
 
-**Downshift é reduzir a marcha.** Renomear um arquivo não precisa do modelo mais caro, e um teste que passou não precisa do log inteiro. Reduzindo onde dá, o limite do seu plano rende mais.
+**A marcha certa para cada tarefa.** Em inglês, *downshift* é reduzir a marcha do carro. Aqui é a mesma ideia: a tarefa simples vai para um modelo mais leve, a difícil fica com o mais forte, e o agente não lê o log inteiro de um teste que passou. Assim, o limite do seu plano rende mais.
 
 O Downshift é uma CLI de código aberto que encurta a saída dos comandos antes que o agente de programação a leia e, nas integrações compatíveis, aplica o modelo que ele escolheu para cada subagente. Se um teste falha, o agente ainda recebe o erro e o código de saída. [Por que esse nome](#por-que-o-nome-downshift)
 
@@ -196,7 +196,7 @@ O Downshift foi criado com Claude Code e oferece suporte a outros harnesses em d
 | OpenCode | Beta | Roteamento e uso do subagente observados no OpenCode 2.2.5 pelo plugin ponte. |
 | KiroCrew | Beta | Bloqueio por política e nova tentativa observados; sem reescrita de modelo no lugar. |
 | Kiro IDE | Beta | Payload do hook capturado ao vivo; só observação, sem reescrita. |
-| Cursor | Experimental | Reescrita emitida; aplicação pelo executor não confirmada. |
+| Grok Build (antes Cursor) | Experimental | Reescrita emitida; aplicação pelo executor não confirmada. |
 | Antigravity | Experimental | Um subagente observado em uma versão (2.21.1); troca de modelo não verificada no 2.38. |
 
 Os modelos disponíveis para um harness ou sessão não são considerados disponíveis automaticamente em outro. Consulte a [matriz completa de harnesses](../reference/harness-matrix.md) para detalhes de integração, evidências e limites.
@@ -276,7 +276,7 @@ O Downshift traz observabilidade local de custos de IA e engenharia de contexto 
 ## Perguntas frequentes
 
 <details>
-<summary>Como reduzir o consumo de tokens no Claude Code, no Codex ou no Cursor?</summary>
+<summary>Como reduzir o consumo de tokens no Claude Code, no Codex ou no Grok Build (antes Cursor)?</summary>
 
 Instale o Downshift e rode `downshift setup`. A saída dos comandos suportados é compactada antes de entrar na janela de contexto, e, onde o harness aplica a reescrita, cada subagente roda no modelo escolhido para ele, dentro da sua política. No Claude Code e no OpenCode, os comandos são reescritos automaticamente para a forma compacta (no Codex, no Cursor e no Antigravity, só comandos únicos somente leitura); nos outros, o agente roda `downshift compact -- <comando>`. Confira seus números com `downshift session` e `downshift report`. [Guia](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/)
 
@@ -319,7 +319,7 @@ Essa variável define um modelo padrão para todo subagente que nada mais config
 
 ## Por que o nome Downshift
 
-Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha: a estrada muda, e você troca. Com agente de código é igual: algumas tarefas pedem mais capacidade, outras se resolvem com menos.
+Em inglês, *downshift* é reduzir a marcha do carro. Ninguém dirige o dia inteiro na mesma marcha: ela muda com a estrada. Com agentes de código é igual: renomear um arquivo pede pouco, e um bug difícil pede muito.
 
 **A marcha certa para cada tarefa**
 
@@ -378,7 +378,7 @@ A estrutura abaixo detalha cada etapa do ciclo de vida da requisição, combinan
 | [03 · Gestão de Marchas](arquitetura/03-marcha.md) | Política | As faixas de capacidade (Small/Mid/Frontier), regras de downshift e upshift seguro |
 | [04 · Fallbacks e Tolerância](arquitetura/04-fallbacks.md) | Resiliência | O contrato fail-open: como o sistema reage a erros sem quebrar o fluxo do dev |
 | [05 · Catálogo e Sessão](arquitetura/05-catalogo-e-sessao.md) | Permissões | Preço de lista versus modelos realmente autorizados na sessão ativa (`session-models.json`) e, desde `downshift models discover`, os modelos que o próprio harness informa ([session-discovery](../reference/session-discovery.md), em inglês) |
-| [06 · Adapters de Harness](arquitetura/06-harnesses.md) | Integração | Especificidades de integração: Claude Code (Suportado); Codex, OpenCode, KiroCrew e Kiro IDE (Beta); Cursor e Antigravity (Experimental) |
+| [06 · Adapters de Harness](arquitetura/06-harnesses.md) | Integração | Especificidades de integração: Claude Code (Suportado); Codex, OpenCode, KiroCrew e Kiro IDE (Beta); Grok Build (antes Cursor) e Antigravity (Experimental) |
 | [07 · Boost semântico por hash](arquitetura/07-minilm.md) | Classificação | FNV em processo, centróides, condições de subida e privacidade; o nome do arquivo é histórico |
 | [08 · Telemetria e Métricas](arquitetura/08-telemetria.md) | Observabilidade | Estrutura do `events.jsonl`, métricas normalizadas e auditoria sem vazamento de prompt |
 | [09 · Decisões Técnicas e Trade-offs](arquitetura/09-decisoes.md) | Engenharia | Racional de arquitetura, compensações técnicas e próximos passos do projeto |

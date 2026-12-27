@@ -1,6 +1,8 @@
 # Harness x plan x rewrite-honored matrix
 
 > **Support tiers:** Claude Code Supported; Codex, OpenCode, KiroCrew and Kiro IDE Beta; Cursor, Antigravity and the Claude Desktop surfaces Experimental. Criteria and evidence: [Support tiers](#support-tiers).
+>
+> **Name:** the Cursor editor has been called Grok Build since 2026-11-30. This page keeps `cursor`, the id Downshift uses for it. The `grok` rows are the separate Grok Build terminal tool.
 
 Downshift by Tiago Vilas Boas
 https://github.com/tiagovilasboas/downshift-ai
@@ -28,7 +30,7 @@ stage behind it.
 | harness | tier | evidence | what moves it up |
 |---|---|---|---|
 | claude-code | Supported | Rewrite observed honored on a real child (2026-10-06, model reported by the API in the child transcript); `doctor` reported `seen: 12 of 14 rewrites` from real sessions (2026-10-29, above). | n/a |
-| codex | Beta | Rewrite emitted on a real spawn, honor inferred from the next spawn (2026-10-02). On the maintainer's machine (2026-11-10) the hooks were wired but `doctor` found no Codex hook event and none of 784 compact runs came through the hook: Codex needs `[features] hooks = true` on older releases and skips a new hook until it is trusted with `/hooks`. `doctor` now reads both flags and names that fix. The shell-rewrite wire matches the Codex hooks engine (`internal/adapters/codex/wire_conformance_test.go`). | A real session where `doctor` shows a recent Codex `last hook event` and `rewrite honored` seen |
+| codex | Beta | Rewrite emitted on a real spawn, honor inferred from the next spawn (2026-10-02). On the maintainer's machine the shell hook now runs in real sessions: 290 command runs recorded through it, and `doctor` reads a recent Codex `last hook event` (2026-12-27; on 2026-11-10 it found none). No model rewrite has been seen applied yet, so the tier stays Beta. Codex needs `[features] hooks = true` on older releases and skips a new hook until it is trusted with `/hooks`. `doctor` now reads both flags and names that fix. The shell-rewrite wire matches the Codex hooks engine (`internal/adapters/codex/wire_conformance_test.go`). | A real session where `doctor` shows `rewrite honored` seen for Codex |
 | opencode | Beta | Routing and child usage observed live on OpenCode 2.2.5 and 2.4.3 through the bridge plugin (status row below). | The same observation read by `doctor` from the event log on a current OpenCode release |
 | kirocrew | Beta | Policy block and retry observed on Kiro CLI 2.29.0 (2026-10-10); no in-place rewrite by design. | `doctor` reading a block decision from a real session |
 | kiro | Beta | A live probe hook captured the `invoke_sub_agent` payload in Kiro IDE (REA); observation-only, no rewrite. | `doctor` reading a recorded Kiro decision from a real session |

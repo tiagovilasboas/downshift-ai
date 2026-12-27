@@ -23,7 +23,7 @@ Save tokens with Claude Code, Codex and other coding agents.
 
 </div>
 
-**To downshift is to drop a gear.** Renaming a file doesn't need the most expensive model, and a passing test doesn't need its whole log. Drop a gear where you can, and your plan's limit lasts longer.
+**The right gear for each task.** To downshift is to move a car into a lower gear. The idea here is the same: a simple task goes to a lighter model, a hard one stays with the strongest, and the agent doesn't read the whole log of a passing test. That way, your plan's limit lasts longer.
 
 Downshift is an open-source CLI that shortens command output before your coding agent reads it and, where the integration supports it, applies the model the agent chose for each subagent. When a test fails, the agent still gets the error and exit code. [Why the name](#why-the-name-downshift)
 
@@ -196,7 +196,7 @@ Downshift was built with Claude Code and supports other harnesses at different s
 | OpenCode | Beta | Routing and child usage observed on OpenCode 2.2.5 through the bridge plugin. |
 | KiroCrew | Beta | Policy block and retry observed; no in-place rewrite. |
 | Kiro IDE | Beta | Hook payload captured live; observation-only, no rewrite. |
-| Cursor | Experimental | Rewrite emitted; executor honor unconfirmed. |
+| Grok Build (formerly Cursor) | Experimental | Rewrite emitted; executor honor unconfirmed. |
 | Antigravity | Experimental | One child observed on one build (2.21.1); model rewrite unverified on 2.38. |
 
 Models available to one harness or session are not assumed to be available to another. See the [full harness matrix](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/harness-matrix.md) for integration details, evidence and limits.
@@ -276,7 +276,7 @@ Downshift brings local AI cost observability and context engineering to coding a
 ## FAQ
 
 <details>
-<summary>How do I reduce token usage in Claude Code, Codex or Cursor?</summary>
+<summary>How do I reduce token usage in Claude Code, Codex or Grok Build (formerly Cursor)?</summary>
 
 Install Downshift and run `downshift setup`. Supported command output is compacted before it reaches the context window, and, where the harness honors the rewrite, each subagent runs on the model chosen for it, bounded by your policy. On Claude Code and OpenCode commands are rewritten into their compact form automatically (on Codex, Cursor and Antigravity, only single read-only commands); elsewhere the agent runs `downshift compact -- <command>`. Check your numbers with `downshift session` and `downshift report`. [Guide](https://downshift-ai.app/guides/claude-code-token-optimization/)
 
@@ -326,7 +326,7 @@ That variable sets one default model for every subagent nothing else sets. Downs
 
 ## Why the name Downshift
 
-To downshift is to drop a gear. Nobody drives all day in the same gear: the road changes, and you shift. Coding agents are no different: some tasks need more capability, others can be done with less.
+To downshift is to move a car into a lower gear. Nobody drives all day in the same gear: it changes with the road. Coding agents are no different: renaming a file asks for little, and a hard bug asks for a lot.
 
 **The right gear for each task**
 
