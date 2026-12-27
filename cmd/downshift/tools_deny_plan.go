@@ -83,14 +83,15 @@ func denyFile(c core.HarnessCapabilities, scope string) string {
 // whose working directory is this one.
 func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 	p := denyPlan{Harness: h.Harness, Scope: o.Scope, Candidates: []denyCandidate{}}
-	base, keep := o.Home, func(fixedcontext.Session) bool { return true }
+	base := o.Home
+	var keep func(fixedcontext.Session) bool
 	if o.Scope != "user" {
 		base, keep = o.Dir, inDir(o.Dir)
 	}
 	p.label = denyFile(h.Caps, o.Scope)
 	p.Target = filepath.Join(base, filepath.FromSlash(p.label))
 	root := filepath.Join(o.Home, filepath.FromSlash(h.Caps.ContextLogDir))
-	ev := collectUnused(root, h.Caps.ToolDenyProtected, fixedContextReaders[h.Caps.ContextLogFormat], keep, o.Budget)
+	ev := collectUnused(h.Harness, root, h.Caps.ToolDenyProtected, fixedContextReaders[h.Caps.ContextLogFormat], keep, o.Budget)
 	p.Sessions, p.charsPerToken = ev.sessions, ev.charsPerToken
 	switch {
 	case ev.truncated:

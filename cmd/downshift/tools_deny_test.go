@@ -23,6 +23,7 @@ type denyFixture struct{ home, proj string }
 
 func newDenyFixture(t *testing.T, n int, inProject bool) denyFixture {
 	t.Helper()
+	t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
 	f := denyFixture{home: t.TempDir(), proj: t.TempDir()}
 	cwd := f.proj
 	if !inProject {

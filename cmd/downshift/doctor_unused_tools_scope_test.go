@@ -41,6 +41,7 @@ func TestUnusedToolsFixAndUserScopeDeny(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
 			home := t.TempDir()
 			seedUnusedSessions(t, home, 10)
 			if tc.userDeny != "" {
@@ -90,6 +91,7 @@ func TestUnusedToolsTruncatedRead(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("DOWNSHIFT_STATE_DIR", t.TempDir())
 			fixedContextBudget = tc.budget
 			home := t.TempDir()
 			seedUnusedSessions(t, home, 12)

@@ -122,3 +122,81 @@ func TestHTTPFetchRawRedacted(t *testing.T) {
 		t.Errorf("body token: ok=%v %q", ok, out)
 	}
 }
+
+func TestHTTPFetchElidesBase64AndSlimsMarkdown(t *testing.T) {
+	blob := strings.Repeat("iVBORw0KGgoAAAANSUhEUgAA", 90) // 2160 bytes >= HTTPFetchMinBytes
+
+	t.Run("markdown with headers and base64", func(t *testing.T) {
+		body := strings.Join([]string{
+			"# Release Notes",
+			"[![build](https://img.shields.io/badge/build-pass-green)](https://ci.example.test)",
+			"<!-- hidden maintainer note " + strings.Repeat("x", 150) + " -->",
+			"",
+			"",
+			"",
+			"# Release Notes",
+			"",
+			"![chart](data:image/png;base64," + blob + ")",
+			"",
+			"```go",
+			"fmt.Println(\"kept verbatim\")",
+			"```",
+			strings.Repeat("Detailed changelog line for users.\n", 80),
+		}, "\n")
+		in := fetchResponse("200", body)
+		out, ok, _ := compressHTTPFetch([]byte(in), CommandHint{HTTPHeaders: true})
+		if !ok {
+			t.Fatal("expected markdown fetch with headers and base64 to compact")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) || strings.Contains(got, "img.shields.io") || strings.Contains(got, "hidden maintainer note") || strings.Contains(got, fetchSecretValue) {
+			t.Errorf("leaked base64, badge, comment, or secret:\n%s", got)
+		}
+		for _, want := range []string{"HTTP/2 200\n", "Authorization: [redacted]\n", "# Release Notes\n", "[base64 image/png,"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("json with base64 preserves surrounding json", func(t *testing.T) {
+		body := `{"title":"Capture","status":"ok","image":"data:image/png;base64,` + blob + `"}`
+		out, ok, _ := compressHTTPFetch([]byte(body), CommandHint{})
+		if !ok {
+			t.Fatal("expected JSON fetch with base64 to compact")
+		}
+		got := string(out)
+		if strings.Contains(got, blob[:64]) {
+			t.Errorf("base64 blob leaked:\n%s", got)
+		}
+		for _, want := range []string{`"title":"Capture"`, `"status":"ok"`, "[base64 image/png,"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("missing %q in:\n%s", want, got)
+			}
+		}
+	})
+}
+
+func TestHTTPFetchLargeBodyCapsSingleDangerLine(t *testing.T) {
+	longDanger := "error: bundle failure " + strings.Repeat("é", 260) + "\n"
+	large := strings.Repeat("ok line\n", 5000) + longDanger + strings.Repeat("ok line\n", 5000)
+	if len(large) < fetchDangerCapBytes {
+		t.Fatalf("fixture too small: %d", len(large))
+	}
+	out, ok, _ := compressHTTPFetch([]byte(large), CommandHint{})
+	if !ok {
+		t.Fatal("expected large body with one long danger line to compact")
+	}
+	got := string(out)
+	if !validUTF8(out) {
+		t.Fatal("output is not valid UTF-8")
+	}
+	if !strings.Contains(got, "error: bundle failure ") {
+		t.Fatalf("danger line prefix missing:\n%s", got)
+	}
+	for _, line := range strings.Split(got, "\n") {
+		if strings.HasPrefix(line, "error: bundle failure ") && len(line) > fetchDangerLineMax {
+			t.Errorf("danger line length = %d, want <= %d", len(line), fetchDangerLineMax)
+		}
+	}
+}

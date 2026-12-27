@@ -85,7 +85,9 @@ func fileReadHint(argv []string) compressor.CommandHint {
 	h := compressor.CommandHint{First: 1}
 	switch argv[0] {
 	case "cat":
-		h.Name = displayWord(argv[1])
+		if len(argv) >= 2 {
+			h.Name = displayWord(argv[len(argv)-1])
+		}
 	case "head":
 		_, file, _ := headTailArgs(argv[1:])
 		h.Name = displayWord(file)

@@ -101,3 +101,58 @@ func TestCompactHeld_OnelineLogStoredDigest(t *testing.T) {
 		t.Errorf("no store: want the raw log, got %d bytes", len(h.out))
 	}
 }
+
+func bigGitShowOutput() []byte {
+	var b strings.Builder
+	b.WriteString("commit 0123456789abcdef0123456789abcdef01234567 (HEAD -> main)\n")
+	b.WriteString("Author: Tiago Vilas Boas <author@example.com>\n")
+	b.WriteString("Date:   Sat Dec 5 12:00:00 2026 -0300\n\n")
+	b.WriteString("    feat(execwrap): wire git show stored digest\n\n")
+	for f := 0; f < 3; f++ {
+		path := fmt.Sprintf("internal/pkg/file_%02d.go", f)
+		fmt.Fprintf(&b, "diff --git a/%s b/%s\n", path, path)
+		b.WriteString("index 1234567..89abcdef 100644\n")
+		fmt.Fprintf(&b, "--- a/%s\n+++ b/%s\n", path, path)
+		b.WriteString("@@ -1,26 +1,27 @@\n package pkg\n")
+		for i := 0; i < 25; i++ {
+			fmt.Fprintf(&b, "-oldLine%d := %d\n+newLine%d := %d\n", i, i, i, i+1)
+		}
+		b.WriteString("+extra := true\n")
+	}
+	return []byte(b.String())
+}
+
+// With CCR on, a large git show commit+patch prints its stored digest and the
+// retrieve marker and stores the raw output; with no store it keeps the
+// lossless summary without a retrieve marker.
+func TestCompactHeld_GitShowStoredDigest(t *testing.T) {
+	raw := bigGitShowOutput()
+	argv := []string{"git", "show", "HEAD"}
+	var stored []byte
+	keep := func(d []byte) (string, bool) { stored = d; return "abc123", true }
+
+	h := compactHeld(argv, raw, FamilyGitShow, 0, false, keep, nil, false, balanceConfig{})
+	out := string(h.out)
+	if !h.compacted || !h.folded || string(stored) != string(raw) {
+		t.Fatalf("compacted=%v folded=%v stored=%d bytes", h.compacted, h.folded, len(stored))
+	}
+	for _, want := range []string{
+		"commit 0123456789abcdef0123456789abcdef01234567 (HEAD -> main)\n",
+		"[3 files +78 -75]\n",
+		"  internal/pkg/file_00.go +26 -25\n",
+		"downshift retrieve abc123]\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("digest lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "@@ ") {
+		t.Errorf("stored digest should omit hunk headers:\n%s", out)
+	}
+
+	stored = nil
+	h = compactHeld(argv, raw, FamilyGitShow, 0, false, nil, nil, false, balanceConfig{})
+	if stored != nil || !h.compacted || h.folded || strings.Contains(string(h.out), "downshift retrieve") {
+		t.Errorf("no store: compacted=%v folded=%v stored=%v\n%s", h.compacted, h.folded, stored != nil, h.out)
+	}
+}

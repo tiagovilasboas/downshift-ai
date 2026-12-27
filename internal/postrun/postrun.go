@@ -20,6 +20,11 @@
 package postrun
 
 import (
+	"cmp"
+	"slices"
+	"strings"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/compressor"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
@@ -139,29 +144,16 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	}
 	if isRetrieveCommand(in.Command) {
 		raw := int64(len(in.Stdout) + len(in.Stderr))
-		return Result{
-			Considered:   true,
-			Output:       in,
-			Family:       execwrap.FamilyNone,
-			RawBytes:     raw,
-			EmittedBytes: raw,
-			Passthrough:  execwrap.PassthroughRetrieve,
-			ExitCode:     exit,
-			Head:         execwrap.CommandHead(in.Command),
-			Prog:         execwrap.ProducerProgram(in.Command),
-			LineBucket:   execwrap.LineBucket(execwrap.CountLines(in.Stdout) + execwrap.CountLines(in.Stderr)),
-		}
+		res := Result{Considered: true, Output: in, Family: execwrap.FamilyNone, RawBytes: raw, EmittedBytes: raw, Passthrough: execwrap.PassthroughRetrieve, ExitCode: exit}
+		setShellMeta(&res, in)
+		return res
 	}
 	if exit == 0 {
 		if ptr, id, ok := dedupShellRead(in.Command, in.Stdout, in.Stderr, o, in.Session); ok {
-			res := Result{Considered: true, Family: execwrap.FamilyNone, Output: in, Compacted: true, Folded: true, KeptID: id}
-			res.Head = execwrap.CommandHead(in.Command)
+			res := Result{Considered: true, Family: execwrap.FamilyNone, Output: in, Compacted: true, Folded: true, KeptID: id, RawBytes: int64(len(in.Stdout) + len(in.Stderr)), EmittedBytes: int64(len(ptr) + len(in.Stderr))}
 			res.Inner, res.Kind = execwrap.CompoundShape(in.Command)
-			res.Prog = execwrap.ProducerProgram(in.Command)
-			res.LineBucket = execwrap.LineBucket(execwrap.CountLines(in.Stdout) + execwrap.CountLines(in.Stderr))
-			res.RawBytes = int64(len(in.Stdout) + len(in.Stderr))
+			setShellMeta(&res, in)
 			res.Output.Stdout = ptr
-			res.EmittedBytes = int64(len(ptr) + len(in.Stderr))
 			execwrap.RecordAntiLoop(o.Session, 0, "")
 			return settle(res, in)
 		}
@@ -177,9 +169,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	}
 	res.RawBytes = int64(len(in.Stdout) + len(in.Stderr))
 	if res.Family == execwrap.FamilyNone {
-		res.Head = execwrap.CommandHead(in.Command)
-		res.Prog = execwrap.ProducerProgram(in.Command)
-		res.LineBucket = execwrap.LineBucket(execwrap.CountLines(in.Stdout) + execwrap.CountLines(in.Stderr))
+		setShellMeta(&res, in)
 	}
 	// A compound command that runs curl, wget or glab may carry credentials in
 	// its output: offer no store, so the output stays raw (never cut unstored).
@@ -187,14 +177,14 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 		o.Keep = nil
 	}
 	out, cut := execwrap.Captured{}, false
-	if family == execwrap.FamilyNone && o.Balanced {
+	if family == execwrap.FamilyNone && exit == 0 {
+		out, cut = compactShellFetch(in.Command, in.Stdout, res.Kind)
+	}
+	if !cut && family == execwrap.FamilyNone && o.Balanced {
 		out, cut = execwrap.CutSearch(in.Command, []byte(in.Stdout), exit, o.Keep, o.Session)
 	}
 	balanced := o.Balanced && exit == 0
-	limitText := in.Stdout
-	if limitText == "" {
-		limitText = in.Stderr
-	}
+	limitText := cmp.Or(in.Stdout, in.Stderr)
 	if res.Family != execwrap.FamilyNone && execwrap.WithinRequestedLimit(in.Command, []byte(limitText)) {
 		balanced = false // the agent's head/tail already chose these rows
 	}
@@ -219,7 +209,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	}
 	if in.HasStderr && in.Stderr != "" {
 		var errOut execwrap.Captured
-		if stderrCarriesFamilyReport(family) && (in.Stdout == "" || family == execwrap.FamilyGitFetch || family == execwrap.FamilyGitPull || family == execwrap.FamilyGitPush) {
+		if stderrReportFamilies[family] && (in.Stdout == "" || family == execwrap.FamilyGitFetch || family == execwrap.FamilyGitPull || family == execwrap.FamilyGitPush) {
 			errOut = compactShellStream(argv, family, in.Stderr, exit, o, balanced, threshold, execwrap.Shapes{})
 		} else if len(in.Stderr) > threshold {
 			errOut = compactShellStream(nil, execwrap.FamilyNone, in.Stderr, exit, o, balanced, threshold, execwrap.Shapes{})
@@ -246,43 +236,52 @@ func compactShellStream(argv []string, family execwrap.Family, data string, exit
 	return execwrap.CompactCapturedShaped(argv, family, []byte(data), exit, o.Keep, balanced, threshold, o.Session, shapes)
 }
 
-func stderrCarriesFamilyReport(family execwrap.Family) bool {
-	switch family {
-	case execwrap.FamilyJest,
-		execwrap.FamilyVitest,
-		execwrap.FamilyNpmTest,
-		execwrap.FamilyPnpmTest,
-		execwrap.FamilyYarnTest,
-		execwrap.FamilyGitCommit,
-		execwrap.FamilyGitPush,
-		execwrap.FamilyGitPull,
-		execwrap.FamilyGitFetch,
-		execwrap.FamilyGoTest,
-		execwrap.FamilyCargoTest,
-		execwrap.FamilyBazel,
-		execwrap.FamilyTurboRun:
-		return true
-	}
-	return false
+var stderrReportFamilies = map[execwrap.Family]bool{
+	execwrap.FamilyJest: true, execwrap.FamilyVitest: true, execwrap.FamilyNpmTest: true, execwrap.FamilyPnpmTest: true, execwrap.FamilyYarnTest: true,
+	execwrap.FamilyGitCommit: true, execwrap.FamilyGitPush: true, execwrap.FamilyGitPull: true, execwrap.FamilyGitFetch: true,
+	execwrap.FamilyGoTest: true, execwrap.FamilyCargoTest: true, execwrap.FamilyBazel: true, execwrap.FamilyTurboRun: true,
 }
 
 func recordKeptID(res *Result, id string) {
-	if id == "" {
+	if id == "" || res.KeptID == id {
 		return
 	}
 	if res.KeptID == "" {
 		res.KeptID = id
-		return
+	} else if !slices.Contains(res.ExtraKeptIDs, id) {
+		res.ExtraKeptIDs = append(res.ExtraKeptIDs, id)
 	}
-	if res.KeptID == id {
-		return
+}
+
+func setShellMeta(res *Result, in hookport.ToolOutput) {
+	res.Head, res.Prog = execwrap.CommandHead(in.Command), execwrap.ProducerProgram(in.Command)
+	res.LineBucket = execwrap.LineBucket(execwrap.CountLines(in.Stdout) + execwrap.CountLines(in.Stderr))
+}
+
+// compactShellFetch compacts a single unallowlisted curl or wget command
+// store-free via FormatHTTPFetch when stdout is not reshaped by a pipe or redirect.
+func compactShellFetch(command, stdout, kind string) (execwrap.Captured, bool) {
+	prog := execwrap.ProgramName(command)
+	if stdout == "" || (prog != "curl" && prog != "wget") || (kind != "" && kind != execwrap.KindQuote && kind != execwrap.KindRedirect && kind != execwrap.KindGlob && kind != execwrap.KindOther) {
+		return execwrap.Captured{}, false
 	}
-	for _, extra := range res.ExtraKeptIDs {
-		if extra == id {
-			return
+	segs, ok := splitSafeChain(strings.TrimSpace(command))
+	if !ok || len(segs) != 1 {
+		return execwrap.Captured{}, false
+	}
+	var h compressor.CommandHint
+	if prog == "curl" {
+		if words, ok := lexShellWords(strings.TrimSuffix(strings.TrimSuffix(strings.TrimSpace(segs[0]), " 2>&1"), " 2>/dev/null")); ok {
+			_, argv := stripLeadingEnv(words)
+			for _, a := range argv[1:] {
+				h.HTTPHeaders = h.HTTPHeaders || a == "--include" || a == "--head" || (len(a) > 1 && a[0] == '-' && a[1] != '-' && strings.ContainsAny(a[1:], "iI"))
+			}
 		}
 	}
-	res.ExtraKeptIDs = append(res.ExtraKeptIDs, id)
+	if r := compressor.CompressCommandOutputHint([]byte(stdout), compressor.FormatHTTPFetch, 0, h); r.Applied && len(r.Output) < len(stdout) {
+		return execwrap.Captured{Output: r.Output, Compacted: true}, true
+	}
+	return execwrap.Captured{}, false
 }
 
 // settle undoes a result that would not shorten the output: the row then

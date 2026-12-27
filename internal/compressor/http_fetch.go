@@ -4,6 +4,8 @@
 package compressor
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -68,6 +70,7 @@ func compressHTTPFetchView(input []byte, h CommandHint) ([]byte, bool, string) {
 		}
 	}
 	kind, view, how := fetchTextView(text)
+	view, how = shapeFetchBody(kind, view, how)
 	cut := writeFetchBody(&b, view)
 	if cut < 0 && how == "" {
 		return input, false, "http_danger_lines_preserved"
@@ -220,9 +223,50 @@ func writeFetchBody(b *strings.Builder, body string) int {
 	}
 	b.WriteString(body[:head] + "\n[... " + strconv.Itoa(cut) + " bytes cut ...]\n")
 	for _, l := range kept {
+		if len(body) >= fetchDangerCapBytes {
+			l = capFetchDangerLine(l)
+		}
 		b.WriteString(l + "\n")
 		cut -= len(l) + 1
 	}
 	b.WriteString(body[tail:])
 	return max(cut, 1)
+}
+
+// shapeFetchBody elides large inline base64 runs and slims Markdown prose
+// before writeFetchBody cuts the middle, leaving HTML and JSON intact.
+func shapeFetchBody(kind, view, how string) (string, string) {
+	addHow := func(part string) {
+		if how == "" {
+			how = part
+		} else {
+			how += "; " + part
+		}
+	}
+	if len(view) >= minBase64Run {
+		if elided, n := elideBase64(view); n > 0 {
+			view = elided
+			addHow("base64 elided")
+		}
+	}
+	trim := strings.TrimSpace(view)
+	isJSON := kind == "application/json" || (len(trim) > 0 && (trim[0] == '{' || trim[0] == '[') && json.Valid([]byte(trim)))
+	if kind != "text/html" && !isJSON {
+		if slim, ok := slimMarkdown(strings.Split(view, "\n")); ok {
+			if joined := strings.Join(slim, "\n"); len(joined) < len(view) {
+				view = joined
+				addHow("markdown slimmed")
+			}
+		}
+	}
+	return view, how
+}
+
+// capFetchDangerLine truncates a kept danger line to fetchDangerLineMax bytes
+// on a valid UTF-8 rune boundary.
+func capFetchDangerLine(l string) string {
+	if len(l) <= fetchDangerLineMax {
+		return l
+	}
+	return string(bytes.ToValidUTF8(trimPartialRune([]byte(l[:fetchDangerLineMax])), nil))
 }

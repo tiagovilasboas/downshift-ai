@@ -54,17 +54,22 @@ type unusedEvidence struct {
 }
 
 // collectUnused reads the newest sessions under root (keep, when set, picks
-// which count) and lists the built-in tools none of them called.
-func collectUnused(root string, protected []string, read func(string) (fixedcontext.Session, bool), keep func(fixedcontext.Session) bool, budget time.Duration) unusedEvidence {
+// which count) and lists the built-in tools none of them called. When keep is
+// nil, it uses the per-log disk cache so repeated full-history reads skip
+// unchanged logs and partial reads make progress toward a full one.
+func collectUnused(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool), keep func(fixedcontext.Session) bool, budget time.Duration) unusedEvidence {
 	now := time.Now()
-	pick := read
-	if keep != nil {
-		pick = func(p string) (fixedcontext.Session, bool) {
+	var got []fixedcontext.Session
+	var truncated bool
+	if keep == nil {
+		got, truncated = collectUnusedCached(harness, root, read, now, now.Add(budget))
+	} else {
+		pick := func(p string) (fixedcontext.Session, bool) {
 			s, ok := read(p)
 			return s, ok && keep(s)
 		}
+		got, _, truncated = fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
 	}
-	got, _, truncated := fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
 	ev := unusedEvidence{cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions), read: len(got), truncated: truncated}
 	var main []fixedcontext.Session
 	for _, s := range got {
@@ -79,8 +84,34 @@ func collectUnused(root string, protected []string, read func(string) (fixedcont
 	return ev
 }
 
+func collectUnusedCached(harness, root string, read func(string) (fixedcontext.Session, bool), now, deadline time.Time) ([]fixedcontext.Session, bool) {
+	disk := loadFixedContextCache()
+	defer disk.save(now)
+	var got []fixedcontext.Session
+	for _, f := range fixedcontext.List(root, now.AddDate(0, 0, -fixedContextDays)) {
+		if len(got) >= unusedToolsLimit {
+			break
+		}
+		if e, ok := disk.lookupOrNil(harness, f); ok {
+			if e.OK {
+				got = append(got, e.Session)
+			}
+			continue
+		}
+		if time.Now().After(deadline) {
+			return got, true
+		}
+		s, ok := read(f.Path)
+		disk.storeOrNil(harness, f, s, ok, now)
+		if ok {
+			got = append(got, s)
+		}
+	}
+	return got, false
+}
+
 func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
-	ev := collectUnused(root, caps.ToolDenyProtected, read, nil, fixedContextBudget)
+	ev := collectUnused(harness, root, caps.ToolDenyProtected, read, nil, fixedContextBudget)
 	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
 	switch {
 	case ev.truncated:

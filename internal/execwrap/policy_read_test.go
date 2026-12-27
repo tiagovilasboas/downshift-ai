@@ -197,6 +197,8 @@ func TestFileReadHint(t *testing.T) {
 		want compressor.CommandHint
 	}{
 		{[]string{"cat", "a.go"}, compressor.CommandHint{Name: "a.go", First: 1}},
+		{[]string{"cat", "-n", "path/to/file.go"}, compressor.CommandHint{Name: "path/to/file.go", First: 1}},
+		{[]string{"cat"}, compressor.CommandHint{Name: "", First: 1}},
 		{[]string{"head", "-n", "400", "a.go"}, compressor.CommandHint{Name: "a.go", First: 1}},
 		{[]string{"tail", "-400", "a.go"}, compressor.CommandHint{Name: "a.go", First: 1, Tail: true}},
 		{[]string{"sed", "-n", "100,500p", "a.go"}, compressor.CommandHint{Name: "a.go", First: 100}},
