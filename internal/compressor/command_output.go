@@ -36,6 +36,13 @@ type CommandHint struct {
 	// Roots are the path operands of a grep or rg run. A row is read as
 	// path:text only when its path is one of them or lies below one.
 	Roots []string
+	// Source is the command that printed the text when it is no file on disk
+	// (git show REV:PATH), shell-quoted: the full-text note then pipes it
+	// instead of naming a file, whose current text may differ.
+	Source string
+	// KeepJSON leaves a JSON response body as printed: the caller's path has
+	// no marker to say that fields were dropped.
+	KeepJSON bool
 	// HTTPHeaders is true when a curl run prints the response headers (-i, -I).
 	HTTPHeaders bool
 	// JQ is true when the command was `jq . FILE`: its output is JSON whatever

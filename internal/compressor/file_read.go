@@ -117,6 +117,9 @@ func keptLines(lines []string, markdown bool) []bool {
 // fullTextCommand is the command that prints every line the view folded: the
 // exact sed range of the lines read, or the tail command for a tail.
 func fullTextCommand(h CommandHint, first, total int) string {
+	if h.Source != "" {
+		return fmt.Sprintf("%s | sed -n '%d,%dp'", h.Source, first, first+total-1)
+	}
 	name := h.Name
 	if name == "" {
 		name = "<file>"

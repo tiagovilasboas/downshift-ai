@@ -55,6 +55,9 @@ func compressJSONSchema(input []byte, h CommandHint) ([]byte, bool, string) {
 	if h.JQ {
 		full = "jq . " + nameOrFile(h.Name)
 	}
+	if h.Source != "" {
+		full = h.Source + " | cat"
+	}
 	out := fmt.Sprintf("%s[downshift json: schema of %d bytes, %d lines; full text: %s]\n",
 		b.String(), len(input), bytes.Count(input, []byte("\n")), full)
 	if len(out)*100 >= len(input)*jsonMaxRatio {

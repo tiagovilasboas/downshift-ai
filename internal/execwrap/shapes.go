@@ -14,6 +14,10 @@ type Shapes struct {
 	Searches  bool // some segment of the command is a search: blocks of rows may sit in mixed output
 	FileRead  bool // the command prints a file (cat, sed, head, tail, bat): long lines are content
 	LsLong    bool // the command is `ls -l` by name: its mode, owner and date columns may go once stored
+	// ObjectSlice: the output is part of a pipe or list around `git show
+	// REV:PATH`, so it is not known to be the whole file. It gets no outline:
+	// the line numbers and the folded lines would be wrong.
+	ObjectSlice bool
 }
 
 // ShapesFor reads the shapes a command's output allows. The shapes keep every

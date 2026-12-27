@@ -37,7 +37,9 @@ what is acted on first, and the marker names the id to read the rest back:
 | a command led by `grep`, `rg` or `git grep` that no family covers (`grep -rn x . \| sort`), and plain `rg` under 16 KB, at any size | rows grouped by file, the first 25 of each file and 200 in all, each kept row cut at 80 bytes once a row is dropped (a directory over 40 bytes that every line starts with is printed once, first, and a row keeps at least 40 bytes after its path), a count per file of the rest. Only when nine lines in ten are search rows, never past an explicit `head -n N` / `tail -n N` the output fits |
 
 `git show REV:path` prints a file, not a patch, so it is cut as a file read: head, tail and a
-count of what is between. A text that also holds a patch keeps the diff cut.
+count of what is between. A text that also holds a patch keeps the diff cut. A source file of
+300 lines or a JSON file of 4 KB is shown as an outline only when the command runs alone; in a
+pipe or a list its text is not outlined. The note names the revision (`git show REV:path | cat`).
 
 A line longer than 300 bytes is cut; a line the log cut keeps for a failure word keeps
 its first 300 and its last 200 bytes, since an assertion often ends the line. File

@@ -25,7 +25,11 @@ type held struct {
 // nothing is cut with loss). When compacted is false, out is data.
 func compactHeld(argv []string, data []byte, family Family, exitCode int, wroteStderr bool, keep func([]byte) (string, bool), desktop func([]byte) []byte, balanced bool, bal balanceConfig) held {
 	var h held
-	h.out, h.passthrough, h.detail = compactOutputFor(argv, exitCode, data, family, wroteStderr)
+	if bal.objectSlice && printsObject(family, argv, data) {
+		h.out, h.passthrough, h.detail = data, PassthroughUnrecognized, DetailNoCompressor
+	} else {
+		h.out, h.passthrough, h.detail = compactOutputFor(argv, exitCode, data, family, wroteStderr)
+	}
 	h.compacted = h.passthrough == ""
 	if h.compacted {
 		h.out = keepRawFor(family, exitCode, keep, data, h.out)
@@ -150,7 +154,7 @@ func compactCaptured(argv []string, family Family, data []byte, exitCode int, ke
 			keep = func([]byte) (string, bool) { return stored(data) }
 		}
 	}
-	bal := balanceConfig{threshold: balanceThreshold, fallbackOnly: fallbackOnly, bypassFail: exitCode != 0 && AntiLoopActive(session)}
+	bal := balanceConfig{threshold: balanceThreshold, fallbackOnly: fallbackOnly, bypassFail: exitCode != 0 && AntiLoopActive(session), objectSlice: shapes.ObjectSlice}
 	h := compactHeld(argv, work, family, exitCode, false, captureKept(keep, &kept, session), nil, balanced, bal)
 	h = lsLongHeld(h, shapes.LsLong && balanced, family, argv, bal, exitCode, false, data, captureKept(keep, &kept, session))
 	if lossless && !h.compacted {

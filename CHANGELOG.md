@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`setup` prints far less**: files already up to date are one line per harness, and so are new and updated files. With `--yes`, or after the wizard showed the changes, the diffs are not printed again; `--dry-run` still prints all of them. A first `setup --yes` for Claude Code and Codex went from about 7,000 lines to under 50.
 - **`setup` says when T3 Code is already covered**: it runs Claude Code and Codex with the hooks they already have, so it needs no setup of its own.
 
+### Fixed
+
+- **`curl` and `wget` replies are cut after the run only when the request is safe to repeat**: the reply to a POST, PUT or DELETE lost most of its text and ended in "rerun for all", which would send the request again. Only a plain GET or HEAD is cut now; `-v`, `--trace` and `-D -` output, which hid a 403, and JSON bodies, which lost fields with no sign of it, stay whole. `DOWNSHIFT_CCR=0` and `DOWNSHIFT_BALANCED=0` turn this cut off too.
+- **`git show REV:path` in a pipe reads the file, not its outline**: `| wc -l`, `| grep` and `| head` counted and matched the outline, and a `| sed -n` slice came back folded and numbered from 1. The outline is made only when the command runs alone. `git show <commit> | grep` is no longer wrapped either.
+- **The outline of an old revision names that revision**: its full-text note said `cat package.json`, which prints the working tree. It now says `git show REV:path | cat`, or `| sed -n` for source.
+
 ## [0.47.0] - 2026-12-27
 
 ### Changed
