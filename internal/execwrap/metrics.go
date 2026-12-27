@@ -163,6 +163,12 @@ type Event struct {
 	// `gh ... --json` result reached the model whole. Empty for any other
 	// command and on rows written before it. A code, never text.
 	GhJSON string `json:"gh_json,omitempty"`
+	// RereadBytes is set on a post-run read row whose file had changed since
+	// the session's previous read of it: the bytes this read delivered
+	// (measured). RereadDiffBytes is what a diff would have taken (estimated),
+	// absent when it could not be computed. Observation only, sizes only.
+	RereadBytes     int64 `json:"reread_bytes,omitempty"`
+	RereadDiffBytes int64 `json:"reread_diff_bytes,omitempty"`
 
 	// Writer is the Downshift version that wrote the row (release builds
 	// only; empty for a dev build). A report compares it with its own version

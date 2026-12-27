@@ -164,7 +164,7 @@ and before → after per unit, so a quieter week is not read as a saving:
 | Step | Metric, per unit | Fewest units each side | Kind |
 |---|---|---|---|
 | Deny unused built-in tools | built-in tool definitions per main session (resent every turn): cache-read tokens per turn, estimated with the calibrated ratio (characters when none) | 5 sessions | `tokens` |
-| Unused MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
+| Unused or rarely used MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
 | Commands in pipes and chains | unwrapped per 100 allowlisted commands the hook saw | 20 commands | `unmeasured` |
 | Uncut output | bytes the model saw uncut per run | 20 runs | `unmeasured` |
 | The same output again | bytes of repeated output the model saw per stored run | 20 stored runs | `unmeasured` |
@@ -222,6 +222,20 @@ These counts point at the next compressor to write (a large family that is rarel
 command shapes the hook cannot wrap. `--text` prints the same block as `COMPACTION DETAIL PER
 HARNESS`, and `--json` as `compaction_detail`. Skip rows hold no session, so a session scope has no
 skip counts. Counts and reason codes only: no command text, argument or path.
+
+**Changed-file re-reads (observed only).** A harness block carries one more line when a file read
+tool read a file that changed since the same session (and agent) read it in the past hour. Nothing
+is cut or sent differently for it. The count and the bytes those reads delivered are **measured**.
+The diff figure is **estimated**: the size of a unified diff, with 3 lines of context, from the
+previous text of the same offset and limit (the copy CCR already holds) to the new one, never more
+than the bytes read; it errs high, so the possible saving errs low. The diff is unknown, and counted
+as such, when that text is not there: another line range, a previous read that was delivered cut, a
+copy that was redacted or dropped, or more than 256 KiB or 16,383 lines. Not seen at all, so the
+count is a floor: reads under 512 bytes, a range whose lines are unchanged, a touched file with
+nothing to compare, shell reads (`cat`), a harness whose post-run hook cannot replace a read result
+([harness-matrix](../reference/harness-matrix.md)), and any read while CCR or balanced compaction is
+off. `--json` carries `compaction_detail.harnesses[].changed_rereads`; the exec row keeps two sizes
+(`reread_bytes`, `reread_diff_bytes`), no path, name or content.
 
 ## Efficiency
 
