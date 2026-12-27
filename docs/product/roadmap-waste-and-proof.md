@@ -27,7 +27,7 @@ What exists was read in the code on 2026-12-27.
 
 | Capability | Already here | Missing |
 |---|---|---|
-| Waste diagnosis | Repeated-failure warning in wrapped runs (`internal/execwrap/antiloop.go`), context-size note, uncut-output step | Repeated successful output, a warning on the post-run path, session growth |
+| Waste diagnosis | Repeated-failure warning in wrapped runs (`internal/execwrap/antiloop.go`), context-size note, uncut-output step | Repeated successful output, session growth |
 | Actionable report | At most five ranked Next steps, and what changed after one was followed | Steps about repetition; a per-session "what happened" |
 | Checkpoints | Capsule of stored outputs after a compaction, automatic on Claude Code, `downshift capsule` elsewhere | Any handling before a compaction; decisions and constraints |
 | Repeated reads | Pointer for an unchanged file read again within an hour | A count of changed-file re-reads; any diff |
@@ -56,8 +56,8 @@ Points are story points. Each task is one PR that passes `make check` alone.
 | ID | Task | Pts | Needs | Done when |
 |---|---|---|---|---|
 | W1 | Next step `repeated-output`: the same stored output back in one session, failures called out. **Built with this page.** | 3 | — | The same rows give the same step for every registered harness |
-| W2 | Repeated-failure warning on the post-run path, where the streak is recorded and never shown | 3 | — | A third identical failure adds one note on harnesses that accept added context; the note's bytes are charged |
-| W3 | "What happened" per session in `report`: runs, bytes cut, repeats, largest output and its retrieve id | 5 | W1 | Works from the exec log alone; harnesses with no session id are listed as such |
+| W2 | Repeated-failure warning on the post-run path. **Not built: it could never fire.** Claude Code is the only harness with that path and calls it for commands that passed: 0 failures in 17,115 post-run rows of one log. Failed runs go through the wrapper, which already warns. Reopen if a harness reports failed shell runs to a hook, with the payload recorded first | 0 | A recorded failure payload | — |
+| W3 | "What happened" in `downshift session`: runs, failures seen, repeats, largest output and its retrieve id | 3 | W1 | Works from the exec log alone; no line when a harness sends no session id |
 | R1 | A test that fails when a Next step has no basis, or an estimate reads as measured | 2 | — | The test covers every step id |
 | C1 | Spike: which harness exposes an event before compaction, with the payload recorded | 2 | — | One matrix row with evidence or "not found" per harness |
 | C2 | Opt-in checkpoint of constraints and next steps the agent itself writes down | 5 | C1, owner decision on storing text | Off by default; bounded size; survives a compaction in a real session |
@@ -69,9 +69,9 @@ Points are story points. Each task is one PR that passes `make check` alone.
 | S2 | Comparison page for RTK, Token Optimizer and Downshift, in English and Portuguese (site repository) | 3 | Head-to-head rerun on the current release | In the sitemap; says it measures command output only |
 | S3 | Search Console indexing, repository topics, directory submissions | 1 | Owner | Site pages appear for the brand query |
 
-Order: W1 and S1, then W2, R1 and S2, then W3 and C1, then F1 and B1. C2, F2 and
-B2 wait for the decision in their row. W2, R1, C1 and F1 touch different
-packages and can run at the same time; at most three PRs stay open.
+Order: W1 and S1, then R1, W3 and S2, then C1, F1 and B1. C2, F2 and B2 wait for
+the decision in their row. R1, C1, F1 and B1 can run at the same time; at most
+three PRs stay open.
 
 ## Surface inventory (W1)
 
