@@ -4,7 +4,7 @@ Get Downshift running in 5 minutes.
 
 ## Prerequisites
 
-- An AI coding agent (Claude Code, Codex, Cursor, or KiroCrew)
+- An AI coding agent (Claude Code, Codex, Grok Build (formerly Cursor), or KiroCrew)
 - macOS, Linux, or Windows (amd64)
 
 ## Install

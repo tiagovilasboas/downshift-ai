@@ -6,7 +6,7 @@ O motor de decisão do Downshift é único e agnóstico a provedores. No entanto
 
 ## Perspectiva de Produto
 
-O Downshift atua como uma ponte universal: a lógica que decide que "renomear uma variável é uma tarefa mecânica de tier Small" é rigorosamente idêntica no Claude Code, Codex, OpenCode, Cursor, Antigravity, KiroCrew ou Kiro IDE. O que muda é a sintaxe do canal de entrada e o envelope de resposta que cada ferramenta exige.
+O Downshift atua como uma ponte universal: a lógica que decide que "renomear uma variável é uma tarefa mecânica de tier Small" é rigorosamente idêntica no Claude Code, Codex, OpenCode, Grok Build (antes Cursor), Antigravity, KiroCrew ou Kiro IDE. O que muda é a sintaxe do canal de entrada e o envelope de resposta que cada ferramenta exige.
 
 ---
 
@@ -16,7 +16,7 @@ O Downshift atua como uma ponte universal: a lógica que decide que "renomear um
 |---|---|---|---|
 | **Claude Code** | Antes e após o spawn da ferramenta `Task` | `downshift claude-code`<br>`downshift claude-code-post-tool-use` | Hook `PreToolUse` com reescrita via `updatedInput.model`. Telemetria de uso via `PostToolUse`. |
 | **Codex** | Spawn sob `multi_agent_v2` (`Agent` / `spawn_agent`) | `downshift codex` | Injeção de `model` e `reasoning_effort` no payload antes da submissão. |
-| **Cursor** | Hook de interceptação da ferramenta `Task` | `downshift cursor` | Reescrita de `updated_input.model` em planos Pro/Ultra. |
+| **Grok Build (antes Cursor)** | Hook de interceptação da ferramenta `Task` | `downshift cursor` | Reescrita de `updated_input.model` em planos Pro/Ultra. |
 | **Antigravity** | Interceptação de `invoke_subagent` | `downshift antigravity` | Modificação de argumentos via envelope `overwrite` em `Subagents[i].Model`. Não verificada no App 2.38: a página de hooks não lista `Model`. |
 | **KiroCrew** | Hook binário em `preToolUse` | `downshift kirocrew` | **Modo Política:** Retorna `exit 0` para liberar ou `exit 2` para bloquear e instruir o agente a recriar o subagente no tier adequado. |
 | **OpenCode** (Beta) | Intenção de spawn do subagente encaminhada pelo plugin ponte | `downshift opencode` | O plugin ponte que o `downshift setup` instala em `~/.config/opencode/plugins/downshift/` encaminha o spawn ao hook e aplica a rota devolvida. |

@@ -166,7 +166,7 @@ own runtime evidence. See [session-discovery.md](../reference/session-discovery.
 
 ### Hook-side native export
 
-The hook can read a fresh raw Cursor export without running a CLI or touching
+The hook can read a fresh raw Grok Build (formerly Cursor) export without running a CLI or touching
 credentials. Set `DOWNSHIFT_CURSOR_NATIVE_FILE` in the hook's environment to the
 verified native export. The hook parses that bounded regular file
 on each invocation before the canonical cache. Its

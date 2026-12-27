@@ -96,6 +96,6 @@ writes nothing. It replaces the separate `dsmon` build for watching a session
 - It reads the last 2 MB of the event log, so a very long session shows only
   its recent subagents. It writes nothing except the pause marker.
 - A session needs an id in the hook payload. Claude Code and Codex send one.
-  Cursor, Antigravity and KiroCrew do not, so their spawns carry no session id:
+  Grok Build (formerly Cursor), Antigravity and KiroCrew do not, so their spawns carry no session id:
   the view cannot group them and `--pause` cannot target them. See
   [harness-matrix.md](../reference/harness-matrix.md#session-view-u3-2026-10-13).

@@ -23,7 +23,7 @@ Ao contrário de abordagens frágeis que colocam outro LLM para rotear chamadas 
 
 ## 2. Como Funciona a Intercepção via Hooks
 
-Quando o seu harness de desenvolvimento (como Claude Code, Codex ou Cursor) cria um subagente, o Downshift intercepta a chamada através de um gancho de ciclo de vida nativo (`PreToolUse`):
+Quando o seu harness de desenvolvimento (como Claude Code, Codex ou Grok Build (antes Cursor)) cria um subagente, o Downshift intercepta a chamada através de um gancho de ciclo de vida nativo (`PreToolUse`):
 
 ```text
 [Sessão Líder / Orquestrador]

@@ -4,7 +4,7 @@
 
 ## Reporting vulnerabilities
 
-This project runs as a PreToolUse hook inside AI coding agents (Claude Code, Cursor, Codex, Antigravity, KiroCrew). If you discover a security vulnerability, please report it privately to avoid immediate public disclosure.
+This project runs as a PreToolUse hook inside AI coding agents (Claude Code, Grok Build (formerly Cursor), Codex, Antigravity, KiroCrew). If you discover a security vulnerability, please report it privately to avoid immediate public disclosure.
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 

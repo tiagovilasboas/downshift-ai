@@ -221,7 +221,7 @@ the rewrite, not the score:
 |---|---|
 | Claude Code | Writes the family name (`haiku`, `sonnet`, `opus`, `fable`) into `updatedInput.model`. A full id is rejected. |
 | Codex | Writes the model id and `reasoning_effort`. A held decision writes neither; an unconfident one changes effort only together with a model rewrite. |
-| Cursor | Writes `updated_input.model`. Free and legacy Pro plans discard it. Usage-based plans are not yet proven. |
+| Grok Build (formerly Cursor) | Writes `updated_input.model`. Free and legacy Pro plans discard it. Usage-based plans are not yet proven. |
 | Antigravity | Overwrites the subagent model. Observed on desktop 2.21.1 only. |
 | KiroCrew | No rewrite channel. Exit 0 allows, exit 2 blocks and asks for the cheaper model. |
 | Grok CLI | No hook rewrite. Effort is pinned in `config.toml`. |

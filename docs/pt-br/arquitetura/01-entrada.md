@@ -20,7 +20,7 @@ O harness cliente invoca o binário localmente via `stdin`:
 
 * **Claude Code:** `downshift claude-code` no `PreToolUse` com matcher `Agent|Task`; `claude-code-post-tool-use` observa o modelo resolvido; `claude-code-subagent-stop` lê uso e verificações no transcript do filho.
 * **Codex:** `downshift codex` para `spawn_agent` sob o protocolo `multi_agent_v2`; aplicação da reescrita é inferida, e uso do filho não é registrado.
-* **Cursor:** `downshift cursor` interceptando requisições da ferramenta `Task`.
+* **Grok Build (antes Cursor):** `downshift cursor` interceptando requisições da ferramenta `Task`.
 * **Antigravity:** `downshift antigravity` interceptando chamadas de `invoke_subagent`.
 * **KiroCrew:** `downshift kirocrew` operando em modo de política e bloqueio orientativo (`exit 0` / `exit 2`).
 * **OpenCode (beta):** `downshift opencode`, chamado pelo plugin ponte que o `downshift setup` instala.

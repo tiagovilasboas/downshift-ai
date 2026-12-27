@@ -23,9 +23,9 @@ Save tokens with Claude Code, Codex and other coding agents.
 
 </div>
 
-**The right gear for each task.** To downshift is to move a car into a lower gear. The idea here is the same: a simple task goes to a lighter model, a hard one stays with the strongest, and the agent doesn't read the whole log of a passing test. That way, your plan's limit lasts longer.
+**The right gear for each task.** To downshift is to move a car into a lower gear. The idea here is the same: a simple task goes to a lighter AI model, a hard one stays with the strongest, and the agent doesn't spend tokens reading the whole log of a passing test. That way, your plan's limit lasts longer.
 
-Downshift is an open-source CLI that shortens command output before your coding agent reads it and, where the integration supports it, applies the model the agent chose for each subagent. When a test fails, the agent still gets the error and exit code. [Why the name](#why-the-name-downshift)
+Downshift is a free, open-source CLI (a terminal program) for people who use AI coding agents such as Claude Code and Codex. It shortens command output before the agent reads it. Where the integration supports it, Downshift also applies the model chosen for each subagent, a helper that takes one part of the work. When a test fails, the agent still gets the error and exit code. [Why the name](#why-the-name-downshift)
 
 <a id="where-downshift-works"></a>
 <a id="token-optimization-for-ai-coding-agents"></a>
@@ -320,13 +320,13 @@ All three shorten what a coding agent reads. Downshift compacts supported comman
 <details>
 <summary>How is this different from CLAUDE_CODE_SUBAGENT_MODEL?</summary>
 
-That variable sets one default model for every subagent nothing else sets. Downshift applies the model chosen for each spawn within a policy you declare, keeps the requested model when in doubt, records where tokens ran, and has integrations for Codex and OpenCode (Beta) and Cursor (Experimental).
+That variable sets one default model for every subagent nothing else sets. Downshift applies the model chosen for each spawn within a policy you declare, keeps the requested model when in doubt, records where tokens ran, and has integrations for Codex and OpenCode (Beta) and Grok Build (Experimental).
 
 </details>
 
 ## Why the name Downshift
 
-To downshift is to move a car into a lower gear. Nobody drives all day in the same gear: it changes with the road. Coding agents are no different: renaming a file asks for little, and a hard bug asks for a lot.
+To downshift is to move a car into a lower gear. Nobody drives all day in the same gear: it changes with the road. AI coding agents are no different: renaming a file asks for little, and a hard bug asks for a lot.
 
 **The right gear for each task**
 
@@ -338,9 +338,9 @@ To downshift is to move a car into a lower gear. Nobody drives all day in the sa
 
 Dropping a gear doesn't mean always using the cheapest model. When in doubt, Downshift keeps the model the agent asked for.
 
-- **Your agent chooses.** You set the policy and the main agent picks the model for each subagent. Downshift applies that choice within your policy, where the harness allows it.
-- **Less noise in the context.** Downshift shortens supported output before the agent reads it. When a test passes, the agent doesn't need the whole log to know it.
-- **An open project.** Downshift is free and open source. The measurements and their limits are there to check.
+- **Each task on the right model.** The main agent splits the work with helpers, called subagents, and picks a model for each one. You set the limits, and Downshift applies the choice where the tool allows it.
+- **Less text to read.** Tests and other commands print a lot of text, and reading it all uses tokens. Downshift shortens supported command output before the agent reads it. When a test fails, the agent still gets the error.
+- **Free and open source.** You can read the code and check what we measured and what we haven't proven yet.
 
 <details>
 <summary>Why I built Downshift and the research behind it</summary>

@@ -168,7 +168,7 @@ Editable sources: [BDI SVG](../img/downshift-bdi.svg) and
    routed: the wire emits `updatedInput` with only `model` and `reasoning_effort` changed; kirocrew
    has no rewrite channel and gets a block-with-reason instead.
 7. **Subagent execution** `[H]`. The harness decides whether the rewrite takes
-   effect. Observed on Claude Code; inferred on Codex; unconfirmed on Cursor
+   effect. Observed on Claude Code; inferred on Codex; unconfirmed on Grok Build (formerly Cursor)
    (dropped on Free and legacy Pro). Antigravity has limited experimental proof
    on one build; KiroCrew uses policy and retry. Grok is config-only. Downshift does not run the
    child, cannot see its context, and never edits what it returns.

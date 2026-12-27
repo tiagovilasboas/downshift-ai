@@ -85,7 +85,7 @@ Três formatos destacam-se como fontes críticas de queima descontrolada de toke
 
 ### O Mecanismo de Multi-Turn Cache Debt
 
-Em agentes autônomos de engenharia (Claude Code, Cursor, Codex), o impacto dessas saídas de teste verbosas é multiplicativo:
+Em agentes autônomos de engenharia (Claude Code, Grok Build (antes Cursor), Codex), o impacto dessas saídas de teste verbosas é multiplicativo:
 1. **Turno de Execução ($T_0$)**: A saída do teste é gravada como saída de ferramenta e entra no contexto imediato como tokens de Fresh Input.
 2. **Turnos Subsequentes ($T_1 \dots T_k$)**: O histórico do diálogo é re-lido em cada turno subsequente da sessão.
    - Uma execução de **Playwright** de 4.000 tokens no turno $T_2$ em uma sessão de 15 turnos gera $13 \times 4.000 = \mathbf{52.000}$ **tokens de Cache Read** acumulados.
@@ -153,7 +153,7 @@ downshift context benchmark
 | Harness | Canal de Telemetria | Canal de Transformação | Mecanismo |
 |---|---|---|---|
 | **Claude Code** | `PostToolUse` observa bytes e o exit code | O hook não reescreve a saída da ferramenta | Com a flag ligada, grava `CompressExit` em observe. O modelo continua vendo a saída original. Não comprime prompt. |
-| **Cursor** | Nenhum hook reescreve saída de ferramenta | Não há substituição automática | Compressão só quando alguém chama o compressor |
+| **Grok Build (antes Cursor)** | Nenhum hook reescreve saída de ferramenta | Não há substituição automática | Compressão só quando alguém chama o compressor |
 | **Codex** | Nenhum hook reescreve saída de ferramenta | Não há filtro automático na sessão | Compressão só quando alguém chama o compressor |
 | **Antigravity** | Nenhum hook reescreve saída de ferramenta | Não há filtro direto na sessão | Compressão só quando alguém chama o compressor |
 | **KiroCrew** | Policy mode no spawn | O hook não reescreve a saída da ferramenta | `include_memory=false` no respawn é política de spawn, não compactação de prompt |

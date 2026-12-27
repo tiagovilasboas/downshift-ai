@@ -45,7 +45,7 @@ using the absolute path of the binary:
 }
 ```
 
-Keep the existing entries; add these to each event's list. Run one conversation in Cursor that
+Keep the existing entries; add these to each event's list. Run one conversation in Grok Build (formerly Cursor) that
 spawns a Task (one with an explicit model, one without), then read the file:
 
 ```bash

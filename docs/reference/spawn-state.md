@@ -134,7 +134,7 @@ read apart) ran on a lower tier than the session model recorded on its decision
 usable session model is placed against its requested model instead, in separate `fallback_*`
 fields. `tokens_line` and `tokens_label` are `""` until a child's tokens are known; a reader then
 draws no figure. Unrouted, held, kept and refuted children count in the figures. Harnesses with
-no proven token source (Cursor, Codex, OpenCode today) have no token figures, never zeros. No
+no proven token source (Grok Build (formerly Cursor), Codex, OpenCode today) have no token figures, never zeros. No
 dollars: `downshift report` is tokens only.
 
 The same figures appear in `downshift session` (header, a tokens column per row, a `by type`

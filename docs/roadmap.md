@@ -40,7 +40,7 @@ The current README documents v0.33.20 model-policy filtering, advisor accounting
 the model of each subagent, and Downshift applies that choice within your declared
 policy **before execution** and measures the result. It adds no LLM call of its own.
 
-Today the primary integration is **coding harness hooks** (Claude Code, Cursor,
+Today the primary integration is **coding harness hooks** (Claude Code, Grok Build (formerly Cursor),
 Codex, and others). The core is intentionally **gateway-shaped** for a future
 HTTP proxy, but that is not the current shipping surface.
 

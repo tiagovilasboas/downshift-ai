@@ -29,6 +29,6 @@ PASTE `downshift try` OUTPUT HERE
 ## Harness (if relevant)
 
 - [ ] Claude Code
-- [ ] Cursor
+- [ ] Grok Build (formerly Cursor)
 - [ ] Codex
 - [ ] Other:

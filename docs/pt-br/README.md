@@ -23,9 +23,9 @@ Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 </div>
 
-**A marcha certa para cada tarefa.** Em inglês, *downshift* é reduzir a marcha do carro. Aqui é a mesma ideia: a tarefa simples vai para um modelo mais leve, a difícil fica com o mais forte, e o agente não lê o log inteiro de um teste que passou. Assim, o limite do seu plano rende mais.
+**A marcha certa para cada tarefa.** Em inglês, *downshift* é reduzir a marcha do carro. Aqui é a mesma ideia: a tarefa simples vai para um modelo de IA mais leve, a difícil fica com o mais forte, e o agente não gasta tokens lendo o log inteiro de um teste que passou. Assim, o limite do seu plano rende mais.
 
-O Downshift é uma CLI de código aberto que encurta a saída dos comandos antes que o agente de programação a leia e, nas integrações compatíveis, aplica o modelo que ele escolheu para cada subagente. Se um teste falha, o agente ainda recebe o erro e o código de saída. [Por que esse nome](#por-que-o-nome-downshift)
+O Downshift é uma CLI (um programa de terminal) gratuita e de código aberto para quem usa agentes de programação, como o Claude Code e o Codex. Ele encurta a saída dos comandos antes que o agente a leia. Nas integrações compatíveis, também aplica o modelo escolhido para cada subagente, o ajudante que cuida de uma parte do trabalho. Se um teste falha, o agente ainda recebe o erro e o código de saída. [Por que esse nome](#por-que-o-nome-downshift)
 
 <a id="onde-o-downshift-atua"></a>
 <a id="otimização-de-tokens-para-agentes-de-programação"></a>
@@ -313,13 +313,13 @@ O `/compact` resume o histórico que já está na janela de contexto. O Downshif
 <details>
 <summary>Qual a diferença para o CLAUDE_CODE_SUBAGENT_MODEL?</summary>
 
-Essa variável define um modelo padrão para todo subagente que nada mais configura. O Downshift aplica o modelo escolhido para cada subagente dentro de uma política declarada, mantém o modelo pedido na dúvida, registra onde os tokens rodaram e tem integrações para Codex e OpenCode (Beta) e Cursor (Experimental).
+Essa variável define um modelo padrão para todo subagente que nada mais configura. O Downshift aplica o modelo escolhido para cada subagente dentro de uma política declarada, mantém o modelo pedido na dúvida, registra onde os tokens rodaram e tem integrações para Codex e OpenCode (Beta) e Grok Build (Experimental).
 
 </details>
 
 ## Por que o nome Downshift
 
-Em inglês, *downshift* é reduzir a marcha do carro. Ninguém dirige o dia inteiro na mesma marcha: ela muda com a estrada. Com agentes de código é igual: renomear um arquivo pede pouco, e um bug difícil pede muito.
+Em inglês, *downshift* é reduzir a marcha do carro. Ninguém dirige o dia inteiro na mesma marcha: ela muda com a estrada. Com agentes de programação é igual: renomear um arquivo pede pouco, e um bug difícil pede muito.
 
 **A marcha certa para cada tarefa**
 
@@ -331,9 +331,9 @@ Em inglês, *downshift* é reduzir a marcha do carro. Ninguém dirige o dia inte
 
 Reduzir não é usar sempre o mais barato. Na dúvida, o Downshift mantém o modelo que o agente pediu.
 
-- **Seu agente escolhe.** Você define a política e o agente principal escolhe o modelo de cada subagente. O Downshift aplica essa escolha dentro da sua política, quando o harness permite.
-- **Menos ruído no contexto.** O Downshift compacta saídas compatíveis antes de o agente lê-las. Quando o teste passa, o agente não precisa do log inteiro para saber disso.
-- **Um projeto aberto.** O Downshift é gratuito e de código aberto. As medições e suas limitações estão disponíveis para consulta.
+- **Cada tarefa no modelo certo.** O agente principal divide o trabalho com ajudantes, os subagentes, e escolhe um modelo para cada um. Você define os limites, e o Downshift aplica a escolha onde a ferramenta permite.
+- **Menos texto para ler.** Testes e outros comandos imprimem muito texto, e ler tudo gasta tokens. O Downshift encurta a saída dos comandos compatíveis antes de o agente ler. Se um teste falha, o agente ainda recebe o erro.
+- **Grátis e de código aberto.** Você pode ler o código e conferir o que medimos e o que ainda não provamos.
 
 <details>
 <summary>Por que criei o Downshift e a pesquisa por trás do projeto</summary>

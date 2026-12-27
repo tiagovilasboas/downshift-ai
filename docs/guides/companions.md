@@ -29,7 +29,7 @@ row for the one it finds. Everything else on this page is
 optional and documentation only.
 
 **Claude Code first.** Downshift's core, adapters and docs serve every
-harness it ships an adapter for (Claude Code, Cursor, Codex, Antigravity,
+harness it ships an adapter for (Claude Code, Grok Build (formerly Cursor), Codex, Antigravity,
 KiroCrew; Grok by config). Claude Code is where it is most complete and most
 verified: rewrite honored with evidence, session model inferred from the
 current model, usage and child-end hooks, the `/downshift` command and the
@@ -139,7 +139,7 @@ command is Headroom's, run it yourself):
 |---|---|---|
 | Claude Code | full | `headroom wrap claude` · undo `headroom unwrap claude` |
 | Codex | full | `headroom wrap codex` · undo `headroom unwrap codex` |
-| Cursor | manual | `headroom wrap cursor` starts the proxy and prints base URLs for Cursor's settings |
+| Grok Build (formerly Cursor) | manual | `headroom wrap cursor` starts the proxy and prints base URLs for Cursor's settings |
 | Antigravity | not listed | any OpenAI-compatible client can target `headroom proxy`; not verified here |
 | KiroCrew | not listed | not verified here |
 

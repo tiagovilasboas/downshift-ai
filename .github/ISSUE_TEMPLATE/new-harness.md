@@ -7,7 +7,7 @@ labels: adapter
 
 ## Harness
 
-<!-- Which harness? e.g. Cursor, Codex, Kiro Crew, OpenCode -->
+<!-- Which harness? e.g. Grok Build (formerly Cursor), Codex, Kiro Crew, OpenCode -->
 
 ## Does it have subagents?
 

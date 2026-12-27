@@ -1,6 +1,6 @@
 # 03 · Gestão de Marchas (Tiers e Roteamento)
 
-Desde a decisão O8, quem escolhe o modelo e o esforço de cada subagente é o orquestrador; o Downshift aplica essa escolha dentro da política declarada e mede o resultado. A política de marcha (*gearbox*) só decide se um spawn pode **descer** de tier. A lógica é a mesma em todos os clientes (Claude Code, Codex, OpenCode, Cursor, Antigravity, KiroCrew e Kiro IDE); apenas os identificadores dos modelos variam, e eles vêm do catálogo (`internal/catalog/catalog.json`), nunca do código.
+Desde a decisão O8, quem escolhe o modelo e o esforço de cada subagente é o orquestrador; o Downshift aplica essa escolha dentro da política declarada e mede o resultado. A política de marcha (*gearbox*) só decide se um spawn pode **descer** de tier. A lógica é a mesma em todos os clientes (Claude Code, Codex, OpenCode, Grok Build (antes Cursor), Antigravity, KiroCrew e Kiro IDE); apenas os identificadores dos modelos variam, e eles vêm do catálogo (`internal/catalog/catalog.json`), nunca do código.
 
 ---
 

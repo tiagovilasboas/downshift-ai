@@ -160,7 +160,7 @@ downshift retrieve 3f9a1c2b7d40 --lines 120:180
 - `2`: Argumentos inválidos ou sintaxe incorreta.
 
 ### Uso via MCP (Model Context Protocol):
-O Downshift expõe a ferramenta nativa `retrieve` através de seu servidor MCP local (`downshift mcp serve`). Assim, os próprios agentes de IA (como Claude Code, Cursor ou Antigravity) podem chamar o tool `retrieve(id, grep, head, tail, lines)` autonomamente quando decidirem inspecionar detalhes adicionais.
+O Downshift expõe a ferramenta nativa `retrieve` através de seu servidor MCP local (`downshift mcp serve`). Assim, os próprios agentes de IA (como Claude Code, Grok Build (antes Cursor) ou Antigravity) podem chamar o tool `retrieve(id, grep, head, tail, lines)` autonomamente quando decidirem inspecionar detalhes adicionais.
 
 ---
 

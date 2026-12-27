@@ -20,7 +20,7 @@
 <!-- What areas are affected? -->
 
 - [ ] Routing logic (`core`)
-- [ ] Adapters (Claude Code, Cursor, Codex, Antigravity, KiroCrew)
+- [ ] Adapters (Claude Code, Grok Build (formerly Cursor), Codex, Antigravity, KiroCrew)
 - [ ] Catalog (`catalog.json`, model matching)
 - [ ] CLI (`downshift`, `dsmon`)
 - [ ] Documentation

@@ -9,7 +9,7 @@ Canonical guide for humans and coding agents installing Downshift on a user mach
 
 **Related:** [config.md](config.md) · [session-models.md](../reference/session-models.md) · [harness-matrix.md](../reference/harness-matrix.md) · [examples/README.md](../../examples/README.md) · [Portuguese guides](../pt-br/README.md)
 
-**Support tiers:** Claude Code is Supported. Codex, OpenCode, KiroCrew, and Kiro IDE are Beta. Cursor, Antigravity, and the Claude Desktop surfaces are Experimental. Beta does not mean full feature parity: Codex rewrite application is inferred rather than observed, KiroCrew supports policy blocking but not in-place rewriting, and Kiro IDE is observation-only. See the [harness matrix](../reference/harness-matrix.md#support-tiers) for the evidence and capabilities for each harness.
+**Support tiers:** Claude Code is Supported. Codex, OpenCode, KiroCrew, and Kiro IDE are Beta. Grok Build (formerly Cursor), Antigravity, and the Claude Desktop surfaces are Experimental. Beta does not mean full feature parity: Codex rewrite application is inferred rather than observed, KiroCrew supports policy blocking but not in-place rewriting, and Kiro IDE is observation-only. See the [harness matrix](../reference/harness-matrix.md#support-tiers) for the evidence and capabilities for each harness.
 
 ## Health check
 
@@ -289,7 +289,9 @@ The command only runs `downshift session` through the Bash tool, which its
 in a terminal for any harness. See [session-view.md](session-view.md).
 
 
-## Install (Cursor)
+<a id="install-cursor"></a>
+
+## Install (Grok Build, formerly Cursor)
 
 **Status: Experimental.** The rewrite is emitted on a real spawn; the harness applying it is unconfirmed, and it is discarded on Free and legacy Pro plans ([evidence](../evidence/cursor-rewrite-honored-2026-10-10.md); gap diagnostic: maintainer evidence, not public). On Cursor 3.27.12, Task `preToolUse` often omits `model` and `model_id`; Downshift remembers the parent composer slug from earlier hooks and from `subagentStop`.
 
@@ -745,7 +747,8 @@ documented `updatedInput`, so a hook **cannot rewrite a subagent's model** the
 way it can on Claude Code, Cursor, and Codex. A downshift hook on Grok could
 only *block* a spawn, which isn't the job.
 
-There's a second wrinkle: as of this writing Grok Build ships **one coding
+There's a second wrinkle: as of this writing the Grok Build
+terminal tool (this section, not the editor formerly called Cursor) ships **one coding
 model** (`grok-4.6`, with *configurable reasoning*), not a small/mid/frontier
 model ladder. So on Grok the routing isn't "swap the model" — it's **dial the
 reasoning effort**. Cheap work runs `grok-4.6` at low effort; the hard tasks
@@ -852,7 +855,7 @@ echo 'export PATH="$HOME/go/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc  # perman
 
 The `curl` installer (`install.sh`) avoids this: a first install goes to `/usr/local/bin` if it is writable, otherwise to a bin folder in your home (it warns if that folder is not on your PATH).
 
-### The hook runs but the model is not being changed (Cursor)
+### The hook runs but the model is not being changed (Grok Build, formerly Cursor)
 
 On Cursor free plans and legacy request-based plans, `updated_input.model` is
 silently discarded by the harness — this is a [known Cursor issue](https://forum.cursor.com/t/pretooluse-hook-updated-input-is-silently-ignored-for-the-task-tool/151985).

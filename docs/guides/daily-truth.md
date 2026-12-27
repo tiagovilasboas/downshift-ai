@@ -16,7 +16,7 @@ This page sequences the surface. It does not close or replace
 - `internal/hookport` runs optional honor and usage. A nil func returns
   unobserved. The `honor` and `usage` commands print that line and do not
   invent a model or a token count.
-- Claude Code registers both funcs. Cursor, Codex, Antigravity, KiroCrew, and
+- Claude Code registers both funcs. Grok Build (formerly Cursor), Codex, Antigravity, KiroCrew, and
   Grok get a port id and nil funcs.
 - Escalation stays in `internal/core`. Adapters map wire formats only.
 - Quota evidence has one order for every harness: hook payload, then native

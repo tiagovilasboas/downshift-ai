@@ -24,7 +24,7 @@ packages and commands stay in the binary and keep working.
 | `internal/contextopt`, `context` command surface | `downshift context`, `context enable`, `context compress` | `cmd/downshift/context*.go` | Freeze covers only the command surface. Balanced config, the CCR keep path and the post-run sensor still use the package and are not frozen. |
 | `internal/gateway` | Router-agnostic multi-provider gateway | `cmd/downshift/cmd_gateway*.go`, `cmd_plan.go`, `doctor*.go` | Roadmap F2 marks `gateway` as `Experimental` in clispec. |
 | `internal/operatorexport` | Builds the artefact an outside operator shares | `cmd/downshift/export.go` | |
-| `extensions/cursor-quota-bridge` | Cursor extension and its packaging script; it contains no Go code | none in Go | Moved out of `internal/` on 2026-11-20. |
+| `extensions/cursor-quota-bridge` | Grok Build (formerly Cursor) extension and its packaging script; it contains no Go code | none in Go | Moved out of `internal/` on 2026-11-20. |
 
 ## Unfrozen
 

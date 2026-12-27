@@ -11,7 +11,7 @@ Configure o **Downshift** no seu ambiente de desenvolvimento em menos de 5 minut
 ## Pré-requisitos
 
 - **Sistema Operacional:** macOS, Linux ou Windows (via WSL ou nativo)
-- **Harness de IA:** pelo menos um destes instalado: Claude Code (suportado); Codex, OpenCode, KiroCrew ou Kiro IDE (beta); Cursor ou Antigravity (experimentais). Veja a [matriz de suporte](../../reference/harness-matrix.md#support-tiers).
+- **Harness de IA:** pelo menos um destes instalado: Claude Code (suportado); Codex, OpenCode, KiroCrew ou Kiro IDE (beta); Grok Build (antes Cursor) ou Antigravity (experimentais). Veja a [matriz de suporte](../../reference/harness-matrix.md#support-tiers).
 - **Terminal:** `bash`, `zsh` ou shell equivalente
 
 ---

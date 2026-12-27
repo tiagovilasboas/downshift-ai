@@ -7,7 +7,7 @@ labels: compatibility, harness
 
 ## Harness & Environment
 
-- **Harness:** [ ] Claude Code / [ ] Cursor / [ ] Codex / [ ] Antigravity / [ ] KiroCrew / [ ] Grok / [ ] Other
+- **Harness:** [ ] Claude Code / [ ] Grok Build (formerly Cursor) / [ ] Codex / [ ] Antigravity / [ ] KiroCrew / [ ] Grok / [ ] Other
 - **Harness Version / Build:** (e.g. Cursor 0.45.x, Claude Code 0.2.x)
 - **Account / Plan Tier:** (e.g. Free, Pro legacy, Pro/Ultra usage-based, Teams, API)
 - **OS / Architecture:** (e.g. macOS arm64, Linux x86_64)

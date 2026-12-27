@@ -314,7 +314,7 @@ This count is informational and does not affect routing. The report has no dolla
 - Rework needs a session id; spawns without one are never linked.
 - An end without a tool-call id links by session only to an applied rewrite, so an unchanged
   routed spawn on such a harness has no end.
-- Before 2026-10-19 a Cursor spawn could also be logged as a claude-code decision (Cursor runs
+- Before 2026-10-19 a Grok Build (formerly Cursor) spawn could also be logged as a claude-code decision (Cursor runs
   the Claude Code hooks); those copies never end, so they inflate the routed spawn count of
   older windows. Current versions leave the copy to the cursor hook and record nothing.
 

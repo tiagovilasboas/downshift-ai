@@ -14,7 +14,7 @@ Beta exit pillar **P2.3** asks for at least two independent operators sharing
 
 - **OS / arch:**
 - **Downshift version:** (`downshift version`)
-- **Harness(es):** Claude Code / Cursor / Codex / other
+- **Harness(es):** Claude Code / Grok Build (formerly Cursor) / Codex / other
 - **Days window used:** (default 30)
 
 ## Export

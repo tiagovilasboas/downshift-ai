@@ -7,7 +7,7 @@ What Downshift does not do yet, in one place. The beta label stays until the [ex
 ## Harnesses
 
 - **Claude Code** is the only harness exercised end to end every release. It is also the only harness with `ReplacesToolOutput` post-run compaction (`Bash` from 2 to 16 KiB by kind, 4 KiB otherwise; `Grep`/`Glob` over 2 KiB or 40 lines; `WebFetch` over 4 KiB; `mcp__*` (JSON pruned from 512 B, repeated doc results deduplicated, balanced cut over 64 KiB); `Read` over 32 KiB) and `PostToolUse` `Skill` activation telemetry (`OutcomeSkillUsed`); other harnesses receive embedded skills via `SkillsDir` without a `Skill` hook.
-- **Cursor:** the hook is wired, but its neutral `{}` answer and the `agent_message` advice have not been verified live. The shell rewrite is limited to one read-only command.
+- **Grok Build (formerly Cursor):** the hook is wired, but its neutral `{}` answer and the `agent_message` advice have not been verified live. The shell rewrite is limited to one read-only command.
 - **KiroCrew / Kiro IDE:** KiroCrew has only an allow/block `preToolUse` hook, so it cannot rewrite a command or a model (it gets advice with no automatic routing). Kiro IDE wires `kiro.HandlePostToolUse` (`v0.18.1`) for observation-only sensor/main-work/child-end tracking, unverified against a live `PostToolUse` capture.
 - **Codex, Antigravity, OpenCode:** partial routing and compaction; see the matrix for each row. Antigravity has `SessionIdentifier` wired (`v0.18.1`), while its `ChildEndEvent` and live `run_command` shell rewrite remain unverified.
 - **Claude Desktop** Chat and Cowork host the MCP server only: no hooks, no rewrite, no `SkillsDir`.

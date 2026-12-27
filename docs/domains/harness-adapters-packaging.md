@@ -2,7 +2,7 @@
 
 Harness-specific edge I/O adapters, fail-open execution runners, and multi-tier agent packaging.
 
-Downshift is designed to serve every agent harness through thin, decoupled edge adapters. While the core deliberation and code intelligence subsystems remain strictly harness-neutral, edge adapters translate platform-specific hook wire payloads (Claude Code, Cursor, Codex, OpenCode, KiroCrew, and Antigravity) into canonical types, invoke core decisions, and serialize wire responses without embedding any business or routing policy.
+Downshift is designed to serve every agent harness through thin, decoupled edge adapters. While the core deliberation and code intelligence subsystems remain strictly harness-neutral, edge adapters translate platform-specific hook wire payloads (Claude Code, Grok Build (formerly Cursor), Codex, OpenCode, KiroCrew, and Antigravity) into canonical types, invoke core decisions, and serialize wire responses without embedding any business or routing policy.
 
 ---
 
@@ -72,7 +72,7 @@ For Claude Code operators, Downshift packages hooks, skills, commands, and optio
 |---|---|---|---|---|
 | **Claude Code** | `PreToolUse` (`Agent`/`Task`) | `updatedInput.model` | Completed | [Observed honored write-up](../evidence/claude-code-rewrite-honored-2026-10-06.md) |
 | **Codex** | `PreToolUse` (`spawn_agent`) | `model` + `reasoning_effort` | Functional | [Codex write-up](../evidence/codex-rewrite-honored-2026-10-02.md) |
-| **Cursor** | `preToolUse` (`Task`) | `updated_input.model` | Experimental | [Cursor write-up](../evidence/cursor-rewrite-honored-2026-10-10.md) |
+| **Grok Build (formerly Cursor)** | `preToolUse` (`Task`) | `updated_input.model` | Experimental | [Cursor write-up](../evidence/cursor-rewrite-honored-2026-10-10.md) |
 | **OpenCode** | `subagent` spawn intent | Hook JSON response | Beta | [OpenCode benchmark](../evidence/benchmark-opencode-2026-10-18.md) |
 | **KiroCrew** | Native CLI hook | Policy block / exit 2 | Experimental | KiroCrew evidence (private `downshift-labs/reverse/kirocrew/findings/F5-kirocrew-native-hook.md`) |
 | **Antigravity** | `PreToolUse` (`Task`) | Hook response | Experimental | [Antigravity evidence](../evidence/antigravity-executor-ack.md) |

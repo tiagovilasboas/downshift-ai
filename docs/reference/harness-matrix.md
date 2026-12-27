@@ -1,6 +1,6 @@
 # Harness x plan x rewrite-honored matrix
 
-> **Support tiers:** Claude Code Supported; Codex, OpenCode, KiroCrew and Kiro IDE Beta; Cursor, Antigravity and the Claude Desktop surfaces Experimental. Criteria and evidence: [Support tiers](#support-tiers).
+> **Support tiers:** Claude Code Supported; Codex, OpenCode, KiroCrew and Kiro IDE Beta; Grok Build (formerly Cursor), Antigravity and the Claude Desktop surfaces Experimental. Criteria and evidence: [Support tiers](#support-tiers).
 >
 > **Name:** the Cursor editor has been called Grok Build since 2026-11-30. This page keeps `cursor`, the id Downshift uses for it. The `grok` rows are the separate Grok Build terminal tool.
 
@@ -674,7 +674,7 @@ Claude Code's `/advisor` lets the main model consult a stronger model; the provi
 | Antigravity | `~/.gemini/AGENTS.md`, after the compact steering | Written by setup |
 | OpenCode | `~/.config/opencode/AGENTS.md`, after the compact steering | Written by setup |
 | KiroCrew | workspace steering file `downshift-compact.md` | Written by setup |
-| Cursor | none: no global instructions file setup can write | Gap: copy the asset into a project rule or User Rules by hand |
+| Grok Build (formerly Cursor) | none: no global instructions file setup can write | Gap: copy the asset into a project rule or User Rules by hand |
 | Claude Desktop Chat | none: MCP host only | Not applicable |
 
 Unverified: a new session in each real harness picking up the text.

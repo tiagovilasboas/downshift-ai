@@ -27,6 +27,6 @@ O design do Downshift é pautado pelo equilíbrio deliberado entre requisitos de
 
 Para consolidar a graduação formal para a versão 1.0 (conforme mapeado em [`docs/reference/beta-exit.md`](../../reference/beta-exit.md)), os passos finais são puramente empíricos:
 1. **Comparação em tokens (P3):** desde 31/10/2026 o pilar mede só tokens, sem dólar nem fatura. Os eventos de uso vinculados às decisões (P3.4 e P3.5) já foram atingidos; o grupo de controle foi removido em 02/11/2026, então a comparação roteado versus controle desenhada no pilar não pode mais ser medida.
-2. **Cursor (P1.6):** confirmar, num plano Pro ou Ultra, que o executor filho aplica a reescrita. Claude Code (P1.3, 2026-10-06) e Codex (P1.5, 2026-10-02, aplicação inferida) já têm evidência.
+2. **Grok Build (antes Cursor) (P1.6):** confirmar, num plano Pro ou Ultra, que o executor filho aplica a reescrita. Claude Code (P1.3, 2026-10-06) e Codex (P1.5, 2026-10-02, aplicação inferida) já têm evidência.
 3. **Evidência de outros operadores (P2.3 e P2.4):** reunir exports anônimos de 2 ou mais desenvolvedores independentes.
 4. **Também abertos:** P4 (generalização em tarefas inéditas) e P5.3 e P5.4 (revalidação trimestral de Cursor e Codex).

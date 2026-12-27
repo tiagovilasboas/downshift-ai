@@ -20,7 +20,7 @@ O Downshift opera com uma distinção estrita entre duas fontes de informação:
 2. **Resolução da Lista de Sessão:**
    A descoberta dos modelos autorizados segue uma ordem estrita de precedência:
    1. Campos `session_models` ou `available_models` fornecidos diretamente no payload do hook pelo harness (se presente, essa lista é soberana).
-   2. No Cursor, uma exportação nativa configurada com disponibilidade completa e recente. Uma exportação configurada vencida ou inválida segura o roteamento.
+   2. No Grok Build (antes Cursor), uma exportação nativa configurada com disponibilidade completa e recente. Uma exportação configurada vencida ou inválida segura o roteamento.
    3. Os modelos recuperados para aquele harness por `downshift models discover` (`discovered.json`); uma lista recuperada vence a lista escrita à mão ([session-discovery](../../reference/session-discovery.md), em inglês).
    4. O `~/.downshift/session-models.json`: a lista exata em `sessions.<harness>.<session_id>`, quando existe; senão, a chave geral do harness (ex: `"claude-code"`, `"cursor"`, `"codex"`, `"antigravity"`).
    5. Se nenhuma lista for localizada, a sessão é declarada como desconhecida (`Known = false`) e o Downshift falha aberto sem realizar reescritas.
