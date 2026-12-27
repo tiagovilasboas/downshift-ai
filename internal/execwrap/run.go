@@ -224,7 +224,7 @@ func Run(argv []string, o Options) (res Result) {
 		res.EmittedBytes += int64(g.noteBytes)
 		res.KeptID = keptID
 	}
-	res.NoteBytes += int64(checkAntiLoop(o.Stderr, o.Session, res.ExitCode, res.KeptID))
+	res.NoteBytes += int64(checkAntiLoop(o.Stderr, o.Session, cleanExitFor(res.Family, res.ExitCode), res.KeptID))
 	return res
 }
 
