@@ -87,3 +87,7 @@ func cleanExitFor(family Family, exitCode int) int {
 	}
 	return exitCode
 }
+
+// Failed reports whether the run ended in a failure: a non-zero exit that is
+// not the command's answer (answerExitCodes).
+func (r Result) Failed() bool { return cleanExitFor(r.Family, r.ExitCode) != 0 }

@@ -17,7 +17,7 @@ was opt-in and only the output of failed runs was kept; both settings below stil
 | `"ccr": false` and `"ccr_failures": false` | Nothing is kept |
 | `DOWNSHIFT_CCR=0` | Nothing is kept, failures included, even if the file says otherwise |
 | `DOWNSHIFT_CCR=1` | Every compacted run is kept, even if the file says `"ccr": false` |
-| `DOWNSHIFT_CCR_FAILURES=0` / `1` | Failure-only keeping off / on, even if the file says otherwise |
+| `DOWNSHIFT_CCR_FAILURES=0` / `1` | Failure-only keeping off / on, even if the file says otherwise; `DOWNSHIFT_CCR=0` still wins |
 | `"exec": false` / `DOWNSHIFT_EXEC=0` | Compaction is off, so nothing is stored |
 
 The environment wins over the file. A `context-optimization.json` that cannot be read
@@ -173,7 +173,7 @@ With CCR on, when `downshift compact -- <cmd>` compacts output:
    counts and the session flag. `downshift retrieve` looks the id up in the whole
    store, so it needs neither; a read without a session is matched to the runs
    that kept the id. Every reader of the marker accepts both forms.
-3. Runs of 8 or more same-shape lines (digits ignored) fold to the first 3 and last 2
+3. Runs of 8 or more same-shape lines (digits ignored, except the class of an HTTP status: a 500 never folds into 200s) fold to the first 3 and last 2
    lines plus `[... N similar lines folded]`. A clean run the compressor chain would
    have left raw gets this fold too. The fold happens only when the raw output was
    stored, so every cut line stays retrievable.
@@ -221,6 +221,8 @@ lossless pass would cut. On by default; `DOWNSHIFT_CCR_SAMPLES=0`, `"ccr_samples
 in `context-optimization.json`, or `DOWNSHIFT_CCR=0` turns it off.
 
 ## Privacy
+
+This section is about command output. The one store of text an agent writes is the opt-in [session note](session-note.md).
 
 CCR writes command output to disk, which telemetry never does; that is why it was
 opt-in until 2026-11-06 and why it has an off switch. The output stays local, is
@@ -326,7 +328,8 @@ When a session reads the same text again (the Read tool, or a shell `cat`, `sed`
 tool output, the post-run hook replaces it with one line naming the earlier handle:
 "unchanged ... downshift retrieve --session=<ref> <id>". The record is keyed by hashed
 session plus a hash of the bytes (no path, no text) under `~/.downshift/read-seen`, and
-expires after 10 minutes. It needs CCR on (`DOWNSHIFT_CCR=0` turns it off) and
+expires after an hour, or as soon as the harness compacts or clears the conversation (where its
+SessionStart hook says so, today Claude Code). It needs CCR on (`DOWNSHIFT_CCR=0` turns it off) and
 `DOWNSHIFT_POST_COMPACT=0` disables it with the rest of post-run compaction. Different
 content, another session, a small output or any error leaves the output unchanged.
 The row counts as a folded post-run compaction, so the report shows the saving.

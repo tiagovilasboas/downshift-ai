@@ -23,6 +23,7 @@ func TestCCRFailuresEnabled(t *testing.T) {
 		{"env off wins", Config{CCRFailures: &yes}, nil, "0", "", false},
 		{"env on wins", Config{CCRFailures: &no}, nil, "1", "", true},
 		{"ccr off disables", Config{}, nil, "", "0", false},
+		{"ccr off wins over failures on", Config{CCRFailures: &yes}, nil, "1", "0", false},
 		{"config error keeps default", Config{}, errors.New("x"), "", "", true},
 	}
 	for _, tc := range tests {

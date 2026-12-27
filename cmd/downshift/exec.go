@@ -23,8 +23,8 @@ const allowlistedFlag = "--allowlisted"
 
 // runExec is `downshift exec -- <program> [args...]`: run the program with no
 // shell, keep its exit code, and compact only clean output of an allowlisted
-// family (internal/execwrap). DOWNSHIFT_EXEC=0 runs it as a plain
-// passthrough. The exec log records the family, byte counts and exit class
+// family (internal/execwrap). DOWNSHIFT_EXEC=0, or "exec": false in
+// the context config, runs it as a plain passthrough. The exec log records the family, byte counts and exit class
 // only; a log failure changes nothing the command prints or returns.
 //
 // With --allowlisted before the `--`, it only answers whether argv is
@@ -75,7 +75,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	opts.Stdin, opts.Stdout, opts.Stderr = stdin, stdout, stderr
-	opts.Compact = os.Getenv(execEnvKillSwitch) != "0" && os.Getenv(execwrap.DepthEnv) == ""
+	opts.Compact = os.Getenv(execEnvKillSwitch) != "0" && execConfigEnabled() && os.Getenv(execwrap.DepthEnv) == ""
 	opts.Session = session
 	if harness != "" && harness != "unknown" {
 		opts.Harness = harness
@@ -101,7 +101,7 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 			ev.Program = execwrap.ProgramFromArgv(argv)
 			ev.GhJSON = execwrap.GhJSONOfArgv(argv)
 		})
-		if res.ExitCode != 0 {
+		if res.Failed() {
 			cascade.RecordFailure(session, strings.Join(args[1:], " "), envModel(harness), fmt.Sprintf("command exited with code %d", res.ExitCode))
 		}
 	}

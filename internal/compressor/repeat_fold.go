@@ -13,7 +13,8 @@ import (
 // Fold shape: a run is at least foldMinRun consecutive non-empty lines with the
 // same shape. The shape of a line is the line with every digit run replaced by
 // one "#", so `test_case_007 ... ok` and `test_case_008 ... ok` match while any
-// other change (a different word, a different status) breaks the run. A run
+// other change (a different word, a different status, an HTTP status of another
+// class: http_status_class.go) breaks the run. A run
 // keeps its first foldKeepHead and last foldKeepTail lines and puts one marker
 // between them. A run with any line that carries a danger word or a secret is
 // left whole. This is lossy by design: callers use it only when the raw output
@@ -37,7 +38,9 @@ var reDigitRun = lazyre.New(`[0-9]+`)
 // foldNoRun is the reason when no run of similar lines was found or kept.
 const foldNoRun = "no_repeat_run"
 
-func lineShape(line string) string { return reDigitRun.ReplaceAllString(line, "#") }
+func lineShape(line string) string {
+	return withStatusClass(reDigitRun.ReplaceAllString(line, "#"), []byte(line))
+}
 
 // foldLineUnsafe reports whether a line must never be folded away.
 func foldLineUnsafe(line string) bool {

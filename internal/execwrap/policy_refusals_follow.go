@@ -3,7 +3,10 @@
 
 package execwrap
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // ════════════════════════════════════════════════════════════════════════════
 // DOMAIN: argv shapes that never exit. The compactor holds a command's output
@@ -28,11 +31,35 @@ var followFlags = map[Family]followFlag{
 	FamilyJournalctl:  {long: []string{"follow"}, short: 'f'},
 	FamilyAwsLogs:     {long: []string{"follow"}},
 	FamilyLogCLI:      {long: []string{"tail", "follow"}, short: 't'},
-	FamilyJest:        {long: []string{"watch", "watchAll"}},
+	FamilyJest:        {long: jsWatch},
 	FamilyVitest:      {long: []string{"watch"}, short: 'w'},
-	FamilyTSC:         {long: []string{"watch"}, short: 'w'},
+	FamilyTSC:         {long: []string{"watch", "w"}, short: 'w'},
 	FamilyMixTest:     {long: []string{"listen-on-stdin"}},
+	FamilyViteBuild:   {long: []string{"watch"}, short: 'w'},
+	FamilyPyright:     {long: []string{"watch"}, short: 'w'},
+	FamilyRuff:        {long: []string{"watch"}, short: 'w'},
+	FamilyTask:        {long: []string{"watch"}, short: 'w'},
+	FamilyPest:        {long: []string{"watch"}},
+	FamilyPlaywright:  {long: []string{"ui", "ui-host", "ui-port"}},
+	// uv run falls back to its own family when the tool behind it is refused.
+	FamilyUvRun: {long: []string{"watch", "looponfail"}, short: 'w'},
+	// Scripts and task runners pass the flag on to the tool behind them. Their
+	// own -w is a workspace, so the short form is not a watch here.
+	FamilyNpmTest:   {long: jsWatch},
+	FamilyNpmBuild:  {long: jsWatch},
+	FamilyPnpmTest:  {long: jsWatch},
+	FamilyPnpmBuild: {long: jsWatch},
+	FamilyYarnTest:  {long: jsWatch},
+	FamilyYarnBuild: {long: jsWatch},
+	FamilyBunTest:   {long: append([]string{"hot"}, jsWatch...)},
+	FamilyBunBuild:  {long: jsWatch},
+	FamilyNx:        {long: jsWatch},
+	FamilyTurboRun:  {long: jsWatch},
+	FamilyLerna:     {long: jsWatch},
 }
+
+// jsWatch are the watch flags of the JavaScript test runners and bundlers.
+var jsWatch = []string{"watch", "watchAll", "watch-all"}
 
 // alwaysRunning are families whose every form starts a server or an app and
 // waits: `vite preview` serves the build, `flutter run` runs the app.
@@ -44,8 +71,15 @@ func keepsRunning(f Family, argv []string) bool {
 	if alwaysRunning[f] {
 		return true
 	}
-	if f == FamilyVitest && vitestWatchSubcommand(argv) {
-		return true
+	switch f {
+	case FamilyVitest:
+		if vitestWatchSubcommand(argv) {
+			return true
+		}
+	case FamilyDartRun: // dart run build_runner watch
+		return slices.Contains(argv, "build_runner") && (slices.Contains(argv, "watch") || slices.Contains(argv, "serve"))
+	case FamilySbt: // sbt ~test
+		return slices.ContainsFunc(argv[1:], func(w string) bool { return strings.HasPrefix(w, "~") })
 	}
 	rule, ok := followFlags[f]
 	return ok && namesFollowFlag(argv[1:], rule)

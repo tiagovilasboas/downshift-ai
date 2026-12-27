@@ -28,6 +28,7 @@ More about what happened
   downshift stats --export       Print a pasteable JSON summary without prompts
   downshift export [--days=N]    Counts and token totals for an outside operator to share (no prompts, paths or ids)
   downshift watch [--session=<id>] [--interval=1s]      Live session tree, redrawn every interval (Ctrl-C to quit)
+  downshift note ['<text>'|--clear]  Save, read or delete this session's note (off by default)
 
 Models and quota
   downshift models list          Show the effective catalog (embedded or override)

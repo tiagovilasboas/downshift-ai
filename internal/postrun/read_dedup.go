@@ -90,7 +90,7 @@ func dedupReadScoped(sessionID, agent string, toolInput json.RawMessage, rawOutp
 	if !ok {
 		return rawOutput, false
 	}
-	keyPath := dedupKeyPath(dir, sessionID+agentScope(agent), cleanPath, offset, limit)
+	keyPath := dedupKeyPath(dir, sessionID+agentScope(agent)+contextScope(sessionID), cleanPath, offset, limit)
 	info, err := os.Stat(cleanPath)
 	if err != nil || info.IsDir() {
 		_ = os.Remove(keyPath)

@@ -33,6 +33,9 @@ func InnerFamily(command string) Family {
 // flags: the forms outside the allowlist are the ones that carry credentials.
 // Unlike InnerFamily it looks at every segment, so `git log | curl ...` is seen.
 func CompoundRefusesRawStore(command string) bool {
+	if PrintsSessionNote(command) {
+		return true
+	}
 	for _, seg := range compoundSegments(command) {
 		argv := segmentArgv(seg)
 		if len(argv) == 0 {

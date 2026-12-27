@@ -528,6 +528,14 @@ age) and how to retrieve them (`internal/capsule`, `CapsuleAfterCompaction`).
 | claude-code | automatic: SessionStart `additionalContext` for source `compact` |
 | codex, kiro, cursor, opencode, antigravity, kirocrew | `downshift capsule [--session <id>]`: no post-compaction event declared |
 
+### Session note
+
+Off by default (`"session_note": true` or `DOWNSHIFT_SESSION_NOTE=1`). Same rule as the capsule above, read from
+`CapsuleAfterCompaction`: Claude Code gets the note by itself after a compaction, because it fires SessionStart with
+source `compact`. Every other harness reads it with `downshift note` or `downshift capsule`. Codex, Kiro and OpenCode
+document an event that could carry it ([spike](../spikes/precompaction-events.md)); none was tested live, so none is
+declared. Checked by tests on the hook payload, not in a live compaction.
+
 ## Context budget (`downshift context-budget`, 2026-12-21)
 
 Which files count is data per harness (`internal/core/context_files.go`), from the harness's documentation and the

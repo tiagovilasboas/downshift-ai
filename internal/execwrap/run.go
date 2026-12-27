@@ -166,10 +166,10 @@ func Run(argv []string, o Options) (res Result) {
 	cmd.Env = nonTTYEnv(os.Environ(), interactive)
 	ownProcessGroup(cmd)
 	cmd.Stdin = o.Stdin
-	cmd.Stdout = stdoutWriter{g}
-	cmd.Stderr = stderrWriter{g}
-	if o.DiscardStderr {
-		cmd.Stderr = nil // os/exec connects a nil Stderr to the null device
+	pipes := &childPipes{}
+	cmd.Stdout = pipes.add(stdoutWriter{g})
+	if !o.DiscardStderr { // os/exec connects a nil Stderr to the null device
+		cmd.Stderr = pipes.add(stderrWriter{g})
 	}
 
 	signals := o.Signals
@@ -179,7 +179,9 @@ func Run(argv []string, o Options) (res Result) {
 		defer signal.Stop(ch)
 		signals = ch
 	}
-	if err := cmd.Start(); err != nil {
+	err = cmd.Start()
+	pipes.run()
+	if err != nil {
 		return startFailure(argv[0], err, o.Stderr, res.Family)
 	}
 	release := watchGroup(cmd)
@@ -197,7 +199,7 @@ func Run(argv []string, o Options) (res Result) {
 	}()
 
 	timeout := resolveTimeout(o.Timeout)
-	waitErr, timedOut := waitWithTimeout(cmd, timeout)
+	waitErr, timedOut := waitWithTimeout(cmd, pipes.wait, timeout)
 	release()
 	if timedOut {
 		res.ExitCode, res.ExitClass = ExitTimeout, ExitClassNonZero
@@ -214,11 +216,15 @@ func Run(argv []string, o Options) (res Result) {
 			res.NoteBytes += int64(n)
 		}
 	}
+	if pipes.left && !timedOut {
+		n, _ := fmt.Fprintf(o.Stderr, "downshift compact: %s: a background process still holds the output; stopped reading after %s of silence\n", argv[0], orphanGrace)
+		res.NoteBytes += int64(n)
+	}
 	if res.Compacted {
 		res.EmittedBytes += int64(g.noteBytes)
 		res.KeptID = keptID
 	}
-	res.NoteBytes += int64(checkAntiLoop(o.Stderr, o.Session, res.ExitCode, res.KeptID))
+	res.NoteBytes += int64(checkAntiLoop(o.Stderr, o.Session, cleanExitFor(res.Family, res.ExitCode), res.KeptID))
 	return res
 }
 

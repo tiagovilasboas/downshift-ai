@@ -122,6 +122,10 @@ type Config struct {
 	// handled, for measurement. On by default; an explicit false turns it off.
 	// DOWNSHIFT_CCR_SAMPLES overrides; DOWNSHIFT_CCR=0 turns it off.
 	CCRSamples *bool `json:"ccr_samples,omitempty"`
+	// SessionNote lets the agent keep one short note per session and get it
+	// back after a compaction (internal/sessionnote). Off by default: it stores
+	// text the agent wrote. DOWNSHIFT_SESSION_NOTE overrides.
+	SessionNote bool `json:"session_note,omitempty"`
 	// Balanced lets the Compactor cut a large output with loss when its raw
 	// output is kept in CCR, so the cut part stays retrievable. On by default:
 	// absent or true; an explicit false keeps every output lossless.

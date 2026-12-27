@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`DOWNSHIFT_CCR=0` keeps nothing, whatever else is set**: `DOWNSHIFT_CCR_FAILURES=1` won over it, so failed runs were still stored after the store had been turned off.
+- **`downshift compact` no longer waits for a background process**: a program that exited but left a child holding its output kept the wrapper running for as long as that child lived. It now stops after 5 s of silence, with a line on stderr and the program's own exit code; a slow reader still gets every byte.
+- **`"exec": false` also applies to a direct `downshift compact -- cmd`**: only the hook read the file switch, so a direct call still compacted and stored the output. It now prints the raw output, as `DOWNSHIFT_EXEC=0` does.
+- **Watch forms of allowlisted commands are left as written**: `npm test -- --watch`, `vite build --watch`, `ruff check --watch`, `pyright -w`, `gradle --continuous`, `playwright test --ui`, `kubectl get -Aw`, `sbt ~test` and the like were wrapped, and since output is held until the command exits, nothing was ever printed.
+- **A `diff` that finds differences is not a repeated failure**: `diff` exits 1 when the files differ, and running the same one again was counted towards the retry-loop warning and the switch to raw output. Exit 2 still counts. The failure memory that picks a stronger model after a failed run skips such a `diff` too.
+- **A 500 no longer folds into a run of 200s**: folding repeated lines masks every number, so an access log line with another HTTP status was counted as "similar" and hidden. Lines whose status class differs (2xx, 4xx, 5xx) now stay apart in all three folds: repeated lines, log file reads and streamed logs.
+
+## [0.46.0] - 2026-12-27
+
 ### Security
 
 - **Secrets inside a `"Parameters"` block are withheld from the output store**: the AWS SSM rule turned every other secret rule off until the block closed, so a password or token on another line was stored in clear for up to 24 hours. All rules now run on every line.
@@ -17,12 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Session note (off by default)**: with `"session_note": true` or `DOWNSHIFT_SESSION_NOTE=1`, the agent can keep one short note per session with `downshift note '<text>'`. Claude Code gets it back by itself after a compaction; every other harness reads it with `downshift note` or `downshift capsule`. It stays on the machine, lines that look like a secret are withheld, and it expires 72 hours after the last save.
 - **`report` says when the same output came back**: a new Next step, `repeated-output`, counts outputs a session got again unchanged within an hour, with the bytes of the extra copies, and calls out repeated failures. It reads the shared exec log, so every harness that records a session and stores the original gets it; nothing is blocked and no new data is kept.
 - **`report` counts re-reads of changed files**: per harness, how often a file read hit a file that had changed since the session's previous read of it, the bytes delivered (measured) and what a diff would have taken (estimated, or unknown). Observation only: nothing the agent sees changes. The exec log gains two optional sizes, `reread_bytes` and `reread_diff_bytes`.
 - **`session` says what happened**: a line under the tree, and `what_happened` in `--json`, with the session's runs, failures seen, outputs that came back unchanged and the largest output in the context with its retrieve id. Same rows, same line on every harness.
 
 ### Fixed
 
+- **`git show` compaction**: `git show REV:path` returns an outline of the file, commits without a patch (`--stat`, renames, merges) are recognised, and `learning suggestions` no longer lists reads that were only too small to compact (`#619`).
+- **"Already read in this session" starts over after a compaction or `/clear`**: a file, command output or MCP document read again right after a compaction could come back as a pointer to a copy the summary had dropped, costing a `downshift retrieve` turn. The next read now arrives whole.
 - **A followed `rare-mcp-server` step reads in tokens**: the "Steps you followed" block printed its raw id and a bare number of characters; it now has a name, the calibrated token figure and the same area as the unused-server step. A test covers the labels of every Next step.
 
 ## [0.45.1] - 2026-12-27

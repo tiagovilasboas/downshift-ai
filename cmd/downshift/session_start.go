@@ -12,6 +12,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -76,10 +77,13 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// every other one is answered first, so a stdin left open costs nothing.
 	caps, _ := core.CapsFor(harness)
 	text := sessionStartContext
+	if sessionNoteOn(os.Getenv) {
+		text += "\n" + sessionNoteHint(caps.CapsuleAfterCompaction())
+	}
 	var session, source string
 	if caps.CapsuleAfterCompaction() {
 		session, source = sessionStartFields(in)
-		// After a compaction, the session's stored outputs are listed again
+		// After a compaction, the session's note and stored outputs come again
 		// (session_capsule.go); the row's size counts them as added context.
 		if c := compactionCapsule(harness, session, source, time.Now()); c != "" {
 			text += "\n\n" + c
@@ -104,6 +108,9 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// fixed context is charged again for that rebuild (steering_reload.go); it
 	// also claims the session's marker, so the call below adds nothing more.
 	logFixedContextReload(harness, session, source)
+	if source == "compact" || source == "clear" {
+		postrun.NoteContextRebuilt(session, time.Now())
+	}
 	// SessionStart fires again on resume and fork too: the steering row is
 	// logged once per (harness, session), not once per firing.
 	logInstalledSteeringOnce(harness, session)

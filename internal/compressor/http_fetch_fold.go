@@ -11,7 +11,7 @@ import (
 // A log streamed past the hold limit repeats itself: thousands of lines that
 // differ only in a timestamp, a counter or an id. logFold reads the lines as
 // they arrive and keeps one entry per run of lines that are equal once their
-// numbers and hex ids are masked, so the view shows the first line of a run
+// numbers and hex ids are masked and whose HTTP status is of one class, so the view shows the first line of a run
 // and "(×N similar)", plus one line counting the log levels. A line that holds
 // a failure word is never part of a run: it is kept whole (cut to
 // fetchDangerLineMax), as the head and tail view keeps it.
@@ -68,7 +68,7 @@ func (f *logFold) add(line []byte, hit bool) {
 		f.push(foldEntry{line: string(line), n: 1})
 		return
 	}
-	s := maskLine(line)
+	s := withStatusClass(maskLine(line), line)
 	if s == f.shape && len(f.entries) > 0 {
 		f.entries[len(f.entries)-1].n++
 		return

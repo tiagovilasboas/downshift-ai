@@ -85,6 +85,7 @@ file or from `AGENTS.md`.
 | `internal/evalrun` | Quality | `downshift eval`: runs the user's agent command in a throwaway git checkout per task and repeat, judges by the task's check exit code; no model call, standard library only |
 | `internal/contextpeak` | Routing | Context-size heuristic: threshold (`DOWNSHIFT_CONTEXT_PEAK_THRESHOLD`, default 200000), opt-out and the note texts for the orchestrator and subagents; env only, no I/O |
 | `internal/contextbudget` | Accounting | `downshift context-budget`: static read-out of the files each harness loads per session (instructions, rules, listings), est. tokens vs review budget; sizes only |
+| `internal/sessionnote` | Shell | Session note: one short text per session the agent chose to save, off by default, redacted, expires 72 h after the last save; read back after a compaction |
 | `internal/capsule` | Shell | Post-compaction capsule: this session's CCR ids with program, size, exit and age, from the exec log; no arguments, nothing new stored |
 | `internal/operatorexport` | Telemetry | Operator export (roadmap P3.2): counts and token totals only, built from the `report` aggregation; `Check` is the allowlist sensor that fails on any string field or value it does not allow |
 | `internal/orchestration` | Delegation | Multi-agent coordination ported from Ruflo's claude-flow: file-based swarm state, agent registry, instance pool, topology manager (star/mesh/hierarchical), and coordinator. Stdlib-only (no external imports) |

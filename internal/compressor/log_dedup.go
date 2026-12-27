@@ -25,9 +25,9 @@ var (
 
 // logShape is a line with its volatile parts (ids and every run of digits,
 // so timestamps and counters) blanked out. Two lines of one shape differ only
-// in those.
+// in those, and an HTTP status in them is of one class.
 func logShape(line string) string {
-	return reLogDigit.ReplaceAllString(reLogUUID.ReplaceAllString(line, "<id>"), "#")
+	return withStatusClass(reLogDigit.ReplaceAllString(reLogUUID.ReplaceAllString(line, "<id>"), "#"), []byte(line))
 }
 
 // compressLogRead collapses each run of three or more consecutive lines of

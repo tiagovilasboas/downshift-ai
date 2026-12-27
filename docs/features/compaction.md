@@ -443,6 +443,8 @@ go test ./...
 ### Execution Timeout & Non-TTY Guard
 
 - **Execution timeout (`DOWNSHIFT_EXEC_TIMEOUT`):** set an optional Go duration (such as `30s` or `2m`) to bound `downshift compact` child execution. When the timeout expires, Downshift terminates the child and exits `124`; unset or invalid values mean no timeout.
+- **Watch forms:** a command that never exits (`--watch`, `--follow`, `vite preview`, `sbt ~test`) is refused by `downshift compact` and left as written by the hook, because output is held until the command exits. A script or target that watches by itself (`make watch`, `go run ./server`) cannot be told from its arguments: run it without `downshift compact`.
+- **Background processes:** when the program exits but leaves a process holding its output open (a daemon, `cmd &` in a script), `downshift compact` keeps reading while that process prints, stops after 5 s of silence, says so on stderr and returns the program's exit code.
 - **Non-TTY prompt guard:** when `stdin` is not a terminal, `downshift compact` injects `GIT_TERMINAL_PROMPT=0` and `GH_PROMPT_DISABLED=1` into the child environment so background `git` and `gh` commands fail fast instead of hanging on interactive credential prompts.
 
 ## Claude Code Integration
