@@ -92,6 +92,7 @@ never blocks a hook. Paths are under the state dir unless noted.
 | Path | Purpose | Policy | When it runs |
 |------|---------|--------|--------------|
 | `ccr/` | Raw output of compacted commands ([ccr.md](ccr.md)) | 24 h, 128 MiB total, oldest first | On write and in the hourly sweep |
+| `session-notes/` | Opt-in session notes ([session-note.md](session-note.md)) | 72 h after the last save; one file per session | In the hourly sweep, on read, and on `downshift uninstall` |
 | `ccr-samples/` | 1-in-10 samples of uncompressed output | 24 h, total-size cap, oldest first | On write and in the hourly sweep |
 | `next-steps-followed.json` | Numbers behind "Steps you followed" (step id, harness, times, the metric before; an MCP server only as a hash) | One record per step and harness; a followed step is dropped 90 days after it was followed; a step that applies again is dropped | When `report` writes it |
 | `context-sensor.json` | Per-session context aggregates | Sessions not seen for 30 days are dropped; at most 500 sessions, least recently seen first | On write and in the hourly sweep |

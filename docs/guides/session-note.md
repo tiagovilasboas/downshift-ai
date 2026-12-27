@@ -39,8 +39,8 @@ Without one the command stops: it never guesses a session.
 - It expires 72 hours after the last save. `downshift note --clear` deletes it at once, even while the feature is off.
 - What `downshift note` and `downshift capsule` print is never copied into the [output store](ccr.md). Reading the
   file itself (`cat`, a Read tool) is ordinary output and can be stored for 24 hours.
-- Expired notes are deleted by Downshift's hooks. `downshift uninstall` removes the hooks and keeps the notes; add
-  `--purge` to delete them.
+- Expired notes are deleted by Downshift's hooks. `downshift uninstall` deletes all of them, since no hook
+  is left to expire them; uninstalling one harness (`downshift uninstall codex`) keeps them for the others.
 - It never enters telemetry and nothing sends it anywhere. When it is handed back, the harness sends it to your model
   provider with the rest of the context.
 
