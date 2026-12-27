@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-27
+
 ### Changed
 
 - **`report` no longer rereads every transcript each time**: it reads them in full once a day per harness and, in between, only the ones changed since. On one machine with 16.8 GB of transcripts in the window, a repeated report went from 21.6 s to 1.5 s, with the same verdicts. The daily full read takes as long as before and now says so in a terminal.
