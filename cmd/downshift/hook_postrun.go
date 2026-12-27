@@ -57,6 +57,8 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 	bal := loadBalanced()
 	opts.Keep, opts.Balanced, opts.BalanceThreshold = keep, bal.on, bal.postThreshold
 	opts.PreWrapped = wouldPreWrap(port.ID, raw)
+	// Before Compact, which rewrites the records it reads. Observation only.
+	reread := postrun.ObserveReread(in, opts)
 	res := postrun.Compact(caps, in, opts)
 	if res.Considered {
 		maybeSample(sampleSink(), res, in.Stdout)
@@ -75,7 +77,10 @@ func postRunAnswer(port hookport.Port, raw []byte, prev any) (out any, commit fu
 	note := reopen(delivered)
 	commit = note
 	if res.Considered {
-		commit = func() { recordPostRun(port.ID, in.Session, in.ToolUse, res); note() }
+		commit = func() {
+			recordPostRun(port.ID, in.Session, in.ToolUse, res, reread.Measure(ccrPeek, res.EmittedBytes))
+			note()
+		}
 	}
 	return out, commit
 }
@@ -116,7 +121,7 @@ func postRunOn() bool {
 
 // recordPostRun appends the exec row of one post-run compaction: family, byte
 // counts, exit class and the CCR id, like a wrapped run; never the text.
-func recordPostRun(harness, session, toolUse string, res postrun.Result) {
+func recordPostRun(harness, session, toolUse string, res postrun.Result, reread postrun.RereadSize) {
 	class := execwrap.ExitClassZero
 	if res.ExitCode != 0 {
 		class = execwrap.ExitClassNonZero
@@ -137,6 +142,7 @@ func recordPostRun(harness, session, toolUse string, res postrun.Result) {
 		ev.Head, ev.LineBucket, ev.Prog = res.Head, res.LineBucket, res.Prog
 		ev.Program = execwrap.ProgramName(res.Output.Command)
 		ev.GhJSON = execwrap.GhJSONUse(res.Output.Command)
+		ev.RereadBytes, ev.RereadDiffBytes = reread.Bytes, reread.DiffBytes
 	})
 }
 

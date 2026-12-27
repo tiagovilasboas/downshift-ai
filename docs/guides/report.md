@@ -223,6 +223,20 @@ command shapes the hook cannot wrap. `--text` prints the same block as `COMPACTI
 HARNESS`, and `--json` as `compaction_detail`. Skip rows hold no session, so a session scope has no
 skip counts. Counts and reason codes only: no command text, argument or path.
 
+**Changed-file re-reads (observed only).** A harness block carries one more line when a file read
+tool read a file that changed since the same session (and agent) read it in the past hour. Nothing
+is cut or sent differently for it. The count and the bytes those reads delivered are **measured**.
+The diff figure is **estimated**: the size of a unified diff, with 3 lines of context, from the
+previous text of the same offset and limit (the copy CCR already holds) to the new one, never more
+than the bytes read; it errs high, so the possible saving errs low. The diff is unknown, and counted
+as such, when that text is not there: another line range, a previous read that was delivered cut, a
+copy that was redacted or dropped, or more than 256 KiB or 16,383 lines. Not seen at all, so the
+count is a floor: reads under 512 bytes, a range whose lines are unchanged, a touched file with
+nothing to compare, shell reads (`cat`), a harness whose post-run hook cannot replace a read result
+([harness-matrix](../reference/harness-matrix.md)), and any read while CCR or balanced compaction is
+off. `--json` carries `compaction_detail.harnesses[].changed_rereads`; the exec row keeps two sizes
+(`reread_bytes`, `reread_diff_bytes`), no path, name or content.
+
 ## Efficiency
 
 "More work done. Less premium intelligence consumed." The Efficiency section follows the Compactor

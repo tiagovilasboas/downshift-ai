@@ -37,3 +37,15 @@ func ccrKeep() (all, failed func(raw []byte) (string, bool)) {
 	}
 	return nil, put
 }
+
+// ccrPeek reads a kept output to measure it, changing nothing in the store: no
+// expiry removal (TTL 0) and no new entry.
+func ccrPeek(id string) ([]byte, bool) {
+	store, err := ccr.Default()
+	if err != nil {
+		return nil, false
+	}
+	store.TTL = 0
+	raw, err := store.Get(id)
+	return raw, err == nil
+}

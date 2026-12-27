@@ -1201,6 +1201,10 @@ A session-scoped report nets the context Downshift added only when the row carri
 
 A harness marked no gets no step; Downshift never applies any of them for you.
 
+## Changed-file re-reads (`report`, 2026-12-27)
+
+Counted for Claude Code only: the count reads the read-dedup and stored-output records, which exist only where the post-run hook can replace a read's result (`ReplacesToolOutput`). Any harness that declares it gets the same line. Checked in code, not in a live session.
+
 ## Revalidation
 
 Every TBD cell must be re-checked per harness release: hook contracts
