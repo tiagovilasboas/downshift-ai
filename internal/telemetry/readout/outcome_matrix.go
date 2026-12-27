@@ -44,8 +44,8 @@ type matrixKey struct {
 func BuildOutcomeMatrix(events []telemetry.Event, tasks []TaskRecord, view RoutingView) []OutcomeMatrixRow {
 	agents := map[telemetry.LinkKey]string{}
 	for _, ev := range events {
-		if IsTaskDecision(ev) && ev.AgentType != "" {
-			agents[telemetry.LinkKey{Harness: ev.Harness, Key: telemetry.DecisionKey(ev)}] = ev.AgentType
+		if IsTaskDecision(ev) && ev.AgentLabel() != "" {
+			agents[telemetry.LinkKey{Harness: ev.Harness, Key: telemetry.DecisionKey(ev)}] = ev.AgentLabel()
 		}
 	}
 	tiers := RanTiers(events)

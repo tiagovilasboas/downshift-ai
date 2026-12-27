@@ -9,6 +9,8 @@ import (
 	"io"
 )
 
+const outcomeAgentNote = "Observational: agents get different work, so one row does not compare with another. A task with no tier counted is one whose model was not seen."
+
 const outcomeOriginNote = "Observational: origins are not randomized, so this does not show that a cheaper model causes fewer or more failures."
 
 func checkedShareText(o readout.OriginOutcome) string {
@@ -39,6 +41,7 @@ func printOutcomeOriginMarkdown(w io.Writer, matrix []readout.OutcomeMatrixRow) 
 			checkedShareText(o), o.Outcomes.CheckFailed, o.ReworkedOrErrored(), o.Outcomes.Unknown)
 	}
 	fmt.Fprintln(w)
+	printOutcomeAgentMarkdown(w, matrix)
 }
 
 // printOutcomeOriginText is the same block for the plain-text report.
@@ -52,4 +55,29 @@ func printOutcomeOriginText(w io.Writer, matrix []readout.OutcomeMatrixRow) {
 		fmt.Fprintf(w, "   %s: n=%d accepted=%d checked=%s check_failed=%d reworked+errored=%d unknown=%d\n",
 			originLabel(o), o.N, o.Accepted(), checkedShareText(o), o.Outcomes.CheckFailed, o.ReworkedOrErrored(), o.Outcomes.Unknown)
 	}
+	fmt.Fprintf(w, "\nOUTCOMES BY AGENT (observational)\n   %s\n", outcomeAgentNote)
+	for _, a := range readout.OutcomesByAgent(matrix) {
+		fmt.Fprintf(w, "   %s: n=%d small=%d mid=%d frontier=%d accepted=%d checked=%s check_failed=%d reworked+errored=%d unknown=%d\n",
+			agentLabel(a), a.N, a.Small, a.Mid, a.Frontier, a.Accepted(), checkedShareText(a.OriginOutcome), a.Outcomes.CheckFailed, a.ReworkedOrErrored(), a.Outcomes.Unknown)
+	}
+}
+
+func agentLabel(a readout.AgentOutcome) string {
+	if a.SmallSample() {
+		return fmt.Sprintf("%s (small sample, n<%d)", a.Agent, readout.SmallSampleN)
+	}
+	return a.Agent
+}
+
+// printOutcomeAgentMarkdown writes, per agent, the tier its tasks ran on and
+// how they ended.
+func printOutcomeAgentMarkdown(w io.Writer, matrix []readout.OutcomeMatrixRow) {
+	fmt.Fprintf(w, "## Outcomes by agent (observational)\n\n%s\n\n", outcomeAgentNote)
+	fmt.Fprintln(w, "| agent | n | small | mid | frontier | accepted | checked | check failed | reworked + errored | unknown |")
+	fmt.Fprintln(w, "|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|")
+	for _, a := range readout.OutcomesByAgent(matrix) {
+		fmt.Fprintf(w, "| %s | %d | %d | %d | %d | %d | %s | %d | %d | %d |\n", agentLabel(a), a.N, a.Small, a.Mid, a.Frontier, a.Accepted(),
+			checkedShareText(a.OriginOutcome), a.Outcomes.CheckFailed, a.ReworkedOrErrored(), a.Outcomes.Unknown)
+	}
+	fmt.Fprintln(w)
 }

@@ -48,6 +48,11 @@ ended (the same events `stats` reads).
   is counted with that task. Failed work that never got a successful redo is not added to anyone.
 - **Rework rate** = reworked spawns divided by spawns with an observed end (completed, error or
   interrupted).
+- **Outcomes by agent**: one row per agent with the tier its tasks ran on (small, mid, frontier) and how
+  they ended. One of Downshift's own agents is listed by its name (`coder`, `reviewer`); a built-in
+  type by its type; any other agent is `custom`, since its name is never stored. The same names key
+  `by_agent_type` and the `agent_type` of `outcome_matrix` in `--json`. Observational: agents get
+  different work, so one row does not compare with another.
 
 ## What the text report prints
 

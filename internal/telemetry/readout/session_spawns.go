@@ -41,10 +41,7 @@ func SummarizeSpawns(events []telemetry.Event, sessionHash string) SpawnSummary 
 		out.ByTier[tier]++
 		// A squad agent counts under its own name; any other spawn under the
 		// stored label (custom agents stay "custom" for privacy).
-		agent := ev.AgentName
-		if agent == "" {
-			agent = ev.AgentType
-		}
+		agent := ev.AgentLabel()
 		if agent == "" {
 			agent = "unspecified"
 		}
