@@ -241,7 +241,7 @@ paths or text the command echoed.
   and table parameter rows) are automatically redacted to `[REDACTED]` without breaking
   normal non-secret JSON fields or metadata. It is a heuristic: do not turn CCR on for
   commands that print secrets in other unsupported shapes. If you work with such output,
-  set `DOWNSHIFT_CCR=0`, and run `rm -r ~/.downshift/ccr` to drop what is already kept.
+  set `DOWNSHIFT_CCR=0`, and run `rm -r ~/.downshift/ccr ~/.downshift/ccr-samples` to drop what is already kept.
 - The store refuses a `ccr` directory that is a symlink or owned by another user,
   and never follows a link planted in place of an entry.
 - On Windows the 0700/0600 modes do not apply; files inherit the profile's ACL.

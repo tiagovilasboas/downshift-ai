@@ -24,6 +24,7 @@ func TestCCRSamplesEnabled(t *testing.T) {
 		{"env off", Config{}, nil, "0", "", false},
 		{"env on beats file", Config{CCRSamples: &f}, nil, "1", "", true},
 		{"ccr off", Config{}, nil, "", "0", false},
+		{"ccr off beats samples on", Config{CCRSamples: &tr}, nil, "1", "0", false},
 		{"ccr file false keeps samples", Config{CCR: &f}, nil, "", "", true},
 		{"bad config stays on", Config{}, errors.New("x"), "", "", true},
 	}

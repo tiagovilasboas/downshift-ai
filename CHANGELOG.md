@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text after the last hunk of a `git diff` is left whole**: what another command of the same call printed, and the messages of later commits in `git log -p`, lost their indented lines as unchanged context, with no mark.
 - **`git show` of binary files says what happened to them**: `binary (deleted)`, `(new)` or `(rename)`, and it counts the message lines it leaves out.
 - **The failure text of a long one-line reply stays in view**: a line of a `curl` or `wget` body of 64 KiB or more was cut to its first 240 bytes, which need not hold the failure word. The bytes around it are kept now.
+- **A 500 stays visible in a run of 200s in the stored fold too**: the fold of near-identical log lines still masked the status.
+- **An `agent-desktop` read after a compaction shows the whole view**: it could answer "no change" against a view that was no longer in the context.
+- **`DOWNSHIFT_CCR=0` also stops the measurement samples**: `DOWNSHIFT_CCR_SAMPLES=1` won over it.
+- **"Outcomes by origin" counts every accepted task**: those on a harness that cannot report a check were left out.
+- **`poetry run` and `pdm run` watch forms are left as written**: `poetry run ruff check --watch` was wrapped and printed nothing.
+- **A `diff` that finds differences is not listed as failing**: `session` counted it, and after the run it fed the retry-loop warning.
 
 ## [0.47.0] - 2026-12-27
 

@@ -42,7 +42,7 @@ var followFlags = map[Family]followFlag{
 	FamilyPest:        {long: []string{"watch"}},
 	FamilyPlaywright:  {long: []string{"ui", "ui-host", "ui-port"}},
 	// uv run falls back to its own family when the tool behind it is refused.
-	FamilyUvRun: {long: []string{"watch", "looponfail"}, short: 'w'},
+	FamilyUvRun: pythonRunWatch,
 	// Scripts and task runners pass the flag on to the tool behind them. Their
 	// own -w is a workspace, so the short form is not a watch here.
 	FamilyNpmTest:   {long: jsWatch},
@@ -57,6 +57,10 @@ var followFlags = map[Family]followFlag{
 	FamilyTurboRun:  {long: jsWatch},
 	FamilyLerna:     {long: jsWatch},
 }
+
+// pythonRunWatch are the watch flags of the tools `uv run`, `poetry run` and
+// `pdm run` start (ruff, pyright, pytest-xdist).
+var pythonRunWatch = followFlag{long: []string{"watch", "looponfail"}, short: 'w'}
 
 // jsWatch are the watch flags of the JavaScript test runners and bundlers.
 var jsWatch = []string{"watch", "watchAll", "watch-all"}
@@ -82,6 +86,9 @@ func keepsRunning(f Family, argv []string) bool {
 		return slices.ContainsFunc(argv[1:], func(w string) bool { return strings.HasPrefix(w, "~") })
 	}
 	rule, ok := followFlags[f]
+	if (f == FamilyPoetry || f == FamilyPdm) && len(argv) > 1 && argv[1] == "run" {
+		rule, ok = pythonRunWatch, true // as uv run: the tool behind it was refused
+	}
 	return ok && namesFollowFlag(argv[1:], rule)
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/desktopview"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 )
 
 // desktopDeltaEnv turns the agent-desktop delta off when set to 0; the
@@ -32,7 +33,9 @@ func desktopStep(session string, argv []string) func([]byte) []byte {
 		}
 		session = "direct:" + wd
 	}
-	key := execwrap.DesktopScope(session, argv)
+	// A delta says "no change" against a view the agent read; once the context
+	// was compacted or cleared that view is gone, so the scope starts over.
+	key := execwrap.DesktopScope(session+postrun.ContextScope(session), argv)
 	if key == "" {
 		return nil
 	}
