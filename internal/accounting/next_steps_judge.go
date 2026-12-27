@@ -82,6 +82,9 @@ func followedSpec(id string, ratio float64) followSpec {
 	case StepUncutOutput:
 		return followSpec{label: "cut the output that passed uncut", unit: "bytes the model saw uncut per run",
 			per: "runs", scale: 1, min: 20, kind: KindUnmeasured, format: formatBytes, area: "exec"}
+	case StepRepeatedOutput:
+		return followSpec{label: "stop repeating the same output", unit: "bytes of repeated output seen per stored run",
+			per: "stored runs", scale: 1, min: 20, kind: KindUnmeasured, format: formatBytes, area: "exec"}
 	case StepMainWork:
 		return followSpec{label: "delegate main-session work to a small tier", unit: "frontier read/search/shell calls per main session",
 			per: "sessions", scale: 1, min: 5, kind: KindQuota, format: formatNumber, area: "delegation"}

@@ -72,6 +72,7 @@ func followFacts(d followData, now time.Time) accounting.NextStepsInput {
 		MainWork:    mainWorkFacts(mainwork.Summarize(d.main, int(followedWindow/(24*time.Hour)), now)),
 		Effort:      effortFacts(d.events, since),
 		Uncut:       uncutFacts(d.exec, since),
+		Repeats:     repeatFacts(d.exec, since),
 		Partial:     d.fixedFacts.Partial,
 	}
 }

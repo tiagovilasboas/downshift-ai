@@ -32,6 +32,7 @@ func fillReportNextSteps(data *reportOut, events []telemetry.Event, execEvents [
 		MainWork:    mainWorkFacts(data.MainSessionWork),
 		Effort:      effortFacts(events, since),
 		Uncut:       uncutFacts(execEvents, since),
+		Repeats:     repeatFacts(execEvents, since),
 	}
 	collect := func(h core.NamedCaps) fixedSessions { return cache.collect(h, home, days, now) }
 	addFixedContextFacts(&in, home, collect)

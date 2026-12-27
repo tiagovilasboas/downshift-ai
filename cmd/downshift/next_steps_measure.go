@@ -48,6 +48,8 @@ func (d followData) measure(k accounting.StepKey, from, to time.Time) (accountin
 		return chainMeasure(d.skips, d.exec, k.Harness, from, to), 0
 	case accounting.StepUncutOutput:
 		return uncutMeasure(d.exec, k.Harness, from, to), 0
+	case accounting.StepRepeatedOutput:
+		return repeatMeasure(d.exec, k.Harness, from, to), 0
 	case accounting.StepMainWork:
 		return mainWorkMeasure(d.main, k.Harness, from, to), 0
 	case accounting.StepEffort:
