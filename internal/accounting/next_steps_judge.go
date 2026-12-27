@@ -65,10 +65,13 @@ const (
 // characters per token (0: none), used by the two context-size steps.
 func followedSpec(id string, ratio float64) followSpec {
 	switch id {
-	case StepDenyUnusedTools, StepUnusedMCP:
+	case StepDenyUnusedTools, StepUnusedMCP, StepRareMCP:
 		s := followSpec{label: "deny the unused built-in tools", per: "sessions", min: 5, area: "tools"}
-		if id == StepUnusedMCP {
+		switch id {
+		case StepUnusedMCP:
 			s.label, s.area = "disable the unused MCP server", "mcp"
+		case StepRareMCP:
+			s.label, s.area = "defer or disable the rarely used MCP server", "mcp"
 		}
 		if ratio > 0 {
 			s.unit, s.scale, s.kind, s.format = "cache-read tokens per turn", 1/ratio, KindTokens, formatTokens

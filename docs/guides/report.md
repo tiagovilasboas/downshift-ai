@@ -164,7 +164,7 @@ and before → after per unit, so a quieter week is not read as a saving:
 | Step | Metric, per unit | Fewest units each side | Kind |
 |---|---|---|---|
 | Deny unused built-in tools | built-in tool definitions per main session (resent every turn): cache-read tokens per turn, estimated with the calibrated ratio (characters when none) | 5 sessions | `tokens` |
-| Unused MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
+| Unused or rarely used MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
 | Commands in pipes and chains | unwrapped per 100 allowlisted commands the hook saw | 20 commands | `unmeasured` |
 | Uncut output | bytes the model saw uncut per run | 20 runs | `unmeasured` |
 | The same output again | bytes of repeated output the model saw per stored run | 20 stored runs | `unmeasured` |
