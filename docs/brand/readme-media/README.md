@@ -6,7 +6,7 @@ The assets in this directory support the English and Brazilian Portuguese projec
 
 | Asset | Purpose |
 | --- | --- |
-| `readme-cover.webp` | Cover of both READMEs: the 3D workshop of the site, drawn by `scripts/cover` of the site repository. One dark picture for both themes. |
+| `hero-{en,pt}-{dark,light}.webp`, `hero-phone-…` | Covers for both READMEs. The first frame of the site's recorded Claude Code session shows the failing test and three subagents. Rebuild with `scripts/demo/export-media.cjs` in downshift-site. |
 | `demo-<en\|pt>-<dark\|light>.svg`, `demo-phone-…` | Four moments of the session recorded for the site's home, cycling every seven seconds; the first types the request. Only the last one shows with reduced motion. The phone files show on screens up to 600 px. |
 | `docs-install-dark.svg` / `-light.svg` | Get started: the hook is connected, then checked. |
 | `value-error-kept-dark.svg` / `-light.svg` | Command output: the line that says what broke gets through the cut and reaches the agent. |
