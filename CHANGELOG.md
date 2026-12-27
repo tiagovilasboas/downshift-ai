@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-27
+
 ### Security
 
 - **Secrets inside a `"Parameters"` block are withheld from the output store**: the AWS SSM rule turned every other secret rule off until the block closed, so a password or token on another line was stored in clear for up to 24 hours. All rules now run on every line.
@@ -23,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`git show` compaction**: `git show REV:path` returns an outline of the file, commits without a patch (`--stat`, renames, merges) are recognised, and `learning suggestions` no longer lists reads that were only too small to compact (`#619`).
 - **"Already read in this session" starts over after a compaction or `/clear`**: a file, command output or MCP document read again right after a compaction could come back as a pointer to a copy the summary had dropped, costing a `downshift retrieve` turn. The next read now arrives whole.
 - **A followed `rare-mcp-server` step reads in tokens**: the "Steps you followed" block printed its raw id and a bare number of characters; it now has a name, the calibrated token figure and the same area as the unused-server step. A test covers the labels of every Next step.
 
