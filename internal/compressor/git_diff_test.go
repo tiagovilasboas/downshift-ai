@@ -94,6 +94,9 @@ func TestGitPatchLogCommitMessageDanger(t *testing.T) {
 		return "commit " + sha + "\nAuthor: A <a@b.c>\nDate:   Mon Dec 14 10:00:00 2026 +0000\n\n" + msg + "\n\n"
 	}
 	one, two := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	// exact is hunk with the counts its body really has, as git prints it: the
+	// body is then used up when the blank line before the next commit arrives.
+	exact := strings.Replace(hunk, "-1,10 +1,11", "-1,11 +1,11", 1)
 	cases := []struct {
 		name    string
 		in      string
@@ -101,6 +104,7 @@ func TestGitPatchLogCommitMessageDanger(t *testing.T) {
 		applied bool
 	}{
 		{"danger in later commit message", commit(one, "    add feature") + hunk + commit(two, "    fix failing test\n    handle error paths") + hunk, 0, true},
+		{"danger in later commit message after a used-up hunk", commit(one, "    add feature") + exact + "\n" + commit(two, "    fix failing test\n    handle error paths") + exact, 0, true},
 		{"danger in hunk content only", commit(one, "    add feature") + hunk + commit(two, "    other") + hunk, 0, true},
 		{"nonzero exit stays raw", commit(one, "    add feature") + hunk + commit(two, "    fix failing test") + hunk, 1, false},
 		{"danger on stray line stays raw", commit(one, "    add feature") + hunk + commit(two, "    other") + hunk + "fatal: bad object\n", 0, false},

@@ -195,12 +195,12 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 	errOut := g.heldStderr(errHeld, exitCode)
 	if !compacted && len(errOut)+g.noteBytes >= len(errHeld) {
 		g.replay()
-		g.observe(data)
+		g.observe(data, passthrough)
 		return raw, raw, false, false, passthrough
 	}
 	if !compacted {
 		// Only the stderr log was rewritten (gate_stderr_log.go): stdout as printed.
-		g.observe(data)
+		g.observe(data, passthrough)
 		out = data
 	}
 	_, _ = g.out.Write(out)
@@ -208,12 +208,13 @@ func (g *gate) finish(exitCode int, family Family) (raw, emitted int64, compacte
 	return raw, int64(len(out) + len(errOut)), true, folded, ""
 }
 
-// observe runs the learning hook on output that was not compacted. The
-// output is already written and the exit code already known, so the hook
-// runs here, under a deadline, and its write is on disk when Run returns
-// instead of being cut off by process exit.
-func (g *gate) observe(data []byte) {
-	if !g.skipObservation && ObserveUncompactedHook != nil && len(data) > 0 {
+// observe runs the learning hook on output that was not compacted, skipping
+// PassthroughSmallOutput (where a supported compressor already matched and
+// declined due to no gain). The output is already written and the exit code
+// already known, so the hook runs here, under a deadline, and its write is on
+// disk when Run returns instead of being cut off by process exit.
+func (g *gate) observe(data []byte, passthrough string) {
+	if !g.skipObservation && passthrough != PassthroughSmallOutput && ObserveUncompactedHook != nil && len(data) > 0 {
 		observeUncompacted(ObserveUncompactedHook, g.argv, data, g.family)
 	}
 }

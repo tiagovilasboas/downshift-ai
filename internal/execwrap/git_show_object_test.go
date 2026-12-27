@@ -72,3 +72,101 @@ func TestGitShowObjectIsCutAsFileRead(t *testing.T) {
 		t.Error("a patch printed before the file lost its hunk")
 	}
 }
+
+func syntheticGoFile(funcs int) []byte {
+	var b strings.Builder
+	b.WriteString("package app\n\nimport \"strings\"\n\n")
+	for i := range funcs {
+		fmt.Fprintf(&b, "func Step%d(s string) string {\n", i)
+		for j := range 8 {
+			fmt.Fprintf(&b, "\ts = strings.TrimSpace(s) + \"%d\"\n", j)
+		}
+		b.WriteString("\treturn s\n}\n")
+	}
+	return []byte(b.String())
+}
+
+func TestObjectPath(t *testing.T) {
+	for _, c := range []struct {
+		cmd      string
+		wantPath string
+		wantOK   bool
+	}{
+		{"git show HEAD:pkg/app.go", "pkg/app.go", true},
+		{"git show :0:pkg/app.go", "pkg/app.go", true},
+		{"git -C repo show --no-color HEAD:.env", ".env", true},
+		{"git show --no-color HEAD:a.go HEAD:b.go", "", false},
+		{"git show HEAD", "", false},
+		{"git show :0:", "", false},
+	} {
+		got, ok := objectPath(FamilyGitShow, strings.Fields(c.cmd))
+		if ok != c.wantOK || (ok && got != c.wantPath) {
+			t.Errorf("objectPath(%q) = (%q, %v), want (%q, %v)", c.cmd, got, ok, c.wantPath, c.wantOK)
+		}
+	}
+}
+
+func TestGitShowObjectCompactsSourceOutlineEvenUnderBalanceThreshold(t *testing.T) {
+	raw := syntheticGoFile(30) // 334 lines, ~9.7 KiB (< BalanceThreshold 16 KiB)
+	if len(raw) >= BalanceThreshold {
+		t.Fatalf("fixture is %d bytes, expected under BalanceThreshold (%d)", len(raw), BalanceThreshold)
+	}
+	argv := strings.Fields("git show HEAD:pkg/app.go")
+
+	h := compactHeld(argv, raw, FamilyGitShow, 0, false, nil, nil, true, balanceConfig{})
+	if !h.compacted {
+		t.Fatalf("expected FormatFileRead compaction, passthrough=%q detail=%q", h.passthrough, h.detail)
+	}
+	out := string(h.out)
+	for _, want := range []string{
+		"5: func Step0(s string) string {",
+		"324: func Step29(s string) string {",
+		"[... 10 lines folded]",
+		"[downshift read:",
+		"full text: sed -n '1,334p' pkg/app.go]",
+		"; original not kept]",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	var stored []byte
+	keep := func(p []byte) (string, bool) { stored = bytes.Clone(p); return "0123456789ab", true }
+	hk := compactHeld(argv, raw, FamilyGitShow, 0, false, keep, nil, true, balanceConfig{})
+	if !hk.compacted || !bytes.Equal(stored, raw) || !strings.Contains(string(hk.out), "[downshift retrieve 0123456789ab]") {
+		t.Fatalf("with keep: compacted=%v stored=%v out=%q", hk.compacted, bytes.Equal(stored, raw), hk.out)
+	}
+
+	// Non-zero exit must not compact via FormatFileRead.
+	hf := compactHeld(argv, raw, FamilyGitShow, 1, false, nil, nil, true, balanceConfig{})
+	if hf.compacted || !bytes.Equal(hf.out, raw) {
+		t.Errorf("non-zero exit compacted=%v, want raw", hf.compacted)
+	}
+}
+
+func TestGitShowObjectSkipsSecretPaths(t *testing.T) {
+	var envBuf strings.Builder
+	for i := range 350 {
+		fmt.Fprintf(&envBuf, "KEY_%d=value_%d\n", i, i)
+	}
+	envRaw := []byte(envBuf.String())
+	goRaw := syntheticGoFile(30)
+
+	for _, c := range []struct {
+		cmd string
+		raw []byte
+	}{
+		{"git show HEAD:.env", envRaw},
+		{"git show HEAD:secrets.go", goRaw},
+		{"git show HEAD:.aws/app.go", goRaw},
+	} {
+		h := compactHeld(strings.Fields(c.cmd), c.raw, FamilyGitShow, 0, false, nil, nil, true, balanceConfig{})
+		if h.compacted || !bytes.Equal(h.out, c.raw) {
+			t.Errorf("%s: compacted=%v, want raw (no FormatFileRead)", c.cmd, h.compacted)
+		}
+		if strings.Contains(string(h.out), "[downshift read:") {
+			t.Errorf("%s: unexpectedly used FormatFileRead:\n%s", c.cmd, h.out)
+		}
+	}
+}
