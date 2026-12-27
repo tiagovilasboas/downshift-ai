@@ -4,6 +4,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"io"
@@ -66,6 +67,9 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if harness == "" {
 		harness = execwrap.HarnessUnknown
 	}
+	if len(args) == 1 && args[0] == drainFlag {
+		return drainInput(stdin)
+	}
 	if len(args) > 0 && args[0] == allowlistedFlag {
 		return runAllowlistedQuery(args[1:], stderr)
 	}
@@ -89,6 +93,9 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 	opts.Keep, opts.KeepFailed = ccrKeep()
 	loadBalanced().apply(&opts)
+	if flag.Lookup("test.v") == nil { // under go test this binary is the test
+		opts.Drain = startDrain
+	}
 	argv := execwrap.SplitSingleWord(args[1:])
 	opts.Desktop = desktopStep(session, argv)
 	res := execwrap.Run(argv, opts)

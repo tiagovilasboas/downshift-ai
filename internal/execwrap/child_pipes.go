@@ -4,6 +4,7 @@
 package execwrap
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -26,8 +27,10 @@ type childPipes struct {
 	streams []*childStream
 	writers []*os.File
 	start   time.Time
-	done    chan struct{} // closed once every stream reached its end
-	left    bool          // wait gave up on a silent background process
+	done    chan struct{}        // closed once every stream reached its end
+	left    bool                 // wait gave up on a silent background process
+	drain   func(*os.File) error // Options.Drain
+	drained bool                 // every stream left open has a reader that outlives this process
 }
 
 type childStream struct {
@@ -106,8 +109,13 @@ func (c *childPipes) wait(cmd *exec.Cmd) error {
 			break
 		}
 	}
-	c.left = true
+	c.left, c.drained = true, c.drain != nil
 	for _, s := range c.streams {
+		// Hand the pipe over before closing it: with no reader left, the
+		// background process would be killed by its next write.
+		if c.drained && !s.ended.Load() && c.drain(s.r) != nil && !s.ended.Load() {
+			c.drained = false
+		}
 		go s.r.Close() // may block on Windows while a Read is pending
 	}
 	select {
@@ -132,4 +140,13 @@ func (c *childPipes) silentSince(exited int64) bool {
 		}
 	}
 	return open
+}
+
+// leftNote tells the reader that the output ended before its writer did.
+func (c *childPipes) leftNote(program string) string {
+	then := "it may stop at its next write"
+	if c.drained {
+		then = "it keeps running, and what it prints from now on is dropped"
+	}
+	return fmt.Sprintf("downshift compact: %s: a background process still holds the output; stopped reading after %s of silence; %s\n", program, orphanGrace, then)
 }

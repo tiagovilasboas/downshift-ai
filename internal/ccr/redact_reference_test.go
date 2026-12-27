@@ -103,7 +103,8 @@ func redactReference(raw []byte) []byte {
 		}
 
 		if lineModified {
-			lines[i] = current
+			// The rest of the line is checked since redactBesideAWS.
+			lines[i] = redactBesideAWS(current, ^uint32(0))
 			continue
 		}
 

@@ -114,7 +114,7 @@ func redact(raw []byte) []byte {
 		if flags&hintAWSMask != 0 {
 			current, lineModified = redactAWSStructured(current, flags)
 			if lineModified {
-				lines[i] = current
+				lines[i] = redactBesideAWS(current, flags)
 				continue
 			}
 		}

@@ -7,6 +7,10 @@ package execwrap
 
 import (
 	"bytes"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +36,7 @@ func TestRun_BackgroundChildHoldingOutputDoesNotHang(t *testing.T) {
 			if out.String() != "fatal: kept line\n" {
 				t.Errorf("stdout = %q", out.String())
 			}
-			if !strings.Contains(errb.String(), "background process") {
+			if !strings.Contains(errb.String(), "background process") || !strings.Contains(errb.String(), "may stop") {
 				t.Errorf("stderr does not say the reading stopped: %q", errb.String())
 			}
 		})
@@ -80,5 +84,45 @@ func TestChildPipes_EndedStreamsAreNotSilent(t *testing.T) {
 	c := &childPipes{streams: []*childStream{s}, start: time.Now().Add(-time.Hour)}
 	if c.silentSince(0) {
 		t.Fatal("ended streams reported as held by a background process")
+	}
+}
+
+// TestDrainHelper is the detached reader of the next test, not a test.
+func TestDrainHelper(t *testing.T) {
+	if os.Getenv("DRAIN_HELPER") == "" {
+		t.Skip("helper process")
+	}
+	_, _ = io.Copy(io.Discard, os.Stdin)
+}
+
+// A server left in the background lives on after the wrapper stopped reading:
+// its later writes go to the reader the wrapper handed the pipe to.
+func TestRun_BackgroundChildSurvivesItsNextWrite(t *testing.T) {
+	defer func(d time.Duration) { orphanGrace = d }(orphanGrace)
+	orphanGrace = 200 * time.Millisecond
+	mark := filepath.Join(t.TempDir(), "alive")
+	t.Setenv("MARK", mark)
+	fakeBin(t, "git", "echo up\n(sleep 2; echo one && echo two >&2 && sleep 1 && echo three && echo ok > \"$MARK\") &\nexit 0")
+	var out, errb bytes.Buffer
+	drain := func(r *os.File) error {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestDrainHelper$")
+		cmd.Env, cmd.Stdin = append(os.Environ(), "DRAIN_HELPER=1"), r
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		go func() { _ = cmd.Wait() }()
+		return nil
+	}
+	r := Run([]string{"git", "status"}, Options{Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errb, Compact: true, Drain: drain})
+	if r.ExitCode != 0 || out.String() != "up\n" || !strings.Contains(errb.String(), "keeps running") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", r.ExitCode, out.String(), errb.String())
+	}
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if _, err := os.Stat(mark); err == nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the background process died on a write after the wrapper left")
+		}
 	}
 }
