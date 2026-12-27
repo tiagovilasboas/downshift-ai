@@ -91,6 +91,19 @@ func TestViewWrapsInsteadOfCutting(t *testing.T) {
 	}
 }
 
+// A continuation stays under its column, and under the branch of the tree.
+func TestWrapLines_KeepsColumnsAndTree(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"mode  default  no snapshot: rewrites are allowed here", "mode  default  no snapshot: rewrites are\n               allowed here"},
+		{"├─ agent 1  sonnet  left unchanged, already fit", "├─ agent 1  sonnet  left unchanged,\n│                   already fit"},
+		{"└─ one two three four five six seven eight nine", "└─ one two three four five six seven\n   eight nine"},
+	} {
+		if got := strings.Join(wrapLines([]string{c.in}, 40), "\n"); got != c.want {
+			t.Errorf("got:\n%s\nwant:\n%s", got, c.want)
+		}
+	}
+}
+
 // Colour goes to the state mark only; the text and its layout do not change.
 func TestPaintKeepsTheText(t *testing.T) {
 	t.Setenv("NO_COLOR", "")
