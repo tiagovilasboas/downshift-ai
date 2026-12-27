@@ -23,9 +23,9 @@ Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 </div>
 
-O Downshift é uma CLI de código aberto que encurta a saída dos comandos antes que o agente de programação a leia. Se um teste falha, o agente ainda recebe o erro e o código de saída.
+**Downshift é reduzir a marcha.** Renomear um arquivo não precisa do modelo mais caro, e um teste que passou não precisa do log inteiro. Reduzindo onde dá, o limite do seu plano rende mais.
 
-Downshift é reduzir a marcha. Nem toda tarefa precisa do modelo mais caro, e nem todo log precisa ser lido inteiro. O objetivo é fazer o limite do seu plano render. [Por que esse nome](#por-que-o-nome-downshift)
+O Downshift é uma CLI de código aberto que encurta a saída dos comandos antes que o agente de programação a leia e, nas integrações compatíveis, aplica o modelo que ele escolheu para cada subagente. Se um teste falha, o agente ainda recebe o erro e o código de saída. [Por que esse nome](#por-que-o-nome-downshift)
 
 <a id="onde-o-downshift-atua"></a>
 <a id="otimização-de-tokens-para-agentes-de-programação"></a>
@@ -319,9 +319,17 @@ Essa variável define um modelo padrão para todo subagente que nada mais config
 
 ## Por que o nome Downshift
 
-Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha. Com agente de código é igual: algumas tarefas pedem mais capacidade, outras se resolvem com menos.
+Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha: a estrada muda, e você troca. Com agente de código é igual: algumas tarefas pedem mais capacidade, outras se resolvem com menos.
 
 **A marcha certa para cada tarefa**
+
+| A tarefa | A marcha | No Claude Code, por exemplo |
+| --- | --- | --- |
+| Procurar um trecho, renomear, rodar um comando | Pequena | Haiku |
+| Implementar ou corrigir com um teste claro | Média | Sonnet |
+| Arquitetura, ou um bug com várias causas possíveis | Máxima | Opus |
+
+Reduzir não é usar sempre o mais barato. Na dúvida, o Downshift mantém o modelo que o agente pediu.
 
 - **Seu agente escolhe.** Você define a política e o agente principal escolhe o modelo de cada subagente. O Downshift aplica essa escolha dentro da sua política, quando o harness permite.
 - **Menos ruído no contexto.** O Downshift compacta saídas compatíveis antes de o agente lê-las. Quando o teste passa, o agente não precisa do log inteiro para saber disso.

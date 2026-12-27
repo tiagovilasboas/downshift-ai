@@ -23,9 +23,9 @@ Save tokens with Claude Code, Codex and other coding agents.
 
 </div>
 
-Downshift is an open-source CLI that shortens command output before your coding agent reads it. When a test fails, the agent still gets the error and exit code.
+**To downshift is to drop a gear.** Renaming a file doesn't need the most expensive model, and a passing test doesn't need its whole log. Drop a gear where you can, and your plan's limit lasts longer.
 
-To downshift is to drop a gear. Not every task needs the most expensive model, and not every log needs to be read in full. The goal is to make your plan's limit last. [Why the name](#why-the-name-downshift)
+Downshift is an open-source CLI that shortens command output before your coding agent reads it and, where the integration supports it, applies the model the agent chose for each subagent. When a test fails, the agent still gets the error and exit code. [Why the name](#why-the-name-downshift)
 
 <a id="where-downshift-works"></a>
 <a id="token-optimization-for-ai-coding-agents"></a>
@@ -326,9 +326,17 @@ That variable sets one default model for every subagent nothing else sets. Downs
 
 ## Why the name Downshift
 
-To downshift is to drop a gear. Nobody drives all day in the same gear. Coding agents are no different: some tasks need more capability, others can be done with less.
+To downshift is to drop a gear. Nobody drives all day in the same gear: the road changes, and you shift. Coding agents are no different: some tasks need more capability, others can be done with less.
 
 **The right gear for each task**
+
+| The task | The gear | In Claude Code, for example |
+| --- | --- | --- |
+| Find a snippet, rename, run one command | Small | Haiku |
+| Implement or fix with a clear test | Mid | Sonnet |
+| Architecture, or a bug with several possible causes | Top | Opus |
+
+Dropping a gear doesn't mean always using the cheapest model. When in doubt, Downshift keeps the model the agent asked for.
 
 - **Your agent chooses.** You set the policy and the main agent picks the model for each subagent. Downshift applies that choice within your policy, where the harness allows it.
 - **Less noise in the context.** Downshift shortens supported output before the agent reads it. When a test passes, the agent doesn't need the whole log to know it.
