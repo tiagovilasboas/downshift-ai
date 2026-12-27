@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-27
+
 ### Changed
 
 - **Fewer agent triggers**: `downshift full-power` (also `downshift full power`, `full power`, `full-power`), `potência total` / `potencia-total` and `downshift shift <squad>` stay. `força total`, `forca-total`, `downshift full force`, `full-force`, `squad <target>`, `time <squad>` and `convoca <squad>` are retired, so fewer ordinary phrases can start a squad by accident. Run `downshift setup` once to refresh the trigger block an earlier version wrote. The agent guide was rewritten from the current playbook.
