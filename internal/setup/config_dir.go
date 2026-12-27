@@ -60,9 +60,14 @@ func (t Target) moveTo(dir, shown string) Target {
 		m.File = path.Join(dir, path.Base(m.File))
 		t.Mcp = &m
 	}
+	// Display prints "~/..." with slashes, and a path outside HOME as the OS does.
+	sep := string(filepath.Separator)
+	if strings.HasPrefix(shown, "~/") {
+		sep = "/"
+	}
 	defaults := make([]Default, len(t.Defaults))
 	for i, d := range t.Defaults {
-		d.Note = strings.ReplaceAll(d.Note, "~/"+old+"/", strings.TrimSuffix(shown, "/")+"/")
+		d.Note = strings.ReplaceAll(d.Note, "~/"+old+"/", strings.TrimSuffix(shown, sep)+sep)
 		defaults[i] = d
 	}
 	t.Defaults = defaults
