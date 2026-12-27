@@ -85,6 +85,10 @@ OUTCOMES BY ORIGIN (observational)
    Observational: origins are not randomized, so this does not show that a cheaper model causes fewer or more failures.
    unattributed (small sample, n<30): n=8 accepted=1 checked=0% check_failed=0 reworked+errored=0 unknown=7
 
+OUTCOMES BY AGENT (observational)
+   Observational: agents get different work, so one row does not compare with another. A task with no tier counted is one whose model was not seen.
+   untyped (small sample, n<30): n=8 small=2 mid=1 frontier=3 accepted=1 checked=0% check_failed=0 reworked+errored=0 unknown=7
+
 WHY SPAWNS CHANGED (retained log, since 2026-10-01)
    claude-code: 6 spawns
       by verdict: hint_down 1 · kept 1 · profile 1 · refused_config 1 · rule 1

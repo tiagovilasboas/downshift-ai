@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`report` shows Downshift's agents one by one**: a new block, "Outcomes by agent", lists per agent the tier its tasks ran on and how they ended. `by_agent_type` and `outcome_matrix` in `--json`, `stats` and the `session` panel name Downshift's own agents (`coder`, `reviewer`) where they said `custom`. Another agent's name is still never stored.
+
 ## [0.46.1] - 2026-12-27
 
 ### Security

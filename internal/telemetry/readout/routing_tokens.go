@@ -170,8 +170,8 @@ func accumulateRoutingSpawn(ev telemetry.Event, decisions map[telemetry.LinkKey]
 	sp := spawns[id]
 	if sp == nil {
 		sp = &spawnPlacement{harness: ev.Harness, agent: UntypedAgent}
-		if found && decision.AgentType != "" {
-			sp.agent = decision.AgentType
+		if found && decision.AgentLabel() != "" {
+			sp.agent = decision.AgentLabel()
 		}
 		sp.rewritten = found && telemetry.IsAppliedShift(decision) && !isRefuted
 		spawns[id] = sp

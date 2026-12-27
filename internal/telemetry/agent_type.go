@@ -36,3 +36,13 @@ func AgentTypeLabel(raw string) string {
 		return "custom"
 	}
 }
+
+// AgentLabel is the agent a decision is reported under: the squad agent's own
+// name when it is one of Downshift's, else the stored type label. Both come
+// from fixed public lists, so a user's own agent still reads "custom".
+func (e Event) AgentLabel() string {
+	if e.AgentName != "" {
+		return e.AgentName
+	}
+	return e.AgentType
+}

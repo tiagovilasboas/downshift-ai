@@ -77,15 +77,16 @@ func (a *aggregator) countDecision(ev telemetry.Event) {
 }
 
 func (a *aggregator) countAgentType(ev telemetry.Event) {
-	if ev.AgentType == "" {
+	label := ev.AgentLabel()
+	if label == "" {
 		return
 	}
-	c := a.s.ByAgentType[ev.AgentType]
+	c := a.s.ByAgentType[label]
 	c.Decisions++
 	if ev.FromModel == "" || ev.FromModel == "unknown" {
 		c.UnknownBaseline++
 	}
-	a.s.ByAgentType[ev.AgentType] = c
+	a.s.ByAgentType[label] = c
 }
 
 // countModelMix counts the model that actually ran. For a refuted rewrite that
