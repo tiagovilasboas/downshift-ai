@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`DOWNSHIFT_CCR=0` keeps nothing, whatever else is set**: `DOWNSHIFT_CCR_FAILURES=1` won over it, so failed runs were still stored after the store had been turned off.
+- **`downshift compact` no longer waits for a background process**: a program that exited but left a child holding its output kept the wrapper running for as long as that child lived. It now stops after 5 s of silence, with a line on stderr and the program's own exit code; a slow reader still gets every byte.
+- **`"exec": false` also applies to a direct `downshift compact -- cmd`**: only the hook read the file switch, so a direct call still compacted and stored the output. It now prints the raw output, as `DOWNSHIFT_EXEC=0` does.
+- **Watch forms of allowlisted commands are left as written**: `npm test -- --watch`, `vite build --watch`, `ruff check --watch`, `pyright -w`, `gradle --continuous`, `playwright test --ui`, `kubectl get -Aw`, `sbt ~test` and the like were wrapped, and since output is held until the command exits, nothing was ever printed.
+- **A `diff` that finds differences is not a repeated failure**: `diff` exits 1 when the files differ, and running the same one again was counted towards the retry-loop warning and the switch to raw output. Exit 2 still counts. The failure memory that picks a stronger model after a failed run skips such a `diff` too.
+- **A 500 no longer folds into a run of 200s**: folding repeated lines masks every number, so an access log line with another HTTP status was counted as "similar" and hidden. Lines whose status class differs (2xx, 4xx, 5xx) now stay apart in all three folds: repeated lines, log file reads and streamed logs.
+
 ## [0.46.0] - 2026-12-27
 
 ### Security
