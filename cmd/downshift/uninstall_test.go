@@ -134,3 +134,65 @@ func TestUninstall_SessionNotes(t *testing.T) {
 		})
 	}
 }
+
+// Setup run once per harness leaves two runs to take back; a backup that already
+// held the hooks leaves them in place, and the uninstall must say so.
+func TestUninstall_TakesBackEveryRunOrSaysWhatIsLeft(t *testing.T) {
+	const hooked = `{"hooks":{"PreToolUse":[{"matcher":"Agent|Task","hooks":[{"type":"command","command":"/usr/local/bin/downshift claude-code"}]}]}}`
+	for name, c := range map[string]struct {
+		claudeBackup string
+		wantLeft     bool
+	}{
+		"older run restored":    {`{"original":true}`, false},
+		"backup holds the hook": {hooked, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			home := t.TempDir()
+			testenv.SetHome(t, home)
+			t.Setenv("CLAUDE_CONFIG_DIR", "")
+			state := filepath.Join(home, ".downshift")
+			t.Setenv("DOWNSHIFT_STATE_DIR", state)
+			claude, codex := filepath.Join(home, ".claude", "settings.json"), filepath.Join(home, ".codex", "hooks.json")
+			for path, body := range map[string]string{
+				claude: hooked, claude + setup.BackupInfix + "20260101T000000.000000": c.claudeBackup,
+				codex: `{"hooks":{}}`, codex + setup.BackupInfix + "20260202T000000.000000": `{}`,
+				filepath.Join(state, "bin", "wrapper"): "x",
+			} {
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			store := sessionnote.Store{Dir: filepath.Join(state, "session-notes")}
+			if _, err := store.Save(strings.Repeat("a", 64), "keep"); err != nil {
+				t.Fatal(err)
+			}
+			var out, errw bytes.Buffer
+			rc := runUninstall([]string{"--yes"}, strings.NewReader(""), &out, &errw)
+			got, _ := os.ReadFile(claude)
+			if string(got) != c.claudeBackup {
+				t.Errorf("claude settings = %s, want the backup", got)
+			}
+			if left := rc != 0 && strings.Contains(errw.String(), claude); left != c.wantLeft {
+				t.Errorf("rc=%d, reported left = %v, want %v\n%s%s", rc, left, c.wantLeft, out.String(), errw.String())
+			}
+			if said := strings.Contains(out.String(), "Downshift uninstalled"); said == c.wantLeft {
+				t.Errorf("success message = %v with hooks left = %v", said, c.wantLeft)
+			}
+			_, err := os.Stat(filepath.Join(state, "bin", "wrapper"))
+			if kept := len(store.Sessions()) == 1; kept != c.wantLeft || (err == nil) != c.wantLeft {
+				t.Errorf("notes kept = %v, wrapper kept = %v, want both %v", kept, err == nil, c.wantLeft)
+			}
+		})
+	}
+}
+
+func TestRunExecDrainReadsToTheEnd(t *testing.T) {
+	in := strings.NewReader(strings.Repeat("x", 100_000))
+	var out, errw bytes.Buffer
+	if rc := runExec([]string{drainFlag}, in, &out, &errw); rc != 0 || in.Len() != 0 || out.Len()+errw.Len() != 0 {
+		t.Errorf("rc=%d, %d bytes unread, printed %q%q", rc, in.Len(), out.String(), errw.String())
+	}
+}

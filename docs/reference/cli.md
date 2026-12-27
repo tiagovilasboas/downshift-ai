@@ -78,7 +78,7 @@ downshift uninstall [--dry-run] [--yes] [--purge]
 - `--yes`, `-y` — Do not prompt before restoring
 - `--purge` — Also remove the `~/.downshift` state directory and every backup file
 
-It runs the same restore as `downshift setup --undo`, then removes the generated wrappers.
+It runs the same restore as `downshift setup --undo`, for every setup run and not only the last, then removes the generated wrappers and the session notes. A backup can already hold Downshift hooks (setup ran twice): then it lists the files that still run them, keeps the wrappers and notes, and exits 1.
 
 ### `downshift doctor`
 

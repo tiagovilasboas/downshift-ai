@@ -28,6 +28,8 @@ var pemCutShapes = map[string]string{
 	"no begin, diff":        "+" + pemBody + "\n-" + pemBody + "\n+" + pemKeyEnd,
 	"no begin, cat -n":      "     7\t" + pemBody + "\n     8\t" + pemBody + "\n     9\t" + pemKeyEnd,
 	"no begin, grep -n":     "k.pem-7-" + pemBody + "\nk.pem-8-" + pemBody + "\nk.pem:9:" + pemKeyEnd,
+	"no begin, compose":     "app-1  | " + pemBody + "\napp-1  | " + pemBody + "\napp-1  | " + pemKeyEnd,
+	"no begin, timestamps":  "app | 2026-12-27T10:00:09.99Z " + pemBody + "\napp | 2026-12-27T10:00:10.1Z " + pemKeyEnd,
 	"no begin, then a cert": pemBody + "\n" + pemKeyEnd + pemCertBegin + "\nAAAA\n" + pemCertEnd,
 	"no begin, body masked": pemBody + "\nASIAIOSFODNN7EXAMPLE\n" + pemKeyEnd,
 }
@@ -54,6 +56,11 @@ func TestRedact_PEMCutKeepsTheRest(t *testing.T) {
 	}
 	got := string(redact([]byte("two words\n" + pemBody + "\n" + pemKeyEnd + "\nafter")))
 	if want := "two words\n" + redactedLine + "\n" + redactedLine + "\nafter"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	// Behind a log prefix, only lines with that prefix and one word go.
+	got = string(redact([]byte("web | " + pemBody + "\napp | server is up\napp | " + pemBody + "\napp | " + pemKeyEnd)))
+	if want := "web | " + pemBody + "\napp | server is up\n" + redactedLine + "\n" + redactedLine; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	// A whole key on one line says where it starts: the line above stays.

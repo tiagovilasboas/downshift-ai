@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).
+- **The body of a private key with no `BEGIN` line is withheld behind a log prefix**: `docker compose logs` and timestamps put words before each line, and the key was stored in clear. Output already stored expires after 24 hours.
+
+### Fixed
+
+- **A server left in the background by a wrapped command keeps running**: the wrapper stopped reading after 5 s of silence and closed the pipe, so the server died on its next write. A detached reader now takes the pipe over, and the note says that later output is dropped.
+- **`downshift uninstall` takes back every setup run**: it undid only the last one, said that all hooks were restored and deleted the session notes while another harness still ran Downshift. It now checks the hook files, and lists what is left and exits 1 if a backup already held the hooks.
+
 ## [0.47.0] - 2026-12-27
 
 ### Changed

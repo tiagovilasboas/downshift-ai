@@ -40,8 +40,37 @@ func withholdCutKey(lines, orig [][]byte, raw []byte, end int) [][]byte {
 	if orig == nil {
 		orig = bytes.Split(raw, []byte("\n"))
 	}
-	for i := end - 1; i >= 0 && rePEMBody.Match(orig[i]); i-- {
+	prefix := keyLinePrefix(orig[end])
+	for i := end - 1; i >= 0 && (rePEMBody.Match(orig[i]) || prefixedKeyBody(orig[i], prefix)); i-- {
 		lines[i] = []byte(redactedLine)
 	}
 	return orig
+}
+
+var (
+	rePEMWord  = lazyre.New(`^=?[A-Za-z0-9+/]+={0,2}$`)
+	reDigitRun = lazyre.New(`[0-9]+`)
+)
+
+// keyLinePrefix is what a log tool printed before the END marker of l, as in
+// `app-1  | -----END ...` or a timestamp, in the form linePrefix compares.
+func keyLinePrefix(l []byte) string {
+	at := rePEMKeyEnd.Get().FindIndex(l)
+	if at == nil {
+		return ""
+	}
+	return linePrefix(bytes.Fields(l[:at[0]]))
+}
+
+// linePrefix joins words with every number read as 0, so that a timestamp or a
+// counter does not tell one line's prefix from the next one's.
+func linePrefix(words [][]byte) string {
+	return reDigitRun.ReplaceAllString(string(bytes.Join(words, []byte(" "))), "0")
+}
+
+// prefixedKeyBody reports whether l is prefix and then one base64 word.
+func prefixedKeyBody(l []byte, prefix string) bool {
+	words := bytes.Fields(l)
+	n := len(words) - 1
+	return prefix != "" && n > 0 && rePEMWord.Match(words[n]) && linePrefix(words[:n]) == prefix
 }

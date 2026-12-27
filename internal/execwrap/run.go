@@ -93,6 +93,9 @@ type Options struct {
 	// Timeout, when > 0, caps how long the child may run before it is
 	// terminated with exit code 124. Zero falls back to TimeoutEnv.
 	Timeout time.Duration
+	// Drain, when set, starts a reader of r that outlives this process and
+	// discards what it reads, for a background process that still writes there.
+	Drain func(r *os.File) error
 }
 
 // isInteractiveStdin is overridden in tests to simulate a PTY stdin portably.
@@ -166,7 +169,7 @@ func Run(argv []string, o Options) (res Result) {
 	cmd.Env = nonTTYEnv(os.Environ(), interactive)
 	ownProcessGroup(cmd)
 	cmd.Stdin = o.Stdin
-	pipes := &childPipes{}
+	pipes := &childPipes{drain: o.Drain}
 	cmd.Stdout = pipes.add(stdoutWriter{g})
 	if !o.DiscardStderr { // os/exec connects a nil Stderr to the null device
 		cmd.Stderr = pipes.add(stderrWriter{g})
@@ -217,7 +220,7 @@ func Run(argv []string, o Options) (res Result) {
 		}
 	}
 	if pipes.left && !timedOut {
-		n, _ := fmt.Fprintf(o.Stderr, "downshift compact: %s: a background process still holds the output; stopped reading after %s of silence\n", argv[0], orphanGrace)
+		n, _ := fmt.Fprint(o.Stderr, pipes.leftNote(argv[0]))
 		res.NoteBytes += int64(n)
 	}
 	if res.Compacted {
