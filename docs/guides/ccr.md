@@ -173,7 +173,7 @@ With CCR on, when `downshift compact -- <cmd>` compacts output:
    counts and the session flag. `downshift retrieve` looks the id up in the whole
    store, so it needs neither; a read without a session is matched to the runs
    that kept the id. Every reader of the marker accepts both forms.
-3. Runs of 8 or more same-shape lines (digits ignored) fold to the first 3 and last 2
+3. Runs of 8 or more same-shape lines (digits ignored, except the class of an HTTP status: a 500 never folds into 200s) fold to the first 3 and last 2
    lines plus `[... N similar lines folded]`. A clean run the compressor chain would
    have left raw gets this fold too. The fold happens only when the raw output was
    stored, so every cut line stays retrievable.
