@@ -89,8 +89,7 @@ for native and gateway ids. A harness with no spawn is absent: read it as unobse
 harness, or `tokens not observed yet` when no priced usage exists; `--detail` adds the same rows with
 their fallback, unobserved and cache-read lines. `observed_child_tokens` still counts every record.
 
-Under each harness line, `downshift stats --detail` (and `downshift report`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
-Under each harness line, `downshift stats` (and `downshift report --full`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
+Under each harness line, `downshift stats --detail` (and `downshift report --full`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
 against the session model. It weighs the same tokens twice, at the session model's tier and at the tier they ran
 on, with the weights of the routing study (small 0.05, cache read 0.1, mid 1, frontier 2; ratio of the Claude API
 public list rates read 2026-11-16, [protocol](../evidence/routing-quota-study-protocol-2026-11-16.md)). Quota units

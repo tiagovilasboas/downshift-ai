@@ -93,7 +93,7 @@ func captureArgs(args []string) []string {
 		return args
 	}
 	for _, a := range args[1:] {
-		if !strings.HasPrefix(a, "--days=") {
+		if a != "--full" && !strings.HasPrefix(a, "--days=") && !strings.HasPrefix(a, "--since=") {
 			return args
 		}
 	}
