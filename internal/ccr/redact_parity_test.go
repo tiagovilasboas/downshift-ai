@@ -46,6 +46,9 @@ func FuzzRedactParity(f *testing.F) {
 	for _, s := range redactParitySeeds {
 		f.Add([]byte(s))
 	}
+	for _, s := range pemCutShapes {
+		f.Add([]byte(s))
+	}
 	f.Fuzz(func(t *testing.T, in []byte) {
 		want := redactReference(append([]byte(nil), in...))
 		got := redact(append([]byte(nil), in...))

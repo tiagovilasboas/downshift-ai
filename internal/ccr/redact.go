@@ -60,7 +60,8 @@ func Redact(raw []byte) []byte {
 }
 
 // redact withholds every line that looks like a secret and every line of a PEM
-// block, from its BEGIN line through its END line. Specific structured credentials
+// block, from its BEGIN line through its END line; of a private key whose BEGIN
+// line is missing, the body lines above its END (redact_pem.go). Specific structured credentials
 // (AWS STS, AWS SSM parameters, and AWS environment-like outputs) are sanitized
 // in-place to [REDACTED] preserving surrounding syntax and non-secret fields.
 func redact(raw []byte) []byte {
@@ -68,18 +69,22 @@ func redact(raw []byte) []byte {
 		return raw
 	}
 	lines := bytes.Split(raw, []byte("\n"))
+	var orig [][]byte // raw's lines, split again only for withholdCutKey
 	inPEM := false
 	inSSMBlock := false
 	ssmBraceDepth := 0
 
 	for i, l := range lines {
 		flags := scanLineHints(l)
+		if !inPEM && flags&hintPEMEnd != 0 && endsCutKey(l) {
+			orig = withholdCutKey(lines, orig, raw, i)
+		}
 		if !inPEM && flags&hintPEMBegin != 0 && rePEMBegin.Match(l) {
 			inPEM = true
 		}
 		if inPEM {
 			if flags&hintPEMEnd != 0 && rePEMEnd.Match(l) {
-				inPEM = false
+				inPEM = pemKeyReopens(l)
 			}
 			lines[i] = []byte(redactedLine)
 			continue

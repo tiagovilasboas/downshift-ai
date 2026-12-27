@@ -14,17 +14,22 @@ func redactReference(raw []byte) []byte {
 		return raw
 	}
 	lines := bytes.Split(raw, []byte("\n"))
+	var orig [][]byte // raw's lines, split again only for withholdCutKey
 	inPEM := false
 	inSSMBlock := false
 	ssmBraceDepth := 0
 
 	for i, l := range lines {
+		// The cut and joined key rules came later (redact_pem.go).
+		if !inPEM && endsCutKey(l) {
+			orig = withholdCutKey(lines, orig, raw, i)
+		}
 		if !inPEM && rePEMBegin.Match(l) {
 			inPEM = true
 		}
 		if inPEM {
 			if rePEMEnd.Match(l) {
-				inPEM = false
+				inPEM = pemKeyReopens(l)
 			}
 			lines[i] = []byte(redactedLine)
 			continue

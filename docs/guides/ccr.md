@@ -230,7 +230,8 @@ paths or text the command echoed.
 
 - Redaction withholds whole lines that look like credentials (tokens, auth
   headers, cookies, URL credentials, JWTs, known key prefixes) and every line of
-  a PEM block. AWS STS credentials (`AccessKeyId`, `SecretAccessKey`, `SessionToken`,
+  a PEM block. When the output starts inside a private key (`tail key.pem`), the body
+  lines above its `END ... PRIVATE KEY` line are withheld too. AWS STS credentials (`AccessKeyId`, `SecretAccessKey`, `SessionToken`,
   `ASIA...` keys across JSON, CLI table, text, and environment variables) and AWS SSM
   Parameter Store outputs (`Value` inside `Parameter`/`Parameters` JSON blocks, CLI text,
   and table parameter rows) are automatically redacted to `[REDACTED]` without breaking
