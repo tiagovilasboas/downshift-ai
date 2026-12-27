@@ -37,7 +37,11 @@ var refusedFlags = map[Family][]string{
 	// cargo clippy --fix rewrites source files.
 	FamilyCargoClippy: {"fix", "allow-dirty", "allow-staged", "allow-no-vcs"},
 	// kubectl get --watch never exits, so the held output never reaches the model.
-	FamilyKubectlGet: {"watch", "w", "watch-only"},
+	// -Aw and -wA are -A -w; a wider cluster rule would refuse -owide.
+	FamilyKubectlGet: {"watch", "w", "watch-only", "Aw", "wA"},
+	// Exact names, not letters of a cluster: -Dtest and -rf must still wrap.
+	FamilyGradle: {"continuous", "t"},
+	FamilyPytest: {"looponfail", "f"},
 }
 
 // refusedShape reports whether the argv of an allowlisted family has a shape
