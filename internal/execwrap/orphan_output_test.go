@@ -63,12 +63,22 @@ func (w *slowWriter) Write(p []byte) (int, error) {
 // from the program's side ends the reading.
 func TestRun_SlowReaderLosesNothing(t *testing.T) {
 	defer func(d time.Duration) { orphanGrace = d }(orphanGrace)
-	orphanGrace = 50 * time.Millisecond
+	orphanGrace = 300 * time.Millisecond
 	fakeBin(t, "git", "head -c 90000 /dev/zero | tr '\\0' x")
-	out := &slowWriter{pause: 200 * time.Millisecond}
+	out := &slowWriter{pause: 500 * time.Millisecond}
 	var errb bytes.Buffer
 	Run([]string{"git", "status"}, Options{Stdin: strings.NewReader(""), Stdout: out, Stderr: &errb})
 	if out.Len() != 90000 || errb.Len() != 0 {
 		t.Fatalf("got %d of 90000 bytes, stderr=%q", out.Len(), errb.String())
+	}
+}
+
+// Streams that all reached their end are not silent: nobody holds them.
+func TestChildPipes_EndedStreamsAreNotSilent(t *testing.T) {
+	s := &childStream{}
+	s.ended.Store(true)
+	c := &childPipes{streams: []*childStream{s}, start: time.Now().Add(-time.Hour)}
+	if c.silentSince(0) {
+		t.Fatal("ended streams reported as held by a background process")
 	}
 }

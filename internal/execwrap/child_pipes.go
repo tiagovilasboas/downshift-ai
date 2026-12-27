@@ -117,18 +117,19 @@ func (c *childPipes) wait(cmd *exec.Cmd) error {
 	return err
 }
 
-// silentSince reports whether every open stream has been waiting for bytes for
+// silentSince reports whether a stream is still open and every open one has been waiting for bytes for
 // orphanGrace, counted from the program's exit at the earliest.
 func (c *childPipes) silentSince(exited int64) bool {
-	now := int64(time.Since(c.start))
+	now, open := int64(time.Since(c.start)), false
 	for _, s := range c.streams {
 		if s.ended.Load() {
 			continue
 		}
+		open = true
 		since := s.reading.Load()
 		if since == 0 || now-max(since, exited) < int64(orphanGrace) {
 			return false
 		}
 	}
-	return true
+	return open
 }
