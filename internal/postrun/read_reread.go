@@ -71,7 +71,7 @@ func ObserveReread(in hookport.ToolOutput, o Options) (seen Reread) {
 		return Reread{}
 	}
 	now := time.Now()
-	spans, spansHit := rereadRecord(readDedupSubdir, sess+agentScope(o.Agent), path, readDedupTTL, now)
+	spans, spansHit := rereadRecord(readDedupSubdir, sess+agentScope(o.Agent)+contextScope(sess), path, readDedupTTL, now)
 	cuts, cutHit := rereadRecord(readCutSubdir, sess+agentScope(o.Agent), path, readCutTTL, now)
 	switch {
 	case cutHit && cuts.Cut != nil && (!spansHit || cuts.At > spans.At):

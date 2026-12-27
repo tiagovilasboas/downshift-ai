@@ -325,7 +325,8 @@ When a session reads the same text again (the Read tool, or a shell `cat`, `sed`
 tool output, the post-run hook replaces it with one line naming the earlier handle:
 "unchanged ... downshift retrieve --session=<ref> <id>". The record is keyed by hashed
 session plus a hash of the bytes (no path, no text) under `~/.downshift/read-seen`, and
-expires after 10 minutes. It needs CCR on (`DOWNSHIFT_CCR=0` turns it off) and
+expires after an hour, or as soon as the harness compacts or clears the conversation (where its
+SessionStart hook says so, today Claude Code). It needs CCR on (`DOWNSHIFT_CCR=0` turns it off) and
 `DOWNSHIFT_POST_COMPACT=0` disables it with the rest of post-run compaction. Different
 content, another session, a small output or any error leaves the output unchanged.
 The row counts as a folded post-run compaction, so the report shows the saving.

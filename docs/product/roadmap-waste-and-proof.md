@@ -69,6 +69,24 @@ Points are story points. Each task is one PR that passes `make check` alone.
 | S2 | Comparison page for RTK, Token Optimizer and Downshift, in English and Portuguese (site repository) | 3 | Head-to-head rerun on the current release | In the sitemap; says it measures command output only |
 | S3 | Search Console indexing, repository topics, directory submissions | 1 | Owner | Site pages appear for the brand query |
 
+### Second study (2026-12-27)
+
+Documentation, release notes and issue titles only; no source file was opened.
+D1 is a defect the study pointed to, reproduced here before it was fixed. The
+others are candidates in order of value, not commitments.
+
+| ID | Task | Pts | Done when |
+|---|---|---|---|
+| D1 | "Already read in this session" starts over after a compaction or `/clear`. **Built.** | 2 | A read after the event arrives whole, for the Read tool, shell reads and MCP documents |
+| D2 | Report what a pause costs: resumes after the prompt cache expired and the tokens written again. No keep-alive pings | 3 | Figures reconcile with provider usage in fixtures; harnesses without the data say so |
+| D3 | A Next step for fixed context: the `context-budget` categories over budget | 3 | The same facts give the same step for every harness |
+| D4 | One note after three failures of the same command with different output, never a block | 2 | Counted on existing logs first; dropped if it fires during normal test-and-fix work |
+| D5 | A user list of commands the compactor leaves alone | 2 | A listed command passes byte for byte |
+| D6 | `retrieve --search` over the session's stored outputs | 2 | Read-back counts show it is used |
+
+Not taken: keep-alive pings (they spend quota), blocked or outlined reads,
+quality grades, and prompts for shorter answers (no measured saving).
+
 Order: W1 and S1, then R1, W3 and S2, then C1, F1 and B1. C2, F2 and B2 wait for
 the decision in their row. R1, C1, F1 and B1 can run at the same time; at most
 three PRs stay open.

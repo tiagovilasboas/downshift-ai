@@ -96,7 +96,8 @@ never blocks a hook. Paths are under the state dir unless noted.
 | `context-compactions.jsonl` | Potential-savings history | 30 days, newest 5000 records (overflow to `.1`) | On write and in the hourly sweep |
 | `compressor-learning.json` | Command patterns with no compressor yet | Patterns not seen for 90 days are dropped; at most 1000, least recently seen first | On write and in the hourly sweep |
 | `desktopview/` | Last desktop view per scope (delta base) | Views past the 10 min TTL; 20 MiB total, oldest first; stale temp files after 1 h | Per key on read, all keys in the hourly sweep |
-| `read-dedup/`, `read-seen/`, `mcp-dedup/`, `read-cuts/` | Read and MCP dedup records | Their TTL (10 min, 10 min, 1 h, 30 days), 512 files each | On write and in the hourly sweep |
+| `read-dedup/`, `read-seen/`, `mcp-dedup/`, `read-cuts/` | Read and MCP dedup records | Their TTL (1 h, 1 h, 1 h, 30 days), 512 files each | On write and in the hourly sweep |
+| `context-rebuilt/` | When a session's context was last compacted or cleared, so "already read" pointers start over (an empty mark per session hash) | 2 h, 512 files | In the hourly sweep |
 | `ccr-loop-*.json` | Repeated-failure streak per session | 24 h untouched | On a failing run and in the hourly sweep |
 | `paused/<hash>` | Per-session routing pause | 12 h TTL (the pause ends then) | In the hourly sweep |
 | `fixed-context-seen/` | One marker per session whose steering was logged | 30 days | On a new session and in the hourly sweep |

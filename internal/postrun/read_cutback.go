@@ -17,7 +17,7 @@ import (
 
 const (
 	// readCutSubdir holds one record per (session, agent, file) of the last
-	// Read middle-cut, apart from the read-dedup records so the 10-minute
+	// Read middle-cut, apart from the read-dedup records so the one-hour
 	// dedup window does not drop it.
 	readCutSubdir = "read-cuts"
 	// readCutTTL is how long a cut stays nettable: no harness tells the hook

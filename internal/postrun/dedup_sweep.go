@@ -18,6 +18,7 @@ var dedupStores = []struct {
 	{readSeenSubdir, readDedupTTL},
 	{mcpDedupSubdir, mcpDedupTTL},
 	{readCutSubdir, readCutTTL},
+	{contextRebuiltSubdir, 2 * readDedupTTL}, // outlives every record it hides
 }
 
 // SweepDedup runs the write-time prune of every dedup directory with nothing

@@ -12,6 +12,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -104,6 +105,9 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// fixed context is charged again for that rebuild (steering_reload.go); it
 	// also claims the session's marker, so the call below adds nothing more.
 	logFixedContextReload(harness, session, source)
+	if source == "compact" || source == "clear" {
+		postrun.NoteContextRebuilt(session, time.Now())
+	}
 	// SessionStart fires again on resume and fork too: the steering row is
 	// logged once per (harness, session), not once per firing.
 	logInstalledSteeringOnce(harness, session)
