@@ -88,9 +88,10 @@ func wizardHarnesses(o setup.Options) []setupwizard.Harness {
 		if len(o.Names) > 0 && !slices.Contains(o.Names, t.Name) {
 			continue
 		}
+		t, err := o.Resolve(t)
 		hs = append(hs, setupwizard.Harness{
 			ID: t.Name, Label: t.Name,
-			Detected:      setup.IsDir(filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir))),
+			Detected:      err == nil && setup.IsDir(filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir))),
 			ForceSelected: len(o.Names) > 0,
 		})
 	}

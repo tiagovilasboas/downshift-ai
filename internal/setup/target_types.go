@@ -77,6 +77,12 @@ type Target struct {
 	// ConfigDir is the directory (relative to HOME) whose existence means the
 	// harness is installed.
 	ConfigDir string
+	// ConfigDirEnv is the variable the harness reads for another config
+	// directory (a second account). Empty when setup supports none. See
+	// Options.Resolve, which moves File, SkillsDir, Steering and Mcp with it.
+	ConfigDirEnv string
+	// moved is true once Resolve applied that variable.
+	moved bool
 	// File is the hook file (relative to HOME). Empty means setup cannot write
 	// it (see Manual).
 	File string

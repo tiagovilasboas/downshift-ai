@@ -4,6 +4,8 @@
 package setup
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,7 +65,11 @@ func hasRunCopy(p Plan, stamp string) bool {
 // which leaves no backup of ours behind. "" when the state dir is unknown.
 func (o Options) cliStampFile(t Target) string {
 	if s := o.store(); s.state != "" {
-		return filepath.Join(s.state, backupsDirName, "mcp-cli-"+t.Name)
+		name := "mcp-cli-" + t.Name
+		if t.moved { // one stamp per config directory, or a second account's run would hide the first's
+			name += fmt.Sprintf("-%x", sha256.Sum256([]byte(t.ConfigDir)))[:13]
+		}
+		return filepath.Join(s.state, backupsDirName, name)
 	}
 	return ""
 }
