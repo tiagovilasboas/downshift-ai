@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-27
+
+### Security
+
+- **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).
+- **The body of a private key with no `BEGIN` line is withheld behind a log prefix**: `docker compose logs` and timestamps put words before each line, and the key was stored in clear. Output already stored expires after 24 hours.
+
 ### Changed
 
 - **`stats` is one figure per line by default**: tokens saved, commands, subagents, lighter-model share and quota estimate, then any note on how far to trust them. `stats --detail` prints every line, as before; `--export` did not change.
@@ -18,13 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`setup` prints far less**: files already up to date are one line per harness, and so are new and updated files. With `--yes`, or after the wizard showed the changes, the diffs are not printed again; `--dry-run` still prints all of them. A first `setup --yes` for Claude Code and Codex went from about 7,000 lines to under 50.
 - **`setup` says when T3 Code is already covered**: it runs Claude Code and Codex with the hooks they already have, so it needs no setup of its own.
 
-### Security
-
-- **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).
-- **The body of a private key with no `BEGIN` line is withheld behind a log prefix**: `docker compose logs` and timestamps put words before each line, and the key was stored in clear. Output already stored expires after 24 hours.
-
 ### Fixed
 
+- **`downshift setup` follows `CLAUDE_CONFIG_DIR`**: it always checked and wrote `~/.claude`, while the `claude` commands it runs followed the variable, so a second account's directory got no hooks and setup said it was up to date. It now plans, writes and undoes the hooks, instructions, skills, mods and MCP registration in the directory the variable names. `doctor` still reads `~/.claude`.
 - **`curl` and `wget` replies are cut after the run only when the request is safe to repeat**: the reply to a POST, PUT or DELETE lost most of its text and ended in "rerun for all", which would send the request again. Only a plain GET or HEAD is cut now; `-v`, `--trace` and `-D -` output, which hid a 403, and JSON bodies, which lost fields with no sign of it, stay whole. `DOWNSHIFT_CCR=0` and `DOWNSHIFT_BALANCED=0` turn this cut off too.
 - **`git show REV:path` in a pipe reads the file, not its outline**: `| wc -l`, `| grep` and `| head` counted and matched the outline, and a `| sed -n` slice came back folded and numbered from 1. The outline is made only when the command runs alone. `git show <commit> | grep` is no longer wrapped either.
 - **The outline of an old revision names that revision**: its full-text note said `cat package.json`, which prints the working tree. It now says `git show REV:path | cat`, or `| sed -n` for source.
@@ -51,10 +54,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`report` shows Downshift's agents one by one**: a new block, "Outcomes by agent", lists per agent the tier its tasks ran on and how they ended. `by_agent_type` and `outcome_matrix` in `--json`, `stats` and the `session` panel name Downshift's own agents (`coder`, `reviewer`) where they said `custom`. Another agent's name is still never stored.
-
-### Fixed
-
-- **`downshift setup` follows `CLAUDE_CONFIG_DIR`**: it always checked and wrote `~/.claude`, while the `claude` commands it runs followed the variable, so a second account's directory got no hooks and setup said it was up to date. It now plans, writes and undoes the hooks, instructions, skills, mods and MCP registration in the directory the variable names. `doctor` still reads `~/.claude`.
 
 ## [0.46.1] - 2026-12-27
 
