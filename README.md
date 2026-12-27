@@ -346,6 +346,8 @@ How each finding maps to a design principle, and what it does not show: [True no
 
 **How is this different from `/compact`?** `/compact` summarizes conversation history already in the context window. Downshift shrinks command output before it enters. They are complementary.
 
+**How is this different from RTK or Token Optimizer?** All three shorten what a coding agent reads. Downshift compacts supported command output, keeps the original for `downshift retrieve`, and also applies the model and effort chosen for each subagent within your policy, under Apache 2.0. Token Optimizer covers more of the session, such as checkpoints around a compaction, under a noncommercial license with a small-business permission. [Command-output results and method](https://downshift-ai.app/benchmarks/).
+
 **How is this different from `CLAUDE_CODE_SUBAGENT_MODEL`?** That variable sets one default model for every subagent nothing else sets. Downshift applies the model chosen for each spawn within a policy you declare, keeps the requested model when in doubt, records where tokens ran, and has integrations for Codex and OpenCode (Beta) and Cursor (Experimental).
 
 ## Documentation and community

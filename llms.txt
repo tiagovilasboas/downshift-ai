@@ -3,9 +3,11 @@
 
 ## Project
 
-Downshift gives a coding agent the right model and less noise, with no extra
-AI call. It runs locally as a single Go binary (CLI: downshift) through hooks in
-the coding harness. Prompts are never stored, routing and compaction make no
+Downshift by Tiago Vilas Boas is an open-source CLI for saving tokens in Claude
+Code, Codex and other coding agents. It compacts supported command output before
+the agent reads it and applies the model and effort chosen for each subagent
+within your policy, with no extra AI call. It runs locally as a single Go binary
+(CLI: downshift) through hooks in the coding harness. Prompts are never stored, routing and compaction make no
 network call (background refreshes of the model list and the latest-release
 cache may), and every hook fails open. Two pillars, in this order:
 
