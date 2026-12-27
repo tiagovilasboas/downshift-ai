@@ -460,7 +460,6 @@
     {
       "name": "note",
       "summary": "Save, read or delete this session's short note, given back after a compaction (off by default)",
-      "experimental": true,
       "flags": [
         {
           "name": "--session"

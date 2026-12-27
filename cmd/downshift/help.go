@@ -37,6 +37,7 @@ See the effect
 
 Save context
   downshift compact -- <cmd>       Cut go test, git status, vitest output to its PASS/FAIL summary (exit code kept)
+  downshift note '<text>'          Keep a short note across a compaction (off until you turn it on)
 
 Fix things
   downshift config                 Every effective setting with its value and source

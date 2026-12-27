@@ -28,6 +28,7 @@ More about what happened
   downshift stats --export       Print a pasteable JSON summary without prompts
   downshift export [--days=N]    Counts and token totals for an outside operator to share (no prompts, paths or ids)
   downshift watch [--session=<id>] [--interval=1s]      Live session tree, redrawn every interval (Ctrl-C to quit)
+  downshift note ['<text>'|--clear]  Save, read or delete this session's note (off by default)
 
 Models and quota
   downshift models list          Show the effective catalog (embedded or override)
@@ -57,7 +58,6 @@ Maintainer (needs labelled data, which lives in downshift-labs)
 Experimental (kept, not part of the routing pitch; may change or move)
   downshift eval --tasks=<f> --config=<f>  Your agent command in a throwaway worktree, judged by the task check
   downshift context-budget       Fixed context each session loads, est. tokens vs budget
-  downshift note ['<text>'|--clear]  Save, read or delete this session's note (off by default)
   downshift capsule              This session's stored outputs to read back after a compaction
   downshift context status       Show context optimization status and active provider
   downshift context providers    List supported context optimization companion providers
