@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
-	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -69,9 +68,10 @@ func runReportPeriods(req periodsRequest, asJSON bool, stdout, stderr io.Writer,
 	view := readRawExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: req.days})
 	execEvents := view.Events
 	var honorNote honorReadNote
-	execEvents = accounting.ApplyHonor(execEvents, postrun.HonorClassifier(reportReaderFor(req.days, now, &honorNote)))
+	execEvents = checkPostRunCuts(execEvents, req.days, now, &honorNote)
 	honorNote.print(stderr)
 	view.withHonorChecked(execEvents, req.days).printReadNote(stderr)
+	_ = accounting.MarkHonorFull(honorNote.full)
 	opts := accounting.PeriodOptions{Per: req.per, Now: now, Loc: now.Location(), Calibration: loadTokenCalibration()}
 	if !req.history {
 		opts.Days, opts.Fill = req.days, true
