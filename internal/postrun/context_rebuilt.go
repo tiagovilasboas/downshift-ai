@@ -4,6 +4,7 @@
 package postrun
 
 import (
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -43,6 +44,31 @@ func contextScope(session string) string {
 // ContextScope is contextScope for stores outside this package that answer a
 // repeat with a pointer to, or a delta from, what the context already holds.
 func ContextScope(session string) string { return contextScope(session) }
+
+// AnyContextScope is ContextScope for a caller that cannot tell its session: it
+// changes when any session on this machine was rebuilt. Starting over once too
+// often costs one full answer; missing the caller's own rebuild would point it
+// at text it no longer has.
+func AnyContextScope() string {
+	dir, err := paths.Join(contextRebuiltSubdir)
+	if err != nil {
+		return ""
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	newest := int64(0)
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
+			newest = max(newest, info.ModTime().UnixNano())
+		}
+	}
+	if newest == 0 {
+		return ""
+	}
+	return "\x00context:" + strconv.FormatInt(newest, 10)
+}
 
 // contextRebuiltPath is "" for anything but a full session hash, which is what
 // the shared runner passes: an id never names a file.

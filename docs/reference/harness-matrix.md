@@ -534,7 +534,9 @@ Off by default (`"session_note": true` or `DOWNSHIFT_SESSION_NOTE=1`). Same rule
 `CapsuleAfterCompaction`: Claude Code gets the note by itself after a compaction, because it fires SessionStart with
 source `compact`. Every other harness reads it with `downshift note` or `downshift capsule`. Codex, Kiro and OpenCode
 document an event that could carry it ([spike](../spikes/precompaction-events.md)); none was tested live, so none is
-declared. Checked by tests on the hook payload, not in a live compaction.
+declared. Checked by tests on the hook payload, not in a live compaction. Cursor and Antigravity export no conversation id
+to the shell, so their shell hook adds `--session=<hash>` to a plain `downshift note` or `downshift capsule`
+(`internal/shellwrap/own_session.go`); that rewrite is documented by both vendors and unverified live.
 
 ## Context budget (`downshift context-budget`, 2026-12-21)
 

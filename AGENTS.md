@@ -48,7 +48,7 @@ If the user asks to **install, configure, or debug hooks** on their machine (not
 change this repository), read **[docs/guides/install.md](docs/guides/install.md)** first.
 
 - Follow [skills/downshift-setup](skills/downshift-setup/SKILL.md): dry-run first, show the diff and name everything it adds, write only after a clear yes.
-- Do not invent hook paths, matchers, or catalog entries without checking INSTALL and examples.
+- Do not invent hook paths, matchers, or catalog entries without checking docs/guides/install.md and examples.
 
 ### Agent Orchestration (context triggers)
 

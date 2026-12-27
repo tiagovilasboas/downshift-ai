@@ -59,9 +59,8 @@ type Event struct {
 // ToolUseIdentifier returns the harness id of this tool call, if any.
 func (ev Event) ToolUseIdentifier() string { return ev.ToolUseID }
 
-// SessionIdentifier returns the session id for telemetry correlation when
-// Cursor sends session_id on preToolUse (live probe 3.27.12).
-func (ev Event) SessionIdentifier() string { return ev.SessionID }
+// SessionIdentifier returns the id of the conversation the call belongs to.
+func (ev Event) SessionIdentifier() string { return sessionKey(ev) }
 
 // ProjectDir returns the working directory the harness reported, if any.
 func (ev Event) ProjectDir() string {

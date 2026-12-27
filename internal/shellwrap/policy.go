@@ -141,6 +141,11 @@ func handleRewrite(caps core.HarnessCapabilities, rw RewriteAdapter, sessionTag,
 		return Result{}
 	}
 	if !d.Rewrite {
+		if named, ok := nameOwnSession(caps, command, sessionTag); ok && caps.CanRewriteShellCommand && !rw.ShellBlocked(command) {
+			if out, err := rw.ShellRewrite(named); err == nil {
+				return Result{IsShell: true, Rewrite: out, Decision: d}
+			}
+		}
 		res := skipped(d, command)
 		if inputReviewed(rw) {
 			res.SkipFamily = "" // run alone it would not be wrapped either

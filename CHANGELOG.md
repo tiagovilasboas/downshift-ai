@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`downshift note` and `downshift capsule` find the session in Cursor and Antigravity**: neither exports a session id to the shell, so the note needed `--session` and the capsule fell back to the newest session. Their shell hook now adds it to the plain command. Checked with their documented payloads, not in a live session.
+- **Older Cursor versions get a session in the logs**: they send only `conversation_id`, which the hook ignored, so their rows had no session and nothing was recognised as a repeat.
+- **A direct `agent-desktop` read starts over after a compaction**: run through `downshift compact` from a script or an agent's shell, it could answer with a delta from a view the agent no longer had. It now follows the session the shell names or, when there is none, the last compaction on the machine.
+
 ## [0.48.0] - 2026-12-27
 
 ### Security

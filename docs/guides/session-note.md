@@ -25,7 +25,10 @@ wins over the file.
    A new save replaces the old one. Use `downshift note -` to read it from stdin.
 3. After a compaction, Claude Code hands it back by itself. On the other harnesses, run
    `downshift note` or `downshift capsule` ([matrix](../reference/harness-matrix.md#session-note)).
-   Cursor and Antigravity export no session id to the shell: pass `--session=<id>` there.
+   Cursor and Antigravity export no session id to the shell, so there the shell hook adds `--session` to a plain
+   `downshift note` or `downshift capsule`. It does so from their documented hook format, not yet checked live.
+   The command stays as typed when it is joined to another one or expands a variable, or while the compactor is
+   off (`DOWNSHIFT_EXEC=0`): pass `--session=<id>` yourself then.
 
 The session comes from the harness's environment variable, or from `--session=<id>`.
 Without one the command stops: it never guesses a session.

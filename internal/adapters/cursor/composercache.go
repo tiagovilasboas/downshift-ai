@@ -28,11 +28,16 @@ type composerEntry struct {
 
 var composerMu sync.Mutex
 
-func sessionKey(ev Event) string {
-	if ev.SessionID != "" {
-		return ev.SessionID
+func sessionKey(ev Event) string { return sessionOf(ev.SessionID, ev.ConversationID) }
+
+// sessionOf is the id a Cursor payload names its conversation by: session_id
+// (live 3.27.12), else conversation_id, the only one an older version sends
+// (live 3.13).
+func sessionOf(sessionID, conversationID string) string {
+	if sessionID != "" {
+		return sessionID
 	}
-	return ev.ConversationID
+	return conversationID
 }
 
 func touchComposer(ev Event) {

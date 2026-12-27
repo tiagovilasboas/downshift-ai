@@ -148,6 +148,7 @@ func TestMain(m *testing.M) {
 	os.Setenv("DOWNSHIFT_STATE_DIR", stateDir)
 	os.Setenv("DOWNSHIFT_SESSION_MODELS", filepath.Join(os.TempDir(), "downshift-session-models-absent.json"))
 	os.Setenv("DOWNSHIFT_DISCOVERY", "off")
+	os.Unsetenv("CLAUDE_CONFIG_DIR") // a developer's second account must not redirect the temp homes
 	code := m.Run()
 	os.RemoveAll(stateDir)
 	os.Exit(code)
