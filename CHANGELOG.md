@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **A private key cut or joined to another block stays out of the output store**: a key whose `BEGIN` shared a line with the previous `END` (`cat cert key` with no final newline), or whose `BEGIN` was not in the output (`tail key.pem`), had its body stored in clear.
+
 ### Fixed
 
 - **`DOWNSHIFT_CCR=0` keeps nothing, whatever else is set**: `DOWNSHIFT_CCR_FAILURES=1` won over it, so failed runs were still stored after the store had been turned off.
@@ -24,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Secrets inside a `"Parameters"` block are withheld from the output store**: the AWS SSM rule turned every other secret rule off until the block closed, so a password or token on another line was stored in clear for up to 24 hours. All rules now run on every line.
 - **`curl` and the other refused commands stay out of the store behind a wrapper**: `timeout 10 curl ...`, `sudo curl ...` and `bash -c "curl ..."` were not recognised. The local compressor samples now refuse the same commands.
-- **A private key cut or joined to another block stays out of the output store**: a key whose `BEGIN` shared a line with the previous `END` (`cat cert key` with no final newline), or whose `BEGIN` was not in the output (`tail key.pem`), had its body stored in clear.
 
 ### Added
 
