@@ -172,3 +172,26 @@ func TestRunExec_Usage(t *testing.T) {
 		t.Fatalf("empty argv: rc=%d, want 2", rc)
 	}
 }
+
+// "exec": false in the context config turns a direct `downshift compact` into
+// a plain passthrough, as DOWNSHIFT_EXEC=0 does: raw output, nothing stored.
+func TestRunExec_ConfigSwitchOff(t *testing.T) {
+	state := t.TempDir()
+	t.Setenv(paths.EnvStateDir, state)
+	t.Setenv(execwrap.DepthEnv, "")
+	t.Setenv("DOWNSHIFT_EXEC", "")
+	t.Setenv("DOWNSHIFT_CCR", "")
+	t.Setenv("FAKE_EXIT", "0")
+	rawSuite := fakeGoTestSuite(t)
+	if err := os.WriteFile(filepath.Join(state, "context-optimization.json"), []byte(`{"exec": false}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	rc := runExec([]string{"--", "go", "test", "./..."}, strings.NewReader(""), &out, &errb)
+	if rc != 0 || out.String() != rawSuite {
+		t.Fatalf("rc=%d out=%q stderr=%q", rc, out.String(), errb.String())
+	}
+	if entries, _ := os.ReadDir(filepath.Join(state, "ccr")); len(entries) != 0 {
+		t.Fatalf("stored %d outputs while off", len(entries))
+	}
+}
