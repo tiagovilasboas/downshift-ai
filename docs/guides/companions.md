@@ -193,7 +193,7 @@ Headroom still compresses the request that carries the answer.
 
 **What Downshift does with it.** `downshift setup` recommends Graphify only
 when neither `graphify` nor `serena` is on PATH (the CodeGraph CLI is not
-checked). `downshift doctor` shows a `code indexer` row with the first of
+checked). `downshift doctor --verbose` shows a `code indexer` row with the first of
 the two it finds; with neither, the row (and Graphify's install command)
 prints only with `--verbose`. Downshift never installs, configures or runs
 one.
@@ -277,7 +277,7 @@ Permission decisions are combined across hooks, separately from the input. cheap
 on every call it rewrites, and Downshift sets no permission decision, so an `allow` from the other hook also
 approves whichever rewrite runs. Deny and ask rules are still evaluated after the hooks.
 
-### What `downshift doctor` reports
+### What `downshift doctor --verbose` reports
 
 A `hook overlap` warning, per harness whose hook file doctor reads, when another `PreToolUse` hook in the
 same file is a recognised rewriter of the **same field** (today cheap-subagents, for the model), on the same

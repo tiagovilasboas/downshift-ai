@@ -103,7 +103,7 @@ no shell and no Downshift retrieve tool): the result passes whole and is logged 
 `no_retrieve`. A type with no definition found keeps the cut.
 
 `DOWNSHIFT_BALANCED=0` or `"balanced": false` in `context-optimization.json` turns it
-off; `downshift doctor` shows the mode, the threshold and the line caps in effect as
+off; `downshift doctor --verbose` shows the mode, the threshold and the line caps in effect as
 `compactor mode`.
 
 The threshold and the line caps can be set in `context-optimization.json` (state dir);

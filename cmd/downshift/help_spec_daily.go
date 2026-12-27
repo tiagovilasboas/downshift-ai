@@ -95,12 +95,15 @@ Next: downshift stats, to view session token savings and acceptance
 	"doctor": `downshift doctor — Checklist: binary, hooks per harness, state, with a fix per failure
 
 Usage:
-  downshift doctor [--verbose] [--json] [--harness NAME] [--verify NAME]
+  downshift doctor [--verbose] [--quiet] [--json] [--harness NAME] [--verify NAME]
+
+By default: the checks that need attention, then one count per harness.
 
 Flags:
-  --verbose   List every model without a verified efforts list, and more detail
+  --verbose   Print every check, and every model without a verified efforts list
+  --quiet     Print only the failed and warning checks
   --json      Machine-readable checklist
-  --harness   Check only NAME alongside global checks; MCP registration does not prove a connection
+  --harness   Every check of NAME alongside global checks; MCP registration does not prove a connection
   --self-test Run isolated component probes (requires --harness); does not prove host execution
   --verify    Guide one real spawn and one shell command in NAME, then confirm both events arrived
 

@@ -201,3 +201,40 @@ func TestDoctorText_GroupsDuplicateHarnessAndGlobalSections(t *testing.T) {
 		t.Fatalf("quiet headings mismatch:\n%s", qout)
 	}
 }
+
+// The short text keeps every warning and failure whole, with its fix, and
+// replaces the passed checks with one count per section.
+func TestDoctorShort_ProblemsFirstThenCounts(t *testing.T) {
+	rep := &doctorReport{short: true, NotDetected: []string{"kiro"}}
+	rep.add(doctorCheck{ID: "version", Status: doctorOK, Detail: "v1"})
+	rep.add(doctorCheck{ID: "mcp servers", Status: doctorWarn, Detail: "old", Fix: "restart"})
+	rep.add(doctorCheck{ID: "hooks wired", Harness: "codex", Status: doctorOK, Detail: "3 of 3"})
+	rep.add(doctorCheck{ID: "hook trust", Harness: "claude-code", Status: doctorFail, Detail: "not trusted", Fix: "trust them"})
+	rep.add(doctorCheck{ID: "plugin", Harness: "claude-code", Status: doctorWarn, Detail: "stale"})
+	var b bytes.Buffer
+	rep.writeText(&b, false, false)
+	out := b.String()
+	for _, want := range []string{
+		"! mcp servers     old\n      fix: restart\n",
+		"✗ hook trust      not trusted\n      fix: trust them\n",
+		"! general         1 of 2 checks passed\n",
+		"✓ codex           1 of 1 checks passed\n",
+		"✗ claude-code     0 of 2 checks passed\n",
+		"not detected (no hook file, skipped): kiro",
+		"1 failed, 2 warnings",
+		"every check: downshift doctor --verbose",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "3 of 3") || strings.Index(out, "hook trust") > strings.Index(out, "checks passed") {
+		t.Errorf("passed details printed, or counts before problems:\n%s", out)
+	}
+
+	b.Reset()
+	rep.writeText(&b, true, false)
+	if out := b.String(); !strings.Contains(out, "3 of 3") || strings.Contains(out, "checks passed") {
+		t.Errorf("--verbose must print every check:\n%s", out)
+	}
+}

@@ -132,7 +132,7 @@ second, with the parent on Sonnet 5.5
 ([write-up](../evidence/claude-code-rewrite-honored-2026-10-06.md)). One session, two spawns: not a
 rate. On 2026-10-09, 5 of 15 usage records linked to a decision and all 5 matched the native
 transcript's tokens and model ([billing audit](../evidence/billing-gap-audit.md)); P3.4 (50 linked
-records) stays open. `downshift doctor` prints `rewrite honored: seen: N of M rewrites`.
+records) stays open. `downshift doctor --verbose` prints `rewrite honored: seen: N of M rewrites`.
 
 ## 7. What setup writes, what the plugin writes
 
@@ -191,7 +191,7 @@ you spawn; write the brief as the bounded task, not the whole context.
 
 ## 9. Deny built-in tools no session called
 
-Each built-in tool's definition is sent on every turn, used or not. `downshift doctor` lists, in its
+Each built-in tool's definition is sent on every turn, used or not. `downshift doctor --verbose` lists, in its
 `unused-tools` row (a warning with a fix when some are not yet denied), the built-in tools your sessions loaded but never called;
 `downshift tools deny-unused` writes them to `permissions.deny`, which drops them from the model's tool list
 ([probe, 2026-12-09](../evidence/fixed-context-probe-2026-12-09.md)).

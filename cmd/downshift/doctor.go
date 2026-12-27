@@ -86,7 +86,7 @@ func runDoctor(args []string, w, errW io.Writer, cat *catalog.Catalog) int {
 	fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
 	fs.SetOutput(errW)
 	asJSON := fs.Bool("json", false, "machine-readable checklist")
-	verbose := fs.Bool("verbose", false, "list every model without a verified efforts list, and more detail")
+	verbose := fs.Bool("verbose", false, "print every check, and every model without a verified efforts list")
 	quiet := fs.Bool("quiet", false, "print only failed and warning checks")
 	checkLatest := fs.Bool("check-latest", false, "also ask GitHub for the latest release (one request, cached 24 h)")
 	harness := fs.String("harness", "", "check only this harness alongside global checks")
@@ -137,6 +137,7 @@ func runDoctor(args []string, w, errW io.Writer, cat *catalog.Catalog) int {
 		_ = enc.Encode(rep)
 	} else {
 		rep.home, rep.width = env.Home, terminalWidth(w)
+		rep.short = *harness == ""
 		rep.writeText(w, env.Verbose, *quiet)
 	}
 	if rep.Failed > 0 {

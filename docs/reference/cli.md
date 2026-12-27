@@ -826,7 +826,7 @@ of a model it succeeds (see [session models](session-models.md#models-newer-than
 discovery cache was written. With no list it prints `no detected list for <id>; run downshift models discover
 --harness <id>` and exits 0. `--json` prints `harness`, `models[]`, `fallback` (true when only the catalog stand-in
 exists) and `cache_written_at` when known. An unknown harness exits 2 and names the valid ids. It reads local files
-only. `downshift doctor` reports the same list as the `available models` check.
+only. `downshift doctor --verbose` reports the same list as the `available models` check.
 
 ---
 

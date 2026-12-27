@@ -34,6 +34,9 @@ type doctorReport struct {
 	home    string
 	width   int
 	harness string
+	// short makes the text one line per section plus the checks that need
+	// attention (doctor_text_short.go). --verbose and --harness turn it off.
+	short bool
 	// wired counts harnesses whose hooks or generated files were checked. A row
 	// tagged with a harness is not proof: context checks carry one too.
 	wired int
