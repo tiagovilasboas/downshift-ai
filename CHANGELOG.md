@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`report` says when the same output came back**: a new Next step, `repeated-output`, counts outputs a session got again unchanged within an hour, with the bytes of the extra copies, and calls out repeated failures. It reads the shared exec log, so every harness that records a session and stores the original gets it; nothing is blocked and no new data is kept.
+- **`session` says what happened**: a line under the tree, and `what_happened` in `--json`, with the session's runs, failures seen, outputs that came back unchanged and the largest output in the context with its retrieve id. Same rows, same line on every harness.
 
 ## [0.45.1] - 2026-12-27
 

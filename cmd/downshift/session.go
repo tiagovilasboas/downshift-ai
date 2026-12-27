@@ -74,8 +74,9 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 	opt := readout.TreeOptions{Paused: telemetry.SessionPaused(hash)}
 	treeView := readout.BuildSessionTree(events, hash, opt)
 	wm, view := sessionWorkingMemory(events, hash)
+	happened := whatHappened(view.Events, hash)
 	if *asJSON {
-		out, err := json.MarshalIndent(sessionTreeJSON{SessionTreeView: treeView, WorkingMemory: &wm, DataQuality: view.Quality(wm.Scope)}, "", "  ")
+		out, err := json.MarshalIndent(sessionTreeJSON{SessionTreeView: treeView, WorkingMemory: &wm, WhatHappened: happened, DataQuality: view.Quality(wm.Scope)}, "", "  ")
 		if err != nil {
 			fmt.Fprintf(stderr, "downshift session: %v\n", err)
 			return 1
@@ -84,6 +85,9 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 		return 0
 	}
 	fmt.Fprint(stdout, treeView.Render())
+	if line := happened.line(); line != "" {
+		fmt.Fprintln(stdout, line)
+	}
 	if wm.Line != "" {
 		fmt.Fprintln(stdout, wm.Line)
 		view.printNotes(stdout, wm.Scope)
@@ -95,6 +99,7 @@ func runSession(args []string, stdout, stderr io.Writer, catalog core.Resolver) 
 type sessionTreeJSON struct {
 	readout.SessionTreeView
 	WorkingMemory *accounting.WorkingMemory `json:"working_memory,omitempty"`
+	WhatHappened  *sessionHappened          `json:"what_happened,omitempty"`
 	DataQuality   accounting.DataQuality    `json:"data_quality"`
 }
 

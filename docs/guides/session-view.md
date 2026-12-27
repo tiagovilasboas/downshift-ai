@@ -41,8 +41,14 @@ The view prints no dollar figure: `downshift report` compares tokens per complet
 
 A redo is a hint only: the next spawn may be unrelated work.
 
+Under the tree, `What happened` sums the session's commands, reads and tool results from the shared exec log: how
+many ran, how many were seen failing, outputs that came back unchanged (the [report](report.md#next-steps)'s rule)
+and the largest output in the context, with the id to read its original back when one was stored. Counts and sizes
+are measured; none is a saving. Failures are a floor: Claude Code calls the post-run hook only for commands that
+passed. A session with no recorded runs, or a harness that sends no session id with them, shows no line.
+
 `--json` prints the same rows as JSON: `session`, `subagents`, `tokens` (with `by_agent_type`), `paused`,
-`switched`, `held` and `rows[]`. Each row carries `index`, `depth`, `label`, `model`, `status`, `tokens`,
+`switched`, `held`, `what_happened` and `rows[]`. Each row carries `index`, `depth`, `label`, `model`, `status`, `tokens`,
 `tokens_label`, `state`, `reason`, `reason_codes`, `from_model` and `time`.
 
 ## `--why`
