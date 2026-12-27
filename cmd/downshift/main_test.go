@@ -18,6 +18,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/catalog"
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/hooktrust"
+	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry/fromcore"
 )
 
@@ -51,6 +52,12 @@ func TestMain(m *testing.M) {
 	for _, h := range core.AllHarnessCaps() {
 		os.Unsetenv(h.Caps.SessionEnv)
 		os.Unsetenv(h.Caps.ShellEnv)
+	}
+	// Nor may a real config directory: setup would write into it.
+	for _, tg := range setup.Targets {
+		if tg.ConfigDirEnv != "" {
+			os.Unsetenv(tg.ConfigDirEnv)
+		}
 	}
 	os.Setenv("HOME", root)
 	// No real harness CLI (grok, claude, codex...) may run from a test: PATH is

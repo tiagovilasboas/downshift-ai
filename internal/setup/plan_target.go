@@ -36,8 +36,13 @@ func Select(o Options) ([]Target, int) {
 				continue
 			}
 			seen[n] = true
-			if !IsDir(filepath.Join(o.Home, t.ConfigDir)) {
-				fmt.Fprintf(o.Err, "setup: %s not found: ~/%s does not exist\n", n, t.ConfigDir)
+			t, err := o.Resolve(t)
+			if err != nil {
+				fmt.Fprintf(o.Err, "setup: %s: %v\n", n, err)
+				return nil, 1
+			}
+			if dir := filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir)); !IsDir(dir) {
+				fmt.Fprintf(o.Err, "setup: %s not found: %s does not exist\n", n, Display(o.Home, dir))
 				return nil, 1
 			}
 			out = append(out, t)
@@ -45,7 +50,12 @@ func Select(o Options) ([]Target, int) {
 		return out, 0
 	}
 	for _, t := range Targets {
-		if IsDir(filepath.Join(o.Home, t.ConfigDir)) {
+		t, err := o.Resolve(t)
+		if err != nil {
+			fmt.Fprintf(o.Err, "setup: %s skipped: %v\n", t.Name, err)
+			continue
+		}
+		if IsDir(filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir))) {
 			out = append(out, t)
 		}
 	}
@@ -53,7 +63,10 @@ func Select(o Options) ([]Target, int) {
 		seen := map[string]bool{}
 		var dirs []string
 		for _, t := range Targets {
-			d := "~/" + t.ConfigDir
+			if r, err := o.Resolve(t); err == nil {
+				t = r
+			}
+			d := Display(o.Home, filepath.Join(o.Home, filepath.FromSlash(t.ConfigDir)))
 			if !seen[d] {
 				seen[d] = true
 				dirs = append(dirs, d)

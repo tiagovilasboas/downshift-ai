@@ -19,13 +19,14 @@ import (
 
 var Targets = []Target{
 	{
-		Name:      "claude-code",
-		ConfigDir: ".claude",
-		SkillsDir: ".claude/skills",
-		File:      ".claude/settings.json",
-		HooksPath: []string{"hooks"},
-		Nested:    true,
-		Plugin:    "downshift@downshift",
+		Name:         "claude-code",
+		ConfigDir:    ".claude",
+		ConfigDirEnv: "CLAUDE_CONFIG_DIR",
+		SkillsDir:    ".claude/skills",
+		File:         ".claude/settings.json",
+		HooksPath:    []string{"hooks"},
+		Nested:       true,
+		Plugin:       "downshift@downshift",
 		// The live agents band and pane (mods/downshift-agents). It observes
 		// only; --no-mods leaves it out.
 		Mods: []string{mods.Agents},

@@ -54,11 +54,14 @@ type Options struct {
 	// (installed now, or assumed in a dry run).
 	PluginActive map[string]bool
 	Home         string
-	Binary       string
-	Now          func() time.Time
-	In           io.Reader
-	Out          io.Writer
-	Err          io.Writer
+	// Getenv reads the environment for Target.ConfigDirEnv. Nil keeps every
+	// target in its default directory, so tests never follow the real one.
+	Getenv func(string) string
+	Binary string
+	Now    func() time.Time
+	In     io.Reader
+	Out    io.Writer
+	Err    io.Writer
 
 	// Count is what to do about counting this install (install_count.go).
 	Count Count

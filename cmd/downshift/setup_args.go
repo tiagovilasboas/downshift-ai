@@ -5,6 +5,7 @@ package main
 
 import (
 	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -23,7 +24,7 @@ type setupArgFlags struct {
 // defaultSetupOptions is what `downshift setup` runs with before any flag.
 // The MCP registration is on by default; --no-mcp turns it off.
 func defaultSetupOptions(in io.Reader, out, errw io.Writer) setup.Options {
-	return setup.Options{In: in, Out: out, Err: errw, Now: time.Now, Exec: setup.RealExec(), Mcp: true}
+	return setup.Options{In: in, Out: out, Err: errw, Now: time.Now, Exec: setup.RealExec(), Mcp: true, Getenv: os.Getenv}
 }
 
 // parseSetupArgs sets the flags on opts and returns the switches setup resolves

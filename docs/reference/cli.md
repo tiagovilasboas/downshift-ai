@@ -46,6 +46,8 @@ downshift setup --dry-run    # Preview changes
 downshift setup --undo       # Restore previous configuration
 ```
 
+**A second Claude Code account:** setup wires the directory `CLAUDE_CONFIG_DIR` names, else `~/.claude`. Run it once per directory (macOS and Linux: `CLAUDE_CONFIG_DIR=~/.claude-work downshift setup claude-code`), and give `--undo` the same variable. `downshift doctor` still checks only `~/.claude`.
+
 After a run (not `--undo`), setup lists the optional companions whose binary is not on PATH: Headroom (with its install command and its privacy note: its beacon is on by default upstream, `HEADROOM_BEACON=off` or `DO_NOT_TRACK=1` turns it off) and Graphify (`uv tool install graphifyy`), skipped when `graphify` or `serena` is already on PATH. It is text only: setup never installs, wraps or configures them, with or without `--yes`.
 
 ### `downshift update`

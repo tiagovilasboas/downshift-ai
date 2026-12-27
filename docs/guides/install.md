@@ -137,6 +137,8 @@ Whether the harness applied it is a separate fact; `downshift stats` separates
 
 **Step 6 — (Optional) Watch it live.** `downshift watch` redraws the current session's subagent tree (model, end status, tokens, why) every second, for every harness; `downshift session --tree` prints it once, and `/downshift:status` or `/downshift` shows it inside Claude Code. The older floating widget is still available: [dsmon — live monitor widget](#dsmon--live-monitor-widget).
 
+**A second Claude Code account** (its own `CLAUDE_CONFIG_DIR`, also when an app such as T3 Code sets it) needs its own run: `CLAUDE_CONFIG_DIR=~/.claude-work downshift setup claude-code`. See [`downshift setup`](../reference/cli.md).
+
 ### Update to a new release
 
 ```bash
