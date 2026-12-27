@@ -86,15 +86,15 @@ func resolveTimeout(explicit time.Duration) time.Duration {
 	return parseTimeout(os.Getenv(TimeoutEnv))
 }
 
-// waitWithTimeout waits for cmd to exit, or terminates its process group when
-// timeout > 0 expires before Wait returns.
-func waitWithTimeout(cmd *exec.Cmd, timeout time.Duration) (error, bool) {
+// waitWithTimeout runs wait until cmd and its output end, or terminates its process group when
+// timeout > 0 expires before wait returns.
+func waitWithTimeout(cmd *exec.Cmd, wait func(*exec.Cmd) error, timeout time.Duration) (error, bool) {
 	if timeout <= 0 {
-		return cmd.Wait(), false
+		return wait(cmd), false
 	}
 	waitCh := make(chan error, 1)
 	go func() {
-		waitCh <- cmd.Wait()
+		waitCh <- wait(cmd)
 	}()
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
