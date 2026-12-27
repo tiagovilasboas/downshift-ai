@@ -100,8 +100,9 @@ func redact(raw []byte) []byte {
 				inSSMBlock = false
 				ssmBraceDepth = 0
 			}
+			// The block only adds the Value rule: "Parameters" is a common key,
+			// so every other rule below still runs on its lines.
 			lines[i] = current
-			continue
 		}
 
 		lineModified := false

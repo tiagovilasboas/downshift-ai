@@ -48,7 +48,6 @@ func redactReference(raw []byte) []byte {
 				ssmBraceDepth = 0
 			}
 			lines[i] = current
-			continue
 		}
 
 		if reSSMTableValue.Match(current) {
@@ -101,6 +100,11 @@ func redactReference(raw []byte) []byte {
 		if lineModified {
 			lines[i] = current
 			continue
+		}
+
+		// The JSON member rule came later; every hint set means no prefilter.
+		if red, ok := redactJSONSecrets(current, ^uint32(0)); ok {
+			current, lines[i] = red, red
 		}
 
 		if reSecret.Match(current) {

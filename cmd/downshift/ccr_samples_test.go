@@ -59,3 +59,20 @@ func TestRunCCRUsage(t *testing.T) {
 		t.Fatal("want usage exit 2")
 	}
 }
+
+// The sampler keeps output on disk, so it refuses what the store refuses.
+func TestMaybeSampleSkipsCommandsTheStoreRefuses(t *testing.T) {
+	for command, want := range map[string]int{
+		"curl -s https://x | jq .":  0,
+		"timeout 10 curl https://x": 0,
+		"make thing | cat":          1,
+	} {
+		n := 0
+		res := postrun.Result{Considered: true, Detail: execwrap.DetailNoCompressor}
+		res.Output.Command = command
+		maybeSample(func([]byte, string, string) { n++ }, res, "x")
+		if n != want {
+			t.Errorf("%q: sampled %d times, want %d", command, n, want)
+		}
+	}
+}

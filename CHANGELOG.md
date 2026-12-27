@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Secrets inside a `"Parameters"` block are withheld from the output store**: the AWS SSM rule turned every other secret rule off until the block closed, so a password or token on another line was stored in clear for up to 24 hours. All rules now run on every line.
+- **`curl` and the other refused commands stay out of the store behind a wrapper**: `timeout 10 curl ...`, `sudo curl ...` and `bash -c "curl ..."` were not recognised. The local compressor samples now refuse the same commands.
+
 ### Added
 
 - **`report` says when the same output came back**: a new Next step, `repeated-output`, counts outputs a session got again unchanged within an hour, with the bytes of the extra copies, and calls out repeated failures. It reads the shared exec log, so every harness that records a session and stores the original gets it; nothing is blocked and no new data is kept.
