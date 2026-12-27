@@ -10,8 +10,8 @@ Reported misroutes are how it improves; nothing is learned from raw usage.
 
 1. `downshift session --why` (in Claude Code, `/downshift:status --why`): the tier, the reason codes and the
    guardrail that held or moved the spawn.
-2. `downshift doctor`: the last hook decision and whether the hook fires at all.
-3. `downshift report`: rework and tokens per completed task for the period, to check
+2. `downshift doctor --verbose`: the last hook decision and whether the hook fires at all.
+3. `downshift report --full`: rework and tokens per completed task for the period, to check
    whether the misroute repeats. Nothing here creates a tier label.
 
 ## Report

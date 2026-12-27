@@ -22,7 +22,7 @@ func TestHelperEchoEnv(t *testing.T) {
 	if os.Getenv(helperEnvVar) != "1" {
 		return
 	}
-	fmt.Fprintf(os.Stdout, "PLAIN=%s NO_COLOR=%s\n", os.Getenv("DOWNSHIFT_PLAIN"), os.Getenv("NO_COLOR"))
+	fmt.Fprintf(os.Stdout, "PLAIN=%s NO_COLOR=%s COLUMNS=%s\n", os.Getenv("DOWNSHIFT_PLAIN"), os.Getenv("NO_COLOR"), os.Getenv(ColumnsEnv))
 }
 
 func helperArgs() []string {
@@ -32,12 +32,12 @@ func helperArgs() []string {
 func TestCapturePassesPlainModeToChild(t *testing.T) {
 	t.Setenv(helperEnvVar, "1")
 	t.Setenv("DOWNSHIFT_PLAIN", "0")
-	res := Runner{Exe: os.Args[0]}.Capture(context.Background(), helperArgs())
+	res := Runner{Exe: os.Args[0], Columns: 64}.Capture(context.Background(), helperArgs())
 	if !res.OK() {
 		t.Fatalf("child failed: code=%d err=%v stderr=%s", res.Code, res.Err, res.Stderr)
 	}
-	if !strings.Contains(res.Stdout, "PLAIN=1 NO_COLOR=1") {
-		t.Errorf("child env = %q, want PLAIN=1 NO_COLOR=1", res.Stdout)
+	if !strings.Contains(res.Stdout, "PLAIN=1 NO_COLOR=1 COLUMNS=64") {
+		t.Errorf("child env = %q, want PLAIN=1 NO_COLOR=1 COLUMNS=64", res.Stdout)
 	}
 }
 

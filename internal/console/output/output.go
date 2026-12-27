@@ -67,13 +67,14 @@ func (m Model) Advance() Model {
 func bodyRows(rows int) int { return max(rows-1, 1) }
 
 // Update handles scrolling and leaving.
-func (m Model) Update(msg tea.Msg, rows int) (Model, tea.Cmd) {
+func (m Model) Update(msg tea.Msg, rows, width int) (Model, tea.Cmd) {
 	key, ok := msg.(tea.KeyPressMsg)
 	if !ok || m.running {
 		return m, nil
 	}
 	rows = bodyRows(rows)
-	maxTop := max(len(m.lines)-rows, 0)
+	maxTop := max(len(wrapLines(m.lines, TextWidth(width)))-rows, 0)
+	m.top = min(m.top, maxTop) // a wider window needs fewer lines
 	switch key.String() {
 	case "esc", "q":
 		return m, func() tea.Msg { return ClosedMsg{} }
@@ -97,14 +98,15 @@ func (m Model) Update(msg tea.Msg, rows int) (Model, tea.Cmd) {
 }
 
 // position is the "x–y of z" scroll indicator, empty when everything fits.
-func (m Model) position(body int) string {
-	if len(m.lines) <= body {
+func position(top, body, total int) string {
+	if total <= body {
 		return ""
 	}
-	return fmt.Sprintf("%d–%d of %d", m.top+1, min(m.top+body, len(m.lines)), len(m.lines))
+	return fmt.Sprintf("%d–%d of %d", top+1, min(top+body, total), total)
 }
 
-// View renders the pane in rows lines, each clipped to width cells.
+// View renders the pane in rows lines. A line wider than the pane continues on
+// the next one, so no text is lost.
 func (m Model) View(t theme.Theme, rows, width int) string {
 	title := t.Bold.Render(frame.Clip("downshift "+strings.Join(m.args, " "), max(width-3, 0)))
 	if m.running {
@@ -113,13 +115,15 @@ func (m Model) View(t theme.Theme, rows, width int) string {
 	}
 	body := bodyRows(rows)
 	var b strings.Builder
+	lines := wrapLines(m.lines, TextWidth(width))
+	top := min(m.top, max(len(lines)-body, 0))
 	head := status(t, m.res)
-	if pos := m.position(body); pos != "" {
+	if pos := position(top, body, len(lines)); pos != "" {
 		head += "  " + t.Muted.Render(pos)
 	}
 	fmt.Fprintf(&b, " %s  %s\n", title, head)
-	for i := m.top; i < len(m.lines) && i < m.top+body; i++ {
-		b.WriteString(" " + frame.Clip(m.lines[i], max(width-2, 0)) + "\n")
+	for i := top; i < len(lines) && i < top+body; i++ {
+		b.WriteString(" " + paint(t, lines[i]) + "\n")
 	}
 	if len(m.lines) == 1 && m.lines[0] == "" {
 		b.WriteString(" " + t.Muted.Render(theme.SymMuted+" the command printed nothing") + "\n")

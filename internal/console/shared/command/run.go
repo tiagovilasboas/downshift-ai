@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -32,7 +33,14 @@ func (r Result) OK() bool { return r.Err == nil && r.Code == 0 }
 // Runner runs Downshift commands as child processes of the binary at Exe.
 type Runner struct {
 	Exe string
+	// Columns is the width the output will be shown at; 0 leaves the child's
+	// default.
+	Columns int
 }
+
+// ColumnsEnv tells a captured child how wide its output will be shown: with a
+// pipe on stdout it cannot ask the terminal.
+const ColumnsEnv = "DOWNSHIFT_COLUMNS"
 
 // Capture runs args with no stdin and returns its output. Colour is turned off
 // in the child so the console decides how text looks.
@@ -41,6 +49,9 @@ func (r Runner) Capture(ctx context.Context, args []string) Result {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, r.Exe, captureArgs(args)...)
 	cmd.Env = childEnv("NO_COLOR=1")
+	if r.Columns > 0 {
+		cmd.Env = append(cmd.Env, ColumnsEnv+"="+strconv.Itoa(r.Columns))
+	}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
@@ -82,7 +93,7 @@ func captureArgs(args []string) []string {
 		return args
 	}
 	for _, a := range args[1:] {
-		if !strings.HasPrefix(a, "--days=") {
+		if a != "--full" && !strings.HasPrefix(a, "--days=") && !strings.HasPrefix(a, "--since=") {
 			return args
 		}
 	}

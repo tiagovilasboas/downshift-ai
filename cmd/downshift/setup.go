@@ -112,6 +112,7 @@ func setupRun(o setup.Options) int {
 	if code == 0 && !o.Undo {
 		if targets, code := setup.Select(o); code == 0 {
 			announceTab(o, targets)
+			setup.PrintHostApps(o.Out, o.Home, targets)
 		}
 		recommendCompanions(o)
 	}

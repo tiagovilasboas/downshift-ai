@@ -35,7 +35,7 @@ func TestReportGolden(t *testing.T) {
 	for _, flag := range []string{"--text", "--json"} {
 		t.Run(flag, func(t *testing.T) {
 			reportGoldenFixture(t)
-			got := runReportOut(t, "--days=0", flag)
+			got := runReportOut(t, "--days=0", flag, "--full")
 			path := filepath.Join("testdata", "report", "report"+flag[1:]+".golden")
 			if *updateGoldens {
 				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

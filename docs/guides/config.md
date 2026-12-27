@@ -317,7 +317,7 @@ window set with `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, or a recognized id. This was n
 ```bash
 mkdir -p ~/.downshift
 cp -a ~/.harness-downshift/. ~/.downshift/
-downshift doctor   # should show state_dir under ~/.downshift
+downshift doctor --verbose   # should show state_dir under ~/.downshift
 ```
 
 Or set `export DOWNSHIFT_STATE_DIR=$HOME/.harness-downshift` until you copy data.

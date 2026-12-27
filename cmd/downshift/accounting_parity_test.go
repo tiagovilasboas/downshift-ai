@@ -95,7 +95,7 @@ func TestParity_ReportText(t *testing.T) {
 	events, execEvents := parityState(t)
 	want := accounting.Compute(events, execEvents, reportScope())
 	var out, errOut bytes.Buffer
-	if rc := runReport([]string{"--text"}, &out, &errOut); rc != 0 {
+	if rc := runReport([]string{"--text", "--full"}, &out, &errOut); rc != 0 {
 		t.Fatalf("rc=%d %s", rc, errOut.String())
 	}
 	for _, line := range []string{want.Display.Compactor} {

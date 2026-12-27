@@ -104,7 +104,7 @@ func TestRunReport_JSONAndFlags(t *testing.T) {
 		t.Errorf("empty log has no routed spawn: %+v", rep)
 	}
 	out.Reset()
-	if rc := runReport(nil, &out, &errOut); rc != 0 || !strings.Contains(out.String(), "No routed spawn in this window.") {
+	if rc := runReport([]string{"--full"}, &out, &errOut); rc != 0 || !strings.Contains(out.String(), "No routed spawn in this window.") {
 		t.Errorf("text report rc=%d out=%q", rc, out.String())
 	}
 	if rc := runReport([]string{"--bogus"}, &out, &errOut); rc != 2 {

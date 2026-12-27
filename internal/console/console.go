@@ -30,6 +30,8 @@ type Options struct {
 	// Start, when set, opens the console on that command's output instead of
 	// the home screen; esc or q then quits rather than going back.
 	Start []string
+	// Width is the terminal's column count at launch, 0 when unknown.
+	Width int
 	In    io.Reader
 	Out   io.Writer
 }

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`stats` is one figure per line by default**: tokens saved, commands, subagents, lighter-model share and quota estimate, then any note on how far to trust them. `stats --detail` prints every line, as before; `--export` did not change.
+- **Commands opened in the terminal screen are no longer cut at the right edge**: text wraps to the width of the window, and the state marks (`✓`, `!`, `✗`) and `fix:` have colour. `NO_COLOR` still turns colour off.
+- **`doctor` shows what needs attention first**: warnings and failures with their fix, then one line per harness with how many checks passed. `doctor --verbose` prints every check, as before; `--harness NAME`, `--quiet` and `--json` did not change.
+- **`report` is short by default**: the plain report prints the summary, the next steps and the savings per harness. `report --full` prints every section, as before; `--json` and the report screen in a terminal did not change.
+- **`setup` prints far less**: files already up to date are one line per harness, and so are new and updated files. With `--yes`, or after the wizard showed the changes, the diffs are not printed again; `--dry-run` still prints all of them. A first `setup --yes` for Claude Code and Codex went from about 7,000 lines to under 50.
+- **`setup` says when T3 Code is already covered**: it runs Claude Code and Codex with the hooks they already have, so it needs no setup of its own.
+
 ### Security
 
 - **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).

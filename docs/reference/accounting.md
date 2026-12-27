@@ -184,7 +184,7 @@ tokens (`Routing`, a per-harness `telemetry.RoutingView`), the compactor totals 
 `numbers.ledger` in `report --json`) lists what the MCP delegate workers spent per CLI
 (`claude`, `codex`): `workers`, `input`, `output`, `cache_read`, `cache_write`,
 `total`. It comes from the `worker_ended` events over the ledger window, and
-`downshift stats` prints it as `Workers (additional to routed spawns): ...`. These tokens are
+`downshift stats --detail` prints it as `Workers (additional to routed spawns): ...`. These tokens are
 **additional to** the routing tokens, not included: those count routed-spawn usage
 events, and worker events are skipped, so nothing is counted twice. The key is absent
 when no worker ended in the window; a session scope has none (worker events carry no

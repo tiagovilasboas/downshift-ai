@@ -19,6 +19,9 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 	pending := 0
 	unwritable := map[string]bool{} // files that failed to write
 	said := map[string]bool{}       // skip reasons already printed (one linked folder, one line)
+	same := fileTally{one: "%s: %s already up to date\n", many: "%s: %d files already up to date\n"}
+	created := fileTally{one: "%s: %s written (new file).\n", many: "%s: %d new files written.\n"}
+	replaced := fileTally{list: true, one: "%s: %s\n", many: "%s: %d files updated. A backup of each was kept: downshift setup --undo\n"}
 	for _, p := range plans {
 		shown := Display(o.Home, p.Path)
 		switch {
@@ -32,11 +35,22 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 				fmt.Fprintf(o.Out, "%s: skipped: %s\n\n", p.Target.Name, p.Skip)
 			}
 		case !p.Changed():
+			if len(p.Notes) == 0 {
+				same.add(p.Target.Name, shown)
+				continue
+			}
 			fmt.Fprintf(o.Out, "%s: %s already up to date\n", p.Target.Name, shown)
 			PrintNotes(o.Out, p.Notes)
 			fmt.Fprintln(o.Out)
 		default:
 			pending++
+			if !o.showsDiff() {
+				if len(p.Notes) > 0 {
+					fmt.Fprintf(o.Out, "%s: %s\n", p.Target.Name, shown)
+					PrintNotes(o.Out, p.Notes)
+				}
+				continue
+			}
 			verb := "will change"
 			if o.DryRun {
 				verb = "would change"
@@ -47,6 +61,8 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 			fmt.Fprintln(o.Out)
 		}
 	}
+
+	same.print(o.Out)
 
 	if pending == 0 || o.DryRun {
 		if o.DryRun && pending > 0 {
@@ -78,10 +94,12 @@ func ApplyPlans(o Options, plans []Plan) (failed, proceed bool) {
 			continue
 		}
 		if bak != "" {
-			fmt.Fprintf(o.Out, "%s: %s written. Backup: %s\n", p.Target.Name, Display(o.Home, p.Path), Display(o.Home, bak))
+			replaced.add(p.Target.Name, fmt.Sprintf("%s written. Backup: %s", Display(o.Home, p.Path), Display(o.Home, bak)))
 		} else {
-			fmt.Fprintf(o.Out, "%s: %s written (new file).\n", p.Target.Name, Display(o.Home, p.Path))
+			created.add(p.Target.Name, Display(o.Home, p.Path))
 		}
 	}
+	replaced.print(o.Out)
+	created.print(o.Out)
 	return failed, true
 }

@@ -16,6 +16,9 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/console/shared/theme"
 )
 
+// defaultWidth is the width until the terminal reports its own.
+const defaultWidth = 80
+
 type mode int
 
 const (
@@ -48,8 +51,11 @@ type app struct {
 
 func newApp(o Options) app {
 	run := command.Runner{Exe: o.Exe}
-	a := app{opts: o, run: run, theme: theme.New(), width: 80, height: 24,
+	a := app{opts: o, run: run, theme: theme.New(), width: defaultWidth, height: 24,
 		home: home.New(run), palette: palette.New(o.Commands)}
+	if o.Width > 0 {
+		a.width = o.Width
+	}
 	if len(o.Start) > 0 {
 		a.mode, a.out = modeOutput, output.Running(o.Start)
 		a.ctx, a.cancel = context.WithCancel(context.Background())
@@ -140,7 +146,7 @@ func (a app) route(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case modePalette:
 		a.palette, cmd = a.palette.Update(msg)
 	case modeOutput:
-		a.out, cmd = a.out.Update(msg, a.rows())
+		a.out, cmd = a.out.Update(msg, a.rows(), a.width)
 	case modeConfirm:
 		if k, ok := msg.(tea.KeyPressMsg); ok {
 			if k.String() == "y" {

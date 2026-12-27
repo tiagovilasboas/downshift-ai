@@ -46,12 +46,20 @@ func consoleLaunch(args []string) (code int, handled bool) {
 func launchConsole(args []string, exe string, in io.Reader, out, errw io.Writer) (int, bool) {
 	oc, err := console.Run(console.Options{
 		Exe: exe, Version: "downshift " + buildVersion,
-		Commands: consoleCommands, In: in, Out: out, Start: args,
+		Commands: consoleCommands, In: in, Out: out, Start: args, Width: launchColumns(out),
 	})
 	if err != nil {
 		return 0, false
 	}
 	return flushOutcome(oc, out, errw), true
+}
+
+// launchColumns is the width of out when it is a terminal, else 0.
+func launchColumns(out io.Writer) int {
+	if f, ok := out.(*os.File); ok {
+		return ttyColumns(f)
+	}
+	return 0
 }
 
 // flushOutcome writes the captured streams and returns the child's code.

@@ -26,7 +26,7 @@ Downshift is uniquely positioned at the OS / PreToolUse hook boundary to mitigat
 
 ### Workstream 1: "Working Memory Preserved" Metric (1 SP)
 * **Goal:** Elevate context protection from a secondary statistic to a primary visibility signal in everyday CLI commands.
-* **Current State:** `downshift stats` computes `Token ledger (last 30 days): 331k cut by the compactor (estimate: saved bytes / 4)`. However, `downshift session` only emphasizes routed tokens.
+* **Current State:** `downshift stats --detail` computes `Token ledger (last 30 days): 331k cut by the compactor (estimate: saved bytes / 4)`. However, `downshift session` only emphasizes routed tokens.
 * **Target Behavior:**
   - Display a prominent working-memory protection indicator in `downshift session` (scoped to the shown session):
     ```text

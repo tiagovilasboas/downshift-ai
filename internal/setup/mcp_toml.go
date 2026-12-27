@@ -157,16 +157,24 @@ func PlanCodexMcp(o Options, t Target) (p Plan, ok bool) {
 		fmt.Fprintf(o.Out, "%s: MCP server %q already up to date (%s)\n\n", t.Name, McpServerName, shown)
 		return p, false
 	}
+	moved := ""
+	if start, stop, found, _ := McpBlockBounds(text); found {
+		if parts, _ := splitMcpBlock(text[start:stop]); parts.foreign() {
+			moved = "  lines inside the markers that are not downshift's are kept and moved outside them\n"
+		}
+	}
+	if !o.showsDiff() {
+		if moved != "" {
+			fmt.Fprintf(o.Out, "%s: %s\n%s", t.Name, shown, moved)
+		}
+		return p, true
+	}
 	verb := "will change"
 	if o.DryRun {
 		verb = "would change"
 	}
 	fmt.Fprintf(o.Out, "%s: %s %s (only the downshift block; the rest of the file is not shown or touched)\n", t.Name, shown, verb)
-	if start, stop, found, _ := McpBlockBounds(text); found {
-		if parts, _ := splitMcpBlock(text[start:stop]); parts.foreign() {
-			fmt.Fprintln(o.Out, "  lines inside the markers that are not downshift's are kept and moved outside them")
-		}
-	}
+	fmt.Fprint(o.Out, moved)
 	fmt.Fprint(o.Out, McpBlockDiff(shown, p.Existed, string(p.Before), string(p.After)))
 	fmt.Fprintln(o.Out)
 	return p, true

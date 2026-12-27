@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/console/shared/command"
 )
 
 // defaultTextWidth is the line width when no terminal is attached (a pipe, a
@@ -21,11 +24,50 @@ const minFitWidth = 20
 // writeText prints the checklist as text. Paths under the home directory print
 // as ~. A detail wraps at spaces to the terminal width; no word is ever cut, and
 // a fix line is printed whole. quiet keeps only the failed and warning checks; with
-// none, it says how many checks passed. The JSON report is not affected.
+// none, it says how many checks passed. A short report (r.short) prints the same
+// checks plus one count per section. The JSON report is not affected.
 func (r *doctorReport) writeText(w io.Writer, verbose, quiet bool) {
 	fmt.Fprintf(w, "downshift doctor\n")
+	short := r.short && !verbose && !quiet
+	r.writeChecks(w, groupedChecks(r.visibleChecks(quiet || short)))
+	if short {
+		r.writePassed(w)
+	}
+	if !quiet && len(r.Inactive) > 0 {
+		fmt.Fprintf(w, "\nwired, inactive (no events in 30d; --harness NAME to check): %s\n", strings.Join(r.Inactive, ", "))
+	}
+	if !quiet && len(r.NotDetected) > 0 {
+		fmt.Fprintf(w, "\nnot detected (no hook file, skipped): %s\n", strings.Join(r.NotDetected, ", "))
+		if !r.anyHarnessChecked() && len(r.Inactive) == 0 {
+			fmt.Fprintf(w, "next: downshift setup%s\n", pluginInstallHint())
+		}
+	}
+	if !quiet && verbose && len(r.EffortUnknownModels) > 0 {
+		fmt.Fprintf(w, "\nmodels without a verified efforts list:\n")
+		for _, m := range r.EffortUnknownModels {
+			fmt.Fprintf(w, "  %s\n", m)
+		}
+	}
+	switch {
+	case r.Failed > 0:
+		fmt.Fprintf(w, "\n%d failed, %d warnings\n", r.Failed, r.Warnings)
+	case r.Warnings > 0:
+		fmt.Fprintf(w, "\nno failures, %d warnings\n", r.Warnings)
+	case quiet:
+		fmt.Fprintf(w, "\nall %d checks passed\n", len(r.Checks))
+	default:
+		fmt.Fprintf(w, "\nall good\n")
+	}
+	if short {
+		fmt.Fprintf(w, "every check: downshift doctor --verbose\n")
+	}
+}
+
+// writeChecks prints each check with its detail and, when it needs one, its
+// fix, under a heading per harness.
+func (r *doctorReport) writeChecks(w io.Writer, checks []doctorCheck) {
 	section := "\x00"
-	for _, c := range groupedChecks(r.visibleChecks(quiet)) {
+	for _, c := range checks {
 		if c.Harness != section {
 			section = c.Harness
 			if section != "" {
@@ -53,31 +95,6 @@ func (r *doctorReport) writeText(w io.Writer, verbose, quiet bool) {
 				fmt.Fprintf(w, "%s%s\n", prefix, line)
 			}
 		}
-	}
-	if !quiet && len(r.Inactive) > 0 {
-		fmt.Fprintf(w, "\nwired, inactive (no events in 30d; --harness NAME to check): %s\n", strings.Join(r.Inactive, ", "))
-	}
-	if !quiet && len(r.NotDetected) > 0 {
-		fmt.Fprintf(w, "\nnot detected (no hook file, skipped): %s\n", strings.Join(r.NotDetected, ", "))
-		if !r.anyHarnessChecked() && len(r.Inactive) == 0 {
-			fmt.Fprintf(w, "next: downshift setup%s\n", pluginInstallHint())
-		}
-	}
-	if !quiet && verbose && len(r.EffortUnknownModels) > 0 {
-		fmt.Fprintf(w, "\nmodels without a verified efforts list:\n")
-		for _, m := range r.EffortUnknownModels {
-			fmt.Fprintf(w, "  %s\n", m)
-		}
-	}
-	switch {
-	case r.Failed > 0:
-		fmt.Fprintf(w, "\n%d failed, %d warnings\n", r.Failed, r.Warnings)
-	case r.Warnings > 0:
-		fmt.Fprintf(w, "\nno failures, %d warnings\n", r.Warnings)
-	case quiet:
-		fmt.Fprintf(w, "\nall %d checks passed\n", len(r.Checks))
-	default:
-		fmt.Fprintf(w, "\nall good\n")
 	}
 }
 
@@ -160,12 +177,16 @@ func (r *doctorReport) tidy(s string) string {
 	return strings.ReplaceAll(s, r.home+"/", "~/")
 }
 
-// terminalWidth is the column count of w when it is a terminal, else the default.
+// terminalWidth is the column count of w when it is a terminal, else the width
+// the console says it will show the text at, else the default.
 func terminalWidth(w io.Writer) int {
 	if f, ok := w.(*os.File); ok {
 		if c := ttyColumns(f); c > 0 {
 			return c
 		}
+	}
+	if c, err := strconv.Atoi(os.Getenv(command.ColumnsEnv)); err == nil && c >= minFitWidth {
+		return c
 	}
 	return defaultTextWidth
 }

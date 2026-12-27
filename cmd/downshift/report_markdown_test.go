@@ -15,7 +15,7 @@ import (
 // harness, with no money and no cross-harness total.
 func TestReport_Markdown(t *testing.T) {
 	belowFixtureEnv(t)
-	md := runReportOut(t, "--days=0", "--markdown")
+	md := runReportOut(t, "--days=0", "--markdown", "--full")
 	for _, want := range []string{
 		"# Downshift report (retained log",
 		"## Compaction savings per harness",
@@ -54,7 +54,7 @@ func TestReport_MarkdownIsDefaultWithCompactionDetail(t *testing.T) {
 	if err := execwrap.AppendSkip(skips, execwrap.SkipMetachar, "claude-code", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	md := runReportOut(t, "--days=0")
+	md := runReportOut(t, "--days=0", "--full")
 	for _, want := range []string{
 		"# Downshift report (retained log",
 		"### claude-code: 1 commands, 1 compacted",
@@ -70,7 +70,7 @@ func TestReport_MarkdownIsDefaultWithCompactionDetail(t *testing.T) {
 	if strings.Contains(md, "$") || strings.Contains(strings.ToLower(md), "total") {
 		t.Errorf("markdown must carry no money and no total:\n%s", md)
 	}
-	if text := runReportOut(t, "--days=0", "--text"); !strings.Contains(text, "COMPACTION DETAIL PER HARNESS") {
+	if text := runReportOut(t, "--days=0", "--text", "--full"); !strings.Contains(text, "COMPACTION DETAIL PER HARNESS") {
 		t.Errorf("--text lacks the compaction detail:\n%s", text)
 	}
 }
@@ -95,7 +95,7 @@ func TestReport_ReadBackBytesAreSubtractedAndShown(t *testing.T) {
 	}
 	execwrap.RecordRetrieval(id, "", 1000, time.Now())
 
-	md := runReportOut(t, "--days=0", "--markdown")
+	md := runReportOut(t, "--days=0", "--markdown", "--full")
 	// 4000 + 2000 saved, 1000 read back: 5000 bytes, 1250 tokens.
 	if !strings.Contains(md, "| claude-code | 1.2k |") && !strings.Contains(md, "| claude-code | 1.3k |") {
 		t.Errorf("markdown does not show the net 1250 tokens:\n%s", md)
@@ -103,7 +103,7 @@ func TestReport_ReadBackBytesAreSubtractedAndShown(t *testing.T) {
 	if !strings.Contains(md, "Read back with `retrieve`: 1000 bytes") {
 		t.Errorf("markdown does not say how much was read back:\n%s", md)
 	}
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 	if !strings.Contains(text, "Read back with retrieve: 1000 bytes") {
 		t.Errorf("text report does not say how much was read back:\n%s", text)
 	}

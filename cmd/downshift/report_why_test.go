@@ -84,7 +84,7 @@ func sectionOf(t *testing.T, text, heading string) string {
 
 func TestReport_WhySpawnsChangedPerHarness(t *testing.T) {
 	whyFixtureEnv(t)
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 	why := sectionOf(t, text, "WHY SPAWNS CHANGED")
 	why = why[:strings.Index(why, "QUOTA USED PER HARNESS")]
 	for _, want := range []string{
@@ -107,7 +107,7 @@ func TestReport_WhySpawnsChangedPerHarness(t *testing.T) {
 func TestReport_TokensPerHarnessKeepsColumnsApart(t *testing.T) {
 	whyFixtureEnv(t)
 	seedCompactorAndQuota(t)
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 	tab := sectionOf(t, text, "QUOTA USED PER HARNESS")
 	var claude, codex string
 	for _, line := range strings.Split(tab, "\n") {
@@ -202,7 +202,7 @@ func TestReport_JSONCarriesTheTwoSections(t *testing.T) {
 func TestReport_WhyAndTokensSectionsHaveNoMoney(t *testing.T) {
 	whyFixtureEnv(t)
 	seedCompactorAndQuota(t)
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 	section := sectionOf(t, text, "WHY SPAWNS CHANGED")
 
 	var rep map[string]json.RawMessage
@@ -227,7 +227,7 @@ func TestReport_WhyAndTokensSectionsHaveNoMoney(t *testing.T) {
 func TestReport_EmptyLogPrintsPlainSentences(t *testing.T) {
 	endEnv(t)
 	t.Setenv("DOWNSHIFT_QUOTA_FILE", filepath.Join(t.TempDir(), "quota.json"))
-	text := runReportOut(t, "--text")
+	text := runReportOut(t, "--text", "--full")
 	for _, want := range []string{"No routing events in this window.", "No events in this window."} {
 		if !strings.Contains(text, want) {
 			t.Errorf("empty report lacks %q:\n%s", want, text)

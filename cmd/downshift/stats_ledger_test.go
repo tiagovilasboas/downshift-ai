@@ -29,7 +29,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	}
 
 	var rc int
-	out := captureStdout(func() { rc = runStats([]string{"--days=7"}) })
+	out := captureStdout(func() { rc = runStats([]string{"--days=7", "--detail"}) })
 	if rc != 0 {
 		t.Fatalf("rc=%d", rc)
 	}
@@ -82,7 +82,7 @@ func TestStats_HeadlineIsTheTokenLedger(t *testing.T) {
 	if err := execwrap.Append(path, ev); err != nil {
 		t.Fatal(err)
 	}
-	out = captureStdout(func() { rc = runStats([]string{"--days=7"}) })
+	out = captureStdout(func() { rc = runStats([]string{"--days=7", "--detail"}) })
 	if first := strings.Split(out, "\n")[0]; first != "Token ledger (last 7 days): 3.0k cut by the compactor, all harnesses and direct runs (estimate by harness and model (see by_model))" {
 		t.Fatalf("calibrated headline = %q", first)
 	}

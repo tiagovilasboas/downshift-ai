@@ -1155,7 +1155,7 @@ From vendor pages, not a live run. The write-up is in the maintainer's private r
 
 ## Fixed context per turn (`ContextLogFormat`, 2026-12-08)
 
-`downshift doctor` prints one `fixed context` row per harness whose session log it can read: the tokens of system prompt and tool definitions the harness resends every turn, and their share of input tokens. Only lengths and usage numbers are read, in memory, and nothing is persisted. The reader is chosen by `HarnessCapabilities.ContextLogFormat`, never by harness name.
+`downshift doctor --verbose` prints one `fixed context` row per harness whose session log it can read: the tokens of system prompt and tool definitions the harness resends every turn, and their share of input tokens. Only lengths and usage numbers are read, in memory, and nothing is persisted. The reader is chosen by `HarnessCapabilities.ContextLogFormat`, never by harness name.
 
 | Harness | Log | Status |
 |---|---|---|
@@ -1168,7 +1168,7 @@ The same read feeds `downshift report`'s `own_context_estimated`: the estimated 
 
 ### Unused built-in tools (`ToolDenyKey`, 2026-12-09)
 
-`downshift doctor` also prints one `unused-tools` row (a warning with a fix when an unused tool is not yet in the user or current-directory deny list, otherwise `ok`; the [tools-deny study](../evidence/tools-deny-study-2026-12-09.md) found cache reads -32.8%, billable unchanged): the built-in tools the log shows loaded in full but never called in any session of the last 30 days, main and subagent, with their size per turn. It needs at least 10 sessions with a tool list; MCP tools, deferred tools and `ToolDenyProtected` are never listed. Which harnesses have the row is data: `HarnessCapabilities.ToolDenyKey` (`permissions.deny` for claude-code).
+`downshift doctor --verbose` also prints one `unused-tools` row (a warning with a fix when an unused tool is not yet in the user or current-directory deny list, otherwise `ok`; the [tools-deny study](../evidence/tools-deny-study-2026-12-09.md) found cache reads -32.8%, billable unchanged): the built-in tools the log shows loaded in full but never called in any session of the last 30 days, main and subagent, with their size per turn. It needs at least 10 sessions with a tool list; MCP tools, deferred tools and `ToolDenyProtected` are never listed. Which harnesses have the row is data: `HarnessCapabilities.ToolDenyKey` (`permissions.deny` for claude-code).
 
 | Harness | Status |
 |---|---|

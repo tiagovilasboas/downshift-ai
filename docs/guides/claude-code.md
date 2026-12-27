@@ -80,7 +80,7 @@ Code: `internal/routing/guard/guard.go` (doubt keeps: R6/R7/R9), `claudecode.go`
 - `Explore` under Fable stays unknown even with a settings hit (point 6 above).
 
 The cost record follows the same honesty: a `usage` row whose decision was `BASELINE_FROM_SETTINGS` is
-counted as "inferred baseline" in `downshift stats`, and an unknown requested model counts the spawn
+counted as "inferred baseline" in `downshift stats --detail`, and an unknown requested model counts the spawn
 as unrouted with zero savings (`internal/telemetry/usage.go`).
 
 ## 4. `/model` and `--model` are invisible to a hook
@@ -132,7 +132,7 @@ second, with the parent on Sonnet 5.5
 ([write-up](../evidence/claude-code-rewrite-honored-2026-10-06.md)). One session, two spawns: not a
 rate. On 2026-10-09, 5 of 15 usage records linked to a decision and all 5 matched the native
 transcript's tokens and model ([billing audit](../evidence/billing-gap-audit.md)); P3.4 (50 linked
-records) stays open. `downshift doctor` prints `rewrite honored: seen: N of M rewrites`.
+records) stays open. `downshift doctor --verbose` prints `rewrite honored: seen: N of M rewrites`.
 
 ## 7. What setup writes, what the plugin writes
 
@@ -145,13 +145,13 @@ keeps a backup, and prints a diff (`--dry-run` first):
 - Hooks: `PreToolUse` and `PostToolUse` with matcher `Agent|Task` (`downshift claude-code`,
   `downshift claude-code-post-tool-use`), `PostToolUseFailure` (same runner), `SubagentStop`
   (`downshift claude-code-subagent-stop`). `PostToolUse` also matches `Bash` and `Read|Grep|Glob`
-  (the main-session work count in `downshift report`).
+  (the main-session work count in `downshift report --full`).
 - Main-session policy, each key **only when unset**: `model: "opusplan"`,
   and `permissions.defaultMode: "plan"`. `--no-session-policy` skips these two. Claude Code's built-in
   You should know mod (`enabledPlugins["cc-plugin-you-should-know@builtin"]: true`) is **opt-in**:
   each check is a billed background request to the session's model, so `setup` only prints the
   suggestion and writes it with `downshift setup --you-should-know`. An existing value, `false` included, is
-  reported by `doctor` as `main session: … (set by you)` with the note on how to switch.
+  reported by `doctor --verbose` as `main session: … (set by you)` with the note on how to switch.
   `autoCompactWindow` is not written by setup; set it yourself if you want it.
 - `statusLine`: set only when none exists; someone else's is left alone with a note on chaining
   (`quota import --harness claude-code --source claude-statusline`).
@@ -191,7 +191,7 @@ you spawn; write the brief as the bounded task, not the whole context.
 
 ## 9. Deny built-in tools no session called
 
-Each built-in tool's definition is sent on every turn, used or not. `downshift doctor` lists, in its
+Each built-in tool's definition is sent on every turn, used or not. `downshift doctor --verbose` lists, in its
 `unused-tools` row (a warning with a fix when some are not yet denied), the built-in tools your sessions loaded but never called;
 `downshift tools deny-unused` writes them to `permissions.deny`, which drops them from the model's tool list
 ([probe, 2026-12-09](../evidence/fixed-context-probe-2026-12-09.md)).

@@ -25,6 +25,8 @@ Economize tokens no Claude Code, no Codex e em outros agentes de programação.
 
 O Downshift é uma CLI de código aberto que encurta a saída dos comandos antes que o agente de programação a leia. Se um teste falha, o agente ainda recebe o erro e o código de saída.
 
+Downshift é reduzir a marcha. Nem toda tarefa precisa do modelo mais caro, e nem todo log precisa ser lido inteiro. O objetivo é fazer o limite do seu plano render. [Por que esse nome](#por-que-o-nome-downshift)
+
 <a id="onde-o-downshift-atua"></a>
 <a id="otimização-de-tokens-para-agentes-de-programação"></a>
 ## O que o Downshift faz
@@ -251,7 +253,7 @@ O Downshift traz observabilidade local de custos de IA e engenharia de contexto 
 
 ## Por que usar Downshift além de `/compact` e roteamento nativo?
 
-- **Cache de prompt preservado por construção:** o Downshift não troca o modelo da sessão principal no meio do turno nem reescreve histórico já enviado. O roteamento atua na fronteira do subagente e a compactação ocorre na entrada da saída de ferramentas, enquanto `downshift stats` e `downshift report` expõem `cache hit %` e `cache write` por harness ([Segurança de prompt cache](../features/prompt-cache-safety.md)).
+- **Cache de prompt preservado por construção:** o Downshift não troca o modelo da sessão principal no meio do turno nem reescreve histórico já enviado. O roteamento atua na fronteira do subagente e a compactação ocorre na entrada da saída de ferramentas, enquanto `downshift stats --detail` e `downshift report --full` expõem `cache hit %` e `cache write` por harness ([Segurança de prompt cache](../features/prompt-cache-safety.md)).
 - **Compactação orientada a sinal com anti-loop ativo:** seis test runners preservam falhas linha a linha; quando uma saída não reconhecida falha duas vezes seguidas na mesma sessão (`anti_loop_bypass`), o corte com perda é desligado automaticamente para entregar o log bruto na terceira tentativa, e o `downshift report` mede o percentual recuperado via `downshift retrieve` (`% of cut`).
 - **Independência de fornecedor:** integrações para vários harnesses em diferentes [níveis de suporte](#funciona-com-seu-harness-de-programação); `downshift compact -- <cmd>` funciona em qualquer shell.
 - **FinOps local transparente e política nas suas mãos:** Fornecedores otimizam dentro de padrões opacos. O Downshift coloca pisos de tier e regras explícitas em `.downshift/policy.json` e mede localmente retrabalho por veredito, cobertura não compactada e saúde do cache, sem enviar prompts para fora da máquina.
@@ -317,9 +319,13 @@ Essa variável define um modelo padrão para todo subagente que nada mais config
 
 ## Por que o nome Downshift
 
-Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha. Com agente de código é igual.
+Downshift é reduzir a marcha. Ninguém dirige o dia inteiro na mesma marcha. Com agente de código é igual: algumas tarefas pedem mais capacidade, outras se resolvem com menos.
 
-**A marcha certa para a tarefa.** Para renomear uma variável, não preciso do modelo mais caro. E quando o teste passa, o agente não precisa ler o log inteiro para saber disso. Você define a política e o agente principal escolhe o modelo de cada subagente. O Downshift aplica essa escolha, encurta a saída dos comandos e conta os tokens.
+**A marcha certa para cada tarefa**
+
+- **Seu agente escolhe.** Você define a política e o agente principal escolhe o modelo de cada subagente. O Downshift aplica essa escolha dentro da sua política, quando o harness permite.
+- **Menos ruído no contexto.** O Downshift compacta saídas compatíveis antes de o agente lê-las. Quando o teste passa, o agente não precisa do log inteiro para saber disso.
+- **Um projeto aberto.** O Downshift é gratuito e de código aberto. As medições e suas limitações estão disponíveis para consulta.
 
 <details>
 <summary>Por que criei o Downshift e a pesquisa por trás do projeto</summary>

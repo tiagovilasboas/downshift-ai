@@ -132,7 +132,8 @@ summary instead. Colour follows the terminal theme and turns off with `NO_COLOR`
 When a person runs a read-only command in a terminal (`downshift session`,
 `downshift doctor`, `downshift stats`, `downshift report`, ...), it opens the
 console on that command's output. `r` reruns it; `q` or `esc` quits, and the
-output is printed to the terminal with the command's own exit code.
+output is printed to the terminal with the command's own exit code. Text wraps to
+the window: the console tells the command its width in `DOWNSHIFT_COLUMNS`.
 
 Everything else keeps today's plain text, byte for byte (pinned by golden
 tests). One shared decision (`internal/console/surface`) picks plain when any
@@ -171,7 +172,8 @@ downshift session [flags]
 
 ### `downshift stats`
 
-Show global statistics.
+Show global statistics: one figure per line (tokens saved, commands, subagents, lighter-model share, quota estimate)
+and any note on how far to trust them. `--detail` prints every line.
 
 ```bash
 downshift stats [flags]
@@ -181,11 +183,11 @@ downshift stats [flags]
 - `--days=N` — Look back N days (default: 30; `--days=0` is all time)
 - `--since=D` — Look back a window such as `24h`, `7d` or `2w`, instead of `--days`; both together exit 2
 - `--by-harness` — Markdown table of spawns, tier and effort per harness
-- `--detail` — Full report: units, honor, quota, usage and per-session tokens
+- `--detail` — Every figure: the token ledger, units, honor, quota, usage and per-session tokens
 - `--export` — Print a pasteable JSON summary without prompts
 - `--recalibrate` — Measure bytes per token on your recent session logs now and cache it (see `token ratio` under `downshift doctor`), then print the stats
 
-The `File reads` line counts reads through the shell (`cat`, `sed`, `head`, `tail`, `bat`) against the
+With `--detail`, the `File reads` line counts reads through the shell (`cat`, `sed`, `head`, `tail`, `bat`) against the
 harness's own read tool, for harnesses whose read tool is logged. It also counts the GitHub CLI calls whose
 JSON result was printed whole: no jq or template option, no pipe into a program, no file. Direct runs are not
 counted, and a `gh` named through a shell variable is not seen.
@@ -268,10 +270,10 @@ share that ran below the session model and the part of it a Downshift rewrite ca
 then the Savings, Routing, Efficiency and Quota tabs (`←`/`→` or `1`-`5`, `↑`/`↓` to scroll, `q`
 quits). A harness with no routing evidence takes one line. `--text`, `--json`, `--markdown`,
 `--plain`, `DOWNSHIFT_PLAIN`, an agent shell or a non-terminal print the plain report instead
-(markdown by default).
+(markdown by default). The plain report is short: summary, next steps and savings per harness. `--full` prints every section.
 
 ```bash
-downshift report [--days=N | --since=D] [--json|--text|--markdown]
+downshift report [--days=N | --since=D] [--json|--text|--markdown] [--full]
 downshift report --daily [--days=N | --since=D] [--json]
 downshift report --history [--by=day|week] [--json]
 downshift report clear [--dry-run] [--yes]
@@ -284,6 +286,7 @@ downshift report clear [--dry-run] [--yes]
 - `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days`, `--since` or `--daily`
 - `--json` — Output JSON instead of text
 - `--text` — Plain text columns
+- `--full` — Every section: command families, why runs were not cut, routing, efficiency, outcomes by origin and by agent, quota (`--json` always carries them)
 - `--markdown` — Markdown (the default when output is not a terminal)
 
 Any other flag exits 2 with the usage line.
@@ -315,7 +318,7 @@ bytes read back with `retrieve` (already subtracted; a read-back larger than a r
 net negative), the spawns whose model or effort changed or that
 were held, and the share of subagent billable tokens that ran below the session model. `--json` carries
 these rows as `summary_by_harness`. Direct runs (a typed or scripted `downshift compact` with no
-hook) are one `direct` row of their own, never inside a harness's row; `downshift stats` prints them on
+hook) are one `direct` row of their own, never inside a harness's row; `downshift stats --detail` prints them on
 their own `Direct runs (...)` line, apart from the ledger and the Compactor line. Refused commands and
 `retrieve` calls ran no program: they are not runs and are counted apart (`not runs: N refused, M retrieve`). Then it ends with more sections. They carry no money and no `$`. There is no cross-harness total line.
 
@@ -824,7 +827,7 @@ of a model it succeeds (see [session models](session-models.md#models-newer-than
 discovery cache was written. With no list it prints `no detected list for <id>; run downshift models discover
 --harness <id>` and exits 0. `--json` prints `harness`, `models[]`, `fallback` (true when only the catalog stand-in
 exists) and `cache_written_at` when known. An unknown harness exits 2 and names the valid ids. It reads local files
-only. `downshift doctor` reports the same list as the `available models` check.
+only. `downshift doctor --verbose` reports the same list as the `available models` check.
 
 ---
 

@@ -587,6 +587,9 @@
           "name": "--text"
         },
         {
+          "name": "--full"
+        },
+        {
           "name": "--markdown"
         },
         {
@@ -871,6 +874,7 @@
     "DOWNSHIFT_CCR",
     "DOWNSHIFT_CCR_FAILURES",
     "DOWNSHIFT_CCR_SAMPLES",
+    "DOWNSHIFT_COLUMNS",
     "DOWNSHIFT_CONTEXT_PEAK_NUDGE",
     "DOWNSHIFT_CONTEXT_PEAK_THRESHOLD",
     "DOWNSHIFT_CURSOR_NATIVE_FILE",

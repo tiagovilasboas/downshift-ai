@@ -46,8 +46,8 @@ Fields useful for graduation tracking:
 > [!NOTE]
 > Schema version 4 is tokens only (version 3 was too). **Breaking in version 4:** `tokens_rerouted` (its `cheaper`/`pricier`/`unchanged`/`unattributed` buckets, `by_pair`, `by_model` and `totals`) is gone, replaced by `routing_tokens`. The export has no dollar keys: `actual_cost_usd`, `real_saved_usd`, `real_cost_delta_usd`, `real_overspend_usd`, `max_session_cost_usd`, `max_subagent_cost_usd`, `actual_cost_events`, `real_cost_events`, `real_cost_inferred_baseline`, `cost_sessions` and `cost_subagents` are gone. `routing_tokens` is the source for the tokens that ran below the session model.
 
-`downshift stats` text (short and `--detail`) prints no dollar figure and takes no `--cost-per-unit`: its headline is the
-routing tokens, one line per harness. `downshift report` shows tokens per completed task and rework for the routed spawns. Machine readers use `routing_tokens` from the export.
+`downshift stats` text (short and `--detail`) prints no dollar figure and takes no `--cost-per-unit`. The
+routing tokens are one line per harness. `downshift report --full` shows tokens per completed task and rework for the routed spawns. Machine readers use `routing_tokens` from the export.
 
 ## Routing tokens
 
@@ -85,11 +85,11 @@ Baseline per spawn:
 `billable` or `below_*`. The only comparator is the catalog tier (small < mid < frontier), the same
 for native and gateway ids. A harness with no spawn is absent: read it as unobserved, never 0.
 
-`downshift stats` prints one `<harness>: <N> of <M> billable below the session model (...)` line per
+`downshift stats --detail` prints one `<harness>: <N> of <M> billable below the session model (...)` line per
 harness, or `tokens not observed yet` when no priced usage exists; `--detail` adds the same rows with
 their fallback, unobserved and cache-read lines. `observed_child_tokens` still counts every record.
 
-Under each harness line, `downshift stats` (and `downshift report`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
+Under each harness line, `downshift stats --detail` (and `downshift report --full`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
 against the session model. It weighs the same tokens twice, at the session model's tier and at the tier they ran
 on, with the weights of the routing study (small 0.05, cache read 0.1, mid 1, frontier 2; ratio of the Claude API
 public list rates read 2026-11-16, [protocol](../evidence/routing-quota-study-protocol-2026-11-16.md)). Quota units
@@ -100,7 +100,7 @@ and per row in `tokens_by_harness` as `quota_estimate` (`session` and `ran` unit
 
 ## Routing note and tokens per harness (`downshift report`)
 
-`downshift report` (text and `--json`) carries two sections with no money in them, built from the
+`downshift report --full` (and `--json`) carries two sections with no money in them, built from the
 same events and window as the rest of the report.
 
 - `why_spawns_changed`: per harness, `decisions`, `recorded`, `not_recorded`, `by_verdict` and
