@@ -34,19 +34,18 @@ func TestOrchestratorDescriptionNamesTheTriggers(t *testing.T) {
 	for _, want := range []string{
 		"downshift full power", "full power", "full-power",
 		"potência total", "potencia-total",
-		"força total", "forca-total",
-		"downshift full force", "full-force",
 		"downshift shift <squad>",
-		"squad <target>", "time <squad>", "convoca <squad>",
 	} {
 		if !strings.Contains(desc, want) {
 			t.Errorf("orchestrator description lacks %q", want)
 		}
 	}
-	// Ordinary words must not start a squad on their own.
-	for _, bare := range []string{`"squad"`, `"time"`, `"convoca"`} {
-		if strings.Contains(desc, bare) {
-			t.Errorf("orchestrator description has the bare trigger %s", bare)
+	// Ordinary words must not start a squad on their own, and the aliases
+	// retired on 2026-12-27 stay out: each extra phrase is one more way to
+	// start a squad by accident.
+	for _, gone := range []string{`"squad"`, `"time"`, `"convoca"`, "squad <", "time <", "convoca", "força total", "forca-total", "full force", "full-force"} {
+		if strings.Contains(desc, gone) {
+			t.Errorf("orchestrator description has the retired trigger %s", gone)
 		}
 	}
 }

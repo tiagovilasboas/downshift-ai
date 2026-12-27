@@ -4,8 +4,8 @@ Downshift by Tiago Vilas Boas (https://github.com/tiagovilasboas/downshift-ai)
 
 These phrases request parallel subagent dispatch now (when delegation is allowed):
 
-- `downshift full power`, `downshift full-power`, `full power`, `full-power`, `potência total`, `potencia-total`, `força total`, `forca-total`, `downshift full force`, `full-force`: needed squad, max 5 agents at once.
-- `downshift shift <squad>`, `squad <target>`, `convoca <squad>`, `time <squad>`: one squad (`core`, `quality`, `security`, `performance`, `support`, `leadership`).
+- `downshift full power`, `downshift full-power`, `full power`, `full-power`, `potência total`, `potencia-total`: needed squad, max 5 agents at once.
+- `downshift shift <squad>`: one squad (`core`, `quality`, `security`, `performance`, `support`, `leadership`).
 
 Steps:
 1. Take the task from this/recent messages (ask only if none).

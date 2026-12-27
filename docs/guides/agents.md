@@ -1,237 +1,92 @@
 # Agent Squad System
 
-Downshift includes a config-driven agent orchestration system designed for multiple
-harnesses, including Claude Code, Cursor, Codex and KiroCrew. Integration capabilities
-and execution vary by harness and version. See the [harness matrix](../reference/harness-matrix.md)
-for support levels, observed behavior and limitations.
+Downshift by Tiago Vilas Boas
+https://github.com/tiagovilasboas/downshift-ai
 
-## Quick start — context triggers
+Downshift ships 15 agents in six squads and a playbook that tells the session's
+model when to delegate to them. The session's model is the orchestrator: it reads
+the playbook, picks the agents and their tier, and spawns them. Downshift's own
+code calls no model; it applies the choice within your policy and measures it.
 
-The easiest way to use the squad: describe what you need, then activate.
+What each harness can honor is in the [harness matrix](../reference/harness-matrix.md).
 
-### Full-power activation (up to 5 agents)
+## Triggers
 
-The orchestrator sizes the squad to the task (never more than 5 at once; a small task gets one agent) and reads the `providers` strain block first, shrinking the squad or asking you when headroom is low.
+Describe the task in chat, then say one of these:
 
-```
-User: I need to add rate limiting to the /api/users endpoint with full test coverage
-
-User: downshift full-power
-→ full-power activated
-  task: "add rate limiting to /api/users with full test coverage"
-  routing: coder (mid) → tester (small) → documenter (small)
-  escalation: none
-  complexity: 3 components
-```
-
-Portuguese alias: `potencia-total` or `potência-total`
-
-### Squad activation
-
-```
-User: the auth module has a vulnerability
-
-User: downshift shift security
-→ security (frontier) — context: "auth module vulnerability"
-```
-
-Available squads:
-- `downshift shift security` — security squad
-- `downshift shift quality` — tester, debugger, reviewer
-- `downshift shift core` — coder, refactor, researcher
-- `downshift shift leadership` — architect, platform, ai
-- `downshift shift coder` — single agent
-
-## How context triggers work
-
-1. **You describe** what you need in natural language
-2. **You say** `downshift full-power` or `downshift shift <squad>`
-3. **The orchestrator reads** your recent chat context
-4. **Extracts the task** from what you said
-5. **Selects matching agents** from [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md) and `agents/*.md`
-6. **Shows the plan** before executing
-
-No quotes, no arguments — just the trigger command.
-
-## Explicit syntax (optional)
-
-When you want to pass the task directly, type it in the harness chat (these are not shell commands):
+| You say | What happens |
+|---|---|
+| `downshift full-power` (or `downshift full power`, `full power`, `full-power`) | Only the agents the task needs, at most 5 at once; a small task gets one |
+| `potência total`, `potencia-total` | The same, in Portuguese |
+| `downshift shift <squad>` | One squad: `core`, `quality`, `security`, `performance`, `support` or `leadership` |
 
 ```text
-downshift full-power "add rate limiting with tests and docs"
-downshift shift coder "fix the nil pointer in pool.go"
+User: add rate limiting to /api/users with tests
+User: downshift full-power
 ```
 
-## Implicit routing (no command)
+No quotes and no arguments: the task comes from the message or the recent chat. If
+there is none, the orchestrator asks one short question first.
 
-Even without any command, the orchestrator routes automatically:
+`downshift setup` writes these phrases into the instructions each harness always
+loads, so they work before the skill is opened
+([install.md](install.md#agent-triggers-every-harness-with-an-instructions-file)).
+Earlier aliases (`força total`, `downshift full force`, `squad <target>`,
+`time <squad>`, `convoca <squad>`) were retired on 2026-12-27; run
+`downshift setup` once to refresh the block an earlier version wrote.
 
-```
-User: fix the nil pointer in pool.go
-→ coder (mid) — keyword: "fix"
+## What the orchestrator does
 
-User: why is the build slow?
-→ researcher (small) — no keyword match, understand first
+The rules live in one file,
+[skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md):
 
-User: add OAuth authentication
-⚠️ Escalation: "authentication" detected → security (frontier) reviews first
-→ Then: coder (mid) implements
-```
+1. **Inline by default.** A small or tightly coupled change is done in the session,
+   with no agent. Only independent parts with disjoint files, heavy read-only
+   exploration or a mechanical sweep are delegated.
+2. **Capacity first.** It calls the MCP `providers` tool once per session, reads the
+   strain block and shrinks the squad, or asks you, when headroom is low.
+3. **Tier, never a model name.** Each agent declares a default tier; the orchestrator
+   may choose another for the task at hand. Mechanical work starts its prompt with
+   `[tier=small]`. A hint only moves down; a pinned model and your policy floors win.
+4. **A brief for every worker.** One goal, the files it may edit and the command that
+   must exit 0.
+5. **Sensitive work is reviewed first.** Auth, secrets, payments, billing, schema
+   migrations and data protection go to `security` or `architect` before
+   implementation ([escalation.md](../agents/protocols/escalation.md)).
 
-## Legacy syntax (backward compatible)
+Nothing here is a keyword router: the same model that reads your request decides.
+Without any trigger, Downshift still moves a clearly simple spawn to the small tier
+([config.md](config.md#routing-by-task-class-on-by-default)).
 
-These older syntaxes still work:
+## Squads and default tiers
 
-```
-squad coder "Fix the nil pointer in pool.go"
-squad quality "Full review of PR #758"
-squad downshift "Add rate limiting"   # same as downshift full-power "..."
-```
+| Squad | Agents (default tier) |
+|---|---|
+| `core` | `coder`, `coder-back`, `coder-front`, `refactor` (mid); `researcher`, `mechanical-worker` (small) |
+| `quality` | `reviewer`, `debugger` (mid); `tester` (small) |
+| `security` | `security` (frontier) |
+| `performance` | `performance` (small) |
+| `support` | `documenter` (mid) |
+| `leadership` | `architect`, `ai` (frontier); `platform` (mid) |
 
-Portuguese variants: `convoca <squad>`, `chama <squad>`, `time <squad>`, `potencia-total`
+The tier is declared as `default_tier` in `agents/*.md` and read by
+`internal/routing/agenttier`. What each agent does, its mode (read or write) and its
+playbook are in the [agent catalog](../agents/README.md).
 
-## How it works
+## See what the squad did
 
-1. **You say** what you need (no "squad" prefix required)
-2. **The orchestrator follows** [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md)
-3. **Sensitive paths escalate** first (`security` or `architect` reviews before implementation)
-4. **The orchestrator picks** the smallest matching agent set and tier (`small` / `mid` / `frontier`)
-5. **Agent fronts declare** `default_tier`, `mode`, and `playbook` in `agents/*.md` (read by `internal/routing/agenttier`)
-6. **Routing shown inline** — you see which agent was selected
-7. **Agent spawns** with the right tier (small/mid/frontier)
-
-The routing metadata is deterministic and file-based — no LLM call, no network, no memory
-required. Any harness that can read files can use the squad.
-
-## Targets
-
-| Target | Agents | Best for |
-|--------|--------|----------|
-| `downshift` | up to 5 needed from all 15 | Full project work |
-| `core` | coder, coder-back, coder-front, refactor, researcher, mechanical-worker | Implementation |
-| `quality` | reviewer, tester, debugger | Testing, review |
-| `security` | security | Security audit |
-| `performance` | performance | Optimization |
-| `docs` | documenter | Documentation |
-| `leadership` | architect, platform, ai | Design decisions |
-| `<agent>` | one specific | Focused task |
-
-## Agent catalog
-
-| Agent | Domain | Tier | Specialty |
-|-------|--------|------|-----------|
-| mechanical-worker | core | small | Bounded mechanical edits, renames, single command |
-| researcher | core | small | Code analysis, tracing |
-| coder | core | mid | Implementation, tests, bug fixes (any stack) |
-| coder-back | core | mid | Backend APIs, persistence, concurrency, idempotency |
-| coder-front | core | mid | Frontend UI, state, accessibility, motion |
-| refactor | core | mid | Code restructuring, cleanup |
-| tester | quality | small | Tests, coverage |
-| debugger | quality | mid | Failures, flaky tests |
-| reviewer | quality | mid | Code review |
-| security | security | frontier | Security audit |
-| performance | performance | small | Profiling |
-| documenter | support | mid | Documentation |
-| architect | leadership | frontier | System design |
-| platform | leadership | mid | Infra, DevOps |
-| ai | leadership | frontier | AI/LLM, FinOps |
-
-## Escalation protocol
-
-Some tasks **always** go through `security` or `architect` first:
-
-- `authentication`, `authorization`, `oauth`
-- `payment`, `billing`
-- `database schema`, `migration`
-- `breaking change`, `api contract`
-- `security`, `encryption`, `secrets`, `credentials`
-
-Escalation targets:
-- Security patterns → `security` agent reviews first
-- Data patterns → `architect` reviews first
-- Everything else → `architect` by default
-
-Example:
-```
-squad downshift "Add OAuth login"
-```
-→ Matches `auth` (escalation pattern)
-→ `security` reviews the design first
-→ Then `coder` implements with `security` verifying
-
-## Tier selection
-
-Tiers recommend model size per agent (`default_tier` in `agents/*.md`):
-
-| Tier | Agents | Use |
-|------|--------|-----|
-| small | mechanical-worker, researcher, tester, performance | Mechanical work, lookups, test runs |
-| mid | coder, coder-back, coder-front, refactor, reviewer, debugger, documenter, platform | Most work |
-| frontier | architect, security, ai | Complex, high-stakes decisions |
-
-Override with `[tier=small]` prefix in the task prompt.
+`downshift report` lists each of these agents by name under "Outcomes by agent": how
+many tasks ran on each tier and how they ended ([report.md](report.md)).
+`downshift session --why` explains the decisions of one session
+([session-view.md](session-view.md)).
 
 ## Files
 
 | File | Purpose |
-|------|---------|
-| `docs/agents/routing.md` | Pointer to where the routing rules live |
-| `docs/agents/protocols/handoff.md` | Inter-agent transfer protocol |
-| `docs/agents/protocols/escalation.md` | Escalation triggers and flow |
-| `docs/agents/protocols/parallel-slices.md` | Parallel build in disjoint files: slice plan, waves, assembly |
-| `agents/*.md` | Individual lean agent definitions (source of `default_tier`) |
-| `skills/downshift-orchestrator/SKILL.md` | Consolidated orchestrator and squad playbook |
-
-## Cross-harness compatibility
-
-The squad system works anywhere:
-
-| Harness | How to invoke |
-|---------|---------------|
-| Claude Code | Natural language: "squad coder fix the bug" |
-| Cursor | Same as Claude Code |
-| Codex | Same as Claude Code |
-| Kiro Crew | Same, or load skill `downshift-orchestrator` |
-
-No MCP tools, no memory system, no special integration required — just the
-prompt convention and file access.
-
-## Examples
-
-### Single agent task
-```
-squad coder "Fix the nil pointer in pool.go line 42"
-```
-→ One coder agent, mid tier, direct implementation
-
-### Quality review
-```
-squad quality "Full review of PR #758"
-```
-→ tester + debugger + reviewer in parallel
-→ Coordinator integrates findings
-
-### Full squad delivery
-```
-squad downshift "Add rate limiting to /api/users"
-```
-→ architect designs approach
-→ coder implements
-→ tester/debugger verify
-→ reviewer checks quality
-→ security audits
-→ documenter updates docs
-
-### Escalation in action
-```
-squad coder "Add a migration to rename users table"
-```
-→ Matches `migration` (escalation pattern)
-→ architect reviews schema impact first
-→ Then coder applies migration
-
----
-
-See also:
-- [docs/agents/README.md](../agents/README.md) — Agent catalog
-- [skills/downshift-orchestrator/SKILL.md](../../skills/downshift-orchestrator/SKILL.md) — Orchestrator skill
+|---|---|
+| `skills/downshift-orchestrator/SKILL.md` | The orchestrator playbook |
+| `agents/*.md` | The 15 agent definitions (source of `default_tier`) |
+| `internal/setup/assets/agent-triggers.md` | The trigger block `setup` writes |
+| `docs/agents/protocols/escalation.md` | What is reviewed first, and by whom |
+| `docs/agents/protocols/handoff.md` | How one agent hands work to another |
+| `docs/agents/protocols/parallel-slices.md` | Parallel work in disjoint files |

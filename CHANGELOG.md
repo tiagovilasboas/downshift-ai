@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Fewer agent triggers**: `downshift full-power` (also `downshift full power`, `full power`, `full-power`), `potência total` / `potencia-total` and `downshift shift <squad>` stay. `força total`, `forca-total`, `downshift full force`, `full-force`, `squad <target>`, `time <squad>` and `convoca <squad>` are retired, so fewer ordinary phrases can start a squad by accident. Run `downshift setup` once to refresh the trigger block an earlier version wrote. The agent guide was rewritten from the current playbook.
+
 ### Added
 
 - **`report` shows Downshift's agents one by one**: a new block, "Outcomes by agent", lists per agent the tier its tasks ran on and how they ended. `by_agent_type` and `outcome_matrix` in `--json`, `stats` and the `session` panel name Downshift's own agents (`coder`, `reviewer`) where they said `custom`. Another agent's name is still never stored.
