@@ -4,15 +4,20 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
-	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 	"io"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/hookport"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/transcriptroots"
 )
 
 // portReaderFor is the transcript reader of a harness's port: nil for a
@@ -29,13 +34,36 @@ type honorReadNote struct {
 	files  int
 	reason string
 	unread []accounting.TranscriptUnread
+	full   map[string]accounting.HonorFull // harnesses read whole, for the next report
+}
+
+// checkPostRunCuts gives every post-run row its verdict, reading only the
+// transcripts changed since the last full read when there is a recent one.
+func checkPostRunCuts(evs []execwrap.Event, days int, now time.Time, note *honorReadNote) []execwrap.Event {
+	read := func(harness string, rows []execwrap.Event, since time.Time) []string {
+		if since.IsZero() && ttyColumns(os.Stderr) > 0 {
+			fmt.Fprintf(os.Stderr, "checking %s post-run cuts against all its transcripts; the next reports today read only what changed\n", harness)
+		}
+		return postrun.HonorClassifier(reportReaderFor(days, now, since, note))(harness, rows)
+	}
+	return accounting.ApplyHonor(evs, accounting.IncrementalHonor(read, accounting.LoadHonorCache(), accounting.LoadHonorFull(), rootsFingerprint, days, now))
+}
+
+// rootsFingerprint changes when a harness gets another transcript directory,
+// whose older files no read has seen.
+func rootsFingerprint(harness string) string {
+	sum := sha256.Sum256([]byte(strings.Join(transcriptroots.Known(harness), "\x00")))
+	return hex.EncodeToString(sum[:8])
 }
 
 // reportReaderFor is portReaderFor with the report's limits; every read feeds
-// note.
-func reportReaderFor(days int, now time.Time, note *honorReadNote) func(string) hookport.ReadToolResultsFunc {
+// note. A since other than zero narrows it to the files modified from then on.
+func reportReaderFor(days int, now, since time.Time, note *honorReadNote) func(string) hookport.ReadToolResultsFunc {
 	return func(harness string) hookport.ReadToolResultsFunc {
 		opts := postrun.ReportReadOptions(days, now)
+		if !since.IsZero() {
+			opts.ModifiedSince = since
+		}
 		opts.Roots = transcriptroots.Known(harness)
 		read := postrun.HashSessions(portFor(harness).ReadToolResults.Bind(opts))
 		if read == nil {
@@ -43,9 +71,18 @@ func reportReaderFor(days int, now time.Time, note *honorReadNote) func(string) 
 		}
 		return func(ids []string) hookport.ToolResults {
 			res := read(ids)
+			if !res.Readable && !since.IsZero() {
+				return res // nothing changed since: a full read follows, and it reports
+			}
 			if !res.Readable {
 				note.unread = append(note.unread, accounting.TranscriptUnread{Harness: harness, Reason: unreadReason(res)})
 				return res
+			}
+			if since.IsZero() && !res.Truncated && res.FilesUnread == 0 {
+				if note.full == nil {
+					note.full = map[string]accounting.HonorFull{}
+				}
+				note.full[harness] = accounting.HonorFull{At: now.Unix(), Days: days, Roots: rootsFingerprint(harness)}
 			}
 			note.files += res.FilesUnread
 			if note.reason == "" {

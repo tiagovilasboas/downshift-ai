@@ -4,8 +4,6 @@
 package accounting
 
 import (
-	"encoding/json"
-	"os"
 	"path/filepath"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
@@ -17,8 +15,9 @@ const HonorCacheFile = "honor-cache.json"
 const honorCacheVersion = 1
 
 type honorCacheFile struct {
-	Version int               `json:"version"`
-	Rows    HonorVerdictCache `json:"rows"`
+	Version int                  `json:"version"`
+	Rows    HonorVerdictCache    `json:"rows"`
+	Full    map[string]HonorFull `json:"full,omitempty"` // last full read per harness
 }
 
 // HonorCachePath is where the verdict cache lives.
@@ -40,17 +39,7 @@ func LoadHonorCache() HonorVerdictCache {
 	return loadHonorCacheAt(path)
 }
 
-func loadHonorCacheAt(path string) HonorVerdictCache {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-	var f honorCacheFile
-	if json.Unmarshal(raw, &f) != nil || f.Version != honorCacheVersion {
-		return nil
-	}
-	return f.Rows
-}
+func loadHonorCacheAt(path string) HonorVerdictCache { return readHonorCacheFile(path).Rows }
 
 // mergeVerdict keeps a final verdict: once a row was found honored or not
 // found in its transcript, a later check that cannot see the transcript (no
@@ -143,30 +132,7 @@ func mergeHonorCache(cached, fresh HonorVerdictCache, logRows []execwrap.Event) 
 }
 
 func saveHonorCacheAt(path string, fresh HonorVerdictCache, logRows []execwrap.Event) error {
-	merged := mergeHonorCache(loadHonorCacheAt(path), fresh, logRows)
-	raw, err := json.Marshal(honorCacheFile{Version: honorCacheVersion, Rows: merged})
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), HonorCacheFile+".*.tmp")
-	if err != nil {
-		return err
-	}
-	_, werr := tmp.Write(raw)
-	cerr := tmp.Close()
-	if werr != nil || cerr != nil {
-		_ = os.Remove(tmp.Name())
-		if werr != nil {
-			return werr
-		}
-		return cerr
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
-		_ = os.Remove(tmp.Name())
-		return err
-	}
-	return nil
+	f := readHonorCacheFile(path)
+	f.Rows = mergeHonorCache(f.Rows, fresh, logRows)
+	return writeHonorCacheFile(path, f)
 }

@@ -15,7 +15,6 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/mainwork"
-	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -99,12 +98,13 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// (withHonorChecked), which stats, session, the panel and export read back:
 	// the transcript read itself is too heavy for a refreshed panel.
 	var honorNote honorReadNote
-	execEvents = accounting.ApplyHonor(execEvents, postrun.HonorClassifier(reportReaderFor(days, time.Now(), &honorNote)))
+	execEvents = checkPostRunCuts(execEvents, days, time.Now(), &honorNote)
 	// A final verdict an earlier report cached stands over a check that could
 	// not read the transcript this time, so a failed read never flips the net.
 	execEvents = accounting.KeepFinalVerdicts(execEvents, accounting.LoadHonorCache())
 	honorNote.print(stderr)
 	view = view.withHonorChecked(execEvents, days)
+	_ = accounting.MarkHonorFull(honorNote.full) // a failed write only costs the next report a full read
 	view.printReadNote(stderr)
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
 	nums := accounting.Compute(events, execEvents, scope)

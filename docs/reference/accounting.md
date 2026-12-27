@@ -447,7 +447,10 @@ is sticky: a later check never replaces it, neither one that could not read the 
 (unverified, no transcript) nor another final one (a later read of a rotated or compacted
 transcript sees less than the first), and the report itself uses the cached final verdict
 over its fresh one (`accounting.KeepFinalVerdicts`). The cost: a classifier fix does not
-reach rows already cached; delete `honor-cache.json` to check every row again. `stats`, `session`, the session panel
+reach rows already cached; delete `honor-cache.json` to check every row again. The file also
+records each harness's last full read (when, the window, a hash of the transcript directories). For
+24 hours after it, a report over the same or a shorter window reads only the transcripts changed since,
+and older rows keep their cached verdict (`accounting.IncrementalHonor`). `stats`, `session`, the session panel
 (and `--brief`) and `export` read it back with no transcript read
 (`accounting.ApplyCachedHonor`), so over the same window they show the report's net. They
 say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
