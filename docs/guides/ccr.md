@@ -222,6 +222,8 @@ in `context-optimization.json`, or `DOWNSHIFT_CCR=0` turns it off.
 
 ## Privacy
 
+This section is about command output. The one store of text an agent writes is the opt-in [session note](session-note.md).
+
 CCR writes command output to disk, which telemetry never does; that is why it was
 opt-in until 2026-11-06 and why it has an off switch. The output stays local, is
 redacted line by line, and expires after 24 hours. Prompts and

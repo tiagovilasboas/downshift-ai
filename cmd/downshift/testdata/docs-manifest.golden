@@ -458,6 +458,19 @@
       "summary": "Write the user catalog.json under the state dir"
     },
     {
+      "name": "note",
+      "summary": "Save, read or delete this session's short note, given back after a compaction (off by default)",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--session"
+        },
+        {
+          "name": "--clear"
+        }
+      ]
+    },
+    {
       "name": "opencode",
       "summary": "OpenCode subagent_spawn_intent route hook (wire v1)"
     },
@@ -893,6 +906,7 @@
     "DOWNSHIFT_QUOTA_STOP_PCT",
     "DOWNSHIFT_SEMANTIC_BOOST",
     "DOWNSHIFT_SESSION_MODELS",
+    "DOWNSHIFT_SESSION_NOTE",
     "DOWNSHIFT_STATE_DIR",
     "DOWNSHIFT_TEST_TIMEOUT_SCALE",
     "DOWNSHIFT_TEST_TIMING",

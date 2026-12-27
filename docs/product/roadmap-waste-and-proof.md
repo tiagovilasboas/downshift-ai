@@ -60,7 +60,7 @@ Points are story points. Each task is one PR that passes `make check` alone.
 | W3 | "What happened" in `downshift session`: runs, failures seen, repeats, largest output and its retrieve id | 3 | W1 | Works from the exec log alone; no line when a harness sends no session id |
 | R1 | A test that fails when a Next step has no basis, or an estimate reads as measured | 2 | — | The test covers every step id |
 | C1 | Spike: which harness exposes an event before compaction, with the payload recorded | 2 | — | One matrix row with evidence or "not found" per harness |
-| C2 | Opt-in checkpoint of constraints and next steps the agent itself writes down | 5 | C1, owner decision on storing text | Off by default; bounded size; survives a compaction in a real session |
+| C2 | Opt-in checkpoint of constraints and next steps the agent itself writes down | 5 | C1, owner decision on storing text | Off by default; bounded size; survives a compaction in a real session. Built as the [session note](../guides/session-note.md); still open: a check in a live compaction, and automatic delivery on Codex, Kiro and OpenCode |
 | F1 | Observe only: count re-reads of changed files and the bytes a diff would have saved | 3 | — | A `report` line; nothing the agent sees changes |
 | F2 | Decide on diffs for changed files | 2 | F1, 14 days of data | A written go or no-go covering compaction, edits and a new session |
 | B1 | Protocol for Downshift, RTK, Token Optimizer and no tool on the same tasks | 2 | Token Optimizer licence checked for this use | Accepted tasks, provider tokens, time, information lost and recovered are defined before any run |

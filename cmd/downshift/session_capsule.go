@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,8 +17,8 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
-// compactionCapsule is the capsule text a SessionStart answer carries after a
-// compaction: source "compact" on a harness whose caps declare
+// compactionCapsule is the session note (when on) and the capsule a
+// SessionStart answer carries after a compaction: source "compact" on a harness whose caps declare
 // CapsuleAfterCompaction, with a session hash. "" otherwise, and on any
 // failure: the hook answers without it.
 func compactionCapsule(harness, session, source string, now time.Time) (text string) {
@@ -32,7 +33,12 @@ func compactionCapsule(harness, session, source string, now time.Time) (text str
 	if caps, ok := core.CapsFor(harness); !ok || !caps.CapsuleAfterCompaction() {
 		return ""
 	}
-	return sessionCapsule(session, now)
+	return joinBlocks(sessionNoteText(session, now, os.Getenv), sessionCapsule(session, now))
+}
+
+// joinBlocks joins the non-empty texts with a blank line.
+func joinBlocks(texts ...string) string {
+	return strings.Join(slices.DeleteFunc(texts, func(s string) bool { return s == "" }), "\n\n")
 }
 
 // sessionCapsule renders the capsule of a hashed session from the state
@@ -87,7 +93,7 @@ func runCapsuleEnv(args []string, out, errOut io.Writer, getenv func(string) str
 	if session == "" {
 		_, _ = fmt.Fprintln(out, "Session not identified: showing the newest session with stored output.")
 	}
-	text := sessionCapsule(session, time.Now())
+	text := joinBlocks(sessionNoteText(session, time.Now(), getenv), sessionCapsule(session, time.Now()))
 	if text == "" {
 		text = "No stored output for this session."
 	}

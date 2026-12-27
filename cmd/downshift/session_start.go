@@ -76,10 +76,13 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// every other one is answered first, so a stdin left open costs nothing.
 	caps, _ := core.CapsFor(harness)
 	text := sessionStartContext
+	if sessionNoteOn(os.Getenv) {
+		text += "\n" + sessionNoteHint(caps.CapsuleAfterCompaction())
+	}
 	var session, source string
 	if caps.CapsuleAfterCompaction() {
 		session, source = sessionStartFields(in)
-		// After a compaction, the session's stored outputs are listed again
+		// After a compaction, the session's note and stored outputs come again
 		// (session_capsule.go); the row's size counts them as added context.
 		if c := compactionCapsule(harness, session, source, time.Now()); c != "" {
 			text += "\n\n" + c

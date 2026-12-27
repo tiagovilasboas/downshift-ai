@@ -140,6 +140,8 @@ func main() {
 		os.Exit(runContextBudget(args[1:], os.Stdout, os.Stderr))
 	case "capsule":
 		os.Exit(runCapsule(args[1:], os.Stdout, os.Stderr))
+	case "note":
+		os.Exit(mainNote(args[1:]))
 	case "context":
 		os.Exit(runContext(args[1:], os.Stdout, os.Stderr))
 	case "dci":
