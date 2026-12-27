@@ -7,16 +7,21 @@ measures what routed spawns used. Every spawn is routed, so the report states wh
 spawns did per completed task and where they were redone.
 
 ```bash
-downshift report              # last 30 days, as markdown headings and tables
+downshift report              # last 30 days: summary, next steps, savings per harness
+downshift report --full       # every section below
 downshift report --days=7
 downshift report --json       # same numbers, machine-readable
-downshift report --text       # same report as plain columns for a terminal
+downshift report --text       # plain columns for a terminal (add --full for every section)
 ```
 
 Reading the log is all it does. Nothing is written, and nothing in it is a prompt, a task or a
 path: counts, rates and token counts. No output (text, JSON or Markdown) prints a dollar figure or a cross-harness total.
 
-Billable tokens per completed task need to see a child end. The report ends with a "Completion measurable, by
+The default output is short on purpose. The sections described below (rework per verdict, outcomes by agent,
+completion, command families, quota) are in `--full` and in `--json`; on a terminal, `downshift report` opens a
+screen with tabs instead.
+
+Billable tokens per completed task need to see a child end. The full report has a "Completion measurable, by
 harness" section: a harness is measurable once it declares an end event and at least one end record
 (a usage record, or a `child_ended` that is not a launch) is in the window. Harnesses whose end
 event is unverified or unknown say so instead of printing zeros. See

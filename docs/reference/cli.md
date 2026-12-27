@@ -270,10 +270,10 @@ share that ran below the session model and the part of it a Downshift rewrite ca
 then the Savings, Routing, Efficiency and Quota tabs (`←`/`→` or `1`-`5`, `↑`/`↓` to scroll, `q`
 quits). A harness with no routing evidence takes one line. `--text`, `--json`, `--markdown`,
 `--plain`, `DOWNSHIFT_PLAIN`, an agent shell or a non-terminal print the plain report instead
-(markdown by default).
+(markdown by default). The plain report is short: summary, next steps and savings per harness. `--full` prints every section.
 
 ```bash
-downshift report [--days=N | --since=D] [--json|--text|--markdown]
+downshift report [--days=N | --since=D] [--json|--text|--markdown] [--full]
 downshift report --daily [--days=N | --since=D] [--json]
 downshift report --history [--by=day|week] [--json]
 downshift report clear [--dry-run] [--yes]
@@ -286,6 +286,7 @@ downshift report clear [--dry-run] [--yes]
 - `--history` — The whole retained history instead of a window, by week (Monday start, the default) or by day with `--by=day`. Cannot be combined with `--days`, `--since` or `--daily`
 - `--json` — Output JSON instead of text
 - `--text` — Plain text columns
+- `--full` — Every section: command families, why runs were not cut, routing, efficiency, outcomes by origin and by agent, quota (`--json` always carries them)
 - `--markdown` — Markdown (the default when output is not a terminal)
 
 Any other flag exits 2 with the usage line.

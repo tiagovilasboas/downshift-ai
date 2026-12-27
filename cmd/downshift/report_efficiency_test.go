@@ -15,7 +15,7 @@ func efficiencyOutputs(t *testing.T) (md, text, js string) {
 	t.Helper()
 	whyFixtureEnv(t)
 	seedCompactorAndQuota(t)
-	return runReportOut(t, "--days=0"), runReportOut(t, "--days=0", "--text"), runReportOut(t, "--days=0", "--json")
+	return runReportOut(t, "--days=0", "--full"), runReportOut(t, "--days=0", "--text", "--full"), runReportOut(t, "--days=0", "--json")
 }
 
 // efficiencySlice is the section from heading up to the next one.

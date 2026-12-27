@@ -45,7 +45,7 @@ func reportHeadLines(out reportOut) []string {
 	if len(lines) == 0 {
 		return nil
 	}
-	return append(lines, "Details below: per harness, per family, routing, efficiency, rework, quota.")
+	return lines
 }
 
 func headCompactor(out reportOut) []string {

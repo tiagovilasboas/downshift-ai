@@ -136,7 +136,7 @@ Next: downshift report, for the rework and tokens per completed task of routed s
 	"report": `downshift report — Measured: routed spawns, tokens per completed task, rework per verdict
 
 Usage:
-  downshift report [--days=N | --since=D] [--json|--text]
+  downshift report [--days=N | --since=D] [--json|--text] [--full]
   downshift report clear [--dry-run] [--yes]
 
 Flags:
@@ -144,9 +144,11 @@ Flags:
   --since=D  Look back window: 24h, 7d, 2w (alternative to --days)
   --json     Machine-readable output
   --text     Plain columns for a terminal (same figures)
+  --full     Every section, not only the summary
 
-The default output is markdown: headings and tables a harness chat renders.
-The Compactor section breaks down, per harness, each command family, why a
+The default output is markdown a harness chat renders: the summary, the next
+steps and the savings per harness. --full adds routing, efficiency, outcomes by
+agent, quota and the Compactor section, which breaks down, per harness, each command family, why a
 run was not compacted and why the hook left a command unwrapped.
 
 clear moves every measurement log (routing, child-end, compaction, context and
@@ -158,7 +160,7 @@ discovery and quota are kept. It asks first; --yes skips the question and
 Examples:
   downshift report
   downshift report --days=14 --json
-  downshift report --text
+  downshift report --full
   downshift report clear --dry-run
 
 Next: downshift session, to see one run as a tree

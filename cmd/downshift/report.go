@@ -31,7 +31,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		return runReportClear(args[1:], os.Stdin, stdout, stderr, time.Now())
 	}
 	days := defaultReportDays
-	asJSON, asText := false, false
+	asJSON, asText, full := false, false, false
 	args = joinValueFlags(args, "--days", "--since")
 	var periods periodsRequest
 	daily, history, daysSet, sinceSet := false, false, false, false
@@ -47,6 +47,8 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 			asJSON = true
 		case arg == "--text":
 			asText = true
+		case arg == "--full":
+			full = true
 		case arg == "--markdown":
 			// The default since the report became markdown; kept so old calls work.
 		case strings.HasPrefix(arg, "--days="):
@@ -65,7 +67,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 			}
 			days, sinceSet = d, true
 		default:
-			fmt.Fprintf(stderr, "unknown flag: %s\nusage: downshift report [--days=N | --since=D] [--json|--text] [--daily | --history [--by=day|week]]\n", arg)
+			fmt.Fprintf(stderr, "unknown flag: %s\nusage: downshift report [--days=N | --since=D] [--json|--text] [--full] [--daily | --history [--by=day|week]]\n", arg)
 			return 2
 		}
 	}
@@ -135,6 +137,10 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
+	if !full {
+		printShortReport(stdout, data, scope.Label(), asText)
+		return 0
+	}
 	if !asText {
 		printReportMarkdown(stdout, data, scope.Label())
 		return 0

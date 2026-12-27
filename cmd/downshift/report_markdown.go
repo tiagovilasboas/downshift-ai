@@ -12,7 +12,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 )
 
-// printReportMarkdown writes the default report: the sections of the text
+// printReportMarkdown writes the report of --full: the sections of the text
 // report, from the same reportOut the --json output encodes, as headings and
 // tables a chat renders. Per harness, never summed; no money.
 func printReportMarkdown(w io.Writer, out reportOut, scope string) {

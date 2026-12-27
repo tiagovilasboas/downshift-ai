@@ -39,7 +39,7 @@ func seedCompactionTwoHarnesses(t *testing.T) {
 func TestReport_LeadsWithCompactionPerHarness(t *testing.T) {
 	whyFixtureEnv(t)
 	seedCompactionTwoHarnesses(t)
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 
 	lead := strings.Index(text, "COMPACTION SAVINGS PER HARNESS")
 	if lead < 0 {
@@ -86,7 +86,7 @@ func TestReport_LeadsWithCompactionPerHarness(t *testing.T) {
 func TestReport_CompactionLeadHasNoMoney(t *testing.T) {
 	whyFixtureEnv(t)
 	seedCompactionTwoHarnesses(t)
-	text := runReportOut(t, "--days=0", "--text")
+	text := runReportOut(t, "--days=0", "--text", "--full")
 	lead := strings.Index(text, "COMPACTION SAVINGS PER HARNESS")
 	if lead < 0 {
 		t.Fatalf("report has no leading compaction section:\n%s", text)
@@ -112,7 +112,7 @@ func TestReport_CompactionLeadHasNoMoney(t *testing.T) {
 // is still the first section.
 func TestReport_CompactionLeadWithEmptyLog(t *testing.T) {
 	endEnv(t)
-	text := runReportOut(t, "--text")
+	text := runReportOut(t, "--text", "--full")
 	lead := strings.Index(text, "COMPACTION SAVINGS PER HARNESS")
 	if lead < 0 {
 		t.Fatalf("empty report has no leading compaction section:\n%s", text)

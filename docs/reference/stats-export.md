@@ -90,6 +90,7 @@ harness, or `tokens not observed yet` when no priced usage exists; `--detail` ad
 their fallback, unobserved and cache-read lines. `observed_child_tokens` still counts every record.
 
 Under each harness line, `downshift stats --detail` (and `downshift report`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
+Under each harness line, `downshift stats` (and `downshift report --full`, both markdown and `--text`) adds a `quota estimate: ...` line when spawns were placed
 against the session model. It weighs the same tokens twice, at the session model's tier and at the tier they ran
 on, with the weights of the routing study (small 0.05, cache read 0.1, mid 1, frontier 2; ratio of the Claude API
 public list rates read 2026-11-16, [protocol](../evidence/routing-quota-study-protocol-2026-11-16.md)). Quota units
@@ -100,7 +101,7 @@ and per row in `tokens_by_harness` as `quota_estimate` (`session` and `ran` unit
 
 ## Routing note and tokens per harness (`downshift report`)
 
-`downshift report` (text and `--json`) carries two sections with no money in them, built from the
+`downshift report --full` (and `--json`) carries two sections with no money in them, built from the
 same events and window as the rest of the report.
 
 - `why_spawns_changed`: per harness, `decisions`, `recorded`, `not_recorded`, `by_verdict` and

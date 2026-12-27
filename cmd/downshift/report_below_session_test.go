@@ -34,7 +34,7 @@ func belowFixtureEnv(t *testing.T) {
 
 func TestReport_BelowSessionModelText(t *testing.T) {
 	belowFixtureEnv(t)
-	tab := runReportOut(t, "--days=0", "--text")
+	tab := runReportOut(t, "--days=0", "--text", "--full")
 	// Billable: s1 = 1000+500+200 write (cache read 8800 excluded) = 1.7k below;
 	// s2 = 500 at the session tier. 2.2k observed, 1 of 2 spawns; s3 has no
 	// parent model and is placed against its requested model apart.

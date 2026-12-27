@@ -4,6 +4,8 @@ exit: 0
 
 _downshift dev_
 
+No compaction or completed spawn in this window.
+
 ## Next steps
 
 Nothing to suggest: no step applies to the data in this window.
@@ -16,59 +18,5 @@ No compaction events in this window.
 
 _No hook events: antigravity, claude-code, codex, cursor, kiro, kirocrew, opencode._
 
-
-## Routing: tokens on a lighter model, per harness
-
-No subagent tokens observed in this window.
-
-## Efficiency per harness
-
-More work done, less premium intelligence consumed. Compactor tokens: see the section above.
-
-No routed spawns in this window.
-
-## Routed spawns (last 30 days)
-
-No routed spawn in this window.
-
-### Completion measurable, by harness
-
-| harness | completion |
-|---|---|
-| claude-code | not yet measurable: no end record seen from SubagentStop (usage from transcript) |
-| cursor | not yet measurable: no end record seen from subagentStop (usage from none) |
-| codex | not yet measurable: no end record seen from PostToolUse (usage from none) |
-| kiro | not yet measurable: no end record seen from PostToolUse (usage from none) |
-| kirocrew | not yet measurable: no end record seen from postToolUse (usage from none) |
-| antigravity | no end event known; completion is not measurable |
-| opencode | not yet measurable: no end record seen from child_done (usage from payload) |
-
-_Billable tokens = input, output and cache write tokens of the same tasks; cache reads are left out. The figures count tokens that ran, per harness, never summed. Prompt-free._
-
-## Why spawns changed
-
-No routing events in this window.
-
-## Main session mechanical work
-
-Read, search and shell calls a small-tier subagent could take.
-
-| harness | calls |
-|---|---|
-| claude-code | unobserved |
-| cursor | unobserved |
-| codex | unobserved |
-| kiro | unobserved |
-| kirocrew | unobserved |
-| antigravity | unobserved |
-| opencode | unobserved |
-
-## Quota used per harness
-
-| harness | 5h · week |
-|---|---|
-
-## Planner and workers
-
-Planner and workers: no calls yet
+_Every section (command families, uncut reasons, routing, efficiency, outcomes by agent, quota): downshift report --full_
 --- stderr ---

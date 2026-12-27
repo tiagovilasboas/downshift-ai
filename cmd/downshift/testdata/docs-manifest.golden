@@ -587,6 +587,9 @@
           "name": "--text"
         },
         {
+          "name": "--full"
+        },
+        {
           "name": "--markdown"
         },
         {

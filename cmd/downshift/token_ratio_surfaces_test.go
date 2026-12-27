@@ -54,7 +54,7 @@ func TestReportUsesCalibratedRatio(t *testing.T) {
 	reportGoldenFixture(t)
 	saveTestCalibration(t)
 	text := runReportOut(t, "--days=0", "--text")
-	if !strings.Contains(text, "Tokens saved are the Compactor's ("+calibratedLabel) || strings.Contains(text, "saved bytes / 4") {
+	if !strings.Contains(text, "Tokens are an estimate: "+calibratedLabel) || strings.Contains(text, "saved bytes / 4") {
 		t.Errorf("text report label:\n%s", text)
 	}
 	js := runReportOut(t, "--days=0", "--json")

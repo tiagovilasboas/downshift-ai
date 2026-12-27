@@ -112,7 +112,7 @@ _downshift() {
           clear) compadd -- '--dry-run' '--yes' '--help' '--plain' '--version'; return ;;
         esac
       fi
-      compadd -- 'clear' '--by' '--daily' '--days' '--history' '--json' '--markdown' '--since' '--text' '--help' '--plain' '--version' ;;
+      compadd -- 'clear' '--by' '--daily' '--days' '--full' '--history' '--json' '--markdown' '--since' '--text' '--help' '--plain' '--version' ;;
     retrieve)
       compadd -- '--grep' '--head' '--lines' '--session' '--tail' '--help' '--plain' '--version' ;;
     route)

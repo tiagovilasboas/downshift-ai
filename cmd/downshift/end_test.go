@@ -334,7 +334,7 @@ func TestReportAndDoctorSayWhetherCompletionIsMeasurable(t *testing.T) {
 
 	text := func() string {
 		var out, errOut bytes.Buffer
-		if rc := runReport(nil, &out, &errOut); rc != 0 {
+		if rc := runReport([]string{"--full"}, &out, &errOut); rc != 0 {
 			t.Fatalf("report rc=%d %s", rc, errOut.String())
 		}
 		return out.String()

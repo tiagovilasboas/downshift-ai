@@ -78,7 +78,7 @@ func TestReportToolDenyEstimate(t *testing.T) {
 	}
 
 	out.Reset()
-	if code := runReport([]string{"--days=7", "--text"}, &out, &errb); code != 0 {
+	if code := runReport([]string{"--days=7", "--text", "--full"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	for _, want := range []string{"tool deny (estimated):", "over 3 turns, 1 tool (WebFetch)", "not billable tokens", "tools-deny-study-2026-12-09"} {
@@ -103,7 +103,7 @@ func TestReportToolDenyNoDenyList(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errb bytes.Buffer
-	if code := runReport([]string{"--days=7", "--text"}, &out, &errb); code != 0 {
+	if code := runReport([]string{"--days=7", "--text", "--full"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	if strings.Contains(out.String(), "tool deny") {

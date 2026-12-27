@@ -79,7 +79,7 @@ func TestReport_ReworkByVerdict(t *testing.T) {
 	failed := writeVerdictLog(t, 20)
 
 	var out, errOut bytes.Buffer
-	if rc := runReport([]string{"--days=30", "--text"}, &out, &errOut); rc != 0 {
+	if rc := runReport([]string{"--days=30", "--text", "--full"}, &out, &errOut); rc != 0 {
 		t.Fatalf("rc=%d %s", rc, errOut.String())
 	}
 	text := out.String()

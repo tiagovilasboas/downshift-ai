@@ -52,7 +52,7 @@ func TestReportOwnContextNextToToolDeny(t *testing.T) {
 	}
 
 	out.Reset()
-	if code := runReport([]string{"--days=7", "--text"}, &out, &errb); code != 0 {
+	if code := runReport([]string{"--days=7", "--text", "--full"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	lines := strings.Split(out.String(), "\n")
@@ -79,7 +79,7 @@ func TestReportOwnContextAbsent(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	writeDenySession(t, filepath.Join(home, ".claude", "projects", "p", "s.jsonl"), time.Now().Add(-time.Hour), 3, "Bash")
 	var out, errb bytes.Buffer
-	if code := runReport([]string{"--days=7", "--text"}, &out, &errb); code != 0 {
+	if code := runReport([]string{"--days=7", "--text", "--full"}, &out, &errb); code != 0 {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	if strings.Contains(out.String(), "own context") {

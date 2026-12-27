@@ -24,7 +24,7 @@ func TestReport_MainSessionWorkRow(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "main-work.jsonl"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	sec := sectionOf(t, runReportOut(t, "--days=0", "--text"), "MAIN SESSION MECHANICAL WORK")
+	sec := sectionOf(t, runReportOut(t, "--days=0", "--text", "--full"), "MAIN SESSION MECHANICAL WORK")
 	sec = sec[:strings.Index(sec, "QUOTA USED PER HARNESS")]
 	for _, h := range core.AllHarnessCaps() {
 		var line string
