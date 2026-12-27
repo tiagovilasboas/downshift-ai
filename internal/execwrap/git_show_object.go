@@ -8,32 +8,58 @@ import (
 	"strings"
 )
 
-// showsObject reports whether argv is a `git show REV:PATH`: it prints one
-// stored file (or a tree's names), not a commit and its patch. The diff cut
-// finds no hunk in it and keeps every line, so it is cut as a file read. Every
-// operand must name an object: one that also shows a commit prints a patch. A
-// pathspec after "--" and the `:/text` and `:(magic)` forms name no file.
-func showsObject(family Family, argv []string) bool {
+// scanObjectOperands inspects argv for `git show REV:PATH` operands, returning
+// the first object's file path and the count of object operands. Every operand
+// must name an object: one that also shows a commit prints a patch. A pathspec
+// after "--" and the `:/text` and `:(magic)` forms name no file.
+func scanObjectOperands(family Family, argv []string) (string, int) {
 	if family != FamilyGitShow {
-		return false
+		return "", 0
 	}
-	seen, found := false, false // the show word, an object operand
+	seen, firstPath, count := false, "", 0
 	for _, a := range argv {
 		switch {
 		case a == "--":
-			return false
+			return "", 0
 		case !seen:
 			seen = a == "show"
 		case strings.HasPrefix(a, "-"):
 		default:
 			i := strings.IndexByte(a, ':')
 			if i < 0 || i == len(a)-1 || (i == 0 && strings.ContainsRune("/(!^", rune(a[1]))) {
-				return false
+				return "", 0
 			}
-			found = true
+			path := a[i+1:]
+			if i == 0 && len(path) >= 2 && path[0] >= '0' && path[0] <= '3' && path[1] == ':' {
+				path = path[2:]
+			}
+			if path == "" {
+				return "", 0
+			}
+			if count == 0 {
+				firstPath = path
+			}
+			count++
 		}
 	}
-	return found
+	return firstPath, count
+}
+
+// showsObject reports whether argv is a `git show REV:PATH`: it prints one
+// stored file (or a tree's names), not a commit and its patch. The diff cut
+// finds no hunk in it and keeps every line, so it is cut as a file read.
+func showsObject(family Family, argv []string) bool {
+	_, count := scanObjectOperands(family, argv)
+	return count > 0
+}
+
+// objectPath extracts the file path from a single-object `git show REV:PATH`
+// command. Multi-object commands still satisfy showsObject (so balanced cuts
+// avoid diff rules), while returning false here so FormatFileRead only outlines
+// a single file.
+func objectPath(family Family, argv []string) (string, bool) {
+	path, count := scanObjectOperands(family, argv)
+	return path, count == 1
 }
 
 // printsObject is showsObject for body, the text to cut. After a run, argv is
