@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`report` no longer rereads every transcript each time**: it reads them in full once a day per harness and, in between, only the ones changed since. On one machine with 16.8 GB of transcripts in the window, a repeated report went from 21.6 s to 1.5 s, with the same verdicts. The daily full read takes as long as before and now says so in a terminal.
+
 ### Fixed
 
 - **`downshift note` and `downshift capsule` find the session in Cursor and Antigravity**: neither exports a session id to the shell, so the note needed `--session` and the capsule fell back to the newest session. Their shell hook now adds it to the plain command. Checked with their documented payloads, not in a live session.
@@ -24,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`report` no longer rereads every transcript each time**: it reads them in full once a day per harness and, in between, only the ones changed since. On one machine with 16.8 GB of transcripts in the window, a repeated report went from 21.6 s to 1.5 s, with the same verdicts. The daily full read takes as long as before and now says so in a terminal.
 - **`stats` is one figure per line by default**: tokens saved, commands, subagents, lighter-model share and quota estimate, then any note on how far to trust them. `stats --detail` prints every line, as before; `--export` did not change.
 - **Commands opened in the terminal screen are no longer cut at the right edge**: text wraps to the width of the window, and the state marks (`✓`, `!`, `✗`) and `fix:` have colour. `NO_COLOR` still turns colour off.
 - **`doctor` shows what needs attention first**: warnings and failures with their fix, then one line per harness with how many checks passed. `doctor --verbose` prints every check, as before; `--harness NAME`, `--quiet` and `--json` did not change.
