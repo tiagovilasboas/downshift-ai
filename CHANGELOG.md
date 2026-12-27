@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Secrets inside a `"Parameters"` block are withheld from the output store**: the AWS SSM rule turned every other secret rule off until the block closed, so a password or token on another line was stored in clear for up to 24 hours. All rules now run on every line.
+- **`curl` and the other refused commands stay out of the store behind a wrapper**: `timeout 10 curl ...`, `sudo curl ...` and `bash -c "curl ..."` were not recognised. The local compressor samples now refuse the same commands.
+
 ### Added
 
 - **Session note (off by default)**: with `"session_note": true` or `DOWNSHIFT_SESSION_NOTE=1`, the agent can keep one short note per session with `downshift note '<text>'`. Claude Code gets it back by itself after a compaction; every other harness reads it with `downshift note` or `downshift capsule`. It stays on the machine, lines that look like a secret are withheld, and it expires 72 hours after the last save.

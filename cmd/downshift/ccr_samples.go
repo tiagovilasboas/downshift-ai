@@ -36,9 +36,13 @@ func sampleLabel(res postrun.Result) string {
 	return res.Head
 }
 
-// maybeSample hands an unchanged, uncompressed shell output to sink.
+// maybeSample hands an unchanged, uncompressed shell output to sink, unless the
+// command is one whose raw output the store refuses.
 func maybeSample(sink func(raw []byte, family, label string), res postrun.Result, stdout string) {
 	if sink == nil || !res.Considered || res.Replaced || res.Detail != execwrap.DetailNoCompressor {
+		return
+	}
+	if execwrap.RawStoreRefused(res.Family) || execwrap.CompoundRefusesRawStore(res.Output.Command) {
 		return
 	}
 	sink([]byte(stdout), string(res.Family), sampleLabel(res))
