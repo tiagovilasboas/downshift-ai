@@ -129,7 +129,7 @@ func effortStep(f EffortFact) (NextStep, bool) {
 			ID: StepEffort, Harness: f.Harness,
 			Title: fmt.Sprintf("%s: child runs by effort: %s; their model tier is unknown, so no effort is suggested",
 				f.Harness, levelsText(f.ByLevel)),
-			Gain: effortStudyGain + ", " + BasisStudy + ", not this machine's saving", Unit: "child runs",
+			Gain: "child runs counted, " + BasisMeasured + "; for context, " + effortStudyGain + ", " + BasisStudy + ", not this machine's saving", Unit: "child runs",
 			Basis: BasisMeasured, Kind: KindUnmeasured, Evidence: EffortEvidence, Estimate: false,
 		}, true
 	}

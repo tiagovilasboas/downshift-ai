@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`report` says when the same output came back**: a new Next step, `repeated-output`, counts outputs a session got again unchanged within an hour, with the bytes of the extra copies, and calls out repeated failures. It reads the shared exec log, so every harness that records a session and stores the original gets it; nothing is blocked and no new data is kept.
 
+### Fixed
+
+- **A followed `rare-mcp-server` step reads in tokens**: the "Steps you followed" block printed its raw id and a bare number of characters; it now has a name, the calibrated token figure and the same area as the unused-server step. A test covers the labels of every Next step.
+
 ## [0.45.1] - 2026-12-27
 
 ### Fixed
