@@ -20,7 +20,9 @@ func diffStrayDanger(input []byte) bool {
 		switch {
 		case reGitShowCommit.MatchString(line):
 			inMessage = true
-		case role == "grammar":
+		case role == "grammar" && line != "":
+			// A blank line is grammar after a hunk is used up (diffLines), and
+			// it also separates a commit's headers from its message.
 			inMessage = false
 		case inMessage && (strings.HasPrefix(line, "    ") || line == ""):
 			return

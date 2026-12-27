@@ -32,6 +32,7 @@ const (
 	StepMainWork        = "main-session-frontier-work"
 	StepEffort          = "child-effort"
 	StepUncutOutput     = "uncut-output"
+	StepRepeatedOutput  = "repeated-output"
 )
 
 // NextStep is one action this machine's data points to: what to do, the exact
@@ -110,6 +111,7 @@ type NextStepsInput struct {
 	MainWork    []MainWorkFact
 	Effort      []EffortFact
 	Uncut       []UncutFact
+	Repeats     []RepeatFact
 	// Partial: some source was read only in part (time budget), so a step
 	// may be missing.
 	Partial bool
@@ -123,12 +125,12 @@ type NextStepsPlan struct {
 
 // RankNextSteps builds one step per applicable fact, puts the token steps
 // (Kind tokens, a token figure) first (largest first) and the rest after in a fixed order
-// (uncut output, shell chains, main-session work, effort, then sizes without a token ratio),
+// (repeated output, uncut output, shell chains, main-session work, effort, then sizes without a token ratio),
 // and keeps at most MaxNextSteps. Pure: a fact with nothing to act on yields
 // no step, and nothing is invented for a missing number.
 func RankNextSteps(in NextStepsInput) NextStepsPlan {
 	steps := ApplicableSteps(in)
-	order := map[string]int{StepUncutOutput: 0, StepShellChains: 1, StepMainWork: 2, StepEffort: 3, StepDenyUnusedTools: 4, StepUnusedMCP: 5, StepRareMCP: 6}
+	order := map[string]int{StepRepeatedOutput: 0, StepUncutOutput: 1, StepShellChains: 2, StepMainWork: 3, StepEffort: 4, StepDenyUnusedTools: 5, StepUnusedMCP: 6, StepRareMCP: 7}
 	sort.SliceStable(steps, func(i, j int) bool {
 		a, b := steps[i], steps[j]
 		if (a.Kind == KindTokens) != (b.Kind == KindTokens) {
@@ -187,6 +189,11 @@ func ApplicableSteps(in NextStepsInput) []NextStep {
 	}
 	for _, f := range in.Uncut {
 		if s, ok := uncutStep(f); ok {
+			steps = append(steps, s)
+		}
+	}
+	for _, f := range in.Repeats {
+		if s, ok := repeatStep(f); ok {
 			steps = append(steps, s)
 		}
 	}

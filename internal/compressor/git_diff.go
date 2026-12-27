@@ -23,12 +23,16 @@ import (
 var (
 	// A unified diff starts with "diff --git a/<path> b/<path>".
 	reGitDiffHeader = lazyre.New(`(?m)^diff --git a/.+ b/.+$`)
-	// "index 1a2b3c4..5d6e7f8 100644" — pure provenance, safe to drop.
-	reGitDiffIndex = lazyre.New(`^index [0-9a-f]+\.\.[0-9a-f]+(?: \d+)?$`)
+	// "index 1a2b3c4..5d6e7f8 100644" (or comma-separated merge SHAs) — pure provenance, safe to drop.
+	reGitDiffIndex = lazyre.New(`^index [0-9a-f]+(?:,[0-9a-f]+)*\.\.[0-9a-f]+(?: [\d,.]+)?$`)
 	// Hunk header: "@@ -12,7 +12,6 @@ optional context".
 	reGitDiffHunk = lazyre.New(`(?m)^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@`)
-	// A git show transcript opens with a 40-hex commit line.
-	reGitShowCommit = lazyre.New(`^commit [0-9a-f]{7,40}\b`)
+	// Combined merge diff, non-patch metadata, and conflict marker patterns.
+	reGitCombinedHeader = lazyre.New(`(?m)^diff --(?:cc|combined) .+$`)
+	reGitCombinedHunk   = lazyre.New(`(?m)^@{3,} (?:-[\d,]+ )+\+\d+(?:,\d+)? @{3,}`)
+	reGitConflictMarker = lazyre.New(`^(?:<<<<<<<|=======|>>>>>>>)(?: |$)`)
+	// A git show transcript opens with a commit line.
+	reGitShowCommit = lazyre.New(`^commit [0-9a-f]{7,64}\b`)
 	// Lines that carry a secret and must never be summarised away even when
 	// they sit in a stretch of unchanged context: a diff can show a key being
 	// moved or printed. If one appears anywhere, the whole input is preserved.
@@ -47,13 +51,19 @@ func isGitDiff(input []byte) bool {
 }
 
 // isGitShow reports whether input is a git show transcript: a commit metadata
-// block followed by a unified diff. The diff section is what distinguishes it
-// from git log, which also opens with "commit <hash>" but carries no diff.
+// block followed by a unified/combined diff, rename/binary diff, or --stat block.
 func isGitShow(input []byte) bool {
 	if !reGitShowCommit.Match(input) {
 		return false
 	}
-	return reGitDiffHeader.Match(input) && reGitDiffHunk.Match(input)
+	if reGitDiffHeader.Match(input) {
+		return reGitDiffHunk.Match(input) || reGitShowNonPatch.Match(input)
+	}
+	if reGitCombinedHeader.Match(input) {
+		return reGitCombinedHunk.Match(input) || reGitShowNonPatch.Match(input)
+	}
+	_, ok, reason := compressGitShowNonPatch(input)
+	return ok || reason == "no_compression_gain" || reason == "git_diff_secret_preserved"
 }
 
 // compressGitDiff strips index/diff-header decoration and trims unchanged
@@ -64,57 +74,90 @@ func compressGitDiff(input []byte) ([]byte, bool, string) {
 	if isGitStatOnly(input) {
 		return compressGitStatOnly(input)
 	}
-	if reason, ok := gitDiffUnsafe(input); !ok {
-		return input, false, reason
-	}
-	if out, files, handled, reason := summarizeLargeDiff(input, false); handled {
-		if reason != "" {
-			return input, false, reason
-		}
-		if len(out) >= len(input) {
-			return input, false, "no_compression_gain"
-		}
-		return out, true, fmt.Sprintf("compressed git diff (%d files)", files)
-	}
-	out, files, ok := rewriteUnifiedDiff(input, false)
-	if !ok {
-		return input, false, "git_diff_unrecognized_structure_preserved"
-	}
-	if !changeLinesPreserved(input, out) {
-		return input, false, "git_diff_change_line_dropped_preserved"
-	}
-	if len(out) >= len(input) {
-		return input, false, "no_compression_gain"
-	}
-	return out, true, fmt.Sprintf("compressed git diff (%d files)", files)
+	return compressPatch(input, false)
 }
 
 // compressGitShow keeps the commit metadata block verbatim (hash, author,
-// date, message) and applies the same diff trimming to the patch body.
+// date, message) and applies diff trimming, or compacts non-patch --stat /
+// rename / binary commits.
 func compressGitShow(input []byte) ([]byte, bool, string) {
+	if !reGitDiffHunk.Match(input) && !reGitCombinedHunk.Match(input) {
+		return compressGitShowNonPatch(input)
+	}
+	return compressPatch(input, true)
+}
+
+func compressPatch(input []byte, show bool) ([]byte, bool, string) {
+	kind, tag := "git diff", "git_diff"
+	if show {
+		kind, tag = "git show", "git_show"
+	}
 	if reason, ok := gitDiffUnsafe(input); !ok {
 		return input, false, reason
 	}
-	if out, files, handled, reason := summarizeLargeDiff(input, true); handled {
-		if reason != "" {
-			return input, false, reason
+	var out []byte
+	reason := ""
+	if reGitCombinedHeader.Match(input) {
+		ctx := contextLines
+		if len(input) > largeDiffBytes {
+			ctx = largeContextLines
 		}
-		if len(out) >= len(input) {
+		var b strings.Builder
+		var hunk []string
+		inHunk, stray := false, false
+		emit := func() {
+			for _, l := range trimContext(hunk, ctx) {
+				b.WriteString(strings.TrimPrefix(l, "\x00") + "\n")
+			}
+			hunk, inHunk = hunk[:0], false
+		}
+		diffLines(input, func(line, role string) {
+			switch {
+			case role == "stray":
+				stray = true
+			case reGitDiffIndex.MatchString(line):
+			case strings.HasPrefix(line, "diff --"), strings.HasPrefix(line, "@@"):
+				if inHunk {
+					emit()
+				}
+				inHunk = strings.HasPrefix(line, "@@")
+				b.WriteString(line + "\n")
+			case inHunk:
+				if role != "context" && (line == "" || strings.HasPrefix(line, " ") || strings.HasPrefix(line, `\ `)) {
+					line = "\x00" + line
+				}
+				hunk = append(hunk, line)
+			default:
+				b.WriteString(line + "\n")
+			}
+		})
+		if inHunk {
+			emit()
+		}
+		if stray {
+			return input, false, tag + "_unrecognized_structure_preserved"
+		}
+		out, reason = []byte(b.String()), "compressed git show (merge)"
+	} else if sum, files, handled, r := summarizeLargeDiff(input, show); handled {
+		if r != "" {
+			return input, false, r
+		}
+		if len(sum) >= len(input) {
 			return input, false, "no_compression_gain"
 		}
-		return out, true, fmt.Sprintf("compressed git show (%d files)", files)
-	}
-	out, files, ok := rewriteUnifiedDiff(input, true)
-	if !ok {
-		return input, false, "git_show_unrecognized_structure_preserved"
+		return sum, true, fmt.Sprintf("compressed %s (%d files)", kind, files)
+	} else if u, files, ok := rewriteUnifiedDiff(input, show); !ok {
+		return input, false, tag + "_unrecognized_structure_preserved"
+	} else {
+		out, reason = u, fmt.Sprintf("compressed %s (%d files)", kind, files)
 	}
 	if !changeLinesPreserved(input, out) {
-		return input, false, "git_show_change_line_dropped_preserved"
+		return input, false, tag + "_change_line_dropped_preserved"
 	}
 	if len(out) >= len(input) {
 		return input, false, "no_compression_gain"
 	}
-	return out, true, fmt.Sprintf("compressed git show (%d files)", files)
+	return out, true, reason
 }
 
 // gitDiffUnsafe is the fail-open safety gate for the diff/show compressors.
@@ -141,7 +184,11 @@ func gitDiffUnsafe(input []byte) (string, bool) {
 	if diffStrayDanger(input) {
 		return "git_diff_danger_word_preserved", false
 	}
-	if diffDroppableSecret(input) {
+	secret := false
+	diffLines(input, func(line, role string) {
+		secret = secret || (role == "context" && reGitDiffSecretValue.MatchString(line))
+	})
+	if secret {
 		return "git_diff_secret_preserved", false
 	}
 	return "", true
@@ -153,7 +200,7 @@ var reGitDiffHunkCounts = lazyre.New(`^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@`)
 
 // reGitDiffFileMeta is a file-level line between "diff --git" and the first
 // hunk: ---/+++ paths, modes, renames, copies, similarity, binary notes.
-var reGitDiffFileMeta = lazyre.New(`^(--- |\+\+\+ |old mode |new mode |deleted file mode |new file mode |similarity index |dissimilarity index |rename from |rename to |copy from |copy to |Binary files )`)
+var reGitDiffFileMeta = lazyre.New(`^(--- |\+\+\+ |old mode |new mode |mode |deleted file mode |new file mode |similarity index |dissimilarity index |rename from |rename to |copy from |copy to |Binary files )`)
 
 // diffLines walks a diff and calls visit for every line with its role:
 // "preamble" (before the first file header), "grammar" (headers, hunk
@@ -161,25 +208,45 @@ var reGitDiffFileMeta = lazyre.New(`^(--- |\+\+\+ |old mode |new mode |deleted f
 // "stray" (anything else). Hunk headers declare how many old and new lines
 // the body holds, so a line after the body is used up is stray.
 func diffLines(input []byte, visit func(line, role string)) {
-	oldLeft, newLeft := 0, 0
-	inDiff := false
+	oldSum, newLeft, parents, inDiff := 0, 0, 0, false
 	for _, line := range strings.Split(strings.TrimSuffix(string(input), "\n"), "\n") {
 		role := "stray"
-		switch m := reGitDiffHunkCounts.FindStringSubmatch(line); {
-		case reGitDiffHeader.MatchString(line):
-			inDiff, oldLeft, newLeft, role = true, 0, 0, "grammar"
+		switch {
+		case reGitDiffHeader.MatchString(line), reGitCombinedHeader.MatchString(line):
+			inDiff, oldSum, newLeft, parents, role = true, 0, 0, 0, "grammar"
 		case !inDiff:
 			role = "preamble"
-		case m != nil:
-			oldLeft, newLeft, role = hunkCount(m[1]), hunkCount(m[2]), "grammar"
-		case oldLeft > 0 && newLeft > 0 && (strings.HasPrefix(line, " ") || line == ""):
-			oldLeft, newLeft, role = oldLeft-1, newLeft-1, "context"
-		case oldLeft > 0 && strings.HasPrefix(line, "-"):
-			oldLeft, role = oldLeft-1, "grammar"
-		case newLeft > 0 && strings.HasPrefix(line, "+"):
-			newLeft, role = newLeft-1, "grammar"
-		case strings.HasPrefix(line, `\ `), reGitDiffIndex.MatchString(line), reGitDiffFileMeta.MatchString(line):
+		case reGitDiffHunkCounts.MatchString(line), reGitCombinedHunk.MatchString(line):
+			oldSum, newLeft, parents, role = 0, 0, 0, "grammar"
+			for _, f := range strings.Fields(line)[1:] {
+				if strings.HasPrefix(f, "@") {
+					break
+				}
+				c := 1
+				if _, a, ok := strings.Cut(f, ","); ok {
+					c = hunkCount(a)
+				}
+				if strings.HasPrefix(f, "-") {
+					oldSum, parents = oldSum+c, parents+1
+				} else if strings.HasPrefix(f, "+") {
+					newLeft = c
+				}
+			}
+		case strings.HasPrefix(line, `\ `), reGitDiffIndex.MatchString(line), reGitDiffFileMeta.MatchString(line), line == "" && newLeft == 0:
 			role = "grammar"
+		case line == "" && newLeft > 0 && oldSum >= parents && parents > 0:
+			oldSum, newLeft, role = oldSum-parents, newLeft-1, "context"
+		case parents > 0 && len(line) >= parents:
+			p := line[:parents]
+			sp, plus, minus := strings.Count(p, " "), strings.Count(p, "+"), strings.Count(p, "-")
+			if sp+plus+minus == parents && minus == 0 && newLeft > 0 && oldSum >= sp {
+				oldSum, newLeft, role = oldSum-sp, newLeft-1, "grammar"
+				if sp == parents && !reGitConflictMarker.MatchString(line[parents:]) {
+					role = "context"
+				}
+			} else if sp+plus+minus == parents && minus > 0 && plus == 0 && oldSum >= parents-sp {
+				oldSum, role = oldSum-(parents-sp), "grammar"
+			}
 		}
 		visit(line, role)
 	}
@@ -190,18 +257,6 @@ func diffLines(input []byte, visit func(line, role string)) {
 // `"api_key": "x"`), a private key block, an AWS secret or a bearer token.
 // Prose and identifiers such as "tokens saved" or TokenCount do not match.
 var reGitDiffSecretValue = lazyre.New(`(?i)((secret|token|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key)["']?\s*(:=|=|:)|BEGIN [A-Z ]*PRIVATE KEY|aws_secret|bearer [A-Za-z0-9._~+/-]{8,})`)
-
-// diffDroppableSecret reports whether a secret sits on a line the compressor
-// may drop: an unchanged context line.
-func diffDroppableSecret(input []byte) bool {
-	found := false
-	diffLines(input, func(line, role string) {
-		if role == "context" {
-			found = found || reGitDiffSecretValue.MatchString(line)
-		}
-	})
-	return found
-}
 
 // hunkCount parses a hunk header count; empty means the default of 1.
 func hunkCount(s string) int {
@@ -225,21 +280,17 @@ func changeLinesPreserved(input, out []byte) bool {
 	for _, l := range strings.Split(string(out), "\n") {
 		have[l]++
 	}
-	for _, l := range strings.Split(string(input), "\n") {
-		if l == "" || strings.HasPrefix(l, " ") || strings.HasPrefix(l, `\ `) {
-			continue // unchanged context or "no newline" marker
-		}
-		if reGitDiffIndex.MatchString(l) {
-			continue // provenance line the compressor is allowed to drop
-		}
-		if strings.HasPrefix(l, "diff --git a/") {
-			continue // header the compressor keeps but may reformat per file
+	combined := reGitCombinedHeader.Match(input)
+	ok := true
+	diffLines(input, func(l, role string) {
+		if !ok || l == "" || role == "context" || strings.HasPrefix(l, `\ `) || reGitDiffIndex.MatchString(l) || strings.HasPrefix(l, "diff --git a/") || (!combined && strings.HasPrefix(l, " ")) {
+			return
 		}
 		if have[l] > 0 {
 			have[l]--
-			continue
+			return
 		}
-		return false
-	}
-	return true
+		ok = false
+	})
+	return ok
 }

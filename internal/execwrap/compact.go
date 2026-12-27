@@ -80,7 +80,15 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 		}
 	}()
 	var r compressor.Result
+	objectPathHint, isObject := "", false
+	if exitCode == 0 {
+		if path, ok := objectPath(family, argv); ok && !secretPath(path) && printsObject(family, argv, data) {
+			objectPathHint, isObject = displayWord(path), true
+		}
+	}
 	switch {
+	case isObject:
+		r = compressor.CompressCommandOutputHint(data, compressor.FormatFileRead, exitCode, compressor.CommandHint{Name: objectPathHint, First: 1})
 	case formatAccepted(family, compressor.FormatGitRemote):
 		r = compressor.CompressGitRemote(data, exitCode)
 	case commandFormats[family] != "":
@@ -99,7 +107,7 @@ func compactSafely(argv []string, data []byte, family Family, exitCode int) (out
 	default:
 		r = compressor.CompressExitExpected(data, compressor.ModeSafe, 0, expectedFormats[family]...)
 	}
-	if !formatAccepted(family, r.Format) {
+	if !isObject && !formatAccepted(family, r.Format) {
 		return nil, PassthroughUnrecognized, detailFromReason(r.Reason)
 	}
 	if wd, err := os.Getwd(); (exitCode == 0 || failedRunStripsCwd[r.Format]) && err == nil {
