@@ -4,7 +4,6 @@
 package compressor
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -238,7 +237,11 @@ func writeFetchBody(b *strings.Builder, body string) int {
 	b.WriteString(body[:head] + "\n[... " + strconv.Itoa(cut) + " bytes cut ...]\n")
 	for _, l := range kept {
 		if len(body) >= fetchDangerCapBytes {
-			l = capFetchDangerLine(l)
+			if len(kept) == 1 {
+				l = capOnlyDangerLine(l)
+			} else {
+				l = capFetchDangerLine(l)
+			}
 		}
 		b.WriteString(l + "\n")
 		cut -= len(l) + 1
@@ -274,13 +277,4 @@ func shapeFetchBody(kind, view, how string) (string, string) {
 		}
 	}
 	return view, how
-}
-
-// capFetchDangerLine truncates a kept danger line to fetchDangerLineMax bytes
-// on a valid UTF-8 rune boundary.
-func capFetchDangerLine(l string) string {
-	if len(l) <= fetchDangerLineMax {
-		return l
-	}
-	return string(bytes.ToValidUTF8(trimPartialRune([]byte(l[:fetchDangerLineMax])), nil))
 }

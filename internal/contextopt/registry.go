@@ -98,6 +98,28 @@ func LoadConfig() (Config, error) {
 	return cfg, nil
 }
 
+// EnableKeepingKeys turns the optimization on in the config file: the defaults
+// fill what the file does not say, and every key the user wrote (session_note,
+// exec, ccr, ...) keeps its value.
+func EnableKeepingKeys() error {
+	p, err := ConfigPath()
+	if err != nil {
+		return err
+	}
+	cfg := DefaultConfig()
+	data, err := os.ReadFile(p)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err == nil {
+		if err := json.Unmarshal(data, &cfg); err != nil {
+			return err
+		}
+	}
+	cfg.Enabled = true
+	return SaveConfig(cfg)
+}
+
 // SaveConfig atomically writes the context optimization config.
 func SaveConfig(cfg Config) error {
 	p, err := ConfigPath()

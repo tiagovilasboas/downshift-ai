@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The outline of an old revision names that revision**: its full-text note said `cat package.json`, which prints the working tree. It now says `git show REV:path | cat`, or `| sed -n` for source.
 - **A server left in the background by a wrapped command keeps running**: the wrapper stopped reading after 5 s of silence and closed the pipe, so the server died on its next write. A detached reader now takes the pipe over, and the note says that later output is dropped.
 - **`downshift uninstall` takes back every setup run**: it undid only the last one, said that all hooks were restored and deleted the session notes while another harness still ran Downshift. It now checks the hook files, and lists what is left and exits 1 if a backup already held the hooks.
+- **`downshift setup` keeps the keys of `context-optimization.json`**: a file with only `"session_note": true`, as the guide shows, was replaced by the defaults on the next setup or update, and `exec` and `ccr` were lost the same way.
+- **`downshift note` finds the session in OpenCode**: it ignored `OPENCODE_SESSION_ID` and asked for `--session`.
+- **Text after the last hunk of a `git diff` is left whole**: what another command of the same call printed, and the messages of later commits in `git log -p`, lost their indented lines as unchanged context, with no mark.
+- **`git show` of binary files says what happened to them**: `binary (deleted)`, `(new)` or `(rename)`, and it counts the message lines it leaves out.
+- **The failure text of a long one-line reply stays in view**: a line of a `curl` or `wget` body of 64 KiB or more was cut to its first 240 bytes, which need not hold the failure word. The bytes around it are kept now.
 
 ## [0.47.0] - 2026-12-27
 

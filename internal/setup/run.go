@@ -61,11 +61,8 @@ func Run(o Options) int {
 		return 0
 	}
 	// Ensure native context optimization is enabled by default.
-	if optCfg, err := contextopt.LoadConfig(); err == nil {
-		if !optCfg.Enabled {
-			optCfg = contextopt.DefaultConfig()
-			_ = contextopt.SaveConfig(optCfg)
-		}
+	if optCfg, err := contextopt.LoadConfig(); err == nil && !optCfg.Enabled {
+		_ = contextopt.EnableKeepingKeys()
 	}
 	// Run discovery for harnesses with a source so sessions don't stay on handwritten lists.
 	if o.DiscoverModels != nil {

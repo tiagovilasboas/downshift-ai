@@ -73,8 +73,8 @@ type HarnessCapabilities struct {
 	// ShellEnv names an environment variable the harness sets in every shell
 	// it spawns for the agent, used only to attribute compactor exec rows to
 	// the harness (`envHarness`). Declared only when the harness's own source
-	// or documentation shows it; empty means unverified ("unknown"). Never a
-	// session id. ShellCallEnv: id shared by programs of one shell tool call.
+	// or documentation shows it; empty means unverified ("unknown"). A
+	// session id only where ShellEnvIsThread says so. ShellCallEnv: id shared by programs of one shell tool call.
 	ShellEnv, ShellCallEnv string
 	MCPCaps                // what Downshift's MCP server can know of its client (capabilities_mcp.go)
 	HookContextCaps        // which parts of a hook answer reach the model (capabilities_context.go)
@@ -256,7 +256,7 @@ var (
 	// ShellEnv: the bash tool exports OPENCODE_SESSION_ID (and OPENCODE=1) to
 	// the command (anomalyco/opencode packages/core/src/tool/plugin/shell.ts;
 	// checked 2026-11-03).
-	OpenCodeCaps = HarnessCapabilities{ShellEnv: "OPENCODE_SESSION_ID", AgentEnv: []string{"OPENCODE"}, CanRewriteModel: true, CanApplyEffort: false, ChildEndEvent: "child_done", UsageSource: UsagePayload, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, OutputCaps: openCodeOutputCaps}
+	OpenCodeCaps = HarnessCapabilities{ShellEnv: "OPENCODE_SESSION_ID", PanelCaps: PanelCaps{ShellEnvIsThread: true}, AgentEnv: []string{"OPENCODE"}, CanRewriteModel: true, CanApplyEffort: false, ChildEndEvent: "child_done", UsageSource: UsagePayload, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, OutputCaps: openCodeOutputCaps}
 
 	// GrokCaps — one model, configurable reasoning; no hook, so deliberately
 	// not in AllHarnessCaps.

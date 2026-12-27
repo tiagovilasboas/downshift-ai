@@ -283,7 +283,7 @@ func changeLinesPreserved(input, out []byte) bool {
 	combined := reGitCombinedHeader.Match(input)
 	ok := true
 	diffLines(input, func(l, role string) {
-		if !ok || l == "" || role == "context" || strings.HasPrefix(l, `\ `) || reGitDiffIndex.MatchString(l) || strings.HasPrefix(l, "diff --git a/") || (!combined && strings.HasPrefix(l, " ")) {
+		if !ok || l == "" || role == "context" || strings.HasPrefix(l, `\ `) || reGitDiffIndex.MatchString(l) || strings.HasPrefix(l, "diff --git a/") || (!combined && role != "stray" && strings.HasPrefix(l, " ")) {
 			return
 		}
 		if have[l] > 0 {

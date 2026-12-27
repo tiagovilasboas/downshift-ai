@@ -21,6 +21,7 @@ var (
 
 func compressGitShowNonPatch(input []byte) ([]byte, bool, string) {
 	var head, stat, rows []string
+	moreMessage := 0
 	summary, hasMeta, inDiff, curPath := "", false, false, ""
 	for _, l := range strings.Split(strings.TrimSuffix(string(input), "\n"), "\n") {
 		switch {
@@ -33,7 +34,7 @@ func compressGitShowNonPatch(input []byte) ([]byte, bool, string) {
 		case inDiff && strings.HasPrefix(l, "rename from "):
 			rows[len(rows)-1] = "rename: " + l[len("rename from "):] + " -> " + curPath
 		case inDiff && strings.HasPrefix(l, "Binary files "):
-			rows[len(rows)-1] = "binary: " + curPath
+			rows[len(rows)-1] = binaryRow(rows[len(rows)-1])
 		case inDiff && (strings.HasPrefix(l, "new file mode ") || strings.HasPrefix(l, "deleted file mode ")) && strings.HasPrefix(rows[len(rows)-1], "mode: "):
 			rows[len(rows)-1] = strings.SplitN(l, " ", 2)[0] + ": " + curPath
 		case inDiff && (l == "" || reGitDiffIndex.MatchString(l) || reGitDiffFileMeta.MatchString(l)):
@@ -42,8 +43,12 @@ func compressGitShowNonPatch(input []byte) ([]byte, bool, string) {
 		case !inDiff && len(stat) == 0 && reGitShowHead.MatchString(l):
 			head, hasMeta = append(head, l), true
 		case !inDiff && len(stat) == 0 && (l == "" || strings.HasPrefix(l, "    ")):
-			if summary == "" && strings.TrimSpace(l) != "" {
+			switch {
+			case strings.TrimSpace(l) == "":
+			case summary == "":
 				summary = l
+			default:
+				moreMessage++
 			}
 		case !inDiff && (reGitStatFile.MatchString(l) || reGitStatSummary.MatchString(l)):
 			stat = append(stat, l)
@@ -65,6 +70,9 @@ func compressGitShowNonPatch(input []byte) ([]byte, bool, string) {
 	out := strings.Join(head, "\n") + "\n"
 	if summary != "" {
 		out += "\n" + summary + "\n"
+		if moreMessage > 0 {
+			out += "    [... " + pluralCount(moreMessage, "more message line", "more message lines") + "]\n"
+		}
 	}
 	n := len(rows)
 	if len(stat) > 0 {
@@ -79,4 +87,14 @@ func compressGitShowNonPatch(input []byte) ([]byte, bool, string) {
 		return input, false, "no_compression_gain"
 	}
 	return []byte(out), true, fmt.Sprintf("compressed git show (%d files)", n)
+}
+
+// binaryRow marks a file row as binary and keeps what happened to the file: git
+// prints "deleted file mode" or "rename from" before "Binary files differ".
+func binaryRow(row string) string {
+	what, path, _ := strings.Cut(row, ": ")
+	if what == "mode" {
+		return "binary: " + path
+	}
+	return "binary (" + what + "): " + path
 }

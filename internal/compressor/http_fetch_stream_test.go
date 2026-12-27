@@ -45,7 +45,7 @@ func TestFetchTextDigest(t *testing.T) {
 	}
 }
 
-// One line of megabytes (a minified bundle) is kept only by its start, and a
+// One line of megabytes (a minified bundle) is kept only around its word, and a
 // failure word split between two pieces is still seen.
 func TestFetchTextDigestLongLineAndSplitWord(t *testing.T) {
 	body := strings.Repeat("a", 600) + "\n" + "var x=1;" + strings.Repeat("y", 5000) + "excep" + "tion(" + strings.Repeat("z", 200000) + "\nend of bundle\n"
@@ -56,7 +56,7 @@ func TestFetchTextDigestLongLineAndSplitWord(t *testing.T) {
 	}
 	d.Write([]byte(body[split:]))
 	got := string(d.View())
-	if !strings.Contains(got, "\nvar x=1;"+strings.Repeat("y", fetchDangerLineMax-len("var x=1;"))+"\n") || strings.Contains(got, strings.Repeat("z", 300)) || len(got) > 2000 {
+	if !strings.Contains(got, "\n...yyyy") || !strings.Contains(got, "yyexception(zz") || strings.Contains(got, strings.Repeat("z", 300)) || len(got) > 2000 {
 		t.Fatalf("view (%d bytes):\n%.600s", len(got), got)
 	}
 }

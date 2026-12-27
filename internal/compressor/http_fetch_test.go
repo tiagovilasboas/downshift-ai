@@ -200,3 +200,17 @@ func TestHTTPFetchLargeBodyCapsSingleDangerLine(t *testing.T) {
 		}
 	}
 }
+
+// The failure text of a one-line reply sits far from its start.
+func TestHTTPFetchKeepsTheFailureInOneLongLine(t *testing.T) {
+	pad := strings.Repeat(`{"id":1,"v":"abcdefgh"},`, 1800)
+	for name, in := range map[string]string{
+		"only word":            pad + `{"message":"fatal: undefined symbol foo"},` + pad,
+		"after a harmless one": `{"n":1,` + strings.Repeat(" ", 600) + `"errors":0,` + pad + `{"message":"fatal: undefined symbol foo"},` + pad,
+	} {
+		out, ok, _ := compressHTTPFetch([]byte(in), CommandHint{})
+		if !ok || !strings.Contains(string(out), "fatal: undefined symbol foo") || len(out) > 3000 {
+			t.Errorf("%s: applied=%v, %d bytes, failure text missing or view too long", name, ok, len(out))
+		}
+	}
+}

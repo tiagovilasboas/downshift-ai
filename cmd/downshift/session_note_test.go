@@ -212,3 +212,22 @@ func TestNoteHintPromisesOnlyWhatHappens(t *testing.T) {
 		}
 	}
 }
+
+// Inside a harness that exports the session, the agent passes no --session.
+func TestNoteFindsTheSessionEveryHarnessExports(t *testing.T) {
+	for _, h := range core.AllHarnessCaps() {
+		envs := h.Caps.ConversationEnvs()
+		if len(envs) == 0 {
+			continue
+		}
+		t.Run(h.Harness, func(t *testing.T) {
+			getenv := func(k string) string { return map[string]string{envs[0]: "ses_abc"}[k] }
+			if got, err := noteSession("", getenv); err != nil || got != sessionHashOf("ses_abc") {
+				t.Errorf("noteSession with %s = %q, %v", envs[0], got, err)
+			}
+		})
+	}
+	if len(core.OpenCodeCaps.ConversationEnvs()) == 0 {
+		t.Error("OpenCode exports OPENCODE_SESSION_ID but declares no conversation variable")
+	}
+}

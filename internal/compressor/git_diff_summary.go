@@ -24,6 +24,9 @@ func summarizeLargeDiff(input []byte, keepPreamble bool) ([]byte, int, bool, str
 	if diffAnySecret(lines) {
 		return nil, 0, true, "git_diff_secret_preserved"
 	}
+	if diffHoldsOtherText(input) {
+		return nil, 0, false, ""
+	}
 	firstDiff := -1
 	for i, line := range lines {
 		if reGitDiffHeader.MatchString(line) {

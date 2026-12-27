@@ -123,16 +123,18 @@ func (d *FetchTextDigest) View() []byte {
 type dangerLines struct {
 	kept  []string
 	more  int
-	cur   []byte // start of the line being read, up to fetchDangerLineMax
+	cur   []byte // what is shown of the line being read (dangerWindow)
+	pos   int    // bytes of this line read before the current piece
 	carry []byte // last bytes of the previous piece of this line
 	hit   bool
 	// onLine, when set, receives each closed line and replaces keeping.
 	onLine func(line []byte, hit bool)
 }
 
-// dangerCarry is the bytes of a piece kept to match a word split in two: one
-// less than the longest word of reDangerWord ("exception").
-const dangerCarry = 8
+// dangerCarry is the bytes of a piece kept for the next one: enough to match a
+// word split in two (one less than the longest of reDangerWord, "exception")
+// and to show what stands before it.
+const dangerCarry = 8 + fetchDangerBefore
 
 func (d *dangerLines) write(p []byte) {
 	for len(p) > 0 {
@@ -141,12 +143,21 @@ func (d *dangerLines) write(p []byte) {
 			seg = p[:nl]
 		}
 		joined := append(d.carry, seg...)
-		d.hit = d.hit || reDangerWord.Match(joined)
+		if !d.hit {
+			loc := reDangerWord.Get().FindIndex(joined)
+			d.hit = loc != nil
+			if d.hit && d.pos-len(d.carry)+loc[1] > fetchDangerLineMax {
+				// Past the start kept so far: show the bytes around the word.
+				d.cur = append(d.cur[:0], dangerWindow(joined, []int{loc[0], max(loc[1], fetchDangerLineMax+1)})...)
+				seg = nil
+			}
+		}
 		if room := fetchDangerLineMax - len(d.cur); room > 0 {
 			d.cur = append(d.cur, seg[:min(room, len(seg))]...)
 		}
 		d.carry = append([]byte(nil), joined[max(0, len(joined)-dangerCarry):]...)
 		if nl < 0 {
+			d.pos += len(p)
 			return
 		}
 		d.flush()
@@ -165,7 +176,7 @@ func (d *dangerLines) flush() {
 			d.more++
 		}
 	}
-	d.cur, d.carry, d.hit = d.cur[:0], d.carry[:0], false
+	d.cur, d.carry, d.pos, d.hit = d.cur[:0], d.carry[:0], 0, false
 }
 
 // writeTo writes the kept lines and the count of the others; it returns the

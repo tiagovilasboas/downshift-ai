@@ -27,11 +27,14 @@ func logSteeringForExec(harness, session string, getenv func(string) string) {
 // names the session log its reader opens; "" when neither is set.
 func harnessEnvSession(harness string, getenv func(string) string) string {
 	caps, ok := core.CapsFor(harness)
-	if !ok || caps.SessionEnv == "" {
+	if !ok {
 		return ""
 	}
-	id := getenv(caps.SessionEnv)
-	if id == "" && execModelReaders[caps.ContextLogFormat] != nil && caps.ShellEnv != "" {
+	id := ""
+	if caps.SessionEnv != "" {
+		id = getenv(caps.SessionEnv)
+	}
+	if id == "" && caps.ShellEnvIsThread && caps.ShellEnv != "" {
 		id = getenv(caps.ShellEnv)
 	}
 	return sessionHashOf(id)

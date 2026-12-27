@@ -21,7 +21,6 @@ const (
 // compacted version. It returns (output, fileCount, recognized). recognized is
 // false when the input contains no "diff --git" file section at all.
 func rewriteUnifiedDiff(input []byte, keepPreamble bool) ([]byte, int, bool) {
-	lines := strings.Split(strings.TrimSuffix(string(input), "\n"), "\n")
 	ctx := contextLines
 	if len(input) > largeDiffBytes {
 		ctx = largeContextLines
@@ -45,7 +44,12 @@ func rewriteUnifiedDiff(input []byte, keepPreamble bool) ([]byte, int, bool) {
 		haveHunk = false
 	}
 
-	for _, line := range lines {
+	diffLines(input, func(line, role string) {
+		if role == "stray" {
+			// The hunk has all the lines it declares: this is a later commit's
+			// message or another command's text, kept as printed.
+			flushHunk()
+		}
 		switch {
 		case reGitDiffHeader.MatchString(line):
 			flushHunk()
@@ -78,7 +82,7 @@ func rewriteUnifiedDiff(input []byte, keepPreamble bool) ([]byte, int, bool) {
 			b.WriteString(line)
 			b.WriteByte('\n')
 		}
-	}
+	})
 	flushHunk()
 
 	if files == 0 {
