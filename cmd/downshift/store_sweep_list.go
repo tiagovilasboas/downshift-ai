@@ -14,6 +14,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/sensor"
+	"github.com/tiagovilasboas/downshift-ai/internal/sessionnote"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
 
@@ -21,6 +22,11 @@ import (
 // (docs/guides/config.md, "Storage and purge"). Each owner keeps its own
 // policy; this list only calls them. Write-time pruning stays where it is.
 var idleSweeps = []func(time.Time){
+	func(now time.Time) {
+		if s, err := sessionnote.Default(); err == nil {
+			s.Sweep(now)
+		}
+	},
 	func(time.Time) {
 		if s, err := ccr.Default(); err == nil {
 			s.Sweep()

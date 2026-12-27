@@ -27,6 +27,30 @@ Examples:
 
 Next: trim the largest items it lists, then run it again
 `,
+	"note": `downshift note — Keep a short note across a compaction
+
+Usage:
+  downshift note '<text>'      save it (replaces the previous note)
+  downshift note -             save it from stdin
+  downshift note               read it back
+  downshift note --clear       delete it
+
+One note per session, up to 2000 bytes, for the constraints and next steps the
+agent must not lose. Claude Code gets it back by itself after a compaction;
+other harnesses use this command or downshift capsule. Off by default, because
+it stores text on this machine: turn it on with "session_note": true in
+context-optimization.json or DOWNSHIFT_SESSION_NOTE=1. Lines that look like a
+secret are withheld, and the note expires 72 hours after the last save.
+
+Flags:
+  --session  session id or its hash (default: the session in the environment)
+  --clear    delete the session's note
+
+Examples:
+  downshift note 'Do not touch folder X. Next: test the login.'
+
+Next: downshift capsule, for the note and the stored outputs together
+`,
 	"capsule": `downshift capsule — Stored outputs to read back after a compaction
 
 Usage:

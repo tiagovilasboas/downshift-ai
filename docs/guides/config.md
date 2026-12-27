@@ -77,6 +77,8 @@ Outside the core: `DOWNSHIFT_EXEC=0` (kill switch for the `downshift compact` sh
 
 CCR (compress-cache-retrieve) is on by default and keeps the raw output of every compacted command under `~/.downshift/ccr/`, except `curl`, `wget`, `glab`, `ps` and `env` output, which is never stored. `DOWNSHIFT_CCR=0` turns it off completely; `"ccr": false` in `context-optimization.json` (state dir, same file as `"exec"`) keeps only the output of failed runs, which `"ccr_failures": false` or `DOWNSHIFT_CCR_FAILURES=0` also turns off; `DOWNSHIFT_CCR=1` forces every run on. The environment wins over the file. Balanced compaction (on by default) cuts an output over 16 KB once CCR stored its raw output; `"balanced": false` or `DOWNSHIFT_BALANCED=0` keeps outputs lossless. `balanced_threshold_kb`, `balanced_log_head`, `balanced_log_tail`, `balanced_hunk_lines`, `balanced_diff_lines`, `balanced_matches_per_file` and `balanced_match_lines` in the same file change the threshold and the cut (absent or zero keeps each default); `downshift doctor` prints the values in effect. `"ccr_samples": false` or `DOWNSHIFT_CCR_SAMPLES=0` turns off the local 1-in-10 sampling of uncompressed output (`downshift ccr samples`). See [ccr.md](ccr.md).
 
+The session note (`"session_note": true` in `context-optimization.json`, or `DOWNSHIFT_SESSION_NOTE=1`; `0` wins over the file) is off by default. While on, the agent can save one short text per session, given back after a compaction: [session-note.md](session-note.md).
+
 ## Storage and purge
 
 Downshift does not grow storage without a purpose: every file it writes has a
@@ -90,6 +92,7 @@ never blocks a hook. Paths are under the state dir unless noted.
 | Path | Purpose | Policy | When it runs |
 |------|---------|--------|--------------|
 | `ccr/` | Raw output of compacted commands ([ccr.md](ccr.md)) | 24 h, 128 MiB total, oldest first | On write and in the hourly sweep |
+| `session-notes/` | Opt-in session notes ([session-note.md](session-note.md)) | 72 h after the last save; one file per session | In the hourly sweep, on read, and on `downshift uninstall` |
 | `ccr-samples/` | 1-in-10 samples of uncompressed output | 24 h, total-size cap, oldest first | On write and in the hourly sweep |
 | `next-steps-followed.json` | Numbers behind "Steps you followed" (step id, harness, times, the metric before; an MCP server only as a hash) | One record per step and harness; a followed step is dropped 90 days after it was followed; a step that applies again is dropped | When `report` writes it |
 | `context-sensor.json` | Per-session context aggregates | Sessions not seen for 30 days are dropped; at most 500 sessions, least recently seen first | On write and in the hourly sweep |

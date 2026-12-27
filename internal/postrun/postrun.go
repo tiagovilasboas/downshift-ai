@@ -142,7 +142,7 @@ func compactShell(in hookport.ToolOutput, o Options) Result {
 	if exit < 0 {
 		exit = 0 // a post-run event for a successful call carries no code
 	}
-	if isRetrieveCommand(in.Command) {
+	if isRetrieveCommand(in.Command) || execwrap.PrintsSessionNote(in.Command) {
 		raw := int64(len(in.Stdout) + len(in.Stderr))
 		res := Result{Considered: true, Output: in, Family: execwrap.FamilyNone, RawBytes: raw, EmittedBytes: raw, Passthrough: execwrap.PassthroughRetrieve, ExitCode: exit}
 		setShellMeta(&res, in)

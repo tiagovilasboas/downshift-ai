@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/tiagovilasboas/downshift-ai/internal/sessionnote"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
 	"os"
@@ -87,5 +88,49 @@ func TestUninstall_PurgeCleansEverything(t *testing.T) {
 	// 2. Verify backup file was removed
 	if _, err := os.Stat(backupFile); !os.IsNotExist(err) {
 		t.Errorf("expected backup file %s to be purged, but it still exists", backupFile)
+	}
+}
+
+// With every hook gone nothing expires the notes, so a plain uninstall deletes
+// them. A dry run, a refusal and the uninstall of one harness keep them.
+func TestUninstall_SessionNotes(t *testing.T) {
+	for name, c := range map[string]struct {
+		args  []string
+		stdin string
+		keep  bool
+	}{
+		"everything":  {[]string{"--yes"}, "", false},
+		"purge":       {[]string{"--yes", "--purge"}, "", false},
+		"dry run":     {[]string{"--dry-run"}, "", true},
+		"refused":     {nil, "n\n", true},
+		"one harness": {[]string{"claude-code", "--yes"}, "", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			home := t.TempDir()
+			testenv.SetHome(t, home)
+			state := filepath.Join(home, ".downshift")
+			t.Setenv("DOWNSHIFT_STATE_DIR", state)
+			settings := filepath.Join(home, ".claude", "settings.json")
+			if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for path, body := range map[string]string{settings: `{"changed":true}`, settings + setup.BackupInfix + "20260101T000000": `{"original":true}`} {
+				if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			store := sessionnote.Store{Dir: filepath.Join(state, "session-notes")}
+			if _, err := store.Save(strings.Repeat("a", 64), "keep"); err != nil {
+				t.Fatal(err)
+			}
+			var out, errw bytes.Buffer
+			rc := runUninstall(c.args, strings.NewReader(c.stdin), &out, &errw)
+			if refused := name == "refused"; refused != (rc != 0) {
+				t.Fatalf("rc = %d: %s%s", rc, out.String(), errw.String())
+			}
+			if kept := len(store.Sessions()) == 1; kept != c.keep {
+				t.Errorf("rc %d, kept = %v, want %v\n%s%s", rc, kept, c.keep, out.String(), errw.String())
+			}
+		})
 	}
 }

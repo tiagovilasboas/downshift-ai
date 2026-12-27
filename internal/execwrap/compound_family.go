@@ -33,12 +33,18 @@ func InnerFamily(command string) Family {
 // flags: the forms outside the allowlist are the ones that carry credentials.
 // Unlike InnerFamily it looks at every segment, so `git log | curl ...` is seen.
 func CompoundRefusesRawStore(command string) bool {
+	if PrintsSessionNote(command) {
+		return true
+	}
 	for _, seg := range compoundSegments(command) {
 		argv := segmentArgv(seg)
 		if len(argv) == 0 {
 			continue
 		}
 		if RawStoreRefused(FamilyOf(argv)) || rawStoreRefusedPrograms[programName(argv[0])] {
+			return true
+		}
+		if commandWrappers[programName(argv[0])] && namesRefusedProgram(seg) {
 			return true
 		}
 	}
@@ -50,6 +56,26 @@ func CompoundRefusesRawStore(command string) bool {
 var rawStoreRefusedPrograms = map[string]bool{
 	"curl": true, "wget": true, "glab": true, "env": true, "printenv": true, "ps": true,
 	"http": true, "https": true, "xh": true, "xhs": true,
+}
+
+// commandWrappers are programs that run the command named in their arguments
+// (`timeout 10 curl ...`, `bash -c "curl ..."`).
+var commandWrappers = map[string]bool{
+	"timeout": true, "gtimeout": true, "sudo": true, "doas": true, "nohup": true, "time": true, "nice": true,
+	"ionice": true, "stdbuf": true, "setsid": true, "caffeinate": true, "command": true, "exec": true, "eval": true,
+	"xargs": true, "watch": true, "ssh": true, "sh": true, "bash": true, "zsh": true, "dash": true, "ksh": true,
+}
+
+// namesRefusedProgram reports whether any word of seg is a refused program.
+// A wrapper's own options are not parsed: a word that only looks like one
+// (`sudo ls env`) costs a cut, never a stored credential.
+func namesRefusedProgram(seg string) bool {
+	for _, w := range strings.FieldsFunc(seg, func(r rune) bool { return strings.ContainsRune(" \t\n'\"`;&|()$<>", r) }) {
+		if rawStoreRefusedPrograms[programName(w)] {
+			return true
+		}
+	}
+	return false
 }
 
 // programName is the last path element of a command word, without ".exe".

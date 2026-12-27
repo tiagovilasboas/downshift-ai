@@ -911,6 +911,18 @@ Estimates the fixed context a harness loads into every session: instruction file
 downshift context-budget [--harness=<id>] [--project=<dir>] [--json]
 ```
 
+### `downshift note`
+
+Keeps one short note per session (up to 2000 bytes) that the agent writes: constraints and next steps it must not lose when the harness compacts the conversation. Off by default. See the [session note guide](../guides/session-note.md).
+
+```bash
+downshift note '<text>' [--session=<id>]
+downshift note [--session=<id>] [--clear]
+```
+
+- `--session=ID` — Session id or its hash (default: the session in the environment) or the short hash a cut output prints; an unknown one is refused, never guessed. Flags go before or after the text
+- `--clear` — Delete the note. Works while the feature is off
+
 ### `downshift capsule`
 
 Lists the outputs Downshift cut and still keeps in CCR for one session (id, program, size, exit, age; newest first, at most 10). `--session` takes a session id, its hash or the hash prefix a cut output prints; a malformed or ambiguous one exits 2. Without `--session` it uses the session in the environment (the variable a harness declares for its session id, such as `CLAUDE_CODE_SESSION_ID`, or `CODEX_THREAD_ID` when Codex sets no `CODEX_SESSION_ID`); two different sessions there are an error (exit 2) that names the harnesses and asks for `--session`. Only when none is set does it fall back to the newest session with stored output, and it says so on a first line. Claude Code receives the same text automatically after a compaction; other harnesses run this command. No command arguments are shown.

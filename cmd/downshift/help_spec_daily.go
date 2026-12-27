@@ -34,7 +34,7 @@ Examples:
 
 Next: downshift doctor
 `,
-	"uninstall": `downshift uninstall — Restore harness hook configurations and remove wrappers
+	"uninstall": `downshift uninstall — Restore harness hook configurations, remove wrappers and session notes
 
 Usage:
   downshift uninstall [--dry-run] [--yes] [--purge]
