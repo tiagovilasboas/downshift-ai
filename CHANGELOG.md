@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Session note (off by default)**: with `"session_note": true` or `DOWNSHIFT_SESSION_NOTE=1`, the agent can keep one short note per session with `downshift note '<text>'`. Claude Code gets it back by itself after a compaction; every other harness reads it with `downshift note` or `downshift capsule`. It stays on the machine, lines that look like a secret are withheld, and it expires 72 hours after the last save.
 - **`report` says when the same output came back**: a new Next step, `repeated-output`, counts outputs a session got again unchanged within an hour, with the bytes of the extra copies, and calls out repeated failures. It reads the shared exec log, so every harness that records a session and stores the original gets it; nothing is blocked and no new data is kept.
+- **`report` counts re-reads of changed files**: per harness, how often a file read hit a file that had changed since the session's previous read of it, the bytes delivered (measured) and what a diff would have taken (estimated, or unknown). Observation only: nothing the agent sees changes. The exec log gains two optional sizes, `reread_bytes` and `reread_diff_bytes`.
 - **`session` says what happened**: a line under the tree, and `what_happened` in `--json`, with the session's runs, failures seen, outputs that came back unchanged and the largest output in the context with its retrieve id. Same rows, same line on every harness.
 
 ### Fixed

@@ -45,6 +45,8 @@ type HarnessCompaction struct {
 	// Commands, Families and NotCompacted leave them out, as the headline
 	// Compactor and Direct counts do; absent when there is none.
 	NotRuns []ReasonCount `json:"not_runs,omitempty"`
+	// ChangedRereads is absent when no row carries one (compaction_rereads.go).
+	ChangedRereads *ChangedRereads `json:"changed_rereads,omitempty"`
 }
 
 // FamilyCompaction is one command family in one harness. RawTokens is the
@@ -144,6 +146,7 @@ type detailAcc struct {
 	unknownWhy            map[string]int64
 	other                 otherAcc
 	rawModels, cutModels  map[string]modelBytes
+	rereads               *ChangedRereads
 }
 
 func (a *detailAcc) addRun(ev execwrap.Event) {
@@ -169,6 +172,7 @@ func (a *detailAcc) addRun(ev execwrap.Event) {
 	}
 	a.rawModels[fam][modelKeyOf(ev)] += ev.RawBytes
 	a.cutModels[fam][modelKeyOf(ev)] += ev.CutBytes()
+	a.addReread(ev)
 	a.commands++
 	f.Commands++
 	a.rawBytes[fam] += ev.RawBytes
@@ -207,6 +211,7 @@ func (a *detailAcc) row(h string, cal tokencalib.Calibration) HarnessCompaction 
 		return a.Family < b.Family
 	})
 	r.Other = a.other.breakdown(cal)
+	r.ChangedRereads = a.rereads
 	r.NotCompacted = sortedReasons(a.notCompacted)
 	r.Skipped = sortedReasons(a.skipped)
 	if len(a.details) > 0 {

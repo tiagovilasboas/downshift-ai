@@ -97,6 +97,9 @@ func printCompactionDetailMarkdown(w io.Writer, d accounting.CompactionDetail) {
 			fmt.Fprintln(w)
 		}
 		printOtherMarkdown(w, h.Other)
+		if line := changedRereadsText(h.ChangedRereads); line != "" {
+			fmt.Fprintf(w, "_%s._\n\n", line)
+		}
 		reasonTableMarkdown(w, "**Not compacted**", "commands", h.NotCompacted, notCompactedLabel)
 		reasonTableMarkdown(w, "**Ran no program** (not counted as commands)", "rows", h.NotRuns, notCompactedLabel)
 		reasonTableMarkdown(w, "**Left unwrapped by the hook**", "calls", h.Skipped, skippedLabel)
@@ -115,6 +118,15 @@ func reasonTableMarkdown(w io.Writer, title, unit string, rs []accounting.Reason
 		fmt.Fprintf(w, "| %s | %d |\n", reasonLabel(labels, r.Reason), r.Count)
 	}
 	fmt.Fprintln(w)
+}
+
+// changedRereadsText is the one line on reads of changed files, "" for none.
+func changedRereadsText(c *accounting.ChangedRereads) string {
+	if c == nil {
+		return ""
+	}
+	return fmt.Sprintf("Changed-file re-reads (observed only): %d, %d bytes (measured); %d with a diff: %d bytes read, ~%d as a diff (estimated); %d diff unknown",
+		c.Reads, c.Bytes, c.DiffReads, c.DiffReadBytes, c.DiffBytes, c.Unknown())
 }
 
 // printCompactionDetailText is the same detail for the plain-text report.
@@ -136,6 +148,9 @@ func printCompactionDetailText(w io.Writer, d accounting.CompactionDetail) {
 			}
 		}
 		printOtherText(w, h.Other)
+		if line := changedRereadsText(h.ChangedRereads); line != "" {
+			fmt.Fprintf(w, "      %s\n", line)
+		}
 		reasonLinesText(w, "not compacted", h.NotCompacted, notCompactedLabel)
 		reasonLinesText(w, "ran no program (not counted as commands)", h.NotRuns, notCompactedLabel)
 		reasonLinesText(w, "left unwrapped by the hook", h.Skipped, skippedLabel)
