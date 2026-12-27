@@ -30,5 +30,6 @@ func (a app) capture(args []string) (tea.Model, tea.Cmd) {
 
 func (a app) captureCmd(ctx context.Context, args []string) tea.Cmd {
 	run := a.run
+	run.Columns = output.TextWidth(a.width)
 	return func() tea.Msg { return ranMsg{res: run.Capture(ctx, args)} }
 }

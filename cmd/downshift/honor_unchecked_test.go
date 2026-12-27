@@ -37,7 +37,7 @@ func TestStatsSaysItSkipsTheHonorCheck(t *testing.T) {
 		if rc != 0 {
 			t.Fatalf("rc=%d", rc)
 		}
-		if got := strings.Contains(out, accounting.HonorUncheckedNote); got != wantNote {
+		if got := strings.Contains(strings.Join(strings.Fields(out), " "), accounting.HonorUncheckedNote); got != wantNote {
 			t.Errorf("entry %q: note present = %v, want %v\n%s", entry, got, wantNote, out)
 		}
 	}

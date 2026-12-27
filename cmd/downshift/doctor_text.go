@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/console/shared/command"
 )
 
 // defaultTextWidth is the line width when no terminal is attached (a pipe, a
@@ -160,12 +163,16 @@ func (r *doctorReport) tidy(s string) string {
 	return strings.ReplaceAll(s, r.home+"/", "~/")
 }
 
-// terminalWidth is the column count of w when it is a terminal, else the default.
+// terminalWidth is the column count of w when it is a terminal, else the width
+// the console says it will show the text at, else the default.
 func terminalWidth(w io.Writer) int {
 	if f, ok := w.(*os.File); ok {
 		if c := ttyColumns(f); c > 0 {
 			return c
 		}
+	}
+	if c, err := strconv.Atoi(os.Getenv(command.ColumnsEnv)); err == nil && c >= minFitWidth {
+		return c
 	}
 	return defaultTextWidth
 }

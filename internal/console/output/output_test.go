@@ -75,11 +75,44 @@ func TestViewGoldenNoColor(t *testing.T) {
 	}
 }
 
+// A line wider than the pane continues below, under its own indent: every word
+// is on screen and no line is over the width.
+func TestViewWrapsInsteadOfCutting(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	words := "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima"
+	out := Done(command.Result{Stdout: "    " + words + "\n"}).View(theme.New(), 20, 40)
+	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n")[1:] {
+		if lipgloss.Width(l) > 40 || !strings.HasPrefix(l, "     ") {
+			t.Errorf("line over the width or without its indent: %q", l)
+		}
+	}
+	if flat := strings.Join(strings.Fields(out), " "); !strings.Contains(flat, words) || strings.Contains(out, "…") {
+		t.Errorf("text was cut:\n%s", out)
+	}
+}
+
+// Colour goes to the state mark only; the text and its layout do not change.
+func TestPaintKeepsTheText(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	th := theme.New()
+	for _, l := range []string{"  ✓ hooks wired  3 of 3", "  ! stale", "  ✗ missing", "      fix: downshift setup"} {
+		got := paint(th, l)
+		if got == l || ansi.ReplaceAllString(got, "") != l {
+			t.Errorf("paint(%q) = %q", l, got)
+		}
+	}
+	if l := "plain ! text"; paint(th, l) != l {
+		t.Errorf("a mark inside a line must not be painted")
+	}
+}
+
+var ansi = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
 func TestScrollReachesLastLine(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	const rows = 10
 	m := Done(numbered(25))
-	m, _ = m.Update(key("G"), rows)
+	m, _ = m.Update(key("G"), rows, 200)
 	out := m.View(theme.New(), rows, 200)
 	if !strings.Contains(out, "line 25 ") {
 		t.Errorf("last line unreachable after G:\n%s", out)
@@ -88,7 +121,7 @@ func TestScrollReachesLastLine(t *testing.T) {
 		t.Errorf("scroll position missing:\n%s", out)
 	}
 	for i := 0; i < 40; i++ {
-		m, _ = m.Update(key("j"), rows)
+		m, _ = m.Update(key("j"), rows, 200)
 	}
 	if !strings.Contains(m.View(theme.New(), rows, 200), "line 25 ") {
 		t.Error("last line lost after scrolling down past the end")

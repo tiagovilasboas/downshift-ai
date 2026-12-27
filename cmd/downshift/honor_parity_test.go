@@ -157,7 +157,7 @@ func TestHonorParityAcrossSurfaces(t *testing.T) {
 	if rc := runExport([]string{"--days=30"}, &so, &se); rc != 0 || !strings.Contains(so.String(), `"honor_state": "not_checked"`) {
 		t.Fatalf("export before the check lacks the state: rc=%d %s", rc, so.String())
 	}
-	stats := captureStdout(func() { runStats([]string{"--days=30"}) })
+	stats := captureStdout(func() { runStats([]string{"--days=30", "--detail"}) })
 	if !strings.Contains(stats, accounting.HonorUncheckedNote) {
 		t.Fatalf("stats lacks the not-checked note:\n%s", stats)
 	}
@@ -201,7 +201,7 @@ func TestPartialLogIsNeverShownAsComplete(t *testing.T) {
 	f.Close()
 	want := accounting.ReadNote(execwrap.ReadStats{SkippedLines: 1})
 
-	if out := captureStdout(func() { runStats([]string{"--days=30"}) }); !strings.Contains(out, want) {
+	if out := captureStdout(func() { runStats([]string{"--days=30", "--detail"}) }); !strings.Contains(out, want) {
 		t.Errorf("stats lacks %q:\n%s", want, out)
 	}
 	var so, se bytes.Buffer

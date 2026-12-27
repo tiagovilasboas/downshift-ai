@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`stats` is one figure per line by default**: tokens saved, commands, subagents, lighter-model share and quota estimate, then any note on how far to trust them. `stats --detail` prints every line, as before; `--export` did not change.
+- **Commands opened in the terminal screen are no longer cut at the right edge**: text wraps to the width of the window, and the state marks (`✓`, `!`, `✗`) and `fix:` have colour. `NO_COLOR` still turns colour off.
+
 ## [0.47.0] - 2026-12-27
 
 ### Changed

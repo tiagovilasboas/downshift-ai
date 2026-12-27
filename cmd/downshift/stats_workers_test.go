@@ -23,7 +23,7 @@ func TestStats_ShowsWorkerTokensPerCLI(t *testing.T) {
 		Tokens: &workers.Tokens{Input: 40, Output: 10}}))
 
 	var rc int
-	out := captureStdout(func() { rc = runStats([]string{"--days=7"}) })
+	out := captureStdout(func() { rc = runStats([]string{"--days=7", "--detail"}) })
 	if rc != 0 {
 		t.Fatalf("rc=%d", rc)
 	}

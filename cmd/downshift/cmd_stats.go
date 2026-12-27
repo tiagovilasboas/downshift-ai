@@ -98,6 +98,10 @@ func runStats(args []string) int {
 		fmt.Fprintln(os.Stderr, "no events recorded yet: spawn a subagent in a new harness session, or run `downshift doctor` to check the hooks.")
 		return 0
 	}
+	if !opts.Detail {
+		printStatsShort(os.Stdout, nums, telemetry.FilterByDays(events, opts.Days), view.Quality(nums.Scope.Label()))
+		return 0
+	}
 	fmt.Fprintln(os.Stdout, nums.Display.Ledger)
 	if line := accounting.WorkersLine(nums.Ledger.Workers); line != "" {
 		fmt.Fprintln(os.Stdout, line)

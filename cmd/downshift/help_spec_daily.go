@@ -119,8 +119,10 @@ Flags:
   --days=N        Look back N days (default 30; 0 = all time)
   --since=D       Look back window: 24h, 7d, 2w (alternative to --days)
   --by-harness    Markdown table: spawns, tier and effort per harness
-  --detail        Full report: units, honor, quota, usage, per-session tokens
+  --detail        Every figure: ledger, units, honor, quota, usage, per-session tokens
   --export        Print a pasteable JSON summary without prompts
+
+By default: one figure per line, and any note on how far to trust them.
 
 Examples:
   downshift stats
