@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-27
+
+### Fixed
+
+- **`tools deny-unused --scope user` and `doctor` `unused-tools` now reuse `fixed-context-cache.json`**: `collectUnused` caches session reads incrementally when scanning all sessions (`keep == nil`), including partial reads interrupted by the time budget, so follow-up runs finish instead of starting over from zero (`#617`). Stops immediately on the first uncached file after the deadline (no newest-first gaps, never denies tools from a partial read), and keeps `--scope local` uncached so no directory paths enter the cache.
+- **`cat -n FILE` file-read hint**: `fileReadHint` now takes the filename from `argv[len(argv)-1]` instead of `argv[1]`, so `cat -n path/to/file.go` keeps its real extension instead of being treated as `"-n"` (`#617`).
+- **`git show` stored digest wired**: added `FamilyGitShow: compressor.FormatGitShow` to `digestOnlyFormats` so large `git show` commit+patch outputs emit the guarded stored digest and retrieve marker (`#617`). In `make bench-proof`, `diff_git_show.txt` drops from `3,003 B` (`92.1%`) to `898 B` (`97.6%`) with byte-exact `retrieve`.
+
+### Changed
+
+- **Stronger HTTP fetch compaction (`FormatHTTPFetch`) and store-free `postrun` fallback**: `compressHTTPFetchView` now elides base64 blobs (`>= minBase64Run`) and slims Markdown/prose bodies before `writeFetchBody`, and caps kept danger lines at `240` bytes on bodies `>= 64 KiB` while keeping the `< 64 KiB` `http_danger_lines_preserved` refusal intact (`#617`). `postrun.compactShell` now compacts unallowlisted `curl`/`wget` calls without pipes, chains, or stdout redirects using `FormatHTTPFetch` with `o.Keep = nil` (secrets redacted, nothing stored in CCR) (`#617`).
+
 ## [0.45.0] - 2026-12-26
 
 ### Added
