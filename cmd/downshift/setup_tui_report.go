@@ -18,7 +18,7 @@ import (
 
 // renderSetupDone prints what follows a successful wizard apply: the gateway
 // probe, the smoke check of the wired adapters, the equivalent command and the
-// next steps. The diff is not repeated; setupRun printed it once.
+// next steps. The diff is not repeated: the wizard showed it.
 func renderSetupDone(o setup.Options, sel setupwizard.Selection) {
 	probeAndRenderGateways(o.Out)
 	if targets, code := setup.Select(o); code == 0 {

@@ -98,7 +98,7 @@ func PlanMcpJSON(o Options, t Target) (Plan, bool) {
 		return Plan{}, false
 	}
 
-	if o.Out != nil {
+	if o.Out != nil && o.showsDiff() {
 		var nm map[string]any
 		_ = json.Unmarshal(desired, &nm)
 		verb := "will change"

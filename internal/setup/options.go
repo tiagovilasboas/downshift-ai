@@ -11,6 +11,11 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/paths"
 )
 
+// showsDiff is false when nobody is asked: --yes, or the wizard, which showed
+// the diffs itself. The run then names the files it writes; --dry-run always
+// prints the diffs.
+func (o Options) showsDiff() bool { return o.DryRun || !o.Yes }
+
 type Options struct {
 	Names  []string
 	DryRun bool

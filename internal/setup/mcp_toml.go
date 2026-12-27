@@ -157,6 +157,9 @@ func PlanCodexMcp(o Options, t Target) (p Plan, ok bool) {
 		fmt.Fprintf(o.Out, "%s: MCP server %q already up to date (%s)\n\n", t.Name, McpServerName, shown)
 		return p, false
 	}
+	if !o.showsDiff() {
+		return p, true
+	}
 	verb := "will change"
 	if o.DryRun {
 		verb = "would change"

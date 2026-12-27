@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -138,28 +139,35 @@ func TestPruneKeepsOnlyTheNewestBackupInTheStateDir(t *testing.T) {
 	}
 }
 
-var fileLine = regexp.MustCompile(`^\S+: (~/\S+) (would change|will change|written)`)
+var (
+	fileLine  = regexp.MustCompile(`^\S+: (~/\S+) (would change|will change|written)`)
+	countLine = regexp.MustCompile(`^\S+: (\d+) new files written`)
+)
 
 func TestDryRunAndApplyReportTheSameFiles(t *testing.T) {
 	e := newSetupEnv(t, ".config/opencode")
 	_, dry, _ := e.run("--dry-run", "--mcp", "opencode")
 	_, applied, _ := e.run("--yes", "--mcp", "opencode")
-	files := func(s, verb string) map[string]bool {
-		got := map[string]bool{}
-		for _, l := range strings.Split(s, "\n") {
-			if m := fileLine.FindStringSubmatch(l); m != nil && strings.HasPrefix(m[2], verb) {
-				got[m[1]] = true
-			}
+	previewed, reported := map[string]bool{}, 0
+	for _, l := range strings.Split(dry, "\n") {
+		if m := fileLine.FindStringSubmatch(l); m != nil && m[2] == "would change" {
+			previewed[m[1]] = true
 		}
-		return got
 	}
-	previewed, written := files(dry, "would"), files(applied, "written")
-	if len(previewed) == 0 || len(previewed) != len(written) {
-		t.Fatalf("dry run named %v, apply wrote %v", previewed, written)
+	for _, l := range strings.Split(applied, "\n") {
+		if m := countLine.FindStringSubmatch(l); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			reported += n
+		} else if m := fileLine.FindStringSubmatch(l); m != nil && m[2] == "written" {
+			reported++
+		}
+	}
+	if len(previewed) == 0 || len(previewed) != reported {
+		t.Fatalf("dry run named %v, apply reported %d written:\n%s", previewed, reported, applied)
 	}
 	for f := range previewed {
-		if !written[f] {
-			t.Errorf("%s previewed but not reported written", f)
+		if e.read(strings.TrimPrefix(f, "~/")) == "" {
+			t.Errorf("%s previewed but not written", f)
 		}
 	}
 }
