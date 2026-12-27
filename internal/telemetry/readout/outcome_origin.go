@@ -59,6 +59,7 @@ func OutcomesByOrigin(rows []OutcomeMatrixRow) []OriginOutcome {
 		c.CheckFailed += r.Outcomes.CheckFailed
 		c.AcceptedChecked += r.Outcomes.AcceptedChecked
 		c.AcceptedUnchecked += r.Outcomes.AcceptedUnchecked
+		c.AcceptedNotMeasurable += r.Outcomes.AcceptedNotMeasurable
 		c.Unknown += r.Outcomes.Unknown
 	}
 	var out []OriginOutcome

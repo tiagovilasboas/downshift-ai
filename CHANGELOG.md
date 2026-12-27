@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-27
+
+### Security
+
+- **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).
+- **The body of a private key with no `BEGIN` line is withheld behind a log prefix**: `docker compose logs` and timestamps put words before each line, and the key was stored in clear. Output already stored expires after 24 hours.
+
 ### Changed
 
 - **`report` no longer rereads every transcript each time**: it reads them in full once a day per harness and, in between, only the ones changed since. On one machine with 16.8 GB of transcripts in the window, a repeated report went from 21.6 s to 1.5 s, with the same verdicts. The daily full read takes as long as before and now says so in a terminal.
@@ -19,13 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`setup` prints far less**: files already up to date are one line per harness, and so are new and updated files. With `--yes`, or after the wizard showed the changes, the diffs are not printed again; `--dry-run` still prints all of them. A first `setup --yes` for Claude Code and Codex went from about 7,000 lines to under 50.
 - **`setup` says when T3 Code is already covered**: it runs Claude Code and Codex with the hooks they already have, so it needs no setup of its own.
 
-### Security
-
-- **A password on the same line as an AWS credential is no longer stored in clear**: once the AWS value was masked, the other rules skipped the line (`docker inspect` of an environment, a one-line JSON).
-- **The body of a private key with no `BEGIN` line is withheld behind a log prefix**: `docker compose logs` and timestamps put words before each line, and the key was stored in clear. Output already stored expires after 24 hours.
-
 ### Fixed
 
+- **`downshift setup` follows `CLAUDE_CONFIG_DIR`**: it always checked and wrote `~/.claude`, while the `claude` commands it runs followed the variable, so a second account's directory got no hooks and setup said it was up to date. It now plans, writes and undoes the hooks, instructions, skills, mods and MCP registration in the directory the variable names. `doctor` still reads `~/.claude`.
 - **`curl` and `wget` replies are cut after the run only when the request is safe to repeat**: the reply to a POST, PUT or DELETE lost most of its text and ended in "rerun for all", which would send the request again. Only a plain GET or HEAD is cut now; `-v`, `--trace` and `-D -` output, which hid a 403, and JSON bodies, which lost fields with no sign of it, stay whole. `DOWNSHIFT_CCR=0` and `DOWNSHIFT_BALANCED=0` turn this cut off too.
 - **`git show REV:path` in a pipe reads the file, not its outline**: `| wc -l`, `| grep` and `| head` counted and matched the outline, and a `| sed -n` slice came back folded and numbered from 1. The outline is made only when the command runs alone. `git show <commit> | grep` is no longer wrapped either.
 - **The outline of an old revision names that revision**: its full-text note said `cat package.json`, which prints the working tree. It now says `git show REV:path | cat`, or `| sed -n` for source.
@@ -36,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Text after the last hunk of a `git diff` is left whole**: what another command of the same call printed, and the messages of later commits in `git log -p`, lost their indented lines as unchanged context, with no mark.
 - **`git show` of binary files says what happened to them**: `binary (deleted)`, `(new)` or `(rename)`, and it counts the message lines it leaves out.
 - **The failure text of a long one-line reply stays in view**: a line of a `curl` or `wget` body of 64 KiB or more was cut to its first 240 bytes, which need not hold the failure word. The bytes around it are kept now.
+- **A 500 stays visible in a run of 200s in the stored fold too**: the fold of near-identical log lines still masked the status.
+- **An `agent-desktop` read after a compaction shows the whole view**: it could answer "no change" against a view that was no longer in the context.
+- **`DOWNSHIFT_CCR=0` also stops the measurement samples**: `DOWNSHIFT_CCR_SAMPLES=1` won over it.
+- **"Outcomes by origin" counts every accepted task**: those on a harness that cannot report a check were left out.
+- **`poetry run` and `pdm run` watch forms are left as written**: `poetry run ruff check --watch` was wrapped and printed nothing.
+- **A `diff` that finds differences is not listed as failing**: `session` counted it, and after the run it fed the retry-loop warning.
 
 ## [0.47.0] - 2026-12-27
 
@@ -46,10 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`report` shows Downshift's agents one by one**: a new block, "Outcomes by agent", lists per agent the tier its tasks ran on and how they ended. `by_agent_type` and `outcome_matrix` in `--json`, `stats` and the `session` panel name Downshift's own agents (`coder`, `reviewer`) where they said `custom`. Another agent's name is still never stored.
-
-### Fixed
-
-- **`downshift setup` follows `CLAUDE_CONFIG_DIR`**: it always checked and wrote `~/.claude`, while the `claude` commands it runs followed the variable, so a second account's directory got no hooks and setup said it was up to date. It now plans, writes and undoes the hooks, instructions, skills, mods and MCP registration in the directory the variable names. `doctor` still reads `~/.claude`.
 
 ## [0.46.1] - 2026-12-27
 

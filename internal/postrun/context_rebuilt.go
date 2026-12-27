@@ -40,6 +40,10 @@ func contextScope(session string) string {
 	return "\x00context:" + strconv.FormatInt(info.ModTime().UnixNano(), 10)
 }
 
+// ContextScope is contextScope for stores outside this package that answer a
+// repeat with a pointer to, or a delta from, what the context already holds.
+func ContextScope(session string) string { return contextScope(session) }
+
 // contextRebuiltPath is "" for anything but a full session hash, which is what
 // the shared runner passes: an id never names a file.
 func contextRebuiltPath(session string) string {

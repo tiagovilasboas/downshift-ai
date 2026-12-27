@@ -189,10 +189,10 @@ Você pode ajustar o comportamento do CCR conforme a necessidade do seu ambiente
 | Padrão (sem variáveis) | Armazena todas as execuções compactadas (sucesso e falha), menos a saída de `curl`, `wget`, `glab`, `ps` e `env`, que nunca é guardada |
 | `"ccr": false` em `context-optimization.json` | Armazena apenas saídas de comandos que **falharam** |
 | `"ccr": false` e `"ccr_failures": false` | Desativa totalmente o armazenamento do CCR |
-| `DOWNSHIFT_CCR=0` | Desativa o CCR (o modo só de falhas continua ligado se `DOWNSHIFT_CCR_FAILURES=1`) |
+| `DOWNSHIFT_CCR=0` | Nada é guardado, nem falhas nem amostras, mesmo que o arquivo ou outra variável diga o contrário |
 | `DOWNSHIFT_CCR=1` | Força a ativação do CCR para todas as execuções |
-| `DOWNSHIFT_CCR_FAILURES=0` ou `1` | Liga/desliga o modo exclusivo para falhas |
-| `DOWNSHIFT_EXEC=0` | Desativa a compactação por completo (tudo passa raw) |
+| `DOWNSHIFT_CCR_FAILURES=0` ou `1` | Desliga ou liga o modo exclusivo para falhas; `DOWNSHIFT_CCR=0` ainda prevalece |
+| `"exec": false` ou `DOWNSHIFT_EXEC=0` | Desativa a compactação por completo (tudo passa raw) |
 | `DOWNSHIFT_BALANCED=0` | Desliga o corte balanceado |
 
 As variáveis de ambiente sempre têm precedência sobre os arquivos de configuração locais.

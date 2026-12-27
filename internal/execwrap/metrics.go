@@ -225,12 +225,16 @@ func EventFrom(r Result, now time.Time) Event {
 	if family == FamilyNone {
 		family = "other"
 	}
+	class := r.ExitClass
+	if class == ExitClassNonZero && r.ExitCode != 0 && !r.Failed() {
+		class = ExitClassZero // an answer (diff found differences), not a failure
+	}
 	return Event{
 		TS:           now.UTC().Format(time.RFC3339),
 		Family:       family,
 		RawBytes:     r.RawBytes,
 		EmittedBytes: r.EmittedBytes,
-		ExitClass:    r.ExitClass,
+		ExitClass:    class,
 		Compacted:    r.Compacted,
 		Folded:       r.Folded,
 		Passthrough:  r.Passthrough,

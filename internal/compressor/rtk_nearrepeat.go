@@ -19,7 +19,8 @@ const nearRepeatMinRun = 3
 var reLogClock = lazyre.New(`^[^0-9A-Za-z]{0,2}((?:[0-9]{4}[-/][0-9]{2}[-/][0-9]{2}[T ])?[0-9]{2}:[0-9]{2}:[0-9]{2})([^0-9:].*)?$`)
 
 // nearRepeatKey is a line with every digit run replaced by "#", so lines that
-// differ only by a timestamp, id or counter share a key.
+// differ only by a timestamp, id or counter share a key. The class of an HTTP
+// status stays in it (withStatusClass).
 func nearRepeatKey(l string) string {
 	var b strings.Builder
 	inDigits := false
@@ -34,7 +35,7 @@ func nearRepeatKey(l string) string {
 		inDigits = false
 		b.WriteByte(l[i])
 	}
-	return b.String()
+	return withStatusClass(b.String(), []byte(l))
 }
 
 // FoldNearRepeats folds a run of 3 or more consecutive lines that are equal

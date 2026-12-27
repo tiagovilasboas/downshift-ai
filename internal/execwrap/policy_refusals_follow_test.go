@@ -34,6 +34,12 @@ func TestDecide_RefusesFormsThatNeverExit(t *testing.T) {
 		{"jest -w 4", FamilyJest}, // -w is --maxWorkers
 		{"jest --watchAll=false", FamilyJest},
 		{"jest --watch", ""},
+		{"poetry run ruff check --watch", ""},
+		{"poetry run pyright -w", ""},
+		{"pdm run pytest --looponfail", ""},
+		{"pdm run ruff check --watch .", ""},
+		{"poetry run ruff check .", FamilyRuff},
+		{"poetry show", FamilyPoetry},
 		{"jest --watchAll", ""},
 		{"npx jest --watchAll", ""},
 		{"vitest run", FamilyVitest},
