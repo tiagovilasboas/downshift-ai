@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`curl` and `wget` replies are cut after the run only when the request is safe to repeat**: the reply to a POST, PUT or DELETE lost most of its text and ended in "rerun for all", which would send the request again. Only a plain GET or HEAD is cut now; `-v`, `--trace` and `-D -` output, which hid a 403, and JSON bodies, which lost fields with no sign of it, stay whole. `DOWNSHIFT_CCR=0` and `DOWNSHIFT_BALANCED=0` turn this cut off too.
+- **`git show REV:path` in a pipe reads the file, not its outline**: `| wc -l`, `| grep` and `| head` counted and matched the outline, and a `| sed -n` slice came back folded and numbered from 1. The outline is made only when the command runs alone. `git show <commit> | grep` is no longer wrapped either.
+- **The outline of an old revision names that revision**: its full-text note said `cat package.json`, which prints the working tree. It now says `git show REV:path | cat`, or `| sed -n` for source.
 - **A server left in the background by a wrapped command keeps running**: the wrapper stopped reading after 5 s of silence and closed the pipe, so the server died on its next write. A detached reader now takes the pipe over, and the note says that later output is dropped.
 - **`downshift uninstall` takes back every setup run**: it undid only the last one, said that all hooks were restored and deleted the session notes while another harness still ran Downshift. It now checks the hook files, and lists what is left and exits 1 if a backup already held the hooks.
 

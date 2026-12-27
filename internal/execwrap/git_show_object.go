@@ -62,6 +62,27 @@ func objectPath(family Family, argv []string) (string, bool) {
 	return path, count == 1
 }
 
+// displayCommand is argv as one shell line, each word quoted when it needs it.
+func displayCommand(argv []string) string {
+	words := make([]string, len(argv))
+	for i, w := range argv {
+		words[i] = displayWord(w)
+	}
+	return strings.Join(words, " ")
+}
+
+// ShowsObject reports whether argv of family prints stored files
+// (`git show REV:PATH`), for callers outside this package.
+func ShowsObject(family Family, argv []string) bool { return showsObject(family, argv) }
+
+// gitShowFeedsPipe reports whether a wrapped git show would hand its reader a
+// view instead of the text it asked for: a filter (grep, wc, sort) counts and
+// matches the printed lines, and a stored file is outlined, so even head and
+// tail would slice the outline. Any ":" in the command is read as REV:PATH.
+func gitShowFeedsPipe(d Decision, filter bool) bool {
+	return d.Family == FamilyGitShow && (filter || strings.Contains(d.Argv, ":"))
+}
+
 // printsObject is showsObject for body, the text to cut. After a run, argv is
 // only the last command of a chain (`git diff; git show REV:PATH`), so text that
 // holds a patch keeps the diff cut.

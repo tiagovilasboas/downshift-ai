@@ -121,3 +121,32 @@ func TestCompactShell_PipedAndRedirectedFetchUntouched(t *testing.T) {
 		}
 	}
 }
+
+// The view keeps nothing and says to rerun, so a request that writes, a reply
+// whose status sits in the text and a JSON body must arrive as printed.
+func TestCompactShell_UnallowlistedFetchLeftWhole(t *testing.T) {
+	body := numberedFetchBody(200)
+	jsonBody := `{"tag_name":"v1","assets":[` + strings.Repeat(`{"browser_download_url":"https://example.com/a.tgz","node_id":"x"},`, 60) + `{}]}`
+	verbose := body + "< HTTP/2 403\n" + body
+	on := Options{Keep: func([]byte) (string, bool) { return "ccr000000004", true }, Balanced: true}
+	const get = `curl -H "Accept: text/plain" https://example.com/x`
+	for _, c := range []struct {
+		name, cmd, out string
+		o              Options
+	}{
+		{"post", `curl -s -X POST -H 'A: b' -d '{"sku":"A1"}' http://localhost:3000/orders`, body, on},
+		{"body without method", `curl -s -H 'A: b' --data-raw 'x=1' http://localhost:3000/orders`, body, on},
+		{"delete", `curl -X DELETE -H 'A: b' http://localhost:3000/orders/1`, body, on},
+		{"wget post", `wget -qO- --post-data='x=1' http://localhost:3000/orders`, body, on},
+		{"verbose status", `curl -sv https://example.com/x 2>&1`, verbose, on},
+		{"json", `curl -sL -H 'Accept: application/json' https://example.com/latest`, jsonBody, on},
+		{"json after headers", `curl -i -H 'Accept: application/json' https://example.com/latest`, "HTTP/2 200\ncontent-type: application/json\n\n" + jsonBody, on},
+		{"balanced cut off", get, body, Options{Keep: on.Keep}},
+		{"store off", get, body, Options{Balanced: true}},
+	} {
+		res := Compact(allCaps, hookport.ToolOutput{Category: core.CategoryShell, Command: c.cmd, Stdout: c.out, HasStdout: true, ExitCode: -1}, c.o)
+		if res.Replaced || res.Output.Stdout != c.out {
+			t.Errorf("%s: output was changed to %d of %d bytes", c.name, len(res.Output.Stdout), len(c.out))
+		}
+	}
+}
