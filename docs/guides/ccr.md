@@ -17,7 +17,7 @@ was opt-in and only the output of failed runs was kept; both settings below stil
 | `"ccr": false` and `"ccr_failures": false` | Nothing is kept |
 | `DOWNSHIFT_CCR=0` | Nothing is kept, failures included, even if the file says otherwise |
 | `DOWNSHIFT_CCR=1` | Every compacted run is kept, even if the file says `"ccr": false` |
-| `DOWNSHIFT_CCR_FAILURES=0` / `1` | Failure-only keeping off / on, even if the file says otherwise |
+| `DOWNSHIFT_CCR_FAILURES=0` / `1` | Failure-only keeping off / on, even if the file says otherwise; `DOWNSHIFT_CCR=0` still wins |
 | `"exec": false` / `DOWNSHIFT_EXEC=0` | Compaction is off, so nothing is stored |
 
 The environment wins over the file. A `context-optimization.json` that cannot be read
