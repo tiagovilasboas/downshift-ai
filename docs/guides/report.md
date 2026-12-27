@@ -140,8 +140,9 @@ incomplete (`next_steps_partial`).
 | Main-session work on a frontier model | the main-session mechanical work log | calls, measured; token saving not measured: delegating with a `[tier=small]` prompt moves the work to a cheaper tier (quota), not fewer tokens, and each spawn has its own token cost |
 | Child effort | the effort each child's end record reports, by the tier of the model it ran on | study evidence only: 8.2% [3.1%, 12.8%] fewer billable tokens at `low` vs `medium` session effort on a mid-tier model, two tasks ([study](../evidence/effort-study-2026-12-10.md)); the saving on small-tier children is not measured; shown when small-tier children ran at `medium` or higher. Downshift never lowers effort: you or the orchestrator choose it (per-call effort or the agent definition's) |
 | Output that reached the model uncut | per harness, runs left whole (output shape not recognised, too large, no reason recorded; short runs, failed runs and results kept whole for an agent that cannot read a cut back excluded), summed by command family with the bytes the model saw (typed direct runs are left out; "other" is not counted as a family: runs that no compressor covers, shown apart; those of up to 4 KiB are left out, and so are file reads of up to 16 KiB, the largest size kept whole on purpose, because the row does not say how many files were read; a read after an `echo` counts under `echo`, from 4 KiB; `wc` and `agent-desktop` output seen only after the run is left out too, because their compressors work before the run); shown from 1 MiB; kind `unmeasured` (`downshift learning suggestions` lists candidates) | bytes and runs, measured; the size of what passed, not a promised saving |
+| The same output again | per harness, stored outputs that came back byte for byte in the same session, each copy within an hour of the one before: from 3 copies, or 2 when the command failed (after that a repeated failure is no longer cut, so it may store nothing). Typed direct runs, rows with no session and MCP tools (many answer with a fixed receipt) are left out. Only stored outputs can be matched, so it is a floor; a session can include its subagents, whose context is their own. Shown from 5 extra copies, or from one repeated failure; kind `unmeasured` | bytes of the extra copies, measured; not a promised saving |
 
-`downshift session` prints the same block under the tree without the two tool steps and the effort step: they need
+`downshift session` prints the same block under the tree without the tool, output and effort steps: they need
 the transcript read or the whole event log, and `session` reads only the log's tail to stay fast. They stay in `report`. Which harness gets which step: [harness-matrix](../reference/harness-matrix.md#next-steps-report-session-2026-12-10).
 
 A count-only step (shell chains, main-session work) needs at least 20 calls to be shown.
@@ -166,11 +167,12 @@ and before → after per unit, so a quieter week is not read as a saving:
 | Unused MCP server | that server's definitions per main session, the same way | 5 sessions | `tokens` |
 | Commands in pipes and chains | unwrapped per 100 allowlisted commands the hook saw | 20 commands | `unmeasured` |
 | Uncut output | bytes the model saw uncut per run | 20 runs | `unmeasured` |
+| The same output again | bytes of repeated output the model saw per stored run | 20 stored runs | `unmeasured` |
 | Main-session work | frontier read/search/shell calls per main session | 5 sessions | `quota` |
 | Child effort | % of small-tier child runs at `medium` or higher | 10 child runs | `unmeasured` |
 
-Under the fewest units the line says `too little data`. Two steps of the same harness and area (pipes and uncut
-output; main-session work and child effort) that stopped applying in overlapping periods read `not attributable`:
+Under the fewest units the line says `too little data`. Two steps of the same harness and area (pipes, uncut
+output and repeated output; main-session work and child effort) that stopped applying in overlapping periods read `not attributable`:
 either could explain the change. A step that applies again is no longer listed; a followed step leaves the file 90
 days after it stopped applying. "Stopped applying" is when a report first saw it, not when you changed something;
 the 7-day "before" can already hold part of the change, which understates a drop rather than inflating it. It is a
