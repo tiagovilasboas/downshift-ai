@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-27
+
 ### Security
 
 - **A private key cut or joined to another block stays out of the output store**: a key whose `BEGIN` shared a line with the previous `END` (`cat cert key` with no final newline), or whose `BEGIN` was not in the output (`tail key.pem`), had its body stored in clear.
