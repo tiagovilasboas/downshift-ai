@@ -60,7 +60,7 @@ or text copied.
 |---|---|---|
 | Cut command output | both | Have it, and also search, file, web and MCP results |
 | Optional proxy that shortens every tool result above a size floor | RTK | Claude Code results are already cut when they arrive. It does not wait for a result to age, so it adds no separate way to shrink old history |
-| Save a checkpoint before a compaction, then add back what the summary left out | Token Optimizer | A list of stored outputs comes back after a compaction. L12 takes the idea to a new session |
+| Save a checkpoint before a compaction, then add back what the summary left out | Token Optimizer | A list of stored outputs comes back after a compaction. No new task: a new session is friction, and compacting earlier (L2) keeps most of the gain in the same one |
 | Advise compacting or restarting from 300k tokens | Token Optimizer | L2 and L3 |
 | Warn when a large session sat idle past the cache lifetime | Token Optimizer | Not taken for now |
 | Extra calls that keep the cache warm | Token Optimizer | Not taken: each call draws the limit too |
@@ -76,7 +76,7 @@ part; they go first, as one batch.
 |---|---|---|---|---|
 | L1 | Limit ledger: keep each limit reading (window, percentage, time, session) and show in `report` what the week lost and to which sessions | 3 | — | Fixtures reconcile; a harness that gives no reading says so; no estimate reads as measured |
 | L2 | `setup` offers an earlier compaction window where the harness has the setting (Claude Code `autoCompactWindow`), only when unset, shown in the dry run, undone by `--undo` | 2 | Owner decision on the value | The setting is harness data, not a branch; other harnesses get the advice computed and the matrix says so |
-| L3 | The context note also arrives on a user prompt, at a threshold from the policy, and says what the next request reads again and that a compaction or a new session ends it | 2 | — | Same facts give the same note on every harness that can deliver one; at most one note per threshold crossed |
+| L3 | The context note also arrives on a user prompt, at a threshold from the policy, and says what the next request reads again and suggests a compaction in the same session; a clear only when the subject changes | 2 | — | Same facts give the same note on every harness that can deliver one; at most one note per threshold crossed |
 | L4 | The agent definitions Downshift ships set a compaction window for the subagent, where the harness reads one | 1 | L2 | Present in the shipped definitions; matrix row |
 | L5 | Next step `long-session`: the share of the period spent after turn N and in the largest sessions | 3 | — | Built from the transcripts `report` already reads; the same rows give the same step |
 | L6 | [D2](roadmap-waste-and-proof.md) widened: besides a pause, count the context written again after a model change and after a compaction | 3 | — | Figures reconcile with provider usage in fixtures |
@@ -85,10 +85,8 @@ part; they go first, as one batch.
 | L9 | Decide on `opusplan` in the Complete profile: count model-change rewrites in sessions that use it | 2 | L6 | A written go or no-go |
 | L10 | `report` counts subagents that inherited a frontier model with no explicit choice, and names the policy profile that sets a default tier | 2 | — | A count and a Next step; no spawn is moved by it |
 | L11 | Controlled study of L2 and L3 on long tasks, measured in limit percentage (L1) and accepted tasks | 5 | L1 to L3, owner budget, after 2027-01-03 | Protocol frozen before the first run; results and intervals under `docs/evidence/` |
-| L12 | Continue in a new session: at a long-session threshold the note offers a restart; on yes the agent itself writes the goal, decisions, files changed and next step for the new session | 3 | L3 | Downshift keeps no conversation text and never blocks; the first request of the continued session is measured against the last one of the old |
 
-Order: L1, L2 and L3 together; then L12; then L5, L6 and L7 at the same time;
-then L4, L8, L9 and L10; L11 last. At most three PRs stay open.
+Order: L1, L2 and L3 together; then L5, L6 and L7 at the same time; then L4, L8, L9 and L10; L11 last. At most three PRs stay open.
 
 Not taken: running a compaction or `/clear` from a hook (no harness offers
 it), keep-alive requests (they spend the limit), changing the main session's
@@ -102,5 +100,5 @@ model (the user's choice), and any promise of days gained before L11.
 | Shell | out | No change to the compactor |
 | Telemetry | in | L1 adds limit readings: window, percentage, time, session id. No text |
 | Accounting | in | New `report` lines in the token account. Units by list-price ratio are labelled estimates and are not money |
-| Adapters | in | L2, L3, L4 and L12 add capability data: the compaction-window setting and which event can deliver a note |
-| Quality | in | L11, and tests over every registered harness for L1, L3, L5 and L12 |
+| Adapters | in | L2, L3 and L4 add capability data: the compaction-window setting and which event can deliver a note |
+| Quality | in | L11, and tests over every registered harness for L1, L3 and L5 |
