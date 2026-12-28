@@ -50,6 +50,23 @@ percentages read before that date do not compare with later ones.
 | `tools deny-unused` removes built-in tools nobody called | Unused MCP servers and skills are only reported |
 | `report` counts main-session work on a frontier model | Subagents that inherit a frontier model are not counted |
 
+## What other tools do
+
+Docs and source of two tools, read 2026-12-28 (RTK v1.4.0, Token Optimizer
+commit 201e8ab). Read, not run; behaviour described in our own words, no code
+or text copied.
+
+| Behaviour | Tool | Here |
+|---|---|---|
+| Cut command output | both | Have it, and also search, file, web and MCP results |
+| Optional proxy that shortens every tool result above a size floor | RTK | Claude Code results are already cut when they arrive. It does not wait for a result to age, so it adds no separate way to shrink old history |
+| Save a checkpoint before a compaction, then add back what the summary left out | Token Optimizer | A list of stored outputs comes back after a compaction. L12 takes the idea to a new session |
+| Advise compacting or restarting from 300k tokens | Token Optimizer | L2 and L3 |
+| Warn when a large session sat idle past the cache lifetime | Token Optimizer | Not taken for now |
+| Extra calls that keep the cache warm | Token Optimizer | Not taken: each call draws the limit too |
+
+No controlled measurement of a limit lasting longer was found for either.
+
 ## Tasks
 
 Points are story points. L1 to L3 are the small tasks that reach the large
@@ -68,9 +85,10 @@ part; they go first, as one batch.
 | L9 | Decide on `opusplan` in the Complete profile: count model-change rewrites in sessions that use it | 2 | L6 | A written go or no-go |
 | L10 | `report` counts subagents that inherited a frontier model with no explicit choice, and names the policy profile that sets a default tier | 2 | — | A count and a Next step; no spawn is moved by it |
 | L11 | Controlled study of L2 and L3 on long tasks, measured in limit percentage (L1) and accepted tasks | 5 | L1 to L3, owner budget, after 2027-01-03 | Protocol frozen before the first run; results and intervals under `docs/evidence/` |
+| L12 | Continue in a new session: at a long-session threshold the note offers a restart; on yes the agent itself writes the goal, decisions, files changed and next step for the new session | 3 | L3 | Downshift keeps no conversation text and never blocks; the first request of the continued session is measured against the last one of the old |
 
-Order: L1, L2 and L3 together; then L5, L6 and L7 at the same time; then L4,
-L8, L9 and L10; L11 last. At most three PRs stay open.
+Order: L1, L2 and L3 together; then L12; then L5, L6 and L7 at the same time;
+then L4, L8, L9 and L10; L11 last. At most three PRs stay open.
 
 Not taken: running a compaction or `/clear` from a hook (no harness offers
 it), keep-alive requests (they spend the limit), changing the main session's
@@ -84,5 +102,5 @@ model (the user's choice), and any promise of days gained before L11.
 | Shell | out | No change to the compactor |
 | Telemetry | in | L1 adds limit readings: window, percentage, time, session id. No text |
 | Accounting | in | New `report` lines in the token account. Units by list-price ratio are labelled estimates and are not money |
-| Adapters | in | L2, L3 and L4 add capability data: the compaction-window setting and which event can deliver a note |
-| Quality | in | L11, and tests over every registered harness for L1, L3 and L5 |
+| Adapters | in | L2, L3, L4 and L12 add capability data: the compaction-window setting and which event can deliver a note |
+| Quality | in | L11, and tests over every registered harness for L1, L3, L5 and L12 |
