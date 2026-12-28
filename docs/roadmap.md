@@ -7,7 +7,9 @@ Public direction for the open-source project. Timelines are indicative.
 **Product roadmap (owner, milestones and tasks):** [docs/product/roadmap.md](product/roadmap.md) · [Context & reasoning](product/roadmap-context-and-reasoning.md)  
 **Value roadmap (compaction, proof, cheaper workers, 2026-11):** [docs/product/value-roadmap.md](product/value-roadmap.md)  
 **Impact roadmap (blind spots, latency, proof in real use, 2026-11-10):** [docs/product/impact-roadmap.md](product/impact-roadmap.md)  
-**Waste and proof roadmap (diagnosis, report, checkpoints, benchmark, 2026-12-27):** [docs/product/roadmap-waste-and-proof.md](product/roadmap-waste-and-proof.md)  
+**Waste and proof roadmap (diagnosis, report, checkpoints, benchmark, 2026-12-27):** [docs/product/roadmap-waste-and-proof.md](product/roadmap-waste-and-proof.md)
+
+**Weekly limit roadmap (long sessions, context size, limit ledger, 2026-12-28):** [docs/product/roadmap-weekly-limit.md](product/roadmap-weekly-limit.md)  
 **Compaction expansion (C1–C5, shipped in v0.18.0):** [docs/product/roadmap-compaction-expansion.md](product/roadmap-compaction-expansion.md)  
 **Maintainer execution:** [docs/internal/launch-waves.md](internal/launch-waves.md) (see [publishing boundaries](reference/publishing-boundaries.md)).  
 **Milestone tracker:** [milestone 1](https://github.com/tiagovilasboas/downshift-ai/milestone/1).
