@@ -111,6 +111,7 @@ export const en = {
   'compactor.raw': 'Raw (measured)',
   'compactor.cut': 'Output cut',
   'compactor.tokens': 'Tokens saved',
+  'compactor.weekly': 'Weekly limit used',
   'compactor.uncut': '{n} runs, none cut: outputs were small, compound, or outside the allowlist',
   'compactor.families': 'Top families',
   'compactor.directValue': '{n} · ~{tokens}* tokens',

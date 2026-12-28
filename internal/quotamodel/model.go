@@ -46,6 +46,8 @@ type Snapshot struct {
 	ObservedAt time.Time `json:"observed_at"`
 	ExpiresAt  time.Time `json:"expires_at"`
 	Windows    []Window  `json:"windows"`
+	// SessionID attributes the reading in the limit ledger; never cached.
+	SessionID string `json:"-"`
 }
 
 // Validate checks structure; Evaluate additionally checks live freshness.

@@ -10,6 +10,7 @@ import { SPAWNS_KEPT } from '../downshift/panel'
 import { t } from '../../shared/i18n/i18n'
 import { bytes, tokens } from '../../shared/ui/format'
 import { routingLines, directLine, reductionPercent, routingSummary, skillsValue } from './normalize'
+import { HARNESS } from './savings'
 
 type Ok = Extract<DownshiftSnapshot, { status: 'ok' }>
 
@@ -30,7 +31,8 @@ export type CompactorBlock = {
   direct: FigureRow | undefined
 }
 
-export function compactorBlock(c: CompactorFigures): CompactorBlock {
+export function compactorBlock(c: CompactorFigures, weeklyUsed?: Record<string, number>): CompactorBlock {
+  const weekly = c.commands > 0 ? weeklyUsed?.[HARNESS] : undefined
   // Downshift labels its own window; the session one is said in the reader's language
   const scope = c.scope === 'this session' ? t('scope.session') : c.scope
   const pct = reductionPercent(c)
@@ -42,6 +44,7 @@ export function compactorBlock(c: CompactorFigures): CompactorBlock {
       { label: t('compactor.raw'), value: bytes(c.rawBytes) },
       { label: t('compactor.cut'), value: pct === undefined ? bytes(c.savedBytes) : `${bytes(c.savedBytes)} (${pct}%)` },
       { label: t('compactor.tokens'), value: starred(c.estimatedTokens) },
+      ...(weekly !== undefined ? [{ label: t('compactor.weekly'), value: `${Math.round(weekly)}%` }] : []),
       ...(c.commands > 0 && c.compacted === 0 ? [{ label: t('compactor.uncut', { n: c.commands }), value: '' }] : []),
     ],
     families: c.families,

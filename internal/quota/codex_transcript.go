@@ -160,5 +160,9 @@ func CollectCodex(path string, ttl time.Duration) (Snapshot, error) {
 	if latest.ObservedAt.IsZero() {
 		return latest, errors.New("no Codex subscription quota event in transcript tail")
 	}
+	// A rollout file name ends with its session id.
+	if name := strings.TrimSuffix(filepath.Base(path), ".jsonl"); strings.HasPrefix(name, "rollout-") && len(name) > 36 {
+		latest.SessionID = name[len(name)-36:]
+	}
 	return latest, nil
 }

@@ -159,7 +159,7 @@ func Build(in Input) View {
 		Offline:    Offline{Pill: sp.T("pill.waiting"), Note: sp.T("note.offline", "time", at)},
 		Spawned:    c.Total,
 	}
-	if card := Compactor(sp, in.Snap); card != nil {
+	if card := Compactor(sp, in.Snap, in.Harness); card != nil {
 		v.Details = append(v.Details, *card)
 	}
 	if in.WithState {

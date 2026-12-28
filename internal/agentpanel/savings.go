@@ -147,7 +147,7 @@ func Efficiency(sp Speaker, savings *Card) *Card {
 }
 
 // Compactor is the Details card: runs, tokens saved and the per-model split.
-func Compactor(sp Speaker, snap *Snapshot) *Card {
+func Compactor(sp Speaker, snap *Snapshot, harness string) *Card {
 	if snap == nil || snap.Compactor == nil || snap.Compactor.Commands == 0 {
 		return nil
 	}
@@ -155,6 +155,9 @@ func Compactor(sp Speaker, snap *Snapshot) *Card {
 	rows := []Row{
 		{Label: sp.T("compactor.runs"), Value: sp.T("compactor.runsValue", "runs", c.Commands, "compacted", c.Compacted)},
 		{Label: sp.T("compactor.tokens"), Value: "~" + sp.Tokens(c.Tokens) + "*"},
+	}
+	if used, ok := snap.WeeklyUsed[harness]; ok {
+		rows = append(rows, Row{Label: sp.T("compactor.weekly"), Value: fmt.Sprintf("%d%%", Round(used))})
 	}
 	for _, m := range c.ByModel {
 		ratio := m.Ratio.BytesPerToken

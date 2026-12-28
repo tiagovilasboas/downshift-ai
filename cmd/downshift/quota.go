@@ -165,7 +165,11 @@ func statuslineQuota(b []byte) string {
 		return ""
 	}
 	p, err := quota.Path()
-	if err != nil || quota.Store(p, s) != nil {
+	var status struct {
+		SessionID string `json:"session_id"`
+	}
+	_ = json.Unmarshal(b, &status) // no session id only leaves the reading unattributed
+	if err != nil || quota.StoreSession(p, s, status.SessionID) != nil {
 		return ""
 	}
 	var parts []string

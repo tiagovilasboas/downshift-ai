@@ -8,6 +8,7 @@
 
 import type { BelowSessionRow, CompactorDirect, CompactorFamily, CompactorFigures, DownshiftSnapshot, EfficiencyRow, RoutingFigures, RoutingSpawn } from '../../../types'
 import { t } from '../../shared/i18n/i18n'
+import { weeklyUsedOf } from './weekly'
 
 type Json = Record<string, unknown>
 
@@ -44,11 +45,13 @@ export function parsePanel(stdout: string, now: number): DownshiftSnapshot {
   const latest = latestRaw ? latestRaw : undefined
   const updateAvailable = raw.update_available === true
   const contextPeakThreshold = positiveNum(raw, 'context_peak_threshold')
+  const weeklyUsed = weeklyUsedOf(raw.weekly_used_percent)
   return {
     status: 'ok',
     at: now,
     routing,
     compactor: compactorOf(raw.compactor),
+    ...(weeklyUsed !== undefined ? { weeklyUsed } : {}),
     tokensSavedScope: str(raw, 'tokens_saved_scope') ?? '',
     belowSession: belowSessionOf(raw.below_session_by_harness),
     efficiency: efficiencyOf(raw.efficiency),

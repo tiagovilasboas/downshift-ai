@@ -25,7 +25,7 @@ export function compactorCard(ui: Ui, snapshot: DownshiftSnapshot, columns: numb
   if (c.commands === 0 && c.direct === undefined) {
     return null
   }
-  const b = compactorBlock(c)
+  const b = compactorBlock(c, snapshot.weeklyUsed)
   const inner = innerColumns(columns)
   return card(ui, { title: b.title, summary: c.commands > 0 ? starred(c.estimatedTokens) : undefined, summaryColor: WARN, columns }, [
     ...b.rows.map(r =>

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Limit history**: `downshift report` shows how many points of each usage limit were drawn in the last 7 days and which sessions drew the most, for every harness that reports a limit. The total is a lower bound and the split by session is approximate. Readings stay on the machine, with no prompt and no path. The panel's Compactor card also shows the weekly limit used. This measures the limit; it does not reduce its use.
+
 ## [0.48.1] - 2026-12-27
 
 ### Changed

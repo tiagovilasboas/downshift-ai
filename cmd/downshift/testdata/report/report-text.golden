@@ -108,6 +108,9 @@ MAIN SESSION MECHANICAL WORK (retained log, since 2026-10-01; read/search/shell 
    antigravity    unobserved
    opencode       unobserved
 
+LIMIT DRAWN, LAST 7 DAYS
+   No limit reading: antigravity, claude-code, codex, cursor, kiro, kirocrew, opencode.
+
 QUOTA USED PER HARNESS (retained log, since 2026-10-01)
    harness        quota used (5h · week)
    claude-code    unknown

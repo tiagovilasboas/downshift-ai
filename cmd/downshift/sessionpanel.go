@@ -50,6 +50,7 @@ func writePanelWithVersion(events []telemetry.Event, hash string, opt panelOptio
 		full := panelWithReport(view, hash, allEvents, execView.Events)
 		full.withQuality(execView)
 		full.Why = why
+		full.WeeklyUsed = weeklyUsed(time.Now())
 		full.Version = ver
 		full.Latest = latest
 		full.UpdateAvailable = updateAvail
@@ -161,6 +162,8 @@ type panelOut struct {
 	Report              accounting.Numbers `json:"report"`
 	Compactor           *compactorPanel    `json:"compactor,omitempty"`
 	TokensSavedEstimate int64              `json:"tokens_saved_estimate"`
+	// WeeklyUsed is, per harness, the weekly limit used percentage it last reported.
+	WeeklyUsed map[string]float64 `json:"weekly_used_percent,omitempty"`
 	// TokensSavedScope says what TokensSavedEstimate (and Report) cover, so the
 	// bar is not read as this session: "last 30 days, all sessions". Direct
 	// runs are not in it (Report.Direct, Compactor.Direct).

@@ -81,6 +81,7 @@ func printReportMarkdown(w io.Writer, out reportOut, scope string) {
 	for _, r := range out.TokensByHarness {
 		fmt.Fprintf(w, "| %s | %s |\n", r.Harness, quotaText(r.Quota))
 	}
+	printLimitDraw(w, out.LimitDraw, true)
 	fmt.Fprintf(w, "\n## Planner and workers\n\n%s\n", accounting.AdoptionLine(out.Adoption))
 }
 

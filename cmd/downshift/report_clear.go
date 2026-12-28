@@ -34,6 +34,7 @@ var reportClearFiles = []string{
 	"dci-events.jsonl",
 	"orchestration-events.jsonl",
 	"probe.jsonl",
+	"quota-ledger.jsonl",
 	"live.json",
 	"stats-export.json",
 	"compressor-learning.json",

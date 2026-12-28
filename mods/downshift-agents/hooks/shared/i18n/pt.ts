@@ -112,6 +112,7 @@ export const pt: Record<keyof typeof en, string> = {
   'compactor.raw': 'Bruto (medido)',
   'compactor.cut': 'Saída cortada',
   'compactor.tokens': 'Tokens poupados',
+  'compactor.weekly': 'Limite semanal usado',
   'compactor.uncut': '{n} execuções, nenhuma cortada: saídas pequenas, compostas ou fora da lista permitida',
   'compactor.families': 'Principais famílias',
   'compactor.directValue': '{n} · ~{tokens}* tokens',

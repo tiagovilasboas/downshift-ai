@@ -69,7 +69,9 @@ type Snapshot struct {
 	Version         string `json:"version"`
 	Latest          string `json:"latest"`
 	UpdateAvailable bool   `json:"update_available"`
-	Compactor       *struct {
+	// WeeklyUsed is the weekly limit used percentage per harness.
+	WeeklyUsed map[string]float64 `json:"weekly_used_percent"`
+	Compactor  *struct {
 		Commands  int64 `json:"commands"`
 		Compacted int64 `json:"compacted"`
 		Tokens    int64 `json:"estimated_tokens_saved"`

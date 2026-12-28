@@ -35,6 +35,7 @@ func printShortReport(w io.Writer, out reportOut, scope string, asText bool) {
 		}
 		fmt.Fprintln(w)
 		printNextStepsText(w, out)
+		printShortLimitDraw(w, out.LimitDraw, false)
 		fmt.Fprintf(w, "\n%s\n", fullReportHint)
 		return
 	}
@@ -49,5 +50,6 @@ func printShortReport(w io.Writer, out reportOut, scope string, asText bool) {
 	}
 	printNextStepsMarkdown(w, out)
 	printSummaryMarkdown(w, out.Summary, out.Numbers.Ledger.CompactorEstimate)
+	printShortLimitDraw(w, out.LimitDraw, true)
 	fmt.Fprintf(w, "_%s_\n", fullReportHint)
 }

@@ -181,6 +181,7 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 	// the same events and window, with no money in either.
 	printRoutingWhy(stdout, data.WhySpawnsChanged)
 	printMainWork(stdout, data.MainSessionWork, scope.Label())
+	printLimitDraw(stdout, data.LimitDraw, false)
 	printQuotaByHarness(stdout, data.TokensByHarness, scope)
 	fmt.Fprintf(stdout, "\n%s\n", accounting.AdoptionLine(data.Adoption))
 
@@ -221,6 +222,9 @@ type reportOut struct {
 	// Efficiency is, per harness, the premium capacity preserved, the spawns by
 	// the tier they ran on and the rework (counts and shares, no tokens, no money).
 	Efficiency accounting.Efficiency `json:"efficiency"`
+	// LimitDraw is the limit ledger: points drawn per window and, roughly, by
+	// which sessions.
+	LimitDraw limitDrawReport `json:"limit_draw"`
 	// Adoption is the MCP plan and delegate calls over the window (counts only).
 	Adoption accounting.Adoption `json:"adoption"`
 	// ToolDeny is, per harness with a tool deny switch, the estimated cache
@@ -260,8 +264,9 @@ func buildReportOut(events []telemetry.Event, execEvents []execwrap.Event, nums 
 		Report: rep, Numbers: nums, CurrentHarness: currentHarness, ByHarness: segments,
 		WhySpawnsChanged: why, TokensByHarness: perHarness, CompactionByHarness: compactionRows(perHarness),
 		MainSessionWork: mainWork, CompactionDetail: detail, Efficiency: efficiency,
-		Adoption: accounting.BuildAdoption(events, scope),
-		Summary:  buildPaneRows(events, execEvents, scope),
-		ToolDeny: []accounting.ToolDenyEstimate{}, OwnContext: []accounting.OwnContextEstimate{},
+		Adoption:  accounting.BuildAdoption(events, scope),
+		LimitDraw: buildLimitDraw(time.Now()),
+		Summary:   buildPaneRows(events, execEvents, scope),
+		ToolDeny:  []accounting.ToolDenyEstimate{}, OwnContext: []accounting.OwnContextEstimate{},
 	}
 }

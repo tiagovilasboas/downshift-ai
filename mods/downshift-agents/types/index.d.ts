@@ -229,6 +229,8 @@ export type DownshiftSnapshot =
       at: number
       routing: RoutingFigures
       compactor?: CompactorFigures
+      /** The weekly limit used percentage per harness, as each last reported it. */
+      weeklyUsed?: Record<string, number>
       /** What the report's token estimate covers, e.g. "last 30 days, all sessions". */
       tokensSavedScope: string
       belowSession: BelowSessionRow[]

@@ -66,7 +66,7 @@ type PaneTask struct {
 var paneKeys = []string{
 	"switched", "model_switched", "effort_changed", "held", "observed", "tokens", "tokens_line", "spawns", "routing_why",
 	"compactor", "tokens_saved_scope", "below_session_by_harness", "efficiency", "skills", "adoption_line",
-	"version", "latest", "update_available", "context_peak_threshold",
+	"version", "latest", "update_available", "context_peak_threshold", "weekly_used_percent",
 }
 
 // paneState builds the state from swept agents. A changed binary clears the

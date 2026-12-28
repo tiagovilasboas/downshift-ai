@@ -165,6 +165,9 @@ type HarnessCapabilities struct {
 	// ContextLogDir is the session-log directory below home, `/`-separated;
 	// ContextLogFormat names its reader ("claude-jsonl"). Empty: no readable log.
 	ContextLogDir, ContextLogFormat string
+	// WeeklyQuotaWindow is the id of the weekly window in the harness's quota
+	// snapshot. Empty: "seven_day".
+	WeeklyQuotaWindow string
 	// ToolDenyKey is the settings key that removes a built-in tool from the
 	// model's context ("permissions.deny"); empty: the harness has no such
 	// switch. ToolDenyProtected lists the tools never offered for it.
@@ -210,7 +213,7 @@ var (
 	// ShellEnv CODEX_THREAD_ID is in every agent shell (codex-rs exec_env.rs);
 	// SessionEnv CODEX_SESSION_ID equals the hook session_id, shared by child
 	// agents (`inject_session_env`, Codex >= 0.155; checked 2026-12-14).
-	CodexCaps = HarnessCapabilities{HookTrustCommand: "codex", ContextLogFormat: "codex-jsonl", ContextLogDir: ".codex/sessions", HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", ShellCallEnv: "CODEX_TOOL_CALL_ID", MCPCaps: codexMCP, PanelCaps: codexPanel, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
+	CodexCaps = HarnessCapabilities{WeeklyQuotaWindow: "codex/secondary", HookTrustCommand: "codex", ContextLogFormat: "codex-jsonl", ContextLogDir: ".codex/sessions", HookContextCaps: codexHookContext, SessionEnv: "CODEX_SESSION_ID", ShellEnv: "CODEX_THREAD_ID", ShellCallEnv: "CODEX_TOOL_CALL_ID", MCPCaps: codexMCP, PanelCaps: codexPanel, CanRewriteModel: true, CanApplyEffort: true, EffortByTier: true, RewritePreservesInput: true, TranscriptQuota: true, ChildEndEvent: "PostToolUse", UsageSource: UsageNone, CanRewriteShellCommand: true, ShellDialect: ShellPOSIX, RewriteImpliesApproval: true, UnknownUserRules: true, WorkerAgent: "codex", OutputCaps: codexOutputCaps}
 
 	// KiroCaps — Kiro IDE (VS Code extension) is observation-only, like KiroCrew.
 	// REA 2026-11-10 (kiro.dev docs, GitHub issues #6637, #4180, #7500) confirms:

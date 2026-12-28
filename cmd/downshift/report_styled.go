@@ -48,7 +48,10 @@ func styledReportData(d reportOut, events []telemetry.Event, days int, scope acc
 				printMainWork(w, d.MainSessionWork, scope.Label())
 			}),
 			tabOf("Efficiency", func(w io.Writer) { printEfficiencyText(w, d.Efficiency) }),
-			tabOf("Quota", func(w io.Writer) { printQuotaByHarness(w, d.TokensByHarness, scope) }),
+			tabOf("Quota", func(w io.Writer) {
+				printQuotaByHarness(w, d.TokensByHarness, scope)
+				printLimitDraw(w, d.LimitDraw, false)
+			}),
 		},
 	}
 }

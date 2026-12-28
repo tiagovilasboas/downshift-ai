@@ -49,6 +49,24 @@ frontier candidate cannot promote a remaining cheap candidate into a frontier
 model. An available percentage is an observation, not a capacity reservation or
 a guarantee that the next call incurs no charge.
 
+## Limit history
+
+Each time a stored reading changes, Downshift also appends it to `quota-ledger.jsonl`,
+next to `quota.json`: the harness, each window's used percentage and reset time, the
+reading time and a hashed session id. No prompt and no path is kept. Readings older
+than 35 days are dropped, the file stays near 1 MiB, and `downshift report clear`
+moves it to the backup folder with the other metrics.
+
+`downshift report` reads it as "Limit drawn, last 7 days": the points each window
+rose and the sessions that drew the most. Two limits of that number:
+
+- It is a lower bound. A reset counts nothing, and use before the first reading is not seen.
+- The split by session is approximate, since sessions running at once share one limit.
+
+In a session with Compactor runs, the panel's Compactor card adds "Weekly limit used":
+the last weekly percentage that harness reported. It shows the last reading until the
+window resets, so it can lag. A harness that reports no weekly limit has no such row.
+
 ## Codex native collection
 
 ```bash

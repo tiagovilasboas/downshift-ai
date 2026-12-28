@@ -999,6 +999,19 @@
       }
     ]
   },
+  "limit_draw": {
+    "days": 7,
+    "harnesses": [],
+    "no_reading": [
+      "antigravity",
+      "claude-code",
+      "codex",
+      "cursor",
+      "kiro",
+      "kirocrew",
+      "opencode"
+    ]
+  },
   "adoption": {
     "plans": 0,
     "steps": 0,

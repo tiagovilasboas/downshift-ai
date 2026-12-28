@@ -27,7 +27,7 @@ export function compactorPanel(ui: GraphicUi, snapshot: DownshiftSnapshot, colum
   if (c === undefined || c.commands === 0) {
     return panel(ui, head, [mutedLine(ui, t('tile.noRuns'))])
   }
-  const block = compactorBlock(c)
+  const block = compactorBlock(c, snapshot.weeklyUsed)
   const pct = reductionPercent(c)
   const measured = c.rawBytes > 0
   return panel(ui, { ...head, summary: block.scope }, [

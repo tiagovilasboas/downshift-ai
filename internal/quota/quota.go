@@ -107,7 +107,11 @@ func Load(harness string) (*Snapshot, bool) {
 }
 
 // Store atomically replaces one harness's snapshot, preserving the others.
-func Store(path string, s Snapshot) error {
+func Store(path string, s Snapshot) error { return StoreSession(path, s, s.SessionID) }
+
+// StoreSession is Store for a reading whose session is known; the reading also
+// goes to the limit ledger.
+func StoreSession(path string, s Snapshot, sessionID string) error {
 	if err := s.Validate(); err != nil {
 		return err
 	}
@@ -149,7 +153,11 @@ func Store(path string, s Snapshot) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return err
+	}
+	_ = appendLedger(filepath.Dir(path), s, sessionID) // the cache write stands without it
+	return nil
 }
 
 // staleQuotaLock is the age after which a quota.json.lock directory is taken
