@@ -374,7 +374,8 @@ downshift export [--days=N]
 
 Any other flag exits 2 with the usage line.
 
-It reads the same windowed events as `downshift report` and prints JSON with counts and token
+It reads the same windowed events as `downshift report`, runs the same check of the post-run cuts
+against the transcripts (so it takes as long as a report), and prints JSON with counts and token
 totals only: per-group `spawns`, `ended`, `completed` and `reworked`, the token totals
 (`routed_billable`, `control_billable`, `moved_to_smaller_model`, `compactor_avoided`), a per-harness
 list and a fixed note. It never prints prompts, task text, file paths, session ids, model names,

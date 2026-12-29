@@ -16,7 +16,7 @@ import (
 
 // The honor check reads harness transcripts, which takes seconds, so only
 // `report` runs it. It leaves its verdicts in a small cache and the fast
-// surfaces (stats, session, the panel, export) read them back, so every
+// surfaces (stats, session, the panel) read them back, so every
 // surface that says "checked" shows the same net as the report. A cached
 // verdict is a fact about one immutable log row, so the cache is keyed per row
 // and needs no window: a surface uses the verdicts of the rows in its own
