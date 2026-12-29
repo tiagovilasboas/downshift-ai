@@ -78,6 +78,7 @@ The subagent routing domain applies the orchestrator's model choice to delegated
 | [guides/config.md](guides/config.md) | Guide | Configuration, state directory, env vars, project tier floor (`.downshift/policy.json`) |
 | [guides/subagents.md](guides/subagents.md) | Guide | When a subagent is routable: omit `model`; example mechanical worker agent |
 | [guides/quota.md](guides/quota.md) | Guide | Observed usage quota, native snapshot evaluation, holding exhausted tiers |
+| [guides/upshift.md](guides/upshift.md) | Guide | `/upshift`: work on a mid model, fix on a strong one, with the measured numbers and their limits |
 | [guides/daily-truth.md](guides/daily-truth.md) | Guide | Daily operational truth: routing a subagent delegation, not a session |
 | [guides/session-view.md](guides/session-view.md) | Guide | `downshift session`: subagent tree, decision rationale, session pause |
 | [reference/session-models.md](reference/session-models.md) | Reference | Session candidate allowlists, Claude usage hooks, fallback resolution |
