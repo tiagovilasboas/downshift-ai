@@ -105,7 +105,7 @@ func checkAntiLoopAt(stderr io.Writer, session string, exitCode int, keptID stri
 	writeAntiLoopState(path, st)
 	sweepStaleAntiLoop(filepath.Dir(path), path, now)
 	if st.Count >= antiLoopThreshold && stderr != nil {
-		n, _ := fmt.Fprintf(stderr, "⚠️ [downshift ccr] Identical failure detected %dx (digest: %s). Context loop detected. Check approach or review previous run with 'downshift retrieve --session=%s %s'.\n", st.Count, keptID, ref, keptID)
+		n, _ := fmt.Fprintf(stderr, "⚠️ [downshift ccr] Identical failure detected %dx (digest: %s). Context loop detected. Check approach or review previous run with 'downshift retrieve --session=%s %s'. If your fixes are not changing it, ask the user to switch to a stronger model (Claude Code: /upshift).\n", st.Count, keptID, ref, keptID)
 		return n
 	}
 	return 0

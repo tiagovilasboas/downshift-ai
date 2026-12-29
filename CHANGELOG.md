@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The repeated-failure warning (the same failure 3 times in a session) now also says to ask the user
+  for a stronger model. It only warns; no model changes by itself.
+
 ## [0.50.0] - 2026-12-29
 
 ### Added

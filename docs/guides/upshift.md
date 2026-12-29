@@ -11,6 +11,10 @@ permission modes. Not checked: the interactive terminal and the Desktop app.
 In other harnesses, switch with the harness's model picker, then type the command. We have not
 verified that any of them reads the `model` field.
 
+When the same failure repeats 3 times in a session, the compactor's warning also suggests asking
+for a stronger model. It shows where Downshift compacts the command, in any harness, and never
+changes the model. This trigger was not measured.
+
 ## What was measured
 
 Local run of 2026-12-28: 4 coding tasks in Go from this repository, 3 runs each, per arm. Units are
