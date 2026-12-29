@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-29
+
 ### Added
 
 - `upshift` skill: you type it when a delivery failed, and that turn runs on the strong model
