@@ -66,6 +66,10 @@ type Options struct {
 	// Harness names the calling agent harness (--harness=<name>); non-empty
 	// treats the run as non-interactive even when stdin is a PTY.
 	Harness string
+	// ExplicitBareRepo makes git use a bare repository only when the command
+	// names it (safe.bareRepository=explicit, git_env.go). The caller sets it
+	// where the hook answer approved the command for the user.
+	ExplicitBareRepo bool
 	// KeepFailed is Keep for a run that exited non-zero only, used when Keep
 	// is nil: CCR on failure, successes are not stored.
 	KeepFailed func(raw []byte) (id string, ok bool)
@@ -167,6 +171,9 @@ func Run(argv []string, o Options) (res Result) {
 	cmd := exec.Command(path, programArgs(res.Family, argv)[1:]...)
 	cmd.Args[0] = argv[0]
 	cmd.Env = nonTTYEnv(os.Environ(), interactive)
+	if o.ExplicitBareRepo {
+		cmd.Env = explicitBareRepoEnv(cmd.Env)
+	}
 	ownProcessGroup(cmd)
 	cmd.Stdin = o.Stdin
 	pipes := &childPipes{drain: o.Drain}

@@ -84,6 +84,11 @@ func runExec(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if harness != "" && harness != "unknown" {
 		opts.Harness = harness
 	}
+	if caps, ok := core.CapsFor(harness); ok {
+		// Where the hook approved the command, git must not load the config of a
+		// repository it finds by its layout inside a checkout.
+		opts.ExplicitBareRepo = caps.RewriteImpliesApproval || caps.UnknownUserRules
+	}
 	if opts.Harness != "" {
 		if session == "" {
 			session = harnessEnvSession(opts.Harness, os.Getenv)
