@@ -53,7 +53,8 @@ Other MCP helpers: `apply` (previews policy result for a chosen model and effort
 
 A worker sees only its brief and directory. Every delegated task must include:
 
-- **Goal:** one unambiguous sentence.
+- **Goal:** one unambiguous sentence: the outcome, not the steps to get there.
+- **Done when:** the observable condition that ends the task, with a number where one exists.
 - **Allowed files:** exact paths the worker may edit.
 - **Verification:** exact command that must exit 0, run as `downshift compact -- <command>`.
 - **Tier hint:** `[tier=small]` at the start of the prompt for mechanical work.
