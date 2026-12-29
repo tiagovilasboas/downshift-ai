@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-29
+
 ### Fixed
 
 - `downshift export` now checks the compactor's cuts against the transcripts itself, as `report` does.
