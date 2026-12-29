@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `downshift export` now checks the compactor's cuts against the transcripts itself, as `report` does.
+  Before, an export with no `report` run first counted cuts the model never saw as saved, so its total was too high.
+
 ### Changed
 
 - The repeated-failure warning (the same failure 3 times in a session) now also says to ask the user

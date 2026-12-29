@@ -3,7 +3,7 @@
 # Operator guide: one week, one export
 
 You are asked for one thing: use Claude Code as you normally do for seven days with Downshift
-installed, then run two commands and share what the second one prints. That export is the evidence
+installed, then run one command and share what it prints. That export is the evidence
 [beta exit](../reference/beta-exit.md#pillar-2--multi-user-evidence) needs from people who are not
 the maintainer. It holds counts and token totals only. Absolutely no prompts, file paths,
 repository names, session IDs, model text, hostnames, or usernames leave your machine.
@@ -45,15 +45,14 @@ repository names, session IDs, model text, hostnames, or usernames leave your ma
 ## Day 8: export and share
 
 ```bash
-downshift report --days=7
 downshift export --days=7 > downshift-export.json
 ```
 
-Run `report` first. It checks the compactor's post-run cuts against the transcripts, and `export`
-only reads back the result. A cut that was not checked counts as saved, so `compactor_avoided` can
-be too high. In the export, `data_quality` shows how far the check reached: `post_run_checked` should
-be equal or close to `post_run_cuts` (commands that run between the two add a few unchecked cuts). If
-it is far below, say so when you post, with any warning `report` printed.
+`export` checks the compactor's post-run cuts against the transcripts before it prints the total.
+If your build is v0.50.0 or older, run `downshift report --days=7` first: there, `export` only reads
+back what `report` checked. A cut that was not checked counts as saved, so `compactor_avoided` can be
+too high. `data_quality` shows how far the check reached: `post_run_checked` should be equal or close
+to `post_run_cuts`. If it is far below, say so when you post, with any warning the command printed.
 
 Open the file and read it before you share it. It has these fields and nothing else:
 

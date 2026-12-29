@@ -91,7 +91,9 @@ The one artefact an outside operator shares after a measurement week. It prints
 JSON with counts and token totals only: no prompts, file paths, session ids,
 model names, hostnames or usernames. It refuses to print anything a strict
 allowlist of field names and string values does not pass, so nothing private
-leaves the machine. (This is a different command from downshift learning
+leaves the machine. Like downshift report, it first checks the compactor's cuts
+against the transcripts, so a cut the model never saw is not counted as saved.
+(This is a different command from downshift learning
 export, which dumps the local compressor-learning store.)
 
 Examples:

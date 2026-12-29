@@ -433,7 +433,7 @@ preview, so the PostToolUse replacement is not used.
 The cut of a not-found row reached the model uncut, so it is not saved: it is subtracted
 (`not_honored_bytes`) like read-back. Net = gross cut - read back - added context - over the
 harness default - unverified - not
-honored. Only `report` runs the check, because it reads transcripts (about 6 s). A read
+honored. Only `report` and `export` run the check, because it reads transcripts (about 6 s). A read
 that sees no transcript at all (no directory, an unreadable one, no file; a symlinked root
 is resolved first) is not a check: that harness's post-run rows keep no verdict, so they
 count as saved and read "not checked", one stderr line names the harness and the reason,
@@ -450,15 +450,15 @@ over its fresh one (`accounting.KeepFinalVerdicts`). The cost: a classifier fix 
 reach rows already cached; delete `honor-cache.json` to check every row again. The file also
 records each harness's last full read (when, the window, a hash of the transcript directories). For
 24 hours after it, a report over the same or a shorter window reads only the transcripts changed since,
-and older rows keep their cached verdict (`accounting.IncrementalHonor`). `stats`, `session`, the session panel
-(and `--brief`) and `export` read it back with no transcript read
+and older rows keep their cached verdict (`accounting.IncrementalHonor`). `stats`, `session` and the session panel
+(and `--brief`) read it back with no transcript read
 (`accounting.ApplyCachedHonor`), so over the same window they show the report's net. They
 say how far the check reaches, in the same words everywhere: "Post-run cuts checked against
 the transcripts (<when>)" when every cut in the window has a verdict (<when> is the oldest
 check), "partly checked (<when>): N of M have a verdict" when some do, and "Not yet checked:
 this net is provisional and higher than report's, post-run cuts count as saved until `downshift report` verifies them" when none does
 (the gross figure). A row logged after the last report has no verdict, so it counts as
-saved and the state reads "partly checked" until `report` runs again. The JSON carries the
+saved and the state reads "partly checked" until `report` or `export` runs again. The JSON carries the
 same as `data_quality.honor_check` (`state`: `checked`, `partial`, `not_checked` or `none`;
 `post_run_cuts`, `checked`, `checked_at`, `note`); the panel also keeps `honor_checked` and
 `honor_hint`, `--brief` carries `tokens_saved_scope` and `data_quality`, and `export`

@@ -27,18 +27,38 @@ type execView struct {
 }
 
 // readRawExecView reads the log with no cached verdicts: the report, which runs
-// the real check itself, starts here.
+// the real check itself, starts here (as does export, through readCheckedExecView).
 func readRawExecView(scope accounting.Scope) execView {
 	evs, st, _ := accounting.ReadExecEventsStats(harnessOutputCaps())
 	return execView{Events: evs, Read: st, scope: scope, now: time.Now()}
 }
 
 // readExecView reads the log and applies the verdicts the last `report` cached
-// to the rows of scope, the fast path of stats, session, the panel and export.
+// to the rows of scope, the fast path of stats, session and the panel.
 func readExecView(scope accounting.Scope) execView {
 	v := readRawExecView(scope)
 	v.Events, v.Honor = accounting.ApplyCachedHonor(v.Events, accounting.LoadHonorCache(), scope, v.now)
 	return v
+}
+
+// readCheckedExecView reads the log and runs the real check over the last days,
+// for the surfaces whose figure is read or shared as final: report and export.
+// Post-run cuts the harness did not show the model are not savings, so they are
+// checked against the transcripts and the verdicts are cached, which stats,
+// session and the panel read back: the transcript read itself is too heavy for a
+// refreshed panel. What could not be read is said on stderr.
+func readCheckedExecView(days int, stderr io.Writer) (execView, honorReadNote) {
+	view := readRawExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: days})
+	var note honorReadNote
+	evs := checkPostRunCuts(view.Events, days, time.Now(), &note)
+	// A final verdict an earlier check cached stands over a check that could
+	// not read the transcript this time, so a failed read never flips the net.
+	evs = accounting.KeepFinalVerdicts(evs, accounting.LoadHonorCache())
+	note.print(stderr)
+	view = view.withHonorChecked(evs, days)
+	_ = accounting.MarkHonorFull(note.full) // a failed write only costs the next check a full read
+	view.printReadNote(stderr)
+	return view, note
 }
 
 // withHonorChecked records that the real check ran on evs (days is the report
