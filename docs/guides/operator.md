@@ -3,8 +3,8 @@
 # Operator guide: one week, one export
 
 You are asked for one thing: use Claude Code as you normally do for seven days with Downshift
-installed, then run one command and share what it prints. That export is the evidence
-the measurement-week issue needs from people who are not
+installed, then run two commands and share what the second one prints. That export is the evidence
+[beta exit](../reference/beta-exit.md#pillar-2--multi-user-evidence) needs from people who are not
 the maintainer. It holds counts and token totals only. Absolutely no prompts, file paths,
 repository names, session IDs, model text, hostnames, or usernames leave your machine.
 
@@ -45,8 +45,15 @@ repository names, session IDs, model text, hostnames, or usernames leave your ma
 ## Day 8: export and share
 
 ```bash
+downshift report --days=7
 downshift export --days=7 > downshift-export.json
 ```
+
+Run `report` first. It checks the compactor's post-run cuts against the transcripts, and `export`
+only reads back the result. A cut that was not checked counts as saved, so `compactor_avoided` can
+be too high. In the export, `data_quality` shows how far the check reached: `post_run_checked` should
+be equal or close to `post_run_cuts` (commands that run between the two add a few unchecked cuts). If
+it is far below, say so when you post, with any warning `report` printed.
 
 Open the file and read it before you share it. It has these fields and nothing else:
 
@@ -57,6 +64,7 @@ Open the file and read it before you share it. It has these fields and nothing e
 | `tokens` | `routed_billable`, `compactor_avoided`, `compactor_avoided_direct` (token totals; `compactor_avoided` is the same figure as `downshift report`'s Compactor tokens, direct runs included; `compactor_avoided_direct` is the part from direct runs, so the harness rows plus it equal `compactor_avoided`) |
 | `token_ratio` | The bytes-per-token ratio behind `compactor_avoided`: `bytes_per_token`, `calibrated`, `steps`, `sessions`, `window_days`, `source` (a log-format code or `assumed`), `measured_at`, `age_days`, `freshness` (`fresh`, `stale` or empty) |
 | `harnesses` | Per harness name: `session_billable`, `below_session_billable`, `fallback_billable`, `fallback_below_billable`, `unobserved_spawns`, `cache_read`, `compactor_avoided` (never summed across harnesses; direct runs are in no row) |
+| `data_quality` | How far to trust the totals: `window`, `honor_state` (`checked`, `partial`, `not_checked` or `none`), `post_run_cuts`, `post_run_checked`, `checked_at`, `skipped_lines`, `failed_files` |
 | `note` | A fixed sentence saying what the export is |
 
 It never contains prompts, task text, file paths, repository names, session IDs, model names, hostnames,
@@ -67,7 +75,7 @@ values, and refuses to print anything that does not pass. That check is continuo
 ### Submitting your export
 
 1. Copy the output of `downshift export --days=7` or attach `downshift-export.json`.
-2. Post it as a comment on the measurement-week tracking issue ([#104](https://github.com/tiagovilasboas/downshift-ai/issues/104)), accompanied by the four facts noted on Day 1 (Claude Code plan, `downshift --version`, start date, end date).
+2. Open an issue with the [`stats-export` template](https://github.com/tiagovilasboas/downshift-ai/issues/new?template=stats-export.md) and paste the contents of `downshift-export.json` in its Export block, not the output of `downshift stats --export` that the template mentions. Set the days window to 7 and add the four facts noted on Day 1 (Claude Code plan, `downshift --version`, start date, end date).
 3. A public GitHub handle is sufficient as your contributor reference (or state that you prefer to stay anonymous in release notes).
 
 > [!TIP]

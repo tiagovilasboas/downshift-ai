@@ -127,7 +127,7 @@ The observability and verification domain delivers empirical proof of routing be
 | [guides/benchmark-protocol.md](guides/benchmark-protocol.md) | Guide | Protocol for reproducible three-arm comparison (Opus vs opusplan vs opusplan+Downshift) |
 | [guides/benchmark-output-cutting.md](guides/benchmark-output-cutting.md) | Guide | Protocol, not yet run: routing and output cutting, cut criterion |
 | [guides/pilot.md](guides/pilot.md) | Guide | Team pilot guide, routed spawns only since 2026-11-02 |
-| [guides/operator.md](guides/operator.md) | Guide | One outside operator, one week, one privacy-safe `downshift export` (issue #104) |
+| [guides/operator.md](guides/operator.md) | Guide | One outside operator, one week, one privacy-safe `downshift export` |
 | [design/engineering-loop.md](design/engineering-loop.md) | Design | Feedback loop: telemetry, outcome evals, reviewed feedback, and offline tuning |
 | [evidence/subagent-routing-ab-2026-10-15.md](evidence/subagent-routing-ab-2026-10-15.md) | Evidence | Dated record: controlled A/B experiment on Claude Code, 2026-10-15 |
 | [evidence/baseline-freeze-2026-10-17.md](evidence/baseline-freeze-2026-10-17.md) | Evidence | Baseline freeze manifest: frozen eval sets, sha256, reference numbers |
