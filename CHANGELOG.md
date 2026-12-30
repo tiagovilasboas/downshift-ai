@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-30
+
 ### Fixed
 
 - The answer of `downshift ask` is no longer cut by the output compactor. A long answer used to be shortened, so the
