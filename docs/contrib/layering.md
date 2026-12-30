@@ -4,6 +4,16 @@ Owner rule, 2026-10-11. This is the checklist behind the short rule in
 [AGENTS.md](../../AGENTS.md). Read it before adding or changing a feature,
 adapter, hook, command or policy.
 
+## The rule
+
+Never build a feature for one harness.
+
+1. Behaviour lives in shared layers: `internal/core`, shared packages (`routing/*`, `quota`, `telemetry`) and the shared hook runner (`runHookAdapter`). Adapters hold no policy.
+2. Adapters only parse the payload, declare `HarnessCapabilities`, and emit the wire response. Shared code needs something from a payload? The adapter exposes it through a small optional method (for example `ProjectDir()`).
+3. Harness facts are data in `HarnessCapabilities` (read via `core.AllHarnessCaps()`), never branches in shared tools.
+4. Test at the shared layer (`runHookAdapter` or `core.Route`). Logic that appears in more than one adapter is a defect.
+5. A harness that cannot honor a feature still gets it computed; say so in [harness-matrix.md](../reference/harness-matrix.md).
+
 ## Layers
 
 | Layer | Where | Holds |
