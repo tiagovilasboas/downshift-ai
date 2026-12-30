@@ -152,7 +152,7 @@ Downshift produced **72.8% fewer bytes on a 202-fixture benchmark** with CCR ena
 
 These are separate measurements in different units and workloads. The synthetic corpus totals include only fixtures the compactor processed, excluding preserved fixtures. The routing result is historical evidence; it does not establish the effect of the implementation after O8. Savings in unconstrained everyday use have not been established. Token estimates based on bytes are not an invoice or a measurement of plan limits.
 
-**On the author's own machine:** 21.5M tokens saved in the 30 days to 24 December 2026, the net estimate of `downshift report`. It includes work on Downshift itself and is not a promise: run `downshift report` for your number ([how it counts](https://downshift-ai.app/docs/report/)).
+**On the author's own machine:** 21.5M tokens saved in the 30 days to 24 December 2026, the net estimate of `downshift report`. It includes work on Downshift itself and is not a promise. Read [how the report counts](https://downshift-ai.app/docs/report/) and run `downshift report` for your number.
 
 **Controlled Claude Code studies**
 
@@ -313,7 +313,7 @@ No. The choice applies to whole subagent spawns, not to turns of your main sessi
 <details>
 <summary>How is this different from RTK or Token Optimizer?</summary>
 
-All three shorten what a coding agent reads. Downshift compacts supported command output, keeps the original for `downshift retrieve`, and also applies the model and effort chosen for each subagent within your policy, under Apache 2.0. Token Optimizer covers more of the session, such as checkpoints around a compaction, under a noncommercial license with a small-business permission. [Command-output results and method](https://downshift-ai.app/benchmarks/).
+All three shorten what a coding agent reads. Downshift compacts supported command output, keeps the original for `downshift retrieve`, and also applies the model and effort chosen for each subagent within your policy, under Apache 2.0. Token Optimizer covers more of the session, such as checkpoints around a compaction, under a noncommercial license with a small-business permission. The [command-output results and method](https://downshift-ai.app/benchmarks/) are on the website.
 
 </details>
 
@@ -367,7 +367,7 @@ How each finding maps to a design principle, and what it does not show: [True no
 
 [Quickstart](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/guides/quickstart.md) · [CLI reference](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/reference/cli.md) · [Architecture](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/design/architecture.md) · [Português (Brasil)](https://github.com/tiagovilasboas/downshift-ai/blob/main/docs/pt-br/README.md) · [Article (pt-BR): how to save tokens in Claude Code](https://dev.to/tiagovilasboas/como-economizar-tokens-no-claude-code-conheca-o-downshift-4f0m)
 
-Guides on the website: [Claude Code usage limit](https://downshift-ai.app/guides/claude-code-usage-limit/) · [Weekly limit](https://downshift-ai.app/guides/claude-code-weekly-limit/) · [Subagents and the usage limit](https://downshift-ai.app/guides/claude-code-subagents-usage-limit/) · [Codex usage limit](https://downshift-ai.app/guides/codex-usage-limit/) · [Token optimization](https://downshift-ai.app/guides/claude-code-token-optimization/) · [All guides](https://downshift-ai.app/guides/)
+Guides on the website: [Claude Code usage limit](https://downshift-ai.app/guides/claude-code-usage-limit/) · [Weekly limit](https://downshift-ai.app/guides/claude-code-weekly-limit/) · [Subagents and the usage limit](https://downshift-ai.app/guides/claude-code-subagents-usage-limit/) · [Codex usage limit](https://downshift-ai.app/guides/codex-usage-limit/) · [Cursor usage limit](https://downshift-ai.app/guides/cursor-usage-limit/) · [Effort and thinking tokens](https://downshift-ai.app/guides/claude-code-effort-thinking-tokens/) · [Token optimization](https://downshift-ai.app/guides/claude-code-token-optimization/) · [All guides](https://downshift-ai.app/guides/)
 
 Found a bug or want to contribute? Read the [contributing guide](https://github.com/tiagovilasboas/downshift-ai/blob/main/CONTRIBUTING.md) or [open an issue](https://github.com/tiagovilasboas/downshift-ai/issues).
 
