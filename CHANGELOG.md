@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The orchestrator skill now says when to send bulk reads and pattern code to a cheaper worker, and what stays in the lead. The `research` playbook asks readers for short bullets with `path:line` instead of file bodies. Guidance only: no read is blocked.
+
 ## [0.51.1] - 2026-12-29
 
 ### Security

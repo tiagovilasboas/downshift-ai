@@ -3,7 +3,7 @@ exit: 0
   General        default     993 chars
   Backend        default     350 chars
   Frontend       default     493 chars
-  Research       default     767 chars
+  Research       default    1036 chars
   Implementation default     793 chars
   Review         default     752 chars
   TDD Verification default     821 chars
