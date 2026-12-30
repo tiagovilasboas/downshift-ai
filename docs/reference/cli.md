@@ -517,7 +517,12 @@ call starts larger.
 | `--model` | Another model of that harness. Default: its small model in the catalog |
 
 The call spends tokens of the same plan. The last line, on stderr, says how
-many. No result has been measured yet, so Downshift reports no saving for it.
+many. In five trial calls on this repository (Claude Code, 2026-12-30), 147,082
+bytes of files came back as 4,520 bytes of answers, and the small model spent
+71,327 input and 5,730 output tokens. The cited lines were right; one of the 16
+items of the longest list was missing. Five calls are not a benchmark, and an
+agent that would have searched instead of reading whole files gains less, so
+Downshift reports no saving for `ask`.
 
 Refused before any call: a missing or binary file, more than 400 KB in total,
 and file names that usually hold secrets (`.env`, `*.pem`, `*.key`,
