@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `downshift tools deny-unused` also lists each MCP server with its size per turn and how many sessions called it.
+  `--mcp` denies the ones no session called; without it nothing changes for them. `downshift doctor` warns when unused
+  servers add up (`unused-mcp-servers`).
+
+### Fixed
+
+- `downshift tools deny-unused` and doctor's `unused-tools` row finish on a large history. A single log of gigabytes
+  used to spend the whole time budget, so nothing was ever judged. Tool results and images are now skipped, four logs
+  are read at once, and `--scope local` no longer reads the logs of other directories.
+
 ## [0.52.1] - 2026-12-30
 
 ### Fixed

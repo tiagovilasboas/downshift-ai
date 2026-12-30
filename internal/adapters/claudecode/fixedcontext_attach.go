@@ -13,6 +13,7 @@ type fcAttachment struct {
 		Content string `json:"content"`
 	} `json:"files"`
 	Content     json.RawMessage `json:"content"`
+	AddedNames  json.RawMessage `json:"addedNames"`
 	AddedLines  json.RawMessage `json:"addedLines"`
 	AddedBlocks json.RawMessage `json:"addedBlocks"`
 	Snapshot    json.RawMessage `json:"snapshot"`

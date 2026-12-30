@@ -249,12 +249,14 @@ Deny the built-in tools no recent session called, after a yes. The list is the o
 row prints.
 
 ```bash
-downshift tools deny-unused [--scope local|user] [--harness NAME] [--dry-run] [--yes] [--json]
+downshift tools deny-unused [--scope local|user] [--mcp] [--harness NAME] [--dry-run] [--yes] [--json]
 ```
 
 **Flags:**
 - `--scope` — `local` (default): sessions started in this directory, written to the project's local settings
   file; `user`: every session, written to the user settings file
+- `--mcp` — Also deny the MCP servers no session called. Without it they are only listed, with their size
+  per turn and the sessions that called them
 - `--harness` — Only this harness; one without a tool deny setting exits 2
 - `--dry-run` — Show the tools and the diff, write nothing
 - `--yes`, `-y` — Do not ask before writing

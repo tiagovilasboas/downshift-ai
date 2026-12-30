@@ -40,78 +40,43 @@ func checkUnusedTools(rep *doctorReport, env doctorEnv) {
 			continue
 		}
 		root := filepath.Join(env.Home, filepath.FromSlash(h.Caps.ContextLogDir))
-		rep.add(unusedToolsRow(h.Harness, root, h.Caps, env.Home, read))
+		ev := collectUnused(h.Harness, root, h.Caps.ToolDenyProtected, read, nil, fixedContextBudget)
+		rep.add(unusedToolsRow(h.Harness, ev, h.Caps, env.Home))
+		if row, ok := unusedMCPRow(h.Harness, ev, h.Caps, env.Home); ok {
+			rep.add(row)
+		}
 	}
 }
 
 // unusedEvidence is what the doctor row and `tools deny-unused` judge from.
 type unusedEvidence struct {
 	cands         []fixedcontext.Candidate
-	sessions      int     // sessions with tool definitions
-	charsPerToken float64 // 0 when not calibrated
-	read          int     // sessions kept by the read
-	truncated     bool    // the time budget cut the read short
+	mcp           []fixedcontext.MCPLoad // every MCP server carried, used or not
+	sessions      int                    // sessions with tool definitions
+	charsPerToken float64                // 0 when not calibrated
+	read          int                    // sessions kept by the read
+	truncated     bool                   // the time budget cut the read short
 }
 
 // collectUnused reads the newest sessions under root (keep, when set, picks
-// which count) and lists the built-in tools none of them called. When keep is
-// nil, it uses the per-log disk cache so repeated full-history reads skip
-// unchanged logs and partial reads make progress toward a full one.
-func collectUnused(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool), keep func(fixedcontext.Session) bool, budget time.Duration) unusedEvidence {
+// which logs count) and judges the built-in tools and MCP servers they loaded.
+func collectUnused(harness, root string, protected []string, read func(string) (fixedcontext.Session, bool), keep func(string) bool, budget time.Duration) unusedEvidence {
 	now := time.Now()
-	var got []fixedcontext.Session
-	var truncated bool
-	if keep == nil {
-		got, truncated = collectUnusedCached(harness, root, read, now, now.Add(budget))
-	} else {
-		pick := func(p string) (fixedcontext.Session, bool) {
-			s, ok := read(p)
-			return s, ok && keep(s)
-		}
-		got, _, truncated = fixedcontext.Collect(root, now.AddDate(0, 0, -fixedContextDays), unusedToolsLimit, now.Add(budget), pick)
+	got, truncated := collectUnusedSessions(harness, root, read, keep, now, now.Add(budget))
+	ev := unusedEvidence{
+		cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions),
+		mcp:   fixedcontext.MCPLoads(got, unusedToolsMinSessions),
+		read:  len(got), truncated: truncated, charsPerToken: mainCharsPerToken(got),
 	}
-	ev := unusedEvidence{cands: fixedcontext.Unused(got, protected, unusedToolsMinSessions), read: len(got), truncated: truncated}
-	var main []fixedcontext.Session
 	for _, s := range got {
 		if len(s.Tools) > 0 {
 			ev.sessions++
 		}
-		if !s.Subagent {
-			main = append(main, s)
-		}
 	}
-	ev.charsPerToken = fixedcontext.Summarize(main).CharsPerToken
 	return ev
 }
 
-func collectUnusedCached(harness, root string, read func(string) (fixedcontext.Session, bool), now, deadline time.Time) ([]fixedcontext.Session, bool) {
-	disk := loadFixedContextCache()
-	defer disk.save(now)
-	var got []fixedcontext.Session
-	for _, f := range fixedcontext.List(root, now.AddDate(0, 0, -fixedContextDays)) {
-		if len(got) >= unusedToolsLimit {
-			break
-		}
-		if e, ok := disk.lookupOrNil(harness, f); ok {
-			if e.OK {
-				got = append(got, e.Session)
-			}
-			continue
-		}
-		if time.Now().After(deadline) {
-			return got, true
-		}
-		s, ok := read(f.Path)
-		disk.storeOrNil(harness, f, s, ok, now)
-		if ok {
-			got = append(got, s)
-		}
-	}
-	return got, false
-}
-
-func unusedToolsRow(harness, root string, caps core.HarnessCapabilities, home string, read func(string) (fixedcontext.Session, bool)) doctorCheck {
-	ev := collectUnused(harness, root, caps.ToolDenyProtected, read, nil, fixedContextBudget)
+func unusedToolsRow(harness string, ev unusedEvidence, caps core.HarnessCapabilities, home string) doctorCheck {
 	row := doctorCheck{ID: "unused-tools", Harness: harness, Status: doctorOK}
 	switch {
 	case ev.truncated:

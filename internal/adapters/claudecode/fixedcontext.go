@@ -57,8 +57,14 @@ var fcTypes = [][]byte{
 	[]byte(`"attachment"`), []byte(`"user"`), []byte(`"derived-from"`), []byte(`"summary"`), []byte(`"system"`),
 }
 
-func fcWanted(line []byte) bool {
-	for _, t := range fcTypes {
+// fcLateTypes are the records that still count once the first turn is known:
+// calls, usage and the requests that resend the prefix. Tool results, images
+// and attachments are most of a long log, and decoding them only to drop them
+// made one log take longer than the whole read may.
+var fcLateTypes = fcTypes[:3]
+
+func fcWanted(line []byte, types [][]byte) bool {
+	for _, t := range types {
 		if bytes.Contains(line, t) {
 			return true
 		}
@@ -130,7 +136,9 @@ type fcState struct {
 	first  string
 	calls  map[string]int
 	users  int
-	resume bool // the log shows the first request was not a fresh start
+	// onDemand are the tools the first turn listed by name only.
+	onDemand []string
+	resume   bool // the log shows the first request was not a fresh start
 }
 
 // apply folds one log line into the state. A bad line is skipped.
@@ -182,12 +190,38 @@ func (st *fcState) apply(line []byte) {
 	case "attachment":
 		if st.sess.Turns == 0 {
 			st.sess.OtherChars += l.Attachment.textLen()
+			st.onDemand = append(st.onDemand, l.Attachment.onDemandNames()...)
 		}
 	case "summary", "derived-from":
 		st.resume = true
 	case "system":
 		st.resume = st.resume || l.Subtype == "compact_boundary"
 	}
+}
+
+// ReadContextDir returns the working directory ReadFixedContext would report,
+// reading only as far as the first record that names one; "" when none does.
+func ReadContextDir(path string) string {
+	fi, err := os.Lstat(path)
+	if err != nil || !fi.Mode().IsRegular() {
+		return ""
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), fixedContextLineCap)
+	for sc.Scan() {
+		var l struct {
+			Cwd string `json:"cwd"`
+		}
+		if line := sc.Bytes(); fcWanted(line, fcTypes) && json.Unmarshal(line, &l) == nil && l.Cwd != "" {
+			return l.Cwd
+		}
+	}
+	return ""
 }
 
 // ReadFixedContext reads one Claude Code session log and reports the fixed
@@ -210,7 +244,11 @@ func ReadFixedContext(path string) (fixedcontext.Session, bool) {
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64<<10), fixedContextLineCap)
 	for sc.Scan() {
-		if line := sc.Bytes(); fcWanted(line) {
+		types := fcTypes
+		if st.sess.Turns > 0 {
+			types = fcLateTypes
+		}
+		if line := sc.Bytes(); fcWanted(line, types) {
 			st.apply(line)
 		}
 	}
@@ -224,7 +262,7 @@ func ReadFixedContext(path string) (fixedcontext.Session, bool) {
 	if sh, ok := st.shapes[st.first]; ok {
 		st.sess.Logged = true
 		st.sess.Parts = sh.parts
-		st.sess.Tools = sh.tools
+		st.sess.Tools = fcAddOnDemand(sh.tools, st.onDemand)
 	}
 	return st.sess, true
 }

@@ -90,3 +90,33 @@ func TestReadFixedContextDir(t *testing.T) {
 		})
 	}
 }
+
+// Tools listed by name only count once as on-demand; a listing after the first
+// turn and Downshift's own server do not pass for the user's servers.
+func TestReadFixedContextOnDemandTools(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.jsonl")
+	listing := func(names ...string) fcObj {
+		return fcObj{"type": "attachment", "attachment": fcObj{"type": "deferred_tools_delta", "addedNames": names}}
+	}
+	fcWrite(t, path, []fcObj{
+		listing("CronCreate", "mcp__late__a", "mcp__srvA__t1", "mcp__downshift__plan"),
+		fcShapeLine(), {"type": "api-request", "shapeHash": "h1"}, fcCall("m1", "Bash"), listing("mcp__after__x"),
+	}, false)
+	got, ok := ReadFixedContext(path)
+	if !ok {
+		t.Fatal("not read")
+	}
+	seen := map[string]int{}
+	for _, td := range got.Tools {
+		seen[td.Name]++
+		if td.Own != strings.Contains(td.Name, "downshift") {
+			t.Errorf("own = %v for %s", td.Own, td.Name)
+		}
+		if td.Name == "mcp__late__a" && !td.Deferred {
+			t.Errorf("not on demand: %+v", td)
+		}
+	}
+	if seen["mcp__late__a"] != 1 || seen["mcp__srvA__t1"] != 1 || seen["CronCreate"] != 0 || seen["mcp__after__x"] != 0 {
+		t.Fatalf("tools = %v", seen)
+	}
+}

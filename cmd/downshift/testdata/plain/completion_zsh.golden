@@ -126,7 +126,7 @@ _downshift() {
     stats)
       compadd -- '--by-harness' '--days' '--detail' '--export' '--recalibrate' '--since' '--help' '--plain' '--version' ;;
     tools)
-      compadd -- '--dry-run' '--harness' '--json' '--scope' '--yes' '--help' '--plain' '--version' ;;
+      compadd -- '--dry-run' '--harness' '--json' '--mcp' '--scope' '--yes' '--help' '--plain' '--version' ;;
     uninstall)
       compadd -- '--dry-run' '--purge' '--yes' '--help' '--plain' '--version' ;;
     update)

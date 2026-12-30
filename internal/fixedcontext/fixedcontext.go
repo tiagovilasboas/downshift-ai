@@ -39,6 +39,7 @@ type ToolDef struct {
 	Name     string
 	Deferred bool // loaded on demand, so it costs nothing until used
 	MCP      bool // an MCP tool (mcp__ prefix)
+	Own      bool // a tool of Downshift's own MCP server
 	Chars    int  // length of the serialized definition
 }
 

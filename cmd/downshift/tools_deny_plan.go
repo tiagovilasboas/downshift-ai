@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/core"
-	"github.com/tiagovilasboas/downshift-ai/internal/fixedcontext"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup/configfile"
 )
@@ -25,6 +24,7 @@ type denyPlan struct {
 	Target     string          `json:"target"`
 	Sessions   int             `json:"sessions"`
 	Candidates []denyCandidate `json:"candidates"`
+	MCPServers []mcpLoadRow    `json:"mcp_servers,omitempty"`
 	Written    bool            `json:"written"`
 	Backup     string          `json:"backup,omitempty"`
 	Reason     string          `json:"reason,omitempty"` // why there is nothing to write
@@ -41,6 +41,7 @@ type denyCandidate struct {
 	Name          string `json:"name"`
 	Chars         int    `json:"chars"`
 	Tokens        int    `json:"tokens,omitempty"` // 0 when the ratio is not calibrated
+	Sessions      int    `json:"loaded_sessions"`  // sessions that carried it
 	AlreadyDenied bool   `json:"already_denied"`
 }
 
@@ -84,9 +85,9 @@ func denyFile(c core.HarnessCapabilities, scope string) string {
 func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 	p := denyPlan{Harness: h.Harness, Scope: o.Scope, Candidates: []denyCandidate{}}
 	base := o.Home
-	var keep func(fixedcontext.Session) bool
+	var keep func(string) bool
 	if o.Scope != "user" {
-		base, keep = o.Dir, inDir(o.Dir)
+		base, keep = o.Dir, inDir(o.Dir, contextDirReaders[h.Caps.ContextLogFormat])
 	}
 	p.label = denyFile(h.Caps, o.Scope)
 	p.Target = filepath.Join(base, filepath.FromSlash(p.label))
@@ -106,7 +107,13 @@ func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 			p.Reason += "; --scope user looks at the sessions of every directory"
 		}
 		return p, nil
-	case len(ev.cands) == 0:
+	}
+	p.MCPServers = mcpRows(ev, h.Caps)
+	cands := ev.cands
+	if o.MCP {
+		cands = append(cands, unusedServers(ev.mcp, h.Caps)...)
+	}
+	if len(cands) == 0 {
 		p.Reason = fmt.Sprintf("every loaded built-in tool was called in %d sessions; nothing to deny", ev.sessions)
 		return p, nil
 	}
@@ -119,8 +126,8 @@ func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 		return p, err
 	}
 	p.existed = err == nil
-	names := make([]string, len(ev.cands))
-	for i, c := range ev.cands {
+	names := make([]string, len(cands))
+	for i, c := range cands {
 		names[i] = c.Name
 	}
 	after, added, present, err := configfile.AppendUnique(before, strings.Split(h.Caps.ToolDenyKey, "."), names)
@@ -131,49 +138,30 @@ func planDeny(o toolsDenyOptions, h core.NamedCaps) (denyPlan, error) {
 	for _, n := range present {
 		denied[n] = true
 	}
-	for _, c := range ev.cands {
-		d := denyCandidate{Name: c.Name, Chars: c.Chars, AlreadyDenied: denied[c.Name]}
-		if p.charsPerToken > 0 {
-			d.Tokens = int(float64(c.Chars)/p.charsPerToken + 0.5)
-		}
+	for _, c := range cands {
+		d := denyCandidate{Name: c.Name, Chars: c.Chars, Sessions: c.Sessions, AlreadyDenied: denied[c.Name]}
+		d.Tokens = int(perTurnTokens(c.Chars, p.charsPerToken))
 		p.Candidates = append(p.Candidates, d)
 	}
 	p.before, p.after, p.added = before, after, len(added)
 	if p.added == 0 {
-		p.Reason = "every unused tool is already denied; nothing to change"
+		p.Reason = "every tool listed above is already denied; nothing to change"
 	}
 	return p, nil
-}
-
-// inDir keeps the sessions that ran in dir, as given or with links resolved.
-func inDir(dir string) func(fixedcontext.Session) bool {
-	want := []string{filepath.Clean(dir)}
-	if real, err := filepath.EvalSymlinks(dir); err == nil {
-		want = append(want, real)
-	}
-	return func(s fixedcontext.Session) bool {
-		if s.Dir == "" {
-			return false
-		}
-		d := filepath.Clean(s.Dir)
-		return d == want[0] || d == want[len(want)-1]
-	}
 }
 
 func showDenyPlan(o toolsDenyOptions, p denyPlan) {
 	shown := setup.Display(o.Home, p.Target)
 	o.outf("%s (scope %s, %s):\n", p.Harness, p.Scope, plural(p.Sessions, "session"))
 	for _, c := range p.Candidates {
-		size := fmt.Sprintf("%d characters", c.Chars)
-		if c.Tokens > 0 {
-			size = fmt.Sprintf("≈%d tokens", c.Tokens)
-		}
+		size := perTurnText(c.Chars, int64(c.Tokens))
 		mark := ""
 		if c.AlreadyDenied {
 			mark = "  already denied"
 		}
-		o.outf("  %-24s %s per turn%s\n", c.Name, size, mark)
+		o.outf("  %-24s %s per turn, loaded in %s%s\n", c.Name, size, plural(c.Sessions, "session"), mark)
 	}
+	showMCPRows(o, p.MCPServers)
 	if p.Reason != "" {
 		o.outf("  %s\n", p.Reason)
 		return
