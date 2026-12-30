@@ -35,7 +35,9 @@ guidance: Downshift blocks no read. The idea and the 350-line starting point com
 [shunt plugin](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90),
 whose reported savings of about 90% cover bulk reads only, not a whole session. Its worker is a single call to a separate model; a
 subagent also pays for its own starting context, so the rule applies only with many turns still ahead.
-Downshift has not measured a saving for this rule.
+When the files are known, on Claude Code and Codex, the skill uses
+[`downshift ask`](../reference/cli.md#downshift-ask) (experimental), which is that single call. Downshift has not
+measured a saving for this rule.
 
 The orchestrator chooses the model of each Task call; the agent file is read only for a pinned `model`.
 Without a choice, a hint or a declared rule, the session model is kept. `downshift session --why` shows why

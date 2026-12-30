@@ -67,6 +67,7 @@ Experimental (kept, not part of the routing pitch; may change or move)
   downshift context metrics      Show token reduction metrics from active provider
   downshift context compress     Compress tool output from stdin (observe/safe)
   downshift context benchmark    Compare 4 optimization scenarios (routing vs compression)
+  downshift ask --question Q <file>...      Answer a question about files with your harness's small model
   downshift discover [--since=D] [--json]   Commands the compactor would have changed but that ran bare (frozen)
   downshift gateway [status]     Check local companion routers (9router) (frozen)
   downshift learning stats|suggestions|export|clear   Compressor learning store: unrecognised outputs, candidate compressors (in development)

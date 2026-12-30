@@ -108,6 +108,8 @@ func main() {
 		os.Exit(runHonor(os.Stdin, portFor("codex"), catalog))
 	case "codex-session-start":
 		os.Exit(runSessionStart(sessionStartInput(), os.Stdout, "codex"))
+	case "ask":
+		os.Exit(runAsk(args[1:], os.Stdout, os.Stderr, catalog))
 	case "models":
 		os.Exit(runModels(catalog, args[1:]))
 	case "quota":
