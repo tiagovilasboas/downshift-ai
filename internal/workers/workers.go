@@ -51,6 +51,9 @@ type Spec struct {
 	Dir    string
 	Task   string
 	Budget time.Duration
+	// System is the system prompt of a one-call launch (ask.go, newfile.go). A
+	// worker leaves it empty.
+	System string
 	// Env holds extra KEY=VALUE entries added to the worker process environment
 	// (for example a gateway base URL). Empty leaves the environment unchanged.
 	Env []string

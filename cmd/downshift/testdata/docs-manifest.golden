@@ -881,6 +881,25 @@
           "name": "--once"
         }
       ]
+    },
+    {
+      "name": "write",
+      "summary": "Have the harness's small model write a new file like an existing one",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--task"
+        },
+        {
+          "name": "--to"
+        },
+        {
+          "name": "--harness"
+        },
+        {
+          "name": "--model"
+        }
+      ]
     }
   ],
   "env_vars": [

@@ -14,6 +14,7 @@ import (
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
+	"github.com/tiagovilasboas/downshift-ai/internal/workers"
 )
 
 // sessionStartContext is the line put into the session's context at start. It is
@@ -21,6 +22,23 @@ import (
 // that reaches the model before it decides how to delegate.
 const sessionStartContext = "Downshift is installed. You choose the model and effort of each subagent, by tier (small, mid, frontier), never by model name. " +
 	"Mechanical work: start its prompt with [tier=small] (moves down only). With the downshift MCP, call providers once per session; again if quota is strained or a spawn fails."
+
+// oneCallContext tells the lead when to use the separate small-model calls. The
+// skill says the same with more detail, but a session loads a skill only when
+// it judges the task calls for one: without this line the lead did not use ask
+// in either of two trials (2026-12-30).
+const oneCallContext = "Without being asked: to answer a question about 2,000+ lines you will not edit, run `downshift ask --question \"...\" <file>...` instead of reading them; " +
+	"for a new file that repeats an existing one (sibling test, stub), run `downshift write --task \"...\" --to <new file> <files it follows or depends on>...`, then its test. " +
+	"Do edits, debugging, design and risky code yourself."
+
+// sessionStartLine is the context line of one harness: the calls are named only
+// where they can run, which a worker cannot.
+func sessionStartLine(caps core.HarnessCapabilities) string {
+	if !workers.CanAsk(caps.WorkerAgent) || os.Getenv(workers.WorkerMarkerEnv) == "1" {
+		return sessionStartContext
+	}
+	return sessionStartContext + "\n" + oneCallContext
+}
 
 // runClaudeCodeSessionStart answers the SessionStart hook with the context line.
 // It fails open: any write error is ignored, because a hook that prints nothing
@@ -76,7 +94,7 @@ func runSessionStartFor(in io.Reader, out io.Writer, harness string) int {
 	// Only a harness that gets the capsule needs the payload before answering;
 	// every other one is answered first, so a stdin left open costs nothing.
 	caps, _ := core.CapsFor(harness)
-	text := sessionStartContext
+	text := sessionStartLine(caps)
 	if sessionNoteOn(os.Getenv) {
 		text += "\n" + sessionNoteHint(caps.CapsuleAfterCompaction())
 	}

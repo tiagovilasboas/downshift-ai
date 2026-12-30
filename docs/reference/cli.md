@@ -532,6 +532,34 @@ model. Other harnesses have no verified command for a single call yet.
 Ask for an answer, not for the text: read the cited lines before you edit them.
 Exit 0 on success, 1 when the model did not answer, 2 on bad arguments.
 
+### `downshift write`
+
+Have the small model of the harness you are in write a new file that follows
+existing ones (experimental).
+
+```bash
+downshift write --task "Same cases for Load" --to load_test.go save_test.go load.go
+```
+
+The files to follow go to one separate model call, as in
+[`downshift ask`](#downshift-ask), and the reply is saved as the new file. The
+conversation gets one line with the path and the size.
+
+| Flag | Effect |
+|---|---|
+| `--task` | What the new file must do (required) |
+| `--to` | The file to create, inside the working directory (required) |
+| `--harness` | `claude-code` or `codex`. Default: the one the command runs in |
+| `--model` | Another model of that harness. Default: its small model in the catalog |
+
+It creates files only: a path that exists, lies outside the working directory
+(also through a symlink), is inside `.git` or usually holds secrets is refused
+before any token is spent. The model sees only the files you name, so name each
+one the new file depends on. A reply over about 60 KB may be refused, never saved in
+part. Nothing checks the result: run its test or build.
+The call spends tokens of the same plan, and the last line, on stderr, says how
+many. Exit 0 when the file was written, 1 when it was not, 2 on bad arguments.
+
 ### `downshift retrieve`
 
 Print the full output the compactor kept for an id.

@@ -13,10 +13,12 @@ import (
 	"testing"
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
+	"github.com/tiagovilasboas/downshift-ai/internal/core"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
 	"github.com/tiagovilasboas/downshift-ai/internal/setup"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 	"github.com/tiagovilasboas/downshift-ai/internal/testenv"
+	"github.com/tiagovilasboas/downshift-ai/internal/workers"
 )
 
 func sessionStartRows(t *testing.T) []execwrap.Event {
@@ -52,8 +54,8 @@ func TestSessionStartRowCarriesTheHashedSession(t *testing.T) {
 		t.Fatalf("session = %q, want the hashed id", rows[0].Session)
 	}
 	own := accounting.Compute(nil, rows, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: hash})
-	if own.Compactor.AddedBytes != int64(len(sessionStartContext)) {
-		t.Errorf("session-scoped added bytes = %d, want %d", own.Compactor.AddedBytes, len(sessionStartContext))
+	if own.Compactor.AddedBytes != int64(len(sessionLineFor("claude-code"))) {
+		t.Errorf("session-scoped added bytes = %d, want %d", own.Compactor.AddedBytes, len(sessionLineFor("claude-code")))
 	}
 	other := accounting.Compute(nil, rows, accounting.Scope{Kind: accounting.ScopeSession, SessionHash: telemetry.HashSessionID("another")})
 	if other.Compactor.AddedBytes != 0 {
@@ -108,9 +110,10 @@ func TestSessionStartAnswersWithContextAndTheToolsToCall(t *testing.T) {
 	}
 	// The [tier=small] hint works through the hooks alone, so it stays here for
 	// sessions without the MCP server; the full spawn rules live in the MCP
-	// instructions, and repeating them here costs tokens in every session.
-	if strings.Contains(ctx, "providers first") || len(ctx) > 300 {
-		t.Errorf("context repeats the instructions or is %d bytes (cap 300): %s", len(ctx), ctx)
+	// instructions, and repeating them here costs tokens in every session. The
+	// line on ask and write has its own cap, for the same reason.
+	if strings.Contains(ctx, "providers first") || len(sessionStartContext) > 300 || len(oneCallContext) > 400 {
+		t.Errorf("context repeats the instructions or is too long (%d bytes, cap 300; %d, cap 400): %s", len(sessionStartContext), len(oneCallContext), ctx)
 	}
 }
 
@@ -141,5 +144,34 @@ func TestSessionStartLogsTheInstalledSteeringOnce(t *testing.T) {
 	}
 	if len(fixed) != 1 || fixed[0].AddedBytes != int64(len(block)) || fixed[0].Session != telemetry.HashSessionID("sess-fixed") {
 		t.Fatalf("want one fixed-context row of %d bytes in the session, got %+v", len(block), fixed)
+	}
+}
+
+func sessionLineFor(harness string) string {
+	caps, _ := core.CapsFor(harness)
+	return sessionStartLine(caps)
+}
+
+// The lead must learn of ask and write without loading a skill, on every
+// harness that can run them and on no other.
+func TestSessionStartNamesTheSmallCallsOnlyWhereTheyRun(t *testing.T) {
+	t.Setenv(workers.WorkerMarkerEnv, "")
+	named := 0
+	for _, n := range core.AllHarnessCaps() {
+		line := sessionStartLine(n.Caps)
+		has := strings.Contains(line, "downshift ask --question") && strings.Contains(line, "downshift write --task") && strings.Contains(line, "Without being asked")
+		if can := workers.CanAsk(n.Caps.WorkerAgent); has != can {
+			t.Errorf("%s: names the calls = %v, can run them = %v", n.Harness, has, can)
+		}
+		if has {
+			named++
+		}
+	}
+	if named == 0 {
+		t.Error("no harness names the calls")
+	}
+	t.Setenv(workers.WorkerMarkerEnv, "1")
+	if line := sessionLineFor("claude-code"); line != sessionStartContext {
+		t.Errorf("a worker is told to start calls it cannot start: %q", line)
 	}
 }

@@ -29,6 +29,7 @@ var dailyCommands = []Command{
 	{Name: "compactor", Summary: "Product name of compact", AliasOf: "compact", Legacy: true},
 	{Name: "exec", Summary: "Old name of compact", AliasOf: "compact", Legacy: true},
 	{Name: "ask", Summary: "Answer a question about files with the harness's small model", Flags: f("--question", "--harness", "--model"), Experimental: true},
+	{Name: "write", Summary: "Have the harness's small model write a new file like an existing one", Flags: f("--task", "--to", "--harness", "--model"), Experimental: true},
 	{Name: "retrieve", Summary: "Print the full output the compactor kept for an id", Flags: f("--grep", "--head", "--tail", "--lines", "--session")},
 	{Name: "version", Summary: "Print the binary version"},
 	{Name: "--version", Summary: "Print the binary version", AliasOf: "version", Legacy: true},

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `downshift write --task "..." --to <new file> <file to follow>...` (experimental) has the small model of the harness
+  you are in (Claude Code or Codex) write a new file like an existing one. The file goes to disk and one line to the
+  conversation. It never replaces a file or writes outside the working directory. No saving is claimed yet.
+- On Claude Code and Codex, the line added at session start tells the main agent when to use `downshift ask` and
+  `downshift write` by itself. Before, it learned of them only from the orchestrator skill.
+
 ## [0.52.1] - 2026-12-30
 
 ### Fixed

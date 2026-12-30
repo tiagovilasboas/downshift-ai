@@ -53,6 +53,9 @@ func Ask(spec Spec) (Answer, error) {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	spec.Dir = dir
+	if spec.System == "" {
+		spec.System = askSystem
+	}
 	proc, err := l.Launch(spec)
 	if err != nil {
 		return Answer{}, err
@@ -86,7 +89,7 @@ func Ask(spec Spec) (Answer, error) {
 func claudeAsk(spec Spec) (argv, error) {
 	args := []string{
 		"-p", "--output-format", "json", "--no-session-persistence", "--disable-slash-commands",
-		"--strict-mcp-config", "--setting-sources", "", "--tools", "", "--system-prompt", askSystem,
+		"--strict-mcp-config", "--setting-sources", "", "--tools", "", "--system-prompt", spec.System,
 	}
 	return argv{name: "claude", args: appendClaudeTuning(args, spec), report: claudeReport, tokens: claudeTokens}, nil
 }
@@ -106,9 +109,12 @@ func codexAsk(spec Spec) (argv, error) {
 // AskTask is the prompt of an ask: the rules where the agent cannot take them
 // as a system prompt, then the files, then the question.
 func AskTask(agent, files, question string) string {
-	task := files + "\nQuestion: " + question + "\n"
+	return oneCallTask(agent, askSystem, files+"\nQuestion: "+question+"\n")
+}
+
+func oneCallTask(agent, system, task string) string {
 	if agent == "claude" {
 		return task
 	}
-	return askSystem + " Do not run commands: everything you need is below.\n\n" + task
+	return system + " Do not run commands: everything you need is below.\n\n" + task
 }

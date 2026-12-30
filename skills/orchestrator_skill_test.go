@@ -36,7 +36,7 @@ func TestOrchestratorBulkReadRuleKeepsItsLimits(t *testing.T) {
 	text := string(b)
 	for _, want := range []string{
 		"**Bulk reads:**", "downshift ask --question", "`researcher` (small)", "2,000 lines in total", "that you will not edit", "many turns still ahead", "never file bodies",
-		"**Pattern code:**", "reference file",
+		"**Pattern code:**", "reference file", "downshift write --task", "run its check",
 		"**Keep in the lead:** debugging", "read the exact range before you edit it",
 	} {
 		if !strings.Contains(text, want) {

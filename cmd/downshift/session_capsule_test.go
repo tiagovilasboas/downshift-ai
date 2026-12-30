@@ -98,7 +98,7 @@ func TestSessionStartWithoutCompactionHasNoCapsule(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			capsuleState(t, "sess-c")
-			if ctx := sessionStartText(t, c.harness, c.payload); ctx != sessionStartContext {
+			if ctx := sessionStartText(t, c.harness, c.payload); ctx != sessionLineFor(c.harness) {
 				t.Errorf("context = %q", ctx)
 			}
 		})
@@ -115,7 +115,7 @@ func TestSessionStartCompactFailsOpenOnCorruptState(t *testing.T) {
 	if err := os.WriteFile(path, []byte("{broken\n\x00\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if ctx := sessionStartText(t, "claude-code", `{"session_id":"sess-c","source":"compact"}`); ctx != sessionStartContext {
+	if ctx := sessionStartText(t, "claude-code", `{"session_id":"sess-c","source":"compact"}`); ctx != sessionLineFor("claude-code") {
 		t.Errorf("context = %q", ctx)
 	}
 }

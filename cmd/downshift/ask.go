@@ -35,14 +35,9 @@ func runAsk(args []string, stdout, stderr io.Writer, models core.Resolver) int {
 	fs.StringVar(&question, "question", "", "")
 	fs.StringVar(&harness, "harness", "", "")
 	fs.StringVar(&model, "model", "", "")
-	var paths []string
-	for rest := args; len(rest) > 0; { // flags may come before or after the files
-		if err := fs.Parse(rest); err != nil {
-			return askUsage(stderr, err.Error())
-		}
-		if rest = fs.Args(); len(rest) > 0 {
-			paths, rest = append(paths, rest[0]), rest[1:]
-		}
+	paths, err := parseMixed(fs, args)
+	if err != nil {
+		return askUsage(stderr, err.Error())
 	}
 	if strings.TrimSpace(question) == "" {
 		return askUsage(stderr, "--question is required")
@@ -50,22 +45,13 @@ func runAsk(args []string, stdout, stderr io.Writer, models core.Resolver) int {
 	if len(paths) == 0 {
 		return askUsage(stderr, "name at least one file")
 	}
-	if os.Getenv(workers.WorkerMarkerEnv) == "1" {
-		return askUsage(stderr, "a worker cannot start another model call")
-	}
-	harness, agent, err := askAgent(harness)
+	agent, model, err := smallCall(harness, model, models)
 	if err != nil {
 		return askUsage(stderr, err.Error())
 	}
 	files, raw, err := askFiles(paths)
 	if err != nil {
 		return askUsage(stderr, err.Error())
-	}
-	if model == "" {
-		model = models.ModelFor(harness, core.TierSmall).ID
-	}
-	if model == "" {
-		return askUsage(stderr, "no small model is known for "+harness+"; name one with --model")
 	}
 	answer, err := workers.Ask(workers.Spec{
 		Agent: agent, Model: model, Effort: "low",
@@ -78,12 +64,48 @@ func runAsk(args []string, stdout, stderr io.Writer, models core.Resolver) int {
 	if _, err := fmt.Fprintln(stdout, answer.Text); err != nil {
 		return 1
 	}
-	spent := "it did not report its tokens"
-	if t := answer.Tokens; t != nil {
-		spent = fmt.Sprintf("it spent %d input and %d output tokens of your plan", t.Total-t.Output, t.Output)
-	}
-	fmt.Fprintf(stderr, "[downshift ask: %s read %d bytes and answered in %d; %s]\n", model, raw, len(answer.Text), spent)
+	fmt.Fprintf(stderr, "[downshift ask: %s read %d bytes and answered in %d; %s]\n", model, raw, len(answer.Text), spentText(answer.Tokens))
 	return 0
+}
+
+// parseMixed reads flags placed before or after the files and returns the files.
+func parseMixed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var paths []string
+	for rest := args; len(rest) > 0; {
+		if err := fs.Parse(rest); err != nil {
+			return nil, err
+		}
+		if rest = fs.Args(); len(rest) > 0 {
+			paths, rest = append(paths, rest[0]), rest[1:]
+		}
+	}
+	return paths, nil
+}
+
+// smallCall is the command-line agent and the model of one separate call: the
+// model named, or the small one of the harness.
+func smallCall(harness, model string, models core.Resolver) (string, string, error) {
+	if os.Getenv(workers.WorkerMarkerEnv) == "1" {
+		return "", "", errors.New("a worker cannot start another model call")
+	}
+	harness, agent, err := askAgent(harness)
+	if err != nil {
+		return "", "", err
+	}
+	if model == "" {
+		model = models.ModelFor(harness, core.TierSmall).ID
+	}
+	if model == "" {
+		return "", "", errors.New("no small model is known for " + harness + "; name one with --model")
+	}
+	return agent, model, nil
+}
+
+func spentText(t *workers.Tokens) string {
+	if t == nil {
+		return "it did not report its tokens"
+	}
+	return fmt.Sprintf("it spent %d input and %d output tokens of your plan", t.Total-t.Output, t.Output)
 }
 
 func askUsage(stderr io.Writer, why string) int {

@@ -1,0 +1,5 @@
+exit: 2
+--- stdout ---
+--- stderr ---
+downshift write: --task is required
+Usage: downshift write --task "..." --to <new file> <file to follow>...

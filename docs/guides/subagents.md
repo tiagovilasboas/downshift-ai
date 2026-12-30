@@ -30,13 +30,19 @@ delegation looks like, not that every trivial task should become one.
 
 **Bulk reads and pattern code.** The orchestrator skill asks the lead to send a question about more than about 2,000
 lines it will not edit to a small-tier reader that returns bullets with `path:line`, and to have
-a worker write a file that repeats an existing one. Debugging, design and exact edits stay in the lead. It is
+a small model write a file that repeats an existing one. Debugging, design and exact edits stay in the lead. It is
 guidance: Downshift blocks no read. The idea comes from Spotify's
 [shunt plugin](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90),
 whose reported savings of about 90% cover bulk reads only, not a whole session. Its worker is a single call to a separate model; a
 subagent also pays for its own starting context, so the rule applies only with many turns still ahead.
 When the files are known, on Claude Code and Codex, the skill uses
 [`downshift ask`](../reference/cli.md#downshift-ask) (experimental), which is that single call.
+[`downshift write`](../reference/cli.md#downshift-write) (experimental) does the same for a new file: the reply is saved, not shown.
+
+On those two harnesses the line Downshift adds at session start names both commands and tells the lead to decide by
+itself. The harness still applies its own permission rules to both. In the six sessions below, which ran before that
+line existed, the lead used `ask` only when it had loaded the skill. Whether the line alone is enough is not measured
+yet.
 
 Downshift has not measured a saving for this rule. In six short sessions on 2026-12-30 (one run each, one
 question per session) the lead used `ask` in both reading tasks that loaded the skill, and in neither of the two bug

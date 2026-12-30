@@ -110,6 +110,8 @@ func main() {
 		os.Exit(runSessionStart(sessionStartInput(), os.Stdout, "codex"))
 	case "ask":
 		os.Exit(runAsk(args[1:], os.Stdout, os.Stderr, catalog))
+	case "write":
+		os.Exit(runWrite(args[1:], os.Stdout, os.Stderr, catalog))
 	case "models":
 		os.Exit(runModels(catalog, args[1:]))
 	case "quota":
