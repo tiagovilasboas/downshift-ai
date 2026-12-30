@@ -42,6 +42,7 @@ var consoleCommands = []command.Spec{
 	{Args: []string{"plan"}, Group: "savings", Summary: "Validate a plan from stdin and print a table", Terminal: true},
 	{Args: []string{"compact", "--"}, Group: "savings", Summary: "Type a command after -- to cut its output to PASS/FAIL"},
 	{Args: []string{"discover"}, Group: "experimental", Summary: "Commands that ran bare but the compactor would have cut"},
+	{Args: []string{"ask"}, Group: "experimental", Summary: "Ask your small model about files without reading them here"},
 	{Args: []string{"retrieve"}, Group: "savings", Summary: "Print the full output the compactor kept (retrieve <id>)"},
 
 	// Models and quota

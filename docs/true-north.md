@@ -19,7 +19,7 @@ small, and measures the result as cost per accepted task.** More intelligence go
 judgment are, cheap models go where the work is bounded and independent, and a claim of savings is made only
 against a baseline that compares accepted work, not raw tokens.
 
-Downshift's own code never calls a model (owner decision O8, 2026-10-28). What stays deterministic is the
+Downshift's own code never calls a model (owner decision O8, 2026-10-28). `delegate` and `ask` start the harness's own CLI, and only when the agent asks; no hook does. What stays deterministic is the
 part that must be: applying `policy.json`, refusing unknown or `explicit_only` model ids, keeping the
 requested model in doubt, compacting command output and counting tokens.
 
