@@ -495,6 +495,38 @@ downshift compact --allowlisted -- go test ./...   # exit 0
 downshift compact --allowlisted -- docker run x    # exit 1
 ```
 
+### `downshift ask`
+
+Answer a question about files with the small model of the harness you are in
+(experimental).
+
+```bash
+downshift ask --question "Which functions write to disk?" store.go cache.go
+```
+
+The files go to one separate model call with no conversation history, and only
+its short answer reaches the conversation, with `path:line` for each finding.
+On Claude Code the call has no tools, MCP servers, settings or project
+instructions. Codex keeps its own system prompt and read-only tools, so its
+call starts larger.
+
+| Flag | Effect |
+|---|---|
+| `--question` | What you want to know (required) |
+| `--harness` | `claude-code` or `codex`. Default: the one the command runs in |
+| `--model` | Another model of that harness. Default: its small model in the catalog |
+
+The call spends tokens of the same plan. The last line, on stderr, says how
+many. No result has been measured yet, so Downshift reports no saving for it.
+
+Refused before any call: a missing or binary file, more than 400 KB in total,
+and file names that usually hold secrets (`.env`, `*.pem`, `*.key`,
+`credentials`). The check is by name: do not pass a file you would not show the
+model. Other harnesses have no verified command for a single call yet.
+
+Ask for an answer, not for the text: read the cited lines before you edit them.
+Exit 0 on success, 1 when the model did not answer, 2 on bad arguments.
+
 ### `downshift retrieve`
 
 Print the full output the compactor kept for an id.

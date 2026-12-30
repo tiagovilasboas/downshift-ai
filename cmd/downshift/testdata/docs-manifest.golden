@@ -39,6 +39,22 @@
       "summary": "Antigravity PreToolUse hook: rewrites a subagent's model"
     },
     {
+      "name": "ask",
+      "summary": "Answer a question about files with the harness's small model",
+      "experimental": true,
+      "flags": [
+        {
+          "name": "--question"
+        },
+        {
+          "name": "--harness"
+        },
+        {
+          "name": "--model"
+        }
+      ]
+    },
+    {
       "name": "capsule",
       "summary": "List this session's stored CCR outputs (id, program, size, exit, age) to read back after a compaction",
       "experimental": true,

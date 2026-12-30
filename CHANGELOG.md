@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `downshift ask --question "..." <file>...` (experimental) answers a question about files with the small model of
+  the harness you are in (Claude Code or Codex). The files go to one separate call and only the short answer, with
+  `path:line`, enters the conversation. It spends tokens of the same plan and says how many; no saving is claimed yet.
+
 ## [0.51.1] - 2026-12-29
 
 ### Security

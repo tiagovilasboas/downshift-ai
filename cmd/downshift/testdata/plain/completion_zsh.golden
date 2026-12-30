@@ -6,7 +6,7 @@ exit: 0
 _downshift() {
   local -a commands
   if (( CURRENT == 2 )); then
-    commands=('accept' 'antigravity' 'capsule' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'context-budget' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'note' 'opencode' 'panel' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'tools' 'uninstall' 'update' 'usage' 'version' 'watch')
+    commands=('accept' 'antigravity' 'ask' 'capsule' 'claude-code' 'codex' 'compact' 'completion' 'config' 'context' 'context-budget' 'cursor' 'dci' 'discover' 'doctor' 'enable' 'end' 'eval' 'eval-outcome' 'export' 'gateway' 'help' 'honor' 'kiro' 'kirocrew' 'learning' 'loop' 'mcp' 'models' 'note' 'opencode' 'panel' 'plan' 'playbook' 'policy' 'probe' 'quota' 'report' 'retrieve' 'route' 'session' 'setup' 'stats' 'tools' 'uninstall' 'update' 'usage' 'version' 'watch')
     compadd -a commands
     return
   fi
@@ -15,6 +15,8 @@ _downshift() {
       compadd -- '--discarded' '--session' '--used' '--help' '--plain' '--version' ;;
     antigravity)
       compadd -- '--help' '--plain' '--version' ;;
+    ask)
+      compadd -- '--harness' '--model' '--question' '--help' '--plain' '--version' ;;
     capsule)
       compadd -- '--session' '--help' '--plain' '--version' ;;
     claude-code)
