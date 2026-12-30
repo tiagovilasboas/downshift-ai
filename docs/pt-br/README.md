@@ -152,7 +152,7 @@ Com o CCR ativo, a saída dos comandos e das leituras de desktop ocupou **72,8% 
 
 São medições separadas, com unidades e cargas de trabalho diferentes. Os totais do corpus sintético incluem apenas fixtures processadas pelo compactor e excluem fixtures preservadas. O resultado de roteamento é evidência histórica; ele não estabelece o efeito da implementação após O8. A economia no uso cotidiano sem restrições ainda não foi estabelecida. Estimativas de tokens baseadas em bytes não são uma fatura nem uma medida dos limites do plano.
 
-**Na máquina do autor:** 21,5 milhões de tokens economizados nos 30 dias até 24 de dezembro de 2026, na estimativa líquida do `downshift report`. Inclui o trabalho no próprio Downshift e não é uma promessa: rode `downshift report` para ver o seu número ([como ele conta](https://downshift-ai.app/pt-br/docs/report/)).
+**Na máquina do autor:** 21,5 milhões de tokens economizados nos 30 dias até 24 de dezembro de 2026, na estimativa líquida do `downshift report`. Inclui o trabalho no próprio Downshift e não é uma promessa. Veja [como o relatório conta](https://downshift-ai.app/pt-br/docs/report/) e rode `downshift report` para ver o seu número.
 
 **Estudos controlados no Claude Code**
 
@@ -360,7 +360,7 @@ Como cada achado vira um princípio de design, e o que ele não mostra: [True no
 
 [Início rápido](guias/inicio-rapido.md) · [Referência de CLI](../reference/cli.md) · [Arquitetura](../design/architecture.md) · [English](../../README.md) · [Artigo: como economizar tokens no Claude Code](https://dev.to/tiagovilasboas/como-economizar-tokens-no-claude-code-conheca-o-downshift-4f0m)
 
-Guias no site: [Limite de uso do Claude Code](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/) · [Limite semanal](https://downshift-ai.app/pt-br/guias/limite-semanal-claude-code/) · [Subagentes e o limite de uso](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/) · [Limite de uso do Codex](https://downshift-ai.app/pt-br/guias/limite-de-uso-codex/) · [Economizar tokens](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/) · [Todos os guias](https://downshift-ai.app/pt-br/guias/)
+Guias no site: [Limite de uso do Claude Code](https://downshift-ai.app/pt-br/guias/limite-de-uso-claude-code/) · [Limite semanal](https://downshift-ai.app/pt-br/guias/limite-semanal-claude-code/) · [Subagentes e o limite de uso](https://downshift-ai.app/pt-br/guias/subagentes-gastam-limite-claude-code/) · [Limite de uso do Codex](https://downshift-ai.app/pt-br/guias/limite-de-uso-codex/) · [Limite de uso do Cursor](https://downshift-ai.app/pt-br/guias/limite-de-uso-cursor/) · [Effort e tokens de raciocínio](https://downshift-ai.app/pt-br/guias/effort-e-tokens-de-raciocinio-claude-code/) · [Economizar tokens](https://downshift-ai.app/pt-br/guias/economizar-tokens-claude-code/) · [Todos os guias](https://downshift-ai.app/pt-br/guias/)
 
 Encontrou um problema ou quer contribuir? Leia o [guia de contribuição](../../CONTRIBUTING.md) ou [abra uma issue](https://github.com/tiagovilasboas/downshift-ai/issues).
 
