@@ -200,7 +200,16 @@ The [tools-deny study](../evidence/tools-deny-study-2026-12-09.md) found cache r
 
 - **How it decides:** the newest 100 sessions of the last 30 days, main and subagent (a deny applies to
   subagents too). With fewer than 10 sessions that carry a tool list, nothing is judged unused. A tool
-  called once in any of them stays. MCP and deferred tools are never listed.
+  called once in any of them stays. Deferred built-in tools are never listed.
+- **MCP servers:** the run also lists each server's size per turn (definitions loaded in full plus the names
+  of its on-demand tools) and in how many sessions it was called. `--mcp` adds the servers no session called
+  as `mcp__<server>__*`; one under 1,000 characters is left alone. Doctor's `unused-mcp-servers` row warns
+  when they add up. Claude Code documents that a tool matched by such a rule
+  [leaves the context](https://code.claude.com/docs/en/permissions); Downshift has not measured the effect,
+  and the docs do not say whether the server's instructions leave too. A claude.ai connector shows as its
+  id. To turn a server off for one project only, use `/mcp`.
+- **Large histories:** logs are read four at a time, tool results and images are skipped, and what was read
+  is cached, so the next run reads only new or changed logs.
 - **Protected, never offered:** `Agent`, `Task`, `ToolSearch`, `Skill`, `AskUserQuestion`, `ExitPlanMode`,
   `Bash`, `Read`, `Edit`, `Write`, `Grep`, `Glob` (`ToolDenyProtected`).
 - **Scope:** `--scope local` (default) counts only sessions whose working directory is the current one and

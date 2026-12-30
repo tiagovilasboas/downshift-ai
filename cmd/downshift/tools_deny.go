@@ -20,7 +20,7 @@ var toolsDenyBudget = 10 * time.Second
 
 type toolsDenyOptions struct {
 	Scope, Harness, Dir, Home string
-	DryRun, Yes, JSON         bool
+	DryRun, Yes, JSON, MCP    bool
 	In                        io.Reader
 	Out, Err                  io.Writer
 	Now                       func() time.Time
@@ -84,6 +84,8 @@ func parseToolsDeny(o *toolsDenyOptions, args []string) (int, bool) {
 			o.DryRun = true
 		case a == "--yes" || a == "-y":
 			o.Yes = true
+		case a == "--mcp":
+			o.MCP = true
 		case a == "--json":
 			o.JSON = true
 		case a == "-h" || a == "--help":

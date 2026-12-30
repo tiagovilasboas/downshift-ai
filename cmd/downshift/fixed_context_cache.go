@@ -24,7 +24,7 @@ import (
 // working directory is dropped). No path, prompt, argument or text is stored.
 const (
 	fixedContextCacheFile    = "fixed-context-cache.json"
-	fixedContextCacheVersion = 1
+	fixedContextCacheVersion = 2
 	// fixedContextCacheMaxAge drops the entry of a log last modified longer
 	// ago; the widest window the facts serve is the report's own.
 	fixedContextCacheMaxAge = 90 * 24 * time.Hour

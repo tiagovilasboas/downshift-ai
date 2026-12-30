@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -45,19 +46,21 @@ func TestToolsDenyPartialReadCachesAndRefusesDeny(t *testing.T) {
 	caps, _ := core.CapsFor("claude-code")
 	root := filepath.Join(f.home, filepath.FromSlash(caps.ContextLogDir))
 
-	firstReads := 0
+	// The first unusedReaders logs are quick; the next ones, one per reader,
+	// outlast the budget, so the last two are never started.
+	const wantFirst = 2 * unusedReaders
+	var firstReads, secondReads atomic.Int32
 	ev1 := collectUnused("claude-code", root, caps.ToolDenyProtected, func(p string) (fixedcontext.Session, bool) {
-		firstReads++
-		if firstReads == 5 {
+		if firstReads.Add(1) > unusedReaders {
 			time.Sleep(200 * time.Millisecond)
 		}
 		return claudecode.ReadFixedContext(p)
 	}, nil, 150*time.Millisecond)
-	if !ev1.truncated || ev1.read != 5 || firstReads != 5 {
-		t.Fatalf("first read: truncated=%v read=%d firstReads=%d, want truncated=true read=5", ev1.truncated, ev1.read, firstReads)
+	if !ev1.truncated || ev1.read != wantFirst || firstReads.Load() != wantFirst {
+		t.Fatalf("first read: truncated=%v read=%d firstReads=%d, want truncated=true read=%d", ev1.truncated, ev1.read, firstReads.Load(), wantFirst)
 	}
 
-	// Even with 5 sessions cached, a user-scope run that times out on the 6th
+	// Even with those sessions cached, a user-scope run that times out on the rest
 	// must refuse to deny anything.
 	var out, errw bytes.Buffer
 	o := toolsDenyOptions{Scope: "user", Dir: f.proj, Home: f.home, In: strings.NewReader(""), Out: &out, Err: &errw,
@@ -74,13 +77,12 @@ func TestToolsDenyPartialReadCachesAndRefusesDeny(t *testing.T) {
 		t.Fatal("user settings file written from a truncated read")
 	}
 
-	// A subsequent run uses the 5 cached entries and reads only the remaining 5.
-	secondReads := 0
+	// A subsequent run uses the cached entries and reads only the remaining two.
 	ev2 := collectUnused("claude-code", root, caps.ToolDenyProtected, func(p string) (fixedcontext.Session, bool) {
-		secondReads++
+		secondReads.Add(1)
 		return claudecode.ReadFixedContext(p)
 	}, nil, 10*time.Second)
-	if ev2.truncated || ev2.sessions != 10 || secondReads != 5 || len(ev2.cands) != 2 {
-		t.Fatalf("second read: truncated=%v sessions=%d secondReads=%d cands=%v", ev2.truncated, ev2.sessions, secondReads, ev2.cands)
+	if ev2.truncated || ev2.sessions != 10 || secondReads.Load() != 10-wantFirst || len(ev2.cands) != 2 {
+		t.Fatalf("second read: truncated=%v sessions=%d secondReads=%d cands=%v", ev2.truncated, ev2.sessions, secondReads.Load(), ev2.cands)
 	}
 }

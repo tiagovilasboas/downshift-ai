@@ -27,6 +27,7 @@ var gridSkipped = map[string]string{
 	"NativeUsageSource":  "qualifies NativeSessionEnv (the parser name for that export); no independent capability",
 	"MainToolCategories": "qualifies MainToolEvent (tool name to category); no independent capability",
 	"ToolDenyProtected":  "qualifies ToolDenyKey (tools never offered for the deny); no independent capability",
+	"ToolDenyMCPPattern": "qualifies ToolDenyKey (the entry for a whole MCP server); no independent capability",
 	"ContextLogDir":      "qualifies ContextLogFormat (where that log lives below home); no independent capability",
 	"WeeklyQuotaWindow":  "names the weekly window of the quota snapshot; no independent capability",
 	"ShellCallEnv":       "qualifies ShellEnv (groups exec rows of one shell tool call); no independent capability",

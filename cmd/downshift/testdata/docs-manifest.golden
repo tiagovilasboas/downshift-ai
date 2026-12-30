@@ -813,6 +813,9 @@
           "name": "--scope"
         },
         {
+          "name": "--mcp"
+        },
+        {
           "name": "--harness"
         },
         {
@@ -1016,6 +1019,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": null
     },
@@ -1103,6 +1107,7 @@
       "ToolDenyKey": "permissions.deny",
       "ToolDenyLocalFile": ".claude/settings.local.json",
       "ToolDenyUserFile": ".claude/settings.json",
+      "ToolDenyMCPPattern": "mcp__%s__*",
       "ToolDenyProtected": [
         "Agent",
         "Task",
@@ -1193,6 +1198,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": {
         "other": {
@@ -1283,6 +1289,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": null
     },
@@ -1350,6 +1357,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": null
     },
@@ -1412,6 +1420,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": null
     },
@@ -1476,6 +1485,7 @@
       "ToolDenyKey": "",
       "ToolDenyLocalFile": "",
       "ToolDenyUserFile": "",
+      "ToolDenyMCPPattern": "",
       "ToolDenyProtected": null,
       "OutputCaps": {
         "other": {
