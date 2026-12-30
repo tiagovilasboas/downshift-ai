@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.2] - 2026-12-30
+
 ### Added
 
 - `downshift tools deny-unused` also lists each MCP server with its size per turn and how many sessions called it.
