@@ -26,6 +26,25 @@ func TestOrchestratorSkillNamesTheMCPTools(t *testing.T) {
 	}
 }
 
+// The bulk-read rule must keep its limits with it: without them the lead would
+// delegate short reads, edits and debugging, which costs more than it saves.
+func TestOrchestratorBulkReadRuleKeepsItsLimits(t *testing.T) {
+	b, err := FS.ReadFile(Orchestrator + "/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	for _, want := range []string{
+		"**Bulk reads:**", "that you will not edit", "many turns still ahead", "never file bodies",
+		"**Pattern code:**", "reference file",
+		"**Keep in the lead:** debugging", "read the exact range before you edit it",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("orchestrator skill lacks %q", want)
+		}
+	}
+}
+
 // Harnesses pick a skill from its description alone; a `triggers:` key is
 // ignored. The description must name the activation phrases users type, both
 // spaced and hyphenated, with and without accents.
