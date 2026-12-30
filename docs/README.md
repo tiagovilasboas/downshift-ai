@@ -138,6 +138,7 @@ The observability and verification domain delivers empirical proof of routing be
 | [evidence/hardening-audit-2026-10-15.md](evidence/hardening-audit-2026-10-15.md) | Evidence | Hardening audit: defect triage, regression tests, benchmark impact |
 | [evidence/billing-gap-audit.md](evidence/billing-gap-audit.md) | Evidence | Audit of linked Claude Code usage records to native tokens/models |
 | [evidence/post-o8-benchmark-protocol-2026-11-07.md](evidence/post-o8-benchmark-protocol-2026-11-07.md) | Evidence | Three-arm benchmark smoke protocol post-O8: fixed Opus vs native opusplan vs Downshift |
+| [evidence/opusplan-downshift-study-2026-12-28.md](evidence/opusplan-downshift-study-2026-12-28.md) | Evidence | 36-run study: Opus only vs opusplan + Downshift, weighted tokens per accepted task |
 | [evidence/evaluation-suite-inventory.md](evidence/evaluation-suite-inventory.md) | Evidence | Inventory of 40 development outcome tasks, held-out GAP-SUITE, and zero-cost smoke harness |
 | [evidence/delegation-boundaries-and-overhead-2026-11-07.md](evidence/delegation-boundaries-and-overhead-2026-11-07.md) | Evidence | Benchmark delegation boundaries, coordination overhead, and four-arm framework |
 | [evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md](evidence/anthropic-references-benchmark-reconciliation-2026-11-07.md) | Evidence | Reconciliation of Anthropic references, benchmark claims, and Downshift evidence |
