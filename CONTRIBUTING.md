@@ -8,7 +8,7 @@ to add new compressors, run tests, and submit changes.
 ```bash
 # Clone
 git clone https://github.com/tiagovilasboas/downshift-ai.git
-cd downshift
+cd downshift-ai
 
 # Build
 go build -o downshift ./cmd/downshift
@@ -75,157 +75,132 @@ Windows job, from test files that call helpers defined behind `//go:build !windo
 
 ## Adding a New Compressor
 
-Compressors transform verbose command output into compact summaries. Follow these
-steps to add support for a new tool.
+A compressor turns the output of one tool into a shorter text. Two packages take part:
 
-### Step 1: Create the Compressor File
+- `internal/execwrap` decides **which commands** may be wrapped (a `Family`) and which
+  output formats each family accepts.
+- `internal/compressor` recognises **the output** (a `Format`) and shortens it.
 
-Create a new file in `internal/compressor/`:
+`ctest` is a small, complete example: read `internal/compressor/ctest.go` and
+`internal/compressor/ctest_test.go` next to these steps, which use a fictional `mytool`.
+
+### Step 1: Allow the command
+
+In `internal/execwrap`:
+
+1. Declare the family next to similar tools, for example in `policy_tooling_families.go`:
+   `FamilyMytool Family = "mytool"`.
+2. Return it from the routing function of that group, for example `buildSystemFamily` in
+   `policy_tooling_build.go`. If the tool has subcommands, accept only the ones that read, build
+   or test, never the program name alone.
+3. Refuse the flags that write files, run scripts, load plugins, publish, use credentials or keep
+   running: add them to `refusedFlags` in `policy_refusals.go`. It matches exact names (`-o`,
+   `--output`, `--output=x`), not a glued value (`-ox`), so handle that form if the tool accepts it.
+4. Map the family to its format in `expected_format.go`:
+   `FamilyMytool: {compressor.FormatMytool},`.
+
+### Step 2: Recognise and shorten the output
+
+Add `FormatMytool Format = "mytool"` to `internal/compressor/types.go`, then create
+`internal/compressor/mytool.go`. A compressor is a plain function that returns the output,
+whether it was shortened, and a reason:
 
 ```go
-// internal/compressor/mytool.go
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: Apache-2.0
+
 package compressor
 
 import (
-	"regexp"
-	"strings"
+	"bytes"
+	"fmt"
+	"strconv"
+
+	"github.com/tiagovilasboas/downshift-ai/internal/lazyre"
 )
 
-// mytoolCompressor compacts output from `mytool` commands.
-type mytoolCompressor struct{}
-
-func (c *mytoolCompressor) Name() string {
-	return "mytool"
-}
-
-func (c *mytoolCompressor) Match(cmd string) bool {
-	// Match commands like "mytool test", "mytool build"
-	return strings.HasPrefix(cmd, "mytool ")
-}
-
-func (c *mytoolCompressor) Compact(output string, exitCode int) (string, bool) {
-	// Return early if nothing to compact
-	if len(output) < 100 {
-		return output, false
-	}
-
-	// Parse and compact the output
-	// Return (compacted, true) if compacted
-	// Return (output, false) if unchanged
-	
-	if exitCode == 0 {
-		// Success case: extract summary
-		return c.compactSuccess(output)
-	}
-	
-	// Failure case: preserve error details
-	return c.compactFailure(output)
-}
-
-func (c *mytoolCompressor) compactSuccess(output string) (string, bool) {
-	// Example: extract pass count and duration
-	// ✓ PASS · 42 tests · 1.234s
-	return "✓ PASS · summary here", true
-}
-
-func (c *mytoolCompressor) compactFailure(output string) (string, bool) {
-	// Preserve failure details for debugging
-	// Only compact redundant parts, keep error messages
-	return output, false
-}
-```
-
-### Step 2: Register the Compressor
-
-Add your compressor to the registry in `internal/compressor/registry.go`:
-
-```go
-func init() {
-	Register(&mytoolCompressor{})
-}
-```
-
-Or in `internal/compressor/detect.go` if using format detection:
-
-```go
-case "mytool":
-	return &mytoolCompressor{}
-```
-
-### Step 3: Add Test Fixtures
-
-Create test fixtures in `internal/compressor/testdata/`:
-
-```
-internal/compressor/testdata/
-├── mytool_pass_clean.txt      # Clean success output
-├── mytool_pass_verbose.txt    # Verbose success output
-├── mytool_fail_simple.txt     # Simple failure
-└── mytool_fail_complex.txt    # Complex failure with stack
-```
-
-### Step 4: Write Tests
-
-Create `internal/compressor/mytool_test.go`:
-
-```go
-package compressor
-
-import (
-	"os"
-	"path/filepath"
-	"testing"
+var (
+	reMytoolPass = lazyre.New(`(?m)^(\d+) checks passed in (\d+(?:\.\d+)?s)$`)
+	reMytoolFail = lazyre.New(`(?m)^(?:not ok \d+|\d+ checks? failed)`)
+	reMytoolOK   = lazyre.New(`(?m)^ok \d+ - `)
+	// reMytoolLine matches every line a clean run may print.
+	reMytoolLine = lazyre.New(`^(?:|Running \d+ checks|ok \d+ - [\w./-]+|\d+ checks passed in \d+(?:\.\d+)?s)$`)
 )
 
-func TestMytoolCompressor_Match(t *testing.T) {
-	c := &mytoolCompressor{}
-	
-	tests := []struct {
-		cmd  string
-		want bool
-	}{
-		{"mytool test", true},
-		{"mytool build", true},
-		{"othertool test", false},
+func isMytool(input []byte) bool {
+	return reMytoolPass.Match(input) || reMytoolFail.Match(input)
+}
+
+// compressMytool shortens a complete passing run to one line. Anything else
+// comes back unchanged.
+func compressMytool(input []byte) ([]byte, bool, string) {
+	if reMytoolFail.Match(input) || linesHaveDangerWord(input, reMytoolPass) {
+		return input, false, "mytool_failure_or_danger_preserved"
 	}
-	
-	for _, tt := range tests {
-		if got := c.Match(tt.cmd); got != tt.want {
-			t.Errorf("Match(%q) = %v, want %v", tt.cmd, got, tt.want)
+	for _, line := range bytes.Split(input, []byte("\n")) {
+		if !reMytoolLine.Match(line) {
+			return input, false, "mytool_unrecognized_line_preserved"
 		}
 	}
-}
-
-func TestMytoolCompressor_Compact(t *testing.T) {
-	c := &mytoolCompressor{}
-	
-	// Load fixture
-	input, _ := os.ReadFile(filepath.Join("testdata", "mytool_pass_clean.txt"))
-	
-	output, changed := c.Compact(string(input), 0)
-	
-	if !changed {
-		t.Error("expected compaction")
+	// One summary, and it counts every line above it: two runs in one output or
+	// a run with missing lines stay whole.
+	m := reMytoolPass.FindAllSubmatch(input, -1)
+	if len(m) != 1 || string(m[0][1]) != strconv.Itoa(len(reMytoolOK.FindAll(input, -1))) {
+		return input, false, "mytool_counts_disagree_preserved"
 	}
-	
-	if len(output) >= len(input) {
-		t.Errorf("output should be smaller: %d >= %d", len(output), len(input))
+	if !bytes.HasSuffix(bytes.TrimRight(input, "\n"), m[0][0]) {
+		return input, false, "mytool_summary_not_last_preserved"
 	}
+	out := fmt.Sprintf("Mytool: PASS (%s passed in %s)\n", m[0][1], m[0][2])
+	if len(out) >= len(input) {
+		return input, false, "no_compression_gain"
+	}
+	return []byte(out), true, "compressed mytool summary"
 }
 ```
 
-### Step 5: Update Documentation
+### Step 3: Register the format
 
-Add your tool to `docs/reference/supported-tools.md`:
+1. In `detectFormat` (`internal/compressor/detect.go`), return the format and whether the
+   output is a failure: `if isMytool(input) { return FormatMytool, reMytoolFail.Match(input) }`.
+   The first match wins, so place it where it cannot claim another tool's output.
+2. In `applyFormatCompression` (`internal/compressor/apply.go`), add the case that calls
+   `compressMytool`.
 
-```markdown
-### MyTool
+A non-zero exit normally never reaches your function: `CompressExit` keeps that output as it is.
 
-| Command | Compaction |
-|---------|------------|
-| `mytool test` | ✅ Pass/fail summary |
-| `mytool build` | ✅ Build summary |
-```
+### Step 4: Add fixtures and tests
+
+1. Save real output in `internal/compressor/testdata/corpus/`: at least one clean run and one
+   failing run. Remove private paths, names, hosts, emails, credentials in URLs and tokens first.
+2. List both in `internal/compressor/testdata/corpus/MANIFEST`. `clean` must get shorter;
+   `preserve` must come back byte for byte. The conformance suite reads this file:
+
+   ```
+   clean     mytool      mytool_pass_clean.txt
+   preserve  mytool      mytool_fail.txt
+   ```
+
+3. For a test runner or build tool, add the format to `runnerFormats` in
+   `runner_failure_guard_test.go`, so its failing fixture cannot be removed. Add the family's
+   formats to `expectedFormatLists` in `detect_expected_corpus_test.go` too.
+4. Add an entry to `invariants` in `lossless_invariant_checks_test.go`: it states what the short
+   form must keep, such as `runnerInvariant` for the number of passed tests.
+5. Write `internal/compressor/mytool_test.go`: call
+   `CompressExit(input, ModeSafe, 0)` and check `Applied`, `Format` and the exact `Output`; then
+   check that a failure, an unknown line, truncated output and two runs in one output stay unchanged.
+6. In `internal/execwrap`, add accepted and refused commands to `policy_refusals_test.go` and a
+   row to `run_wired_test.go`.
+
+### Step 5: Update the docs and the benchmark
+
+1. Add a row to `docs/reference/supported-tools.md` and to the command table in
+   `docs/reference/harness-matrix.md`.
+2. Run `make bench-baseline` and `make bench`, commit the files they rewrite, and state the
+   reason for the new baseline row in the PR and in `CHANGELOG.md`.
+3. Run `go test ./internal/docscheck`: it names every page that quotes the old benchmark figures.
+   Update them.
+4. Run `make check`.
 
 ---
 
@@ -237,7 +212,7 @@ Add your tool to `docs/reference/supported-tools.md`:
 - **Keep failure details** — Errors, stack traces, file:line references
 - **Be conservative** — When in doubt, don't compact
 - **Test edge cases** — Empty output, partial output, unicode
-- **Measure reduction** — Add to corpus and run measurement
+- **Measure reduction** — Add to corpus and run `make bench`
 
 ### DON'T
 
@@ -248,10 +223,10 @@ Add your tool to `docs/reference/supported-tools.md`:
 
 ### Output Format Convention
 
+A clean run becomes one line that names the tool, the result and its figures:
+
 ```
-✓ PASS · {count} {unit} · {duration}
-✗ FAIL · {count} failed · {summary}
-⚠ WARN · {message}
+CTest: PASS (12 passed in 0.34s)
 ```
 
 ---
@@ -272,8 +247,8 @@ go tool cover -html=coverage.out
 # Specific package
 go test -v ./internal/compressor/...
 
-# Run corpus measurement
-go test -v -run TestMeasureCorpusCompaction ./internal/compressor/
+# Measure the corpus and rewrite docs/reference/bench.md
+make bench
 ```
 
 ---
@@ -281,37 +256,18 @@ go test -v -run TestMeasureCorpusCompaction ./internal/compressor/
 ## Architecture Overview
 
 ```
-cmd/downshift/          # CLI entry point
+cmd/downshift/          # CLI entry point and hook runner
 internal/
+├── adapters/           # One package per harness: parse the payload, emit the response
 ├── classify/           # Task complexity classification (deterministic)
-├── compressor/         # Output compaction (this is where you add tools)
-├── core/               # Shared types and interfaces
-├── gateway/            # Harness integration (hooks)
-├── routing/            # Model routing decisions
-├── session/            # Session state management
-└── telemetry/          # Metrics and observability
+├── compressor/         # Output formats and how each one is shortened
+├── core/               # Shared types; core.Route decides the model of a spawn
+├── execwrap/           # Which commands are wrapped, and running them
+├── routing/            # Routing decision and its guards
+└── telemetry/          # Local event log and reports
 ```
 
-### Key Interfaces
-
-```go
-// Compressor transforms verbose output to compact form
-type Compressor interface {
-    Name() string
-    Match(cmd string) bool
-    Compact(output string, exitCode int) (string, bool)
-}
-
-// Classifier determines task complexity tier
-type Classifier interface {
-    Classify(prompt string) (Tier, Confidence, error)
-}
-
-// Router selects the appropriate model for a task
-type Router interface {
-    Route(task Task) (Model, error)
-}
-```
+Import rules, data flows and known gaps: [architecture.md](docs/design/architecture.md).
 
 ---
 
@@ -320,7 +276,7 @@ type Router interface {
 Looking for a focused first PR? Two high-impact ways to help right now:
 
 1. **Share a 1-week external pilot (`downshift export --days=7`)** — [Beta exit Pillar 2](docs/reference/beta-exit.md#pillar-2--multi-user-evidence) needs independent operators running Downshift for a week and pasting the prompt-free summary into the `stats-export` or `pilot-report` issue template ([operator guide](docs/guides/operator.md)).
-2. **Add a clean command family to the Compactor** — Follow the 5-step guide above (matcher + fixture pair in `internal/compressor/testdata/` + unit tests + row in [supported-tools.md](docs/reference/supported-tools.md)). Use the [devcontainer setup](.devcontainer/devcontainer.json) or run `make hooks && make check`.
+2. **Add a clean command family to the Compactor** — Follow the 5-step guide above (command policy + format + fixture pair in `internal/compressor/testdata/corpus/` + unit tests + row in [supported-tools.md](docs/reference/supported-tools.md)). Use the [devcontainer setup](.devcontainer/devcontainer.json) or run `make hooks && make check`.
 
 ---
 

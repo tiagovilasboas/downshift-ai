@@ -120,7 +120,7 @@ func TestSetupInstallsOnlyTheSkillsTheActivePluginLacks(t *testing.T) {
 		{
 			name:  "plugin lacks some skills",
 			setup: func(e *setupEnv) { e.installPlugin("user", "p/old", skills.Audit, skills.Orchestrator) },
-			want:  []string{skills.Effort, skills.Ponytail, skills.AgentDesktop},
+			want:  []string{skills.Effort, skills.Ponytail, skills.AgentDesktop, skills.Upshift},
 			say:   "already carries " + skills.Audit,
 		},
 		{
@@ -131,7 +131,7 @@ func TestSetupInstallsOnlyTheSkillsTheActivePluginLacks(t *testing.T) {
 		{
 			name:  "install without a scope counts as user",
 			setup: func(e *setupEnv) { e.installPlugin("", "p/noscope", skills.Audit, skills.Orchestrator) },
-			want:  []string{skills.Effort, skills.Ponytail, skills.AgentDesktop},
+			want:  []string{skills.Effort, skills.Ponytail, skills.AgentDesktop, skills.Upshift},
 		},
 		{
 			name:  "registry missing",
@@ -205,7 +205,7 @@ func TestPlanSkillsReadsThePluginWhenPluginActiveIsSet(t *testing.T) {
 		}
 	}
 	// The plugin carries Audit and Orchestrator; setup writes the rest.
-	missing := []string{skills.Effort, skills.Ponytail, skills.AgentDesktop}
+	missing := []string{skills.Effort, skills.Ponytail, skills.AgentDesktop, skills.Upshift}
 	for _, w := range writes {
 		found := false
 		for _, m := range missing {
@@ -238,7 +238,7 @@ func TestSkillPathsForListsOnlyWhatSetupWrote(t *testing.T) {
 	}
 	// The plugin lacks these three; setup writes them.
 	var want []string
-	for _, sk := range []string{skills.Effort, skills.Ponytail, skills.AgentDesktop} {
+	for _, sk := range []string{skills.Effort, skills.Ponytail, skills.AgentDesktop, skills.Upshift} {
 		files, err := skillFiles(sk)
 		if err != nil {
 			t.Fatal(err)

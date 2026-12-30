@@ -16,6 +16,7 @@ Code plugin only.
 | `downshift-tune` | the one entry point for "we spend too many tokens": fixed diagnosis order, biggest lever first, one change at a time | only after a yes | keep; it defers to setup when nothing is wired |
 | `agent-desktop` | desktop apps through `agent-desktop` (accessibility tree) and `downshift compact`, not screenshots; never browsers | never | keep if automating desktop apps |
 | `ponytail` | starts only on request: lazy senior dev mode — smallest change that fully solves the task, delete > add, no abstraction for later | never | keep as opt-in coding philosophy |
+| `upshift` | only when you type it: one turn on the strong model after a failed delivery | never | keep; Claude Code switches the model |
 | `web-motion` | playbook for smooth web animation on the compositor, including the agent-swarm build effect; used by `coder-front` | never | keep for frontend motion work; plugin only, see below |
 
 Every folder here reaches users through the plugin. Contributor-only skills live

@@ -91,21 +91,8 @@ func runReport(args []string, stdout, stderr io.Writer) int {
 
 	// The exec log is read as a whole and windowed by accounting.Compute, so the
 	// routing and the Compactor share the --days window.
-	view := readRawExecView(accounting.Scope{Kind: accounting.ScopeDays, Days: days})
+	view, honorNote := readCheckedExecView(days, stderr)
 	execEvents := view.Events
-	// Post-run cuts the harness did not show the model are not savings: the
-	// report checks them against the transcripts and caches the verdicts
-	// (withHonorChecked), which stats, session, the panel and export read back:
-	// the transcript read itself is too heavy for a refreshed panel.
-	var honorNote honorReadNote
-	execEvents = checkPostRunCuts(execEvents, days, time.Now(), &honorNote)
-	// A final verdict an earlier report cached stands over a check that could
-	// not read the transcript this time, so a failed read never flips the net.
-	execEvents = accounting.KeepFinalVerdicts(execEvents, accounting.LoadHonorCache())
-	honorNote.print(stderr)
-	view = view.withHonorChecked(execEvents, days)
-	_ = accounting.MarkHonorFull(honorNote.full) // a failed write only costs the next report a full read
-	view.printReadNote(stderr)
 	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days, Calibration: loadTokenCalibration()}
 	nums := accounting.Compute(events, execEvents, scope)
 	scope = nums.Scope // carries Since, so "retained log, since <date>" is truthful

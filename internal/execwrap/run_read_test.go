@@ -92,6 +92,8 @@ func TestRun_FileReadNeverCompactsOrStoresSecretOrIrregularFiles(t *testing.T) {
 	}
 
 	// A directory is not a regular file: cat reports its own error, untouched.
+	// The C locale keeps that error in English on every machine.
+	t.Setenv("LC_ALL", "C")
 	var out, errb bytes.Buffer
 	r := Run([]string{"cat", dir}, Options{Stdin: strings.NewReader(""), Stdout: &out, Stderr: &errb, Compact: true})
 	if r.Compacted || r.ExitCode == 0 || !strings.Contains(errb.String(), "directory") {

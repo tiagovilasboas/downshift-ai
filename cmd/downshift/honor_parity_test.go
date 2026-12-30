@@ -14,6 +14,7 @@ import (
 
 	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/execwrap"
+	"github.com/tiagovilasboas/downshift-ai/internal/operatorexport"
 	"github.com/tiagovilasboas/downshift-ai/internal/postrun"
 )
 
@@ -141,9 +142,9 @@ func figures(t *testing.T) []surfaceFigure {
 	return out
 }
 
-// Before any report the fast surfaces say "not checked" in one voice (brief and
-// export included) and show the gross figure; once the report ran, every
-// surface shows the report's net and says "checked".
+// Before any report the fast surfaces say "not checked" in one voice (brief
+// included) and show the gross figure; once the report ran, every surface shows
+// the report's net and says "checked".
 func TestHonorParityAcrossSurfaces(t *testing.T) {
 	seedPostRunLog(t)
 
@@ -152,10 +153,6 @@ func TestHonorParityAcrossSurfaces(t *testing.T) {
 	rc := runSession([]string{"--panel", "--brief"}, &so, &se, nil)
 	if rc != 0 || !strings.Contains(so.String(), `"state":"not_checked"`) || !strings.Contains(so.String(), `"tokens_saved_scope":"last 30 days`) {
 		t.Fatalf("brief before the check lacks scope or state: rc=%d %s", rc, so.String())
-	}
-	so.Reset()
-	if rc := runExport([]string{"--days=30"}, &so, &se); rc != 0 || !strings.Contains(so.String(), `"honor_state": "not_checked"`) {
-		t.Fatalf("export before the check lacks the state: rc=%d %s", rc, so.String())
 	}
 	stats := captureStdout(func() { runStats([]string{"--days=30", "--detail"}) })
 	if !strings.Contains(stats, accounting.HonorUncheckedNote) {
@@ -183,6 +180,46 @@ func TestHonorParityAcrossSurfaces(t *testing.T) {
 		if f.state != accounting.HonorStateChecked || f.checked != 4 {
 			t.Errorf("%s: state %q, checked %d, want checked 4", f.name, f.state, f.checked)
 		}
+	}
+}
+
+// export leaves the machine, so it runs the check itself: with no report before
+// it, it prints the net a report prints, never the gross figure.
+func TestExportChecksCutsWithoutAReport(t *testing.T) {
+	seedPostRunLog(t)
+	var so, se bytes.Buffer
+	if rc := runExport([]string{"--days=30"}, &so, &se); rc != 0 {
+		t.Fatalf("export rc=%d %s", rc, se.String())
+	}
+	var first operatorexport.Export
+	if err := json.Unmarshal(so.Bytes(), &first); err != nil {
+		t.Fatal(err)
+	}
+	if first.Quality.HonorState != accounting.HonorStateChecked || first.Quality.PostRunChecked != 4 {
+		t.Errorf("state %q, checked %d, want checked 4", first.Quality.HonorState, first.Quality.PostRunChecked)
+	}
+	if rep := figures(t)[0]; first.Tokens.CompactorAvoided != rep.tokens {
+		t.Errorf("export before any report shows %d tokens, report shows %d", first.Tokens.CompactorAvoided, rep.tokens)
+	}
+}
+
+// With no transcript to read there is no check: export says so on stderr and in
+// the JSON instead of passing the gross figure as checked.
+func TestExportSaysWhenItCouldNotCheck(t *testing.T) {
+	endEnv(t)
+	path, err := execwrap.EventsPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := execwrap.Append(path, postRunRow(postrun.Entry)); err != nil {
+		t.Fatal(err)
+	}
+	var so, se bytes.Buffer
+	if rc := runExport([]string{"--days=30"}, &so, &se); rc != 0 || !strings.Contains(so.String(), `"honor_state": "not_checked"`) {
+		t.Fatalf("export rc=%d lacks the not-checked state: %s", rc, so.String())
+	}
+	if !strings.Contains(se.String(), "claude-code transcripts could not be read") {
+		t.Errorf("stderr does not say the check failed: %q", se.String())
 	}
 }
 

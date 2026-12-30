@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tiagovilasboas/downshift-ai/internal/accounting"
 	"github.com/tiagovilasboas/downshift-ai/internal/operatorexport"
 	"github.com/tiagovilasboas/downshift-ai/internal/telemetry"
 )
@@ -43,8 +42,9 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "error reading event log: %v\n", err)
 		return 1
 	}
-	scope := accounting.Scope{Kind: accounting.ScopeDays, Days: days}
-	view := readExecView(scope)
+	// The export leaves the machine, so it runs the check itself: a total read
+	// back without one would count cuts the model never saw as savings.
+	view, _ := readCheckedExecView(days, stderr)
 
 	e := operatorexport.Build(events, view.Events, days, time.Now().UTC(), loadTokenCalibration())
 	e.Quality = operatorexport.QualityOf(view.Quality(e.Quality.Window))

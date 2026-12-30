@@ -3,7 +3,7 @@
 Use this when contributing evidence for [beta exit](beta-exit.md) (pillar P2).
 
 > [!NOTE]
-> An outside operator sharing one week (issue #104) should use `downshift export` and the
+> An outside operator sharing one week should use `downshift export` and the
 > [operator guide](../guides/operator.md) instead: it prints counts and token totals only and refuses
 > to print anything outside a strict allowlist.
 

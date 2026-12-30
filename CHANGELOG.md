@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On harnesses where the shell rewrite also approves the command, `downshift compact` now runs it with git's `safe.bareRepository=explicit` (git 2.38 or later): git uses a bare repository only when the command names it with `--git-dir`. In a real bare repository, an approved `git` command now stops with git's own message.
 
+## [0.51.0] - 2026-12-29
+
+### Fixed
+
+- `downshift export` now checks the compactor's cuts against the transcripts itself, as `report` does.
+  Before, an export with no `report` run first counted cuts the model never saw as saved, so its total was too high.
+
+### Changed
+
+- The repeated-failure warning (the same failure 3 times in a session) now also says to ask the user
+  for a stronger model. It only warns; no model changes by itself.
+
+## [0.50.0] - 2026-12-29
+
+### Added
+
+- `upshift` skill: you type it when a delivery failed, and that turn runs on the strong model
+  while the session stays on the mid one (Claude Code). See [upshift](docs/guides/upshift.md).
+
 ## [0.49.0] - 2026-12-28
 
 ### Added

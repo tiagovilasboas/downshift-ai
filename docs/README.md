@@ -78,6 +78,7 @@ The subagent routing domain applies the orchestrator's model choice to delegated
 | [guides/config.md](guides/config.md) | Guide | Configuration, state directory, env vars, project tier floor (`.downshift/policy.json`) |
 | [guides/subagents.md](guides/subagents.md) | Guide | When a subagent is routable: omit `model`; example mechanical worker agent |
 | [guides/quota.md](guides/quota.md) | Guide | Observed usage quota, native snapshot evaluation, holding exhausted tiers |
+| [guides/upshift.md](guides/upshift.md) | Guide | `/upshift`: work on a mid model, fix on a strong one, with the measured numbers and their limits |
 | [guides/daily-truth.md](guides/daily-truth.md) | Guide | Daily operational truth: routing a subagent delegation, not a session |
 | [guides/session-view.md](guides/session-view.md) | Guide | `downshift session`: subagent tree, decision rationale, session pause |
 | [reference/session-models.md](reference/session-models.md) | Reference | Session candidate allowlists, Claude usage hooks, fallback resolution |
@@ -126,7 +127,7 @@ The observability and verification domain delivers empirical proof of routing be
 | [guides/benchmark-protocol.md](guides/benchmark-protocol.md) | Guide | Protocol for reproducible three-arm comparison (Opus vs opusplan vs opusplan+Downshift) |
 | [guides/benchmark-output-cutting.md](guides/benchmark-output-cutting.md) | Guide | Protocol, not yet run: routing and output cutting, cut criterion |
 | [guides/pilot.md](guides/pilot.md) | Guide | Team pilot guide, routed spawns only since 2026-11-02 |
-| [guides/operator.md](guides/operator.md) | Guide | One outside operator, one week, one privacy-safe `downshift export` (issue #104) |
+| [guides/operator.md](guides/operator.md) | Guide | One outside operator, one week, one privacy-safe `downshift export` |
 | [design/engineering-loop.md](design/engineering-loop.md) | Design | Feedback loop: telemetry, outcome evals, reviewed feedback, and offline tuning |
 | [evidence/subagent-routing-ab-2026-10-15.md](evidence/subagent-routing-ab-2026-10-15.md) | Evidence | Dated record: controlled A/B experiment on Claude Code, 2026-10-15 |
 | [evidence/baseline-freeze-2026-10-17.md](evidence/baseline-freeze-2026-10-17.md) | Evidence | Baseline freeze manifest: frozen eval sets, sha256, reference numbers |
