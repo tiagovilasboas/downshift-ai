@@ -134,6 +134,10 @@ cost commands, catalog rules. Two invariants: telemetry never stores prompts or 
 Companions: detected and documented, never installed or wrapped.
 
 ---
+## When an agent gets it wrong
+
+Ask what information was missing, and write it where the next agent will read it: this file, or the doc it links for that area.
+
 ## Before declaring a code change done
 
 From the repo root. `make check` is the gate for what you changed (gofmt, vet host/windows/linux, tests of changed packages and dependents), not `go test` alone (Windows vet catches `!windows`-only helpers). `make check-full` runs all; CI is authoritative. `make hooks` once per clone runs these gates on commit and push (`LEFTHOOK=0` skips one).
