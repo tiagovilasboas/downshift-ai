@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The answer of `downshift ask` is no longer cut by the output compactor. A long answer used to be shortened, so the
+  session paid for a second call to read it back.
+
+### Changed
+
+- The orchestrator skill sends a bulk read to a small model from about 2,000 lines, not 350: in a small trial the
+  smaller reads cost more context than reading inline. It also says not to reopen the files to check the answer.
+
 ## [0.52.0] - 2026-12-30
 
 ### Added

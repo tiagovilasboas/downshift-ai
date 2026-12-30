@@ -12,6 +12,22 @@ import (
 // (bare, via a full/Windows path, or after leading NAME=value env prefixes).
 // Its output is already-stored CCR content and must never be re-compacted.
 func isRetrieveCommand(command string) bool {
+	return runsDownshift(command, "retrieve")
+}
+
+// isAskCommand reports whether a shell command invokes `downshift ask`, also
+// after a leading `cd <dir> &&`. Its output is already the short answer the
+// session asked for: a cut makes the session pay again to read it back.
+func isAskCommand(command string) bool {
+	if rest, ok := strings.CutPrefix(strings.TrimSpace(command), "cd "); ok {
+		_, command, _ = strings.Cut(rest, "&&")
+	}
+	return runsDownshift(command, "ask")
+}
+
+// runsDownshift reports whether the first program of command is Downshift with
+// the subcommand sub.
+func runsDownshift(command, sub string) bool {
 	words := strings.Fields(command)
 	for len(words) > 0 && isShellEnvAssignment(words[0]) {
 		words = words[1:]
@@ -22,7 +38,7 @@ func isRetrieveCommand(command string) bool {
 	prog := strings.Trim(words[0], `"'`)
 	prog = strings.ReplaceAll(prog, "\\", "/")
 	base := strings.TrimSuffix(strings.ToLower(path.Base(prog)), ".exe")
-	return base == "downshift" && words[1] == "retrieve"
+	return base == "downshift" && words[1] == sub
 }
 
 func isShellEnvAssignment(word string) bool {

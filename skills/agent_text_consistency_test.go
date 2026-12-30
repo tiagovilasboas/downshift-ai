@@ -50,7 +50,7 @@ func TestSquadListsMatchTheAgents(t *testing.T) {
 		"skills/downshift-orchestrator/SKILL.md",
 		"README.md",
 		"docs/pt-br/README.md",
-		"AGENTS.md",
+		"docs/contrib/agent-reference.md",
 	} {
 		text := repoFile(t, p)
 		for s := range squads {

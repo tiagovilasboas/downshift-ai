@@ -28,16 +28,21 @@ main agent even on a frontier model. See
 for the empirical breakeven boundaries and the four-arm evaluation framework. The example agent shows what a routable
 delegation looks like, not that every trivial task should become one.
 
-**Bulk reads and pattern code.** The orchestrator skill asks the lead to send a question about more than about 350
-lines, or 3+ files it will not edit, to a small-tier reader that returns bullets with `path:line`, and to have
+**Bulk reads and pattern code.** The orchestrator skill asks the lead to send a question about more than about 2,000
+lines it will not edit to a small-tier reader that returns bullets with `path:line`, and to have
 a worker write a file that repeats an existing one. Debugging, design and exact edits stay in the lead. It is
-guidance: Downshift blocks no read. The idea and the 350-line starting point come from Spotify's
+guidance: Downshift blocks no read. The idea comes from Spotify's
 [shunt plugin](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90),
 whose reported savings of about 90% cover bulk reads only, not a whole session. Its worker is a single call to a separate model; a
 subagent also pays for its own starting context, so the rule applies only with many turns still ahead.
 When the files are known, on Claude Code and Codex, the skill uses
-[`downshift ask`](../reference/cli.md#downshift-ask) (experimental), which is that single call. Downshift has not
-measured a saving for this rule.
+[`downshift ask`](../reference/cli.md#downshift-ask) (experimental), which is that single call.
+
+Downshift has not measured a saving for this rule. In six short sessions on 2026-12-30 (one run each, one
+question per session) the lead used `ask` in both reading tasks that loaded the skill, and in neither of the two bug
+fixes. It did not pay on six files of 24 KB or 45 KB in total: context reads went up in both, because the lead opened
+the files again to check the answer. The 2,000-line starting point is a judgement above those sizes, not a measured
+breakeven.
 
 The orchestrator chooses the model of each Task call; the agent file is read only for a pinned `model`.
 Without a choice, a hint or a declared rule, the session model is kept. `downshift session --why` shows why

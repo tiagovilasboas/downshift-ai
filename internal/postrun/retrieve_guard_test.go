@@ -146,6 +146,36 @@ func TestCompact_NeverRecompactsMCPRetrieve(t *testing.T) {
 	}
 }
 
+// The answer of `downshift ask` was cut like any long output on 2026-12-30: the
+// session paid for a second call to read it back, with lines withheld.
+func TestCompact_NeverCutsAskAnswer(t *testing.T) {
+	caps := core.HarnessCapabilities{ReplacesToolOutput: []core.ToolCategory{core.CategoryShell}}
+	body := verboseLogLines(400, "answer")
+	run := func(cmd string) (Result, int) {
+		kept := 0
+		res := Compact(caps, hookport.ToolOutput{Category: core.CategoryShell, Command: cmd, Stdout: body, HasStdout: true},
+			Options{Balanced: true, BalanceThreshold: PostRunBalanceThreshold, Session: strings.Repeat("ab", 32),
+				Keep: func(b []byte) (string, bool) { kept++; return keepOK(b) }})
+		return res, kept
+	}
+	for _, cmd := range []string{
+		`downshift ask --question "What is stored?" store.go`,
+		`cd /tmp/repo && downshift ask --question "a && b" store.go`,
+		`FOO=1 /opt/homebrew/bin/downshift ask --question "x" a.go b.go`,
+		`C:\Users\dev\bin\downshift.exe ask --question "x" a.go`,
+	} {
+		res, kept := run(cmd)
+		if res.Compacted || res.Replaced || res.Output.Stdout != body || kept != 0 {
+			t.Errorf("%q: compacted=%v replaced=%v stored=%d, want the answer whole and not stored", cmd, res.Compacted, res.Replaced, kept)
+		}
+	}
+	for _, cmd := range []string{`grep -rn "downshift ask" docs`, "cd /tmp/repo && ./build.sh", "downshift status"} {
+		if res, _ := run(cmd); !res.Compacted {
+			t.Errorf("%q: output kept whole, want it cut as before", cmd)
+		}
+	}
+}
+
 func TestIsRetrieveCommand_IgnoresNonRetrieve(t *testing.T) {
 	for _, cmd := range []string{
 		"",
