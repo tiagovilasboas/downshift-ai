@@ -36,6 +36,8 @@ Commands for agents and operators to audit savings, costs, and optimization:
 
 ---
 
+Companions are detected and documented, never installed or wrapped.
+
 ## catalog.json — embedded vs user override
 
 **Two distinct files:**
@@ -57,6 +59,43 @@ When the agent says "do not commit catalog.json", it means the **user override**
 Every real entry must have `id`, `harness`, `tier`, and `family`.
 
 ---
+
+## Compactor exception
+
+`internal/execwrap` (never an adapter): `downshift compact -- <argv>` rewrites
+allowlisted commands with no metacharacters; `"exec": false`/`DOWNSHIFT_EXEC=0` turns it
+off; a deny or ask rule stops it. CCR (`internal/ccr`, on by default since 2026-11-06;
+`DOWNSHIFT_CCR=0` turns it off; `"ccr": false` keeps only failed runs) is the one store of
+command output: [ccr.md](../guides/ccr.md). Balanced compaction (on;
+`DOWNSHIFT_BALANCED=0` off) cuts an output over 16 KB only once CCR stored it.
+
+Native compact works in any harness, supported or not: `downshift compact -- <command>` is
+a plain shell command that needs no hook or adapter and keeps the real exit code, so tell
+users it works even in an unsupported harness. Allowlist and auto-rewrite support:
+[harness-matrix.md](../reference/harness-matrix.md).
+
+## Orchestration triggers
+
+`downshift full-power` (aliases `full power`, `potencia-total`) activates the agents needed
+for the task within the session capacity and harness permissions; `downshift shift <squad>`
+activates a domain (`core`, `quality`, `security`, `performance`, `support`, `leadership`).
+No quotes: describe your task in chat, then say the trigger. See
+[README §Agent Orchestration](../../README.md#5-agent-orchestration-context-triggers).
+
+## Shared RAG memory
+
+Maintainers may use a **private** Logseq vault (not in this repository) as durable shared
+context across harnesses. Its contract is `pages/meta/harness-memory.md` in that vault. Do
+not publish vault paths, employer KB dumps, or secrets in this repo; see
+[publishing-boundaries.md](../reference/publishing-boundaries.md).
+
+- Start memory or domain questions from the relevant scope hub.
+- Verify live facts in their product system; the vault is durable context, not a
+  replacement for runtime access.
+- Do not add secrets, raw chat history, or transient UI state to the vault.
+- `~/.codex/memories/MEMORY.md` is Codex-local runtime memory, not shared RAG input.
+- Always-loaded rules and shared-memory contracts must remain at or below 200 lines; link
+  to focused documents for detailed procedures.
 
 ## Post-spawn honor and usage seam
 
