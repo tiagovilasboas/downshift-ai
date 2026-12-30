@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-29
+
 ### Security
 
-- On harnesses where the shell rewrite also approves the command, `downshift compact` now runs it with git's `safe.bareRepository=explicit` (git 2.38 or later): git uses a bare repository only when the command names it with `--git-dir`. In a real bare repository, an approved `git` command now stops with git's own message.
+- On harnesses where the shell rewrite also approves the command (Codex, Cursor, Kiro and Antigravity), `downshift compact` now runs it with git's `safe.bareRepository=explicit` (git 2.38 or later): git uses a bare repository only when the command names it with `--git-dir`. In a real bare repository, an approved `git` command now stops with git's own message.
 
 ## [0.51.0] - 2026-12-29
 
