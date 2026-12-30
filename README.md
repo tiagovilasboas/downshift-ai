@@ -161,6 +161,7 @@ These are separate measurements in different units and workloads. The synthetic 
 | Whole-session compaction<br>**4.9% [1.6%, 8.3%] fewer billable tokens** | Controlled Claude Code study, 90 runs on three output-heavy tasks, same acceptance (29 of 45 in each arm). One task carries most of the effect, and its acceptance check failed in every run; on accepted runs only the result is 0.8% [-3.3%, 4.9%], no saving shown ([study](docs/evidence/compaction-token-study-v2-2026-12-09.md)). |
 | Denying unused built-in tools<br>**32.8% [25.8%, 39.3%] fewer cache reads**; billable tokens unchanged | Controlled Claude Code study on two tasks with 20 tools denied, same acceptance (40 of 40 in each arm). Counts only where a plan counts cache reads ([study](docs/evidence/tools-deny-study-2026-12-09.md)). |
 | Effort `low` vs `medium`<br>**8.2% [3.1%, 12.8%] fewer billable tokens** | Controlled Claude Code study on two tasks, same acceptance (40 of 40). One task carries most of it. Evidence for the effort the user or orchestrator chooses; Downshift does not set it ([study](docs/evidence/effort-study-2026-12-10.md)). |
+| `opusplan` + Downshift vs Opus only<br>**35.9% [33.3%, 38.4%] fewer weighted tokens per accepted task** | 36-run Claude Code study on four Go tasks of this repository, 12 of 12 accepted in each arm. Tokens weighted by list-price ratio; without weights this arm used more tokens. No run opened a subagent and there was no `opusplan`-only arm, so most of the gain likely comes from the session model and Downshift's share is not isolated ([study](docs/evidence/opusplan-downshift-study-2026-12-28.md)). |
 | Subagent routing<br>**24.1% fewer tokens per accepted run** | Controlled 46-run Claude Code study on mechanical tasks, conducted before decision O8. |
 
 **Output compaction, measured in bytes**
@@ -292,7 +293,7 @@ They can. Each subagent starts with a fresh context and sends its own requests, 
 <details>
 <summary>Does Downshift save my Claude Code usage limit?</summary>
 
-Not measured yet. Downshift reports the tokens that ran below your session model and the bytes compaction removed. How a plan converts tokens into its 5-hour and weekly limits is not published, so no limit saving is claimed. [Guide](https://downshift-ai.app/guides/claude-code-usage-limit/)
+Not measured on plan limits: how a plan converts tokens into its 5-hour and weekly limits is not published, so no limit saving is claimed. In tokens, `opusplan` with Downshift spent 35.9% fewer weighted tokens per accepted task than Opus only, a gain that likely comes mostly from the session model ([36-run study](docs/evidence/opusplan-downshift-study-2026-12-28.md)). `downshift report` shows your own numbers. [Guide](https://downshift-ai.app/guides/claude-code-usage-limit/)
 
 </details>
 
